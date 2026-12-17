@@ -15,7 +15,7 @@
   let editing = $state(false);
   let s = $state({ name: "", description: "", wallet_address: "", logo: "" });
   let p = $state({ title: "", description: "", price_hot: "", category: "templates", cover_image: "" });
-  let kind: "digital" | "physical" = $state("digital");
+  let kind = $state<"digital" | "physical">("physical");
   let ship = $state({ shipping_hot: "0", stock: "", ships_to: "", processing_days: "3" });
   let cats = $derived(kind === "physical" ? PHYSICAL_CATEGORIES : DIGITAL_CATEGORIES);
   $effect(() => { if (!(cats as readonly string[]).includes(p.category)) p.category = cats[0]; });

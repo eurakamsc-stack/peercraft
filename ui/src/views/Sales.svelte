@@ -1,14 +1,17 @@
 <script lang="ts">
   import type { Api, Item, Order, Product, Store } from "../lib/api";
-  import { item, sameHash } from "../lib/api";
-  import { checkPayment } from "../lib/eth";
+  import { item, sameHash, isPhysical } from "../lib/api";
+  import { checkPayment, orderTotal } from "../lib/eth";
   import { short } from "../lib/files";
   import { t } from "../lib/i18n";
   import type { NetSettings } from "../lib/settings";
 
   let { api, net }: { api: Api; net: NetSettings } = $props();
 
-  type Row = { order: Item<Order>; title: string; delivered: boolean; status: string; busy: boolean };
+  type Row = {
+    order: Item<Order>; title: string; delivered: boolean; status: string; busy: boolean;
+    physical: boolean; paid: boolean; address: string; carrier: string; tracking: string; note: string;
+  };
   let rows: Row[] = $state([]);
   let loaded = $state(false);
   let wallet = $state("");
@@ -22,16 +25,24 @@
     const prev = Object.fromEntries(rows.map(r => [r.order.key, r]));
     rows = await Promise.all(sales.map(async order => {
       const rec = await api.latestProduct(order.value.product_hash).catch(() => null);
+      const product = rec ? item<Product>(rec).value : null;
+      const old = prev[order.key];
       return {
         order,
-        title: rec ? item<Product>(rec).value.title : "…",
+        title: product?.title ?? "…",
         delivered: await api.isDelivered(order.hash).catch(() => false),
-        status: prev[order.key]?.status ?? "",
+        status: old?.status ?? "",
         busy: false,
+        physical: isPhysical(product) || !!order.value.ship_to,
+        paid: old?.paid ?? false,
+        address: old?.address ?? "",
+        carrier: old?.carrier ?? "",
+        tracking: old?.tracking ?? "",
+        note: old?.note ?? "",
       };
     }));
     loaded = true;
-    if (auto) for (const r of rows) if (!r.delivered) await verify(r);
+    if (auto) for (const r of rows) if (!r.delivered && !r.paid) await verify(r);
   }
 
   /** The same transaction may only pay for one order. */
@@ -42,16 +53,34 @@
   }
 
   async function verify(r: Row) {
-    if (r.busy || r.delivered || !wallet) return;
+    if (r.busy || r.delivered || r.paid || !wallet) return;
     if (!firstUse(r)) { r.status = $t("dupTx"); return; }
     r.busy = true;
     try {
-      const res = await checkPayment(net, r.order.value.tx_hash, r.order.value.buyer_wallet, wallet, r.order.value.price_hot);
-      if (res.ok) {
+      const o = r.order.value;
+      const due = r.physical ? orderTotal(o.price_hot, o.quantity ?? 1, o.shipping_hot ?? "") : o.price_hot;
+      const res = await checkPayment(net, o.tx_hash, o.buyer_wallet, wallet, due);
+      if (res.ok && r.physical) {
+        r.paid = true;
+        r.status = "";
+        r.address = (await api.readShipTo(r.order.hash).catch(() => null)) ?? "";
+      } else if (res.ok) {
         await api.deliver(r.order.hash);
         r.delivered = true;
         r.status = "";
       } else r.status = res.pending ? $t("pending") : res.reason;
+    } catch (e: any) { r.status = e?.message ?? String(e); }
+    r.busy = false;
+  }
+
+  async function ship(r: Row) {
+    if (r.busy) return;
+    if (!r.carrier.trim() && !r.tracking.trim()) { r.status = $t("carrier"); return; }
+    r.busy = true;
+    try {
+      await api.shipOrder(r.order.hash, { carrier: r.carrier.trim(), tracking: r.tracking.trim(), note: r.note.trim() });
+      r.delivered = true;
+      r.status = "";
     } catch (e: any) { r.status = e?.message ?? String(e); }
     r.busy = false;
   }
@@ -73,11 +102,22 @@
       {#each rows as r (r.order.key)}
         <tr>
           <td>{r.title}<div class="muted small">{new Date(r.order.time).toLocaleString()}</div></td>
-          <td>{r.order.value.price_hot}</td>
+          <td>{r.physical ? orderTotal(r.order.value.price_hot, r.order.value.quantity ?? 1, r.order.value.shipping_hot ?? "") : r.order.value.price_hot}
+            {#if r.physical}<div class="muted small">× {r.order.value.quantity ?? 1}</div>{/if}</td>
           <td><code>{short(r.order.value.buyer_wallet)}</code></td>
           <td><a href={net.explorer + r.order.value.tx_hash} target="_blank" rel="noreferrer"><code>{short(r.order.value.tx_hash)}</code></a></td>
           <td>
-            {#if r.delivered}<span class="ok">✓ {$t("delivered")}</span>
+            {#if r.delivered}<span class="ok">✓ {r.physical ? $t("shipped") : $t("delivered")}</span>
+            {:else if r.paid}
+              <div class="ship">
+                <span class="ok">✓ {$t("paidShip")}</span>
+                <div class="small"><b>{$t("shipTo")}</b><pre>{r.address || "…"}</pre></div>
+                <input placeholder={$t("carrier")} bind:value={r.carrier} maxlength="100" />
+                <input placeholder={$t("tracking")} bind:value={r.tracking} maxlength="200" />
+                <input placeholder={$t("note")} bind:value={r.note} maxlength="1000" />
+                <button class="btn" disabled={r.busy} onclick={() => ship(r)}>{$t("markShipped")}</button>
+                {#if r.status}<div class="small err">{r.status}</div>{/if}
+              </div>
             {:else}<button class="ghost" disabled={r.busy} onclick={() => verify(r)}>{$t("check")}</button>
               {#if r.status}<div class="small err">{r.status}</div>{/if}{/if}
           </td>
@@ -93,4 +133,6 @@
   th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
   .ok { color: #2f7d5b; font-weight: 600; white-space: nowrap; }
   .scroll { overflow-x: auto; }
+  .ship { display: grid; gap: 6px; min-width: 220px; }
+  .ship pre { margin: 4px 0 0; white-space: pre-wrap; font: inherit; }
 </style>

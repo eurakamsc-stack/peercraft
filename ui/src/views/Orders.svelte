@@ -1,13 +1,17 @@
 <script lang="ts">
-  import type { Api, Item, Order, Product } from "../lib/api";
-  import { item } from "../lib/api";
+  import type { Api, Item, Order, Product, Shipment } from "../lib/api";
+  import { item, isPhysical } from "../lib/api";
+  import { orderTotal } from "../lib/eth";
   import { saveBytes } from "../lib/files";
   import { t } from "../lib/i18n";
   import Cover from "./Cover.svelte";
 
   let { api }: { api: Api } = $props();
 
-  type Row = { order: Item<Order>; product: Product | null; delivered: boolean; reviewed: boolean };
+  type Row = {
+    order: Item<Order>; product: Product | null; delivered: boolean; reviewed: boolean;
+    physical: boolean; shipment: Shipment | null; address: string;
+  };
   let rows: Row[] = $state([]);
   let loaded = $state(false);
   let rating: Record<string, number> = $state({});
@@ -21,7 +25,10 @@
       const product = rec ? item<Product>(rec).value : null;
       const delivered = await api.isDelivered(order.hash).catch(() => false);
       const reviewed = (await api.reviewsForOrder(order.hash).catch(() => [])).length > 0;
-      return { order, product, delivered, reviewed };
+      const physical = isPhysical(product) || !!order.value.ship_to;
+      const shipment = physical && delivered ? await api.shipment(order.hash).catch(() => null) : null;
+      const address = physical ? (await api.readShipTo(order.hash).catch(() => null)) ?? "" : "";
+      return { order, product, delivered, reviewed, physical, shipment, address };
     }));
     loaded = true;
   }
@@ -61,10 +68,21 @@
       <div class="thumb"><Cover src={r.product?.cover_image} category={r.product?.category} title={r.product?.title} /></div>
       <div class="grow">
         <b>{r.product?.title ?? "…"}</b>
-        <span>{r.order.value.price_hot} HOT · <span class="muted small">{new Date(r.order.time).toLocaleString()}</span></span>
+        <span>{r.physical ? orderTotal(r.order.value.price_hot, r.order.value.quantity ?? 1, r.order.value.shipping_hot ?? "") : r.order.value.price_hot} HOT{#if r.physical} · × {r.order.value.quantity ?? 1}{/if} · <span class="muted small">{new Date(r.order.time).toLocaleString()}</span></span>
+        {#if r.physical && r.address}
+          <details><summary class="small">{$t("shipTo")}</summary><pre class="small">{r.address}</pre></details>
+        {/if}
         {#if r.delivered}
-          <span class="ok">{$t("ready")}</span>
-          <div><button class="btn" onclick={() => download(r)}>{$t("download")}</button></div>
+          {#if r.physical}
+            <span class="ok">✓ {$t("shipped")}</span>
+            {#if r.shipment}
+              <div class="small">{$t("trackingInfo")}: <b>{r.shipment.carrier}</b> {r.shipment.tracking}
+                {#if r.shipment.note}<div class="muted">{r.shipment.note}</div>{/if}</div>
+            {/if}
+          {:else}
+            <span class="ok">{$t("ready")}</span>
+            <div><button class="btn" onclick={() => download(r)}>{$t("download")}</button></div>
+          {/if}
           {#if r.reviewed}
             <span class="muted small">{$t("thanks")}</span>
           {:else}
@@ -82,7 +100,7 @@
             </details>
           {/if}
         {:else}
-          <span class="muted">{$t("waiting")}</span>
+          <span class="muted">{r.physical ? $t("waitingShip") : $t("waiting")}</span>
         {/if}
       </div>
     </div>
@@ -94,6 +112,7 @@
   .thumb { width: 96px; flex: none; border-radius: 12px; overflow: hidden; }
   .grow { flex: 1; display: grid; gap: 4px; align-content: start; }
   .ok { color: #2f7d5b; font-weight: 600; }
+  pre { margin: 4px 0; white-space: pre-wrap; font: inherit; }
   .rev { display: grid; gap: 8px; margin-top: 8px; max-width: 420px; }
   .stars button { border: 0; background: none; font-size: 26px; cursor: pointer; color: #bbb; min-width: 36px; min-height: 40px; }
   .stars button.on { color: #e8a200; }

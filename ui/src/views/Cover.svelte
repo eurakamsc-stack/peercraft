@@ -3,6 +3,9 @@
   const palette: Record<string, [string, string]> = {
     templates: ["#ffd24a", "#1b2b6b"], ebooks: ["#ff8a4c", "#fff4e6"], music: ["#1f3fbf", "#ffd24a"],
     fonts: ["#222222", "#ffb3c1"], art: ["#2f7d5b", "#fdebd2"], courses: ["#6d3fb8", "#e3ecff"],
+    jewelry: ["#f3d9e1", "#7a2948"], ceramics: ["#e9dccb", "#7a4a2a"], candles: ["#fff1c9", "#8a5a00"],
+    textiles: ["#d7e8e0", "#245c4a"], accessories: ["#2b2b2d", "#f2c6a0"], home: ["#e6e3f5", "#3c3480"],
+    handmade_art: ["#ffe0cf", "#a63d1c"], other: ["#ecebe6", "#2b2b2d"],
   };
   let c = $derived(palette[category] ?? palette.templates);
 </script>
