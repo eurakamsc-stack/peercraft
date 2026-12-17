@@ -85,8 +85,19 @@ export function item<T>(record: Record, hash?: ActionHash): Item<T> {
 const targets = (links: Link[]) => links.map(l => l.target as ActionHash);
 
 export function api(client: AppClient) {
-  const call = <T>(fn_name: string, payload: unknown = null) =>
-    client.callZome({ role_name: "marketplace", zome_name: "marketplace", fn_name, payload }) as Promise<T>;
+  // The desktop shell (Kangaroo) opens this window a moment before its zome call
+  // signer is ready, so the first calls can fail with "signer undefined": retry those.
+  const call = async <T>(fn_name: string, payload: unknown = null): Promise<T> => {
+    for (let i = 0; ; i++) {
+      try {
+        return (await client.callZome({ role_name: "marketplace", zome_name: "marketplace", fn_name, payload })) as T;
+      } catch (e: any) {
+        const notReady = /signer undefined/i.test(String(e?.message ?? e));
+        if (!notReady || i >= 40) throw e;
+        await new Promise(r => setTimeout(r, 250));
+      }
+    }
+  };
 
   async function many<T>(hashes: ActionHash[], fn: string): Promise<Item<T>[]> {
     const out = await Promise.all(
