@@ -23,6 +23,15 @@ browser ──> Caddy (HTTPS) ──> /shop/        static page (web/public/shop
   At most 30 browser orders per 10 minutes are accepted.
 * Keep access logging off: order requests carry the buyer's details in the URL.
 
+## Connect it to peer-craft.com
+
+peer-craft.com is served by the Cloudflare Worker `peercraft` (web/src/worker.js).
+Give the node its own name, e.g. `node.peer-craft.com` (DNS A record to the
+server, *DNS only*, so Caddy can get its certificate), set `SITE_DOMAIN` to it,
+then set `NODE_ORIGIN` in web/wrangler.jsonc to `https://node.peer-craft.com`
+and push. The Worker then forwards `/gw/*`, `/api-health` and `/dna_hash` to the
+node, and peer-craft.com/shop/ shows live products with browser checkout.
+
 ## Run on a server (Docker)
 
 1. Copy the `web/` folder to the server and put the built `peercraft.happ` in

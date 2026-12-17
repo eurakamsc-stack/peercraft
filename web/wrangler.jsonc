@@ -5,10 +5,12 @@
   "name": "peercraft",
   "main": "src/worker.js",
   "compatibility_date": "2026-12-01",
+  // Set NODE_ORIGIN (e.g. "https://node.peer-craft.com") once the always-on node runs.
+  "vars": { "NODE_ORIGIN": "" },
   "assets": {
     "directory": "./public",
     "binding": "ASSETS",
     "not_found_handling": "404-page",
-    "run_worker_first": ["/cc"]
+    "run_worker_first": ["/cc", "/gw/*", "/api-health", "/dna_hash"]
   }
 }
