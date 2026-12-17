@@ -18,7 +18,7 @@ on:
         default: false
 
 env:
-  APP_VERSION: 0.3.1
+  APP_VERSION: 0.3.2
 
 jobs:
   webhapp:
@@ -129,12 +129,18 @@ jobs:
 
   release:
     # All installers uploaded: make the release public.
+    # Runs even if one installer (often the Mac one, whose runners queue for long)
+    # was cancelled or failed: publish as soon as the Windows installer is there.
     needs: installer
-    if: ${{ inputs.publish || contains(github.event.head_commit.message, '[release]') }}
+    if: ${{ !cancelled() && (inputs.publish || contains(github.event.head_commit.message, '[release]')) }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
       - env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: gh release edit "v$APP_VERSION" -R "$GITHUB_REPOSITORY" --draft=false --latest
+        run: |
+          assets=$(gh release view "v$APP_VERSION" -R "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name')
+          echo "$assets"
+          echo "$assets" | grep -q 'setup.exe$' || { echo "No Windows installer: not publishing"; exit 1; }
+          gh release edit "v$APP_VERSION" -R "$GITHUB_REPOSITORY" --draft=false --latest
