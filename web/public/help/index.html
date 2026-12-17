@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Help · PeerCraft</title>
+<meta name="description" content="How to buy and sell on PeerCraft: ordering, paying the seller directly, shipping, problems and privacy.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="canonical" href="https://peer-craft.com/help/">
+<meta property="og:type" content="website"><meta property="og:site_name" content="PeerCraft"><meta property="og:title" content="PeerCraft help"><meta property="og:description" content="How to buy and sell on PeerCraft."><meta property="og:url" content="https://peer-craft.com/help/"><meta property="og:image" content="https://peer-craft.com/img/og.jpg"><meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600&display=swap">
+<style>
+:root{--ink:#111;--soft:#5f5f5f;--line:#e6e6e3;--card:#f2f1ee;--brand:#ff5b1f}
+*{box-sizing:border-box}
+body{margin:0;background:#fff;color:var(--ink);font:17px/1.6 "Inter Tight",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+a{color:inherit}
+:focus-visible{outline:3px solid #1f3fbf;outline-offset:2px}
+header{display:flex;align-items:center;gap:16px;padding:14px max(16px,2.4vw);border-bottom:1px solid var(--line)}
+.logo{text-decoration:none;font-weight:600;font-size:24px;letter-spacing:-.04em}.logo span{color:var(--brand)}
+header nav{margin-left:auto;display:flex;gap:6px;align-items:center}
+header nav a{text-decoration:none;font-weight:500;padding:9px 14px;border-radius:999px}
+header nav a:hover{background:var(--card)}header nav a{white-space:nowrap}@media (max-width:480px){header{gap:8px}header nav{gap:0}header nav a{padding:8px 8px;font-size:15px}}
+select{font:inherit;font-size:14px;border:1px solid #d6d6d6;border-radius:99px;padding:8px 12px;background:#fff}
+main{max-width:1080px;margin:0 auto;padding:56px max(16px,2.4vw) 80px;display:grid;grid-template-columns:220px 1fr;gap:56px}
+h1{font-weight:600;font-size:clamp(36px,5vw,60px);letter-spacing:-.04em;line-height:1;margin:0 0 16px}
+.intro{grid-column:1/-1}.intro p{color:var(--soft);max-width:60ch;margin:0}
+aside{position:sticky;top:24px;align-self:start;display:flex;flex-direction:column;gap:2px}
+aside a{text-decoration:none;padding:8px 12px;border-radius:10px;color:var(--soft)}
+aside a:hover{background:var(--card);color:var(--ink)}
+section{padding-bottom:40px;margin-bottom:40px;border-bottom:1px solid var(--line);scroll-margin-top:24px}
+section:last-child{border-bottom:0}
+h2{font-weight:600;font-size:28px;letter-spacing:-.03em;margin:0 0 18px}
+ol{margin:0;padding-left:1.3em;max-width:66ch}ol li{margin-bottom:12px}ol li::marker{font-weight:600}
+p.t{max-width:66ch;margin:0 0 12px}
+.note{background:var(--card);border-radius:16px;padding:18px 22px;max-width:66ch}
+@media (max-width:760px){main{grid-template-columns:1fr;gap:24px}aside{position:static;flex-direction:row;flex-wrap:wrap}}
+</style>
+</head>
+<body>
+<header>
+  <a class="logo" href="/">Peer<span>Craft</span></a>
+  <nav><a href="/shop/" data-t="shop">Shop</a><a href="/download" data-t="app">Get the app</a>
+  <select id="lang" aria-label="Language"><option value="en">English</option><option value="tr">Türkçe</option></select></nav>
+</header>
+<main>
+  <div class="intro"><h1 data-t="h1">Help</h1><p data-t="lead">PeerCraft connects buyers and makers directly. There is no company in the middle, so you pay the seller yourself and talk to them directly. Here is how it works.</p></div>
+  <aside><a href="#buy" data-t="nBuy">Buying</a><a href="#pay" data-t="nPay">Payments and protection</a><a href="#sell" data-t="nSell">Selling</a><a href="#problem" data-t="nProb">If something goes wrong</a><a href="#privacy" data-t="nPriv">Your data</a></aside>
+  <div>
+    <section id="buy"><h2 data-t="nBuy">Buying</h2><ol data-l="buy"></ol></section>
+    <section id="pay"><h2 data-t="nPay">Payments and protection</h2><ol data-l="pay"></ol></section>
+    <section id="sell"><h2 data-t="nSell">Selling</h2><ol data-l="sell"></ol></section>
+    <section id="problem"><h2 data-t="nProb">If something goes wrong</h2><ol data-l="prob"></ol></section>
+    <section id="privacy"><h2 data-t="nPriv">Your data</h2><ol data-l="priv"></ol><p class="note" data-t="draft">The full terms of use are being finalised and will be published here soon.</p></section>
+  </div>
+</main>
+<script>
+const T={
+en:{shop:"Shop",app:"Get the app",h1:"Help",lead:"PeerCraft connects buyers and makers directly. There is no company in the middle, so you pay the seller yourself and talk to them directly. Here is how it works.",
+nBuy:"Buying",nPay:"Payments and protection",nSell:"Selling",nProb:"If something goes wrong",nPriv:"Your data",draft:"The full terms of use are being finalised and will be published here soon.",
+buy:["Find an item in the shop. Use search, categories and filters for price, item type and the country it ships to.","Read the item description and the shop's shipping and return policies before you buy.","Add items to your basket or press Buy it now. Items from one shop are checked out together.","Pay the seller with the card or PayPal link shown at checkout, then press \"I paid, place order\".","Keep your secret order link. It is the only way to follow your order on the website, and nobody else can open it.","The seller confirms your payment, ships the item and adds tracking. Digital items arrive ready to download."],
+pay:["Your money goes straight to the seller's own card page or PayPal. PeerCraft never holds it and never sees your card details.","PeerCraft takes no commission.","Card and PayPal payments come with the buyer protection of your card company or PayPal. Keep your receipt.","HOT (crypto) payments are optional and cannot be reversed. Only use them with sellers you trust."],
+sell:["Download the PeerCraft app and open your shop in the Shop Manager.","Add a banner, logo, location and your shipping and return policies.","Add your own card payment link (for example a Stripe Payment Link) and your PayPal.me name.","List your products with photos, price, stock, shipping fee and the countries you ship to. You can import listings from a CSV export of another shop.","When an order arrives, check that the money reached you, then ship and add tracking.","Your shop is served from your computer, so keep the app open as often as you can.","You are responsible for taxes, consumer rights and product safety where you sell."],
+prob:["Message the seller first. Most problems are solved this way.","If that does not help, use Report a problem on the order. Shops with repeated reports can be hidden from the website.","For card or PayPal payments, ask your card company or PayPal about buyer protection."],
+priv:["There is no central database. Shops and orders live on the computers of the people using the app.","Your delivery address and e-mail are encrypted so that only the seller of your order can read them.","Your basket and favourites are stored on your own device.","The website keeps no access logs of who looked at what. It runs on Cloudflare, which sees normal web traffic like any host."]},
+tr:{shop:"Mağaza",app:"Uygulamayı indir",h1:"Yardım",lead:"PeerCraft alıcıları ve üreticileri doğrudan buluşturur. Arada şirket yok; ödemeyi satıcıya kendin yaparsın ve onunla doğrudan konuşursun. İşte nasıl çalıştığı.",
+nBuy:"Satın alma",nPay:"Ödeme ve güvence",nSell:"Satış yapma",nProb:"Bir sorun olursa",nPriv:"Verilerin",draft:"Kullanım şartlarının tam metni hazırlanıyor ve yakında burada yayınlanacak.",
+buy:["Mağazada bir ürün bul. Arama, kategoriler ve fiyat, ürün türü, gönderim ülkesi filtrelerini kullan.","Almadan önce ürün açıklamasını ve dükkânın kargo ve iade kurallarını oku.","Ürünleri sepete ekle ya da Hemen al'a bas. Aynı dükkânın ürünleri birlikte ödenir.","Ödemede gösterilen kart veya PayPal bağlantısıyla satıcıya öde, sonra \"Ödedim, siparişi ver\"e bas.","Gizli sipariş bağlantını sakla. Siparişini sitede takip etmenin tek yolu bu ve başkası açamaz.","Satıcı ödemeni onaylar, ürünü kargolar ve takip numarası ekler. Dijital ürünler indirmeye hazır gelir."],
+pay:["Paran doğrudan satıcının kendi kart sayfasına veya PayPal'ına gider. PeerCraft parayı tutmaz, kart bilgini görmez.","PeerCraft komisyon almaz.","Kart ve PayPal ödemelerinde kart şirketinin veya PayPal'ın alıcı güvencesi geçerlidir. Makbuzunu sakla.","HOT (kripto) ödemeleri isteğe bağlıdır ve geri alınamaz. Sadece güvendiğin satıcılarla kullan."],
+sell:["PeerCraft uygulamasını indir ve Dükkân Yönetimi'nde dükkânını aç.","Kapak resmi, logo, konum ve kargo ve iade kurallarını ekle.","Kendi kart ödeme bağlantını (örneğin Stripe Payment Link) ve PayPal.me adını ekle.","Ürünlerini fotoğraf, fiyat, stok, kargo ücreti ve gönderdiğin ülkelerle listele. Başka bir dükkânın CSV dosyasından ürün aktarabilirsin.","Sipariş gelince paranın sana ulaştığını kontrol et, sonra kargola ve takip numarası ekle.","Dükkânın senin bilgisayarından yayınlanır; uygulamayı olabildiğince açık tut.","Sattığın yerlerdeki vergi, tüketici hakları ve ürün güvenliğinden sen sorumlusun."],
+prob:["Önce satıcıya mesaj at. Çoğu sorun böyle çözülür.","Çözülmezse siparişte Sorun bildir'i kullan. Sık şikâyet alan dükkânlar siteden gizlenebilir.","Kart veya PayPal ödemelerinde alıcı güvencesi için kart şirketine ya da PayPal'a başvur."],
+priv:["Merkezi bir veritabanı yok. Dükkânlar ve siparişler uygulamayı kullananların bilgisayarlarında durur.","Teslimat adresin ve e-postan şifrelenir; sadece siparişinin satıcısı okuyabilir.","Sepetin ve favorilerin kendi cihazında saklanır.","Site kimin neye baktığını kaydetmez. Site Cloudflare üzerinde çalışır; o da her sunucu gibi normal web trafiğini görür."]}};
+function set(l){const t=T[l]||T.en;document.documentElement.lang=l;
+document.querySelectorAll("[data-t]").forEach(e=>{if(t[e.dataset.t])e.textContent=t[e.dataset.t]});
+document.querySelectorAll("[data-l]").forEach(e=>{e.replaceChildren(...t[e.dataset.l].map(x=>{const li=document.createElement("li");li.textContent=x;return li}))});
+document.getElementById("lang").value=l;document.title=t.h1+" · PeerCraft"}
+const saved=localStorage.getItem("pc-lang");
+const l=new URLSearchParams(location.search).get("lang")||saved||(navigator.language||"en").slice(0,2);
+set(T[l]?l:"en");
+document.getElementById("lang").onchange=e=>{localStorage.setItem("pc-lang",e.target.value);set(e.target.value)};
+</script>
+</body>
+</html>

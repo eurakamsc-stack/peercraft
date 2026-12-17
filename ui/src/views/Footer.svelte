@@ -8,7 +8,7 @@
     [$t("fShop"), [[$t("discover"), () => go("discover")], [$t("purchases"), () => go("orders")], [$t("messages"), () => go("msgs")], [$t("fWebShop"), `${site}/shop/`]]],
     [$t("fSell"), [[$t("manager"), () => go("dash")], [$t("listings"), () => go("shop")], [$t("fImport"), () => go("shop")], [$t("marketing"), () => go("marketing")]]],
     [$t("fAbout"), [["PeerCraft", `${site}/#what`], [$t("fHow"), `${site}/#how`], [$t("fCode"), "https://github.com/eurakamsc-stack/peercraft"], ["Holochain", "https://www.holochain.org/"]]],
-    [$t("help"), [[$t("fHelpCenter"), () => go("help")], [$t("fFaq"), `${site}/#faq`], [$t("fForum"), "https://forum.holochain.org/"], [$t("reportsNav"), () => go("reports")]]],
+    [$t("help"), [[$t("fHelpCenter"), () => go("help")], [$t("fFaq"), `${site}/help/`], [$t("fForum"), "https://forum.holochain.org/"], [$t("reportsNav"), () => go("reports")]]],
   ]);
 </script>
 

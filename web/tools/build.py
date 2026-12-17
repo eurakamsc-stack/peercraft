@@ -111,7 +111,7 @@ script=script.replace("if(el.hasAttribute('data-html'))","if(el.hasAttribute('da
 html=f'''<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>PeerCraft — the peer-to-peer marketplace for handmade and digital craft</title>
-<meta name="description" content="Sell handmade goods, art, templates, music and more directly to buyers. Built on Holochain.">
+<meta name="description" content="Sell handmade goods, art, templates, music and more directly to buyers. Built on Holochain."><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="canonical" href="https://peer-craft.com/"><meta property="og:type" content="website"><meta property="og:site_name" content="PeerCraft"><meta property="og:title" content="PeerCraft: the peer-to-peer marketplace for handmade and digital craft"><meta property="og:description" content="Sell handmade goods, art, templates, music and more directly to buyers. Your shop and your customers' data stay with you."><meta property="og:url" content="https://peer-craft.com/"><meta property="og:image" content="https://peer-craft.com/img/og.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;800&display=swap" rel="stylesheet">
 <style>{css}</style></head><body>
