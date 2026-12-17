@@ -220,6 +220,8 @@ reviews:'レビュー',noReviews:'まだレビューはありません。',notFo
 
 for (const [k, v] of Object.entries({"en": ["Favorites", "Sell on PeerCraft", "Your favorites", "Tap the heart on any item to save it here. Favorites stay on this device.", "Save to favorites"], "tr": ["Favoriler", "PeerCraft'ta sat", "Favorilerin", "Bir ürünü buraya kaydetmek için kalbe dokun. Favoriler bu cihazda saklanır.", "Favorilere ekle"], "de": ["Favoriten", "Auf PeerCraft verkaufen", "Deine Favoriten", "Tippe bei einem Artikel auf das Herz, um ihn hier zu speichern. Favoriten bleiben auf diesem Gerät.", "Zu Favoriten"], "fr": ["Favoris", "Vendre sur PeerCraft", "Vos favoris", "Touchez le cœur d'un article pour l'enregistrer ici. Les favoris restent sur cet appareil.", "Ajouter aux favoris"], "es": ["Favoritos", "Vende en PeerCraft", "Tus favoritos", "Toca el corazón de un artículo para guardarlo aquí. Los favoritos se quedan en este dispositivo.", "Guardar en favoritos"], "it": ["Preferiti", "Vendi su PeerCraft", "I tuoi preferiti", "Tocca il cuore su un articolo per salvarlo qui. I preferiti restano su questo dispositivo.", "Aggiungi ai preferiti"], "pt": ["Favoritos", "Venda no PeerCraft", "Seus favoritos", "Toque no coração de um item para salvá-lo aqui. Os favoritos ficam neste dispositivo.", "Salvar nos favoritos"], "nl": ["Favorieten", "Verkoop op PeerCraft", "Je favorieten", "Tik op het hartje bij een artikel om het hier te bewaren. Favorieten blijven op dit apparaat.", "Bewaar als favoriet"], "pl": ["Ulubione", "Sprzedawaj na PeerCraft", "Twoje ulubione", "Dotknij serca przy produkcie, aby zapisać go tutaj. Ulubione zostają na tym urządzeniu.", "Dodaj do ulubionych"], "ja": ["お気に入り", "PeerCraftで販売", "お気に入り", "商品のハートをタップするとここに保存されます。お気に入りはこの端末に保存されます。", "お気に入りに追加"]})) Object.assign(T[k], {favs: v[0], sell: v[1], favTitle: v[2], favEmpty: v[3], favAdd: v[4]});
 
+for (const [k, v] of Object.entries({"en": ["Every shop here belongs to its maker. No middleman holds the data, and you pay the seller directly by card, PayPal or HOT.", "Pay the seller by card, PayPal or HOT. Handmade items are shipped to you with tracking; digital files arrive in your app, encrypted just for you."], "tr": ["Buradaki her mağaza sahibine ait. Verileri tutan bir aracı yok; satıcıya doğrudan kartla, PayPal ile ya da HOT ile ödersin.", "Satıcıya kartla, PayPal ile ya da HOT ile öde. El yapımı ürünler kargo takibiyle sana gönderilir; dijital dosyalar sadece senin açabileceğin şekilde uygulamana gelir."], "de": ["Jeder Shop hier gehört seinem Macher. Kein Mittelsmann hält die Daten, und du bezahlst den Verkäufer direkt per Karte, PayPal oder HOT.", "Bezahle den Verkäufer per Karte, PayPal oder HOT. Handgemachtes wird mit Sendungsverfolgung verschickt, digitale Dateien kommen nur für dich verschlüsselt in deiner App an."], "fr": ["Chaque boutique ici appartient à son créateur. Aucun intermédiaire ne détient les données, et vous payez le vendeur directement par carte, PayPal ou HOT.", "Payez le vendeur par carte, PayPal ou HOT. Les articles faits main sont expédiés avec suivi ; les fichiers numériques arrivent dans votre app, chiffrés pour vous seul."], "es": ["Cada tienda aquí pertenece a quien la creó. Ningún intermediario guarda los datos y pagas al vendedor directamente con tarjeta, PayPal o HOT.", "Paga al vendedor con tarjeta, PayPal o HOT. Lo hecho a mano se envía con seguimiento; los archivos digitales llegan a tu app cifrados solo para ti."], "it": ["Ogni negozio qui appartiene a chi lo crea. Nessun intermediario conserva i dati e paghi il venditore direttamente con carta, PayPal o HOT.", "Paga il venditore con carta, PayPal o HOT. Gli articoli fatti a mano vengono spediti con tracciamento; i file digitali arrivano nell'app cifrati solo per te."], "pt": ["Cada loja aqui pertence a quem a criou. Nenhum intermediário guarda os dados, e você paga o vendedor diretamente com cartão, PayPal ou HOT.", "Pague o vendedor com cartão, PayPal ou HOT. Itens feitos à mão são enviados com rastreamento; arquivos digitais chegam ao seu app, criptografados só para você."], "nl": ["Elke winkel hier is van de maker. Geen tussenpersoon bewaart de gegevens, en je betaalt de verkoper rechtstreeks met kaart, PayPal of HOT.", "Betaal de verkoper met kaart, PayPal of HOT. Handgemaakte artikelen worden met track & trace verstuurd; digitale bestanden komen versleuteld, alleen voor jou, in je app."], "pl": ["Każdy sklep tutaj należy do twórcy. Żaden pośrednik nie trzyma danych, a sprzedawcy płacisz bezpośrednio kartą, przez PayPal lub w HOT.", "Zapłać sprzedawcy kartą, przez PayPal lub w HOT. Rękodzieło jest wysyłane z numerem śledzenia; pliki cyfrowe trafiają do aplikacji zaszyfrowane tylko dla ciebie."], "ja": ["ここにあるショップはすべて作り手のものです。データを預かる仲介者はおらず、代金はカード、PayPal、HOTで販売者に直接支払います。", "カード、PayPal、HOTで販売者に支払います。ハンドメイド品は追跡番号付きで発送され、デジタルファイルはあなた専用に暗号化されてアプリに届きます。"]})) { T[k].lead = v[0]; T[k].how = [T[k].how[0], T[k].how[1], v[1]]; }
+
 // Etsy-style top-level groups; each lists the app categories it shows.
 const GROUPS = {
   accessories:['accessories'], art:['handmade_art','art'], bags:['bags'], bath:['bath'], books:['ebooks','music'],
@@ -261,6 +263,7 @@ async function image(id) {
 }
 
 // ---- sample data (used until the gateway is connected) --------------------
+const FIAT = {"Gold ring with pink gemstone": "89", "Vinyl: Night Tape, side A": "24", "Hand-poured soy candle": "22", "Linen weekly planner": "9", "Beaded glass necklace": "38", "Speckled stoneware mug": "32", "Botanical watercolor print": "18", "Gold hoop earrings": "48", "Merino yarn & needles kit": "34", "Wildflower embroidery hoop": "42", "Hand-thrown ceramic bowl": "36", "Leather card wallet": "45", "Olive oil soap trio": "14", "Macramé wall hanging": "40", "Ceramic bud vase": "28", "Woven storage basket": "52"};
 const SAMPLES = [
   ['Gold ring with pink gemstone','jewelry','Mira Atelier','1200',4.9,31,'ring'],
   ['Vinyl: Night Tape, side A','music','Night Tape','300',4.8,41,'vinyl'],
@@ -279,8 +282,8 @@ const SAMPLES = [
   ['Ceramic bud vase','ceramics','Clay Room','340',4.7,15,'jug'],
   ['Woven storage basket','home','Rush & Reed','610',4.9,7,'play']
 ].map(([title, category, store, price, avg, n, img], i) => ({
-  id: 'sample-' + i, title, category, price_hot: price, rating_avg: avg, rating_count: n,
-  store: {name: store}, description: '', _img: '/img/' + img + '.jpg', updated_at: 0
+  id: 'sample-' + i, title, category, price_hot: price, price_fiat: FIAT[title], rating_avg: avg, rating_count: n,
+  store: {name: store, currency: 'USD'}, description: '', _img: '/img/' + img + '.jpg', updated_at: 0
 }));
 function sampleArt(p) { return `<img src="${p._img}" alt="${esc(p.title)}" loading="lazy">`; }
 
@@ -293,7 +296,13 @@ function stars(avg, n) {
 let favs = new Set((() => { try { return JSON.parse(localStorage.getItem('pc-favs') || '[]'); } catch { return []; } })());
 function saveFavs() { try { localStorage.setItem('pc-favs', JSON.stringify([...favs])); } catch {} $('#favDot').hidden = !favs.size; }
 function favBtn(p) { const on = favs.has(p.id); return `<button class="fav" data-fav="${esc(p.id)}" aria-pressed="${on}" aria-label="${esc(t().favAdd)}"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-4.4-7.5-10.1A4.4 4.4 0 0 1 12 7.6a4.4 4.4 0 0 1 7.5 2.8c0 5.7-7.5 10.1-7.5 10.1z" fill="${on ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2"/></svg></button>`; }
-function price(p) { return `${Number(p.price_hot).toLocaleString(lang)} HOT`; }
+function price(p) {
+  const cur = p.store.currency || '';
+  if (p.price_fiat && cur) {
+    try { return Number(p.price_fiat).toLocaleString(lang, {style: 'currency', currency: cur}); } catch { return `${p.price_fiat} ${cur}`; }
+  }
+  return `${Number(p.price_hot).toLocaleString(lang)} HOT`;
+}
 function visible() {
   const q = state.q.trim().toLowerCase();
   return (state.products || []).filter(p =>

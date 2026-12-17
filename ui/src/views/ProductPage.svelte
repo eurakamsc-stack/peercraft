@@ -1,6 +1,6 @@
 <script lang="ts">
-  import type { Api, Item, Product, Review, Store } from "../lib/api";
-  import { isPhysical, sameHash } from "../lib/api";
+  import type { Api, Item, Method, Product, Review, Store } from "../lib/api";
+  import { fiatTotal, isPhysical, methodsFor, sameHash } from "../lib/api";
   import { checkPayment, connectWallet, injected, isAddress, isTxHash, orderTotal, payWithWallet } from "../lib/eth";
   import { fill, t } from "../lib/i18n";
   import type { NetSettings } from "../lib/settings";
@@ -10,7 +10,7 @@
     api: Api; net: NetSettings; product: Item<Product>; back: () => void; ordered: () => void;
   } = $props();
 
-  let store: Item<Store> | null = $state(null);
+  let store = $state<Item<Store> | null>(null);
   let reviews: Item<Review>[] = $state([]);
   let buying = $state(false);
   let wallet = $state("");
@@ -28,7 +28,16 @@
   let maxQty = $derived(Math.min(99, stockLeft ?? 99));
   let shippingHot = $derived(physical ? product.value.shipping_hot || "0" : "");
   let total = $derived(orderTotal(product.value.price_hot, physical ? qty : 1, shippingHot));
-  let canOrder = $derived(isAddress(wallet) && isTxHash(tx) && (!physical || (address.trim().length > 5 && qty >= 1 && qty <= maxQty)));
+  let methods = $derived(methodsFor(store?.value, product.value));
+  let method = $state<Method | "">("");
+  $effect(() => { if (!method || !methods.includes(method as Method)) method = methods[0] ?? ""; });
+  let shippingFiat = $derived(physical ? product.value.shipping_fiat || "0" : "");
+  let fiat = $derived(product.value.price_fiat ? fiatTotal(product.value.price_fiat, physical ? qty : 1, shippingFiat) : "");
+  let cur = $derived(store?.value.currency ?? "");
+  let payNote = $state("");
+  let shipOk = $derived(!physical || (address.trim().length > 5 && qty >= 1 && qty <= maxQty));
+  let canOrder = $derived(shipOk && (method === "hot" ? isAddress(wallet) && isTxHash(tx) : method !== ""));
+  let paypalUrl = $derived(store?.value.paypal_me ? `https://paypal.me/${store.value.paypal_me}/${fiat}${cur}` : "");
   let avg = $derived(reviews.length ? reviews.reduce((s, r) => s + r.value.rating, 0) / reviews.length : 0);
 
   $effect(() => {
@@ -57,6 +66,16 @@
       // Use the latest revision so the price matches what the buyer sees.
       const latest = await api.latestProduct(product.hash);
       const revision = latest!.signed_action.hashed.hash;
+      if (method !== "hot") {
+        const o = {
+          product_hash: revision, seller: product.author, price_hot: "", buyer_wallet: "", tx_hash: "",
+          method, price_fiat: product.value.price_fiat ?? "", currency: cur, pay_note: payNote.trim().slice(0, 300),
+          shipping_fiat: physical ? product.value.shipping_fiat ?? "" : "",
+        };
+        if (physical) await api.placeOrder({ ...o, quantity: qty }, address.trim());
+        else await api.createOrder(o);
+        ordered(); busy = false; return;
+      }
       const check = await checkPayment(net, tx.trim(), wallet.trim(), store!.value.wallet_address, total)
         .catch(() => ({ ok: false, pending: true, reason: "" }) as const);
       if (!check.ok && !check.pending) { msg = check.reason; busy = false; return; }
@@ -79,10 +98,10 @@
     <p class="muted">{$t(product.value.category as any)}</p>
     <h1>{product.value.title}</h1>
     {#if store}<p>{$t("by")} <b>{store.value.name}</b></p>{/if}
-    <p class="big">{product.value.price_hot} HOT</p>
+    <p class="big">{#if product.value.price_fiat}{product.value.price_fiat} {cur}{/if}{#if product.value.price_fiat && product.value.price_hot}<span class="or"> · </span>{/if}{#if product.value.price_hot}{product.value.price_hot} HOT{/if}</p>
     {#if physical}
       <p class="ship">
-        {shippingHot === "0" ? $t("freeShipping") : fill($t("plusShipping"), shippingHot)}
+        {#if product.value.price_fiat}{shippingFiat === "0" ? $t("freeShipping") : `+ ${shippingFiat} ${cur}`}{:else}{shippingHot === "0" ? $t("freeShipping") : fill($t("plusShipping"), shippingHot)}{/if}
         · {product.value.ships_to?.length ? fill($t("shipsOnly"), product.value.ships_to.join(", ")) : $t("worldwide")}
         {#if product.value.processing_days}· {fill($t("readyIn"), product.value.processing_days)}{/if}
         {#if stockLeft !== null}· <b class:err={soldOut}>{soldOut ? $t("soldOut") : fill($t("left"), stockLeft)}</b>{/if}
@@ -94,7 +113,7 @@
     {#if mine}
       <p class="note">{$t("yourProduct")}</p>
     {:else if !buying}
-      <button class="btn" onclick={() => (buying = true)} disabled={!store || soldOut}>{soldOut ? $t("soldOut") : $t("buy")}</button>
+      <button class="btn" onclick={() => (buying = true)} disabled={!store || soldOut || !methods.length}>{soldOut ? $t("soldOut") : $t("buy")}</button>
     {:else if store}
       <div class="pay">
         <h2>{$t("payTitle")}</h2>
@@ -103,20 +122,37 @@
           <label>{$t("address")}<textarea rows="4" bind:value={address} maxlength="1500"></textarea></label>
           <p class="muted small">🔒 {$t("addressNote")}</p>
         {/if}
-        <p>{$t("payStep1")}</p>
-        <div class="row"><code>{total} HOT</code>{#if physical}<span class="muted small">{$t("total")}: {qty} × {product.value.price_hot} + {shippingHot}</span>{/if}</div>
-        <div class="row"><code class="addr">{store.value.wallet_address}</code>
-          <button class="ghost" onclick={() => copy(store!.value.wallet_address, "a")}>{copied === "a" ? $t("copied") : $t("copy")}</button></div>
-        <p class="muted small">{net.label}</p>
-        {#if injected()}
-          <button class="btn" onclick={payInBrowser} disabled={busy}>{$t("payWallet")}</button>
-        {:else}
-          <p class="muted small">{$t("walletMissing")}</p>
+        {#if methods.length > 1}
+          <div class="methods" role="radiogroup" aria-label={$t("payWith")}>
+            {#each methods as m}
+              <button role="radio" aria-checked={method === m} class:on={method === m} onclick={() => (method = m)}>
+                {m === "card" ? $t("mCard") : m === "paypal" ? $t("mPaypal") : $t("mHot")}</button>
+            {/each}
+          </div>
         {/if}
-        <p>{$t("payStep2")}</p>
-        <label>{$t("yourWallet")}<input bind:value={wallet} placeholder="0x…" spellcheck="false" /></label>
-        <label>{$t("txId")}<input bind:value={tx} placeholder="0x…" spellcheck="false" /></label>
-        <button class="btn" onclick={placeOrder} disabled={busy || !canOrder}>{busy ? $t("saving") : $t("placeOrder")}</button>
+        {#if method === "hot"}
+        <p>{$t("payStep1")}</p>
+          <div class="row"><code>{total} HOT</code>{#if physical}<span class="muted small">{$t("total")}: {qty} × {product.value.price_hot} + {shippingHot}</span>{/if}</div>
+          <div class="row"><code class="addr">{store.value.wallet_address}</code>
+            <button class="ghost" onclick={() => copy(store!.value.wallet_address, "a")}>{copied === "a" ? $t("copied") : $t("copy")}</button></div>
+          <p class="muted small">{net.label}</p>
+          {#if injected()}
+            <button class="btn" onclick={payInBrowser} disabled={busy}>{$t("payWallet")}</button>
+          {:else}
+            <p class="muted small">{$t("walletMissing")}</p>
+          {/if}
+          <p>{$t("payStep2")}</p>
+          <label>{$t("yourWallet")}<input bind:value={wallet} placeholder="0x…" spellcheck="false" /></label>
+          <label>{$t("txId")}<input bind:value={tx} placeholder="0x…" spellcheck="false" /></label>
+        {:else}
+          <div class="row"><span>{$t("amountDue")}:</span><code>{fiat} {cur}</code>
+            {#if physical}<span class="muted small">{qty} × {product.value.price_fiat} + {shippingFiat}</span>{/if}</div>
+          <p>{method === "card" ? $t("cardStep") : $t("paypalStep")}</p>
+          <a class="btn" href={method === "card" ? store.value.card_link : paypalUrl} target="_blank" rel="noreferrer">{method === "card" ? $t("openCard") : $t("openPaypal")} ↗</a>
+          <label>{$t("payNote")}<input bind:value={payNote} maxlength="300" /></label>
+          <p class="muted small">{$t("fiatWait")}</p>
+        {/if}
+        <button class="btn" onclick={placeOrder} disabled={busy || !canOrder}>{busy ? $t("saving") : method === "hot" ? $t("placeOrder") : $t("iPaid")}</button>
         {#if msg}<p class="err">{msg}</p>{/if}
       </div>
     {/if}
@@ -147,5 +183,10 @@
   .addr { overflow-wrap: anywhere; }
   .rev { border-bottom: 1px solid var(--line); padding: 12px 0; }
   .rev p { margin: 4px 0; }
+  .methods { display: flex; gap: 8px; flex-wrap: wrap; }
+  .methods button { border: 1.5px solid var(--line); background: var(--bg); border-radius: 999px; padding: 10px 18px; font-weight: 600; cursor: pointer; min-height: 44px; }
+  .methods button.on { border-color: var(--ink); background: var(--ink); color: var(--bg); }
+  .or { color: var(--soft); font-weight: 500; }
+  a.btn { text-decoration: none; justify-self: start; }
   .note { background: var(--card); padding: 12px; border-radius: 10px; }
 </style>

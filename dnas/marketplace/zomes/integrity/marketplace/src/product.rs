@@ -25,6 +25,12 @@ pub struct Product {
     /// Days the seller needs before shipping.
     #[serde(default)]
     pub processing_days: u8,
+    /// Price in the store's currency for card and PayPal; empty means HOT only.
+    #[serde(default)]
+    pub price_fiat: String,
+    /// Shipping in the store's currency (physical products); empty or "0" is free.
+    #[serde(default)]
+    pub shipping_fiat: String,
 }
 
 impl Product {
@@ -48,8 +54,8 @@ pub fn validate_create_product(
     if char_len(&product.description) > 5000 {
         return invalid("Product description is too long");
     }
-    if !is_price(&product.price_hot) {
-        return invalid("Price must be a positive number of HOT");
+    if let r @ ValidateCallbackResult::Invalid(_) = validate_product_price(&product)? {
+        return Ok(r);
     }
     if !CATEGORIES.contains(&product.category.as_str()) {
         return invalid("Unknown product category");
@@ -60,12 +66,28 @@ pub fn validate_create_product(
     validate_product_shipping(&product)
 }
 
+fn validate_product_price(product: &Product) -> ExternResult<ValidateCallbackResult> {
+    if !product.price_hot.is_empty() && !is_price(&product.price_hot) {
+        return invalid("HOT price must be a positive number");
+    }
+    if !product.price_fiat.is_empty() && !is_fiat_price(&product.price_fiat) {
+        return invalid("Card price must be a positive amount with at most 2 decimals");
+    }
+    if product.price_hot.is_empty() && product.price_fiat.is_empty() {
+        return invalid("Set a price in HOT, in money, or both");
+    }
+    if !product.shipping_fiat.is_empty() && product.shipping_fiat != "0" && !is_fiat_price(&product.shipping_fiat) {
+        return invalid("Card shipping price must be zero or an amount with at most 2 decimals");
+    }
+    Ok(ValidateCallbackResult::Valid)
+}
+
 fn validate_product_shipping(product: &Product) -> ExternResult<ValidateCallbackResult> {
     if !(product.kind.is_empty() || product.kind == KIND_DIGITAL || product.kind == KIND_PHYSICAL) {
         return invalid("Product kind must be digital or physical");
     }
     if !product.is_physical() {
-        if !product.shipping_hot.is_empty() || !product.ships_to.is_empty() {
+        if !product.shipping_hot.is_empty() || !product.shipping_fiat.is_empty() || !product.ships_to.is_empty() {
             return invalid("Only physical products have shipping");
         }
         return Ok(ValidateCallbackResult::Valid);
@@ -100,7 +122,10 @@ pub fn validate_update_product(
     if product.is_physical() != original_product.is_physical() {
         return invalid("A product cannot switch between digital and physical");
     }
-    Ok(ValidateCallbackResult::Valid)
+    if let r @ ValidateCallbackResult::Invalid(_) = validate_product_price(&product)? {
+        return Ok(r);
+    }
+    validate_product_shipping(&product)
 }
 
 pub fn validate_delete_product(

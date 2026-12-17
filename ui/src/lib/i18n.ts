@@ -54,6 +54,15 @@ const en = {
   tipReview: "Ask happy buyers for a review", tipReviewP: "Reviews help new buyers trust your shop.", go: "Open", paidOrders: "paid",
   openShopFirst: "Open your shop to see your dashboard.", toShipShort: "To ship",
 
+  payWith: "How do you want to pay?", mCard: "Card", mPaypal: "PayPal", mHot: "HOT (crypto)",
+  cardStep: "Pay the seller on their card payment page, then come back and place the order.", openCard: "Open card payment page",
+  paypalStep: "Pay the seller with PayPal, then come back and place the order.", openPaypal: "Pay with PayPal",
+  amountDue: "Amount to pay", payNote: "Name or receipt number on your payment (helps the seller find it)", iPaid: "I paid, place order",
+  fiatWait: "The seller confirms your payment and then ships or sends your file.", markPaid: "Payment received", payVia: "Paid by {n}",
+  payTo: "Ways to get paid", payToNote: "Add at least one. Money goes straight to you; PeerCraft never holds it.",
+  currency: "Currency", cardLink: "Card payment link (your Stripe Payment Link, set to let customers choose the amount)", paypalMe: "PayPal.me name",
+  priceFiat: "Price for card & PayPal", shippingFiat: "Shipping for card & PayPal", priceHotOpt: "Price in HOT (optional)", needPrice: "Set at least one price.",
+
 };
 type Dict = typeof en;
 const tr: Dict = {
@@ -109,6 +118,15 @@ const tr: Dict = {
   tipShip: "Nereye kargoladığını yaz", tipShipP: "Tüm dünyaya göndermek için ülkeleri boş bırak, ya da gönderdiğin ülkeleri yaz.",
   tipReview: "Memnun alıcılardan yorum iste", tipReviewP: "Yorumlar yeni alıcıların mağazana güvenmesini sağlar.", go: "Aç", paidOrders: "ödendi",
   openShopFirst: "Kontrol panelini görmek için önce mağazanı aç.", toShipShort: "Kargolanacak",
+
+  payWith: "Nasıl ödemek istersin?", mCard: "Kart", mPaypal: "PayPal", mHot: "HOT (kripto)",
+  cardStep: "Satıcının kart ödeme sayfasında öde, sonra buraya dönüp siparişi ver.", openCard: "Kart ödeme sayfasını aç",
+  paypalStep: "Satıcıya PayPal ile öde, sonra buraya dönüp siparişi ver.", openPaypal: "PayPal ile öde",
+  amountDue: "Ödenecek tutar", payNote: "Ödemedeki isim veya makbuz numarası (satıcının ödemeyi bulmasını sağlar)", iPaid: "Ödedim, siparişi ver",
+  fiatWait: "Satıcı ödemeni onaylar, sonra kargolar ya da dosyanı gönderir.", markPaid: "Ödeme geldi", payVia: "{n} ile ödendi",
+  payTo: "Ödeme alma yolları", payToNote: "En az birini ekle. Para doğrudan sana gelir; PeerCraft hiçbir zaman parayı tutmaz.",
+  currency: "Para birimi", cardLink: "Kart ödeme linki (Stripe Payment Link; müşterinin tutarı girmesine izin ver)", paypalMe: "PayPal.me adı",
+  priceFiat: "Kart ve PayPal fiyatı", shippingFiat: "Kart ve PayPal kargo ücreti", priceHotOpt: "HOT fiyatı (isteğe bağlı)", needPrice: "En az bir fiyat gir.",
 
 };
 

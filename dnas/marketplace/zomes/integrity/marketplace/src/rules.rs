@@ -64,6 +64,30 @@ pub fn normalize_amount(s: &str) -> &str {
     if s.is_empty() { "0" } else { s }
 }
 
+/// Three uppercase letters, like "USD" or "EUR".
+pub fn is_currency(s: &str) -> bool {
+    s.len() == 3 && s.chars().all(|c| c.is_ascii_uppercase())
+}
+
+/// An https link without spaces, at most 300 bytes.
+pub fn is_https_link(s: &str) -> bool {
+    s.len() > 8 && s.len() <= 300 && s.starts_with("https://") && !s.chars().any(|c| c.is_whitespace() || c == '"' || c == '<' || c == '>')
+}
+
+/// A PayPal.me name: 1 to 20 letters or digits.
+pub fn is_paypal_name(s: &str) -> bool {
+    !s.is_empty() && s.len() <= 20 && s.chars().all(|c| c.is_ascii_alphanumeric())
+}
+
+/// A money amount with at most 2 decimals (card and PayPal prices).
+pub fn is_fiat_price(s: &str) -> bool {
+    is_price(s) && s.split('.').nth(1).map_or(true, |f| f.len() <= 2)
+}
+
+pub const METHOD_HOT: &str = "hot";
+pub const METHOD_CARD: &str = "card";
+pub const METHOD_PAYPAL: &str = "paypal";
+
 /// Two uppercase letters, like "TR" or "US".
 pub fn is_country(s: &str) -> bool {
     s.len() == 2 && s.chars().all(|c| c.is_ascii_uppercase())
@@ -116,6 +140,14 @@ mod tests {
         assert!(!is_price("1."));
         assert!(!is_price("1.2.3"));
         assert!(!is_price(""));
+        assert!(is_fiat_price("12.50"));
+        assert!(!is_fiat_price("12.505"));
+        assert!(is_https_link("https://buy.stripe.com/abc"));
+        assert!(!is_https_link("http://x.com"));
+        assert!(!is_https_link("https://a b"));
+        assert!(is_paypal_name("Bohemilla"));
+        assert!(!is_paypal_name("a.b"));
+        assert!(is_currency("CAD"));
         assert!(is_amount("0"));
         assert!(is_amount(""));
         assert!(is_amount("12.5"));

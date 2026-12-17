@@ -18,11 +18,27 @@ pub struct Order {
     /// Delivery address, boxed so only the buyer and seller can read it.
     #[serde(default)]
     pub ship_to: Option<XSalsa20Poly1305EncryptedData>,
+    /// "hot" (default when empty), "card" or "paypal".
+    #[serde(default)]
+    pub method: String,
+    /// Card/PayPal price and shipping copied from the product, in the store's currency.
+    #[serde(default)]
+    pub price_fiat: String,
+    #[serde(default)]
+    pub shipping_fiat: String,
+    #[serde(default)]
+    pub currency: String,
+    /// What the buyer tells the seller to find the payment (name or receipt number).
+    #[serde(default)]
+    pub pay_note: String,
 }
 
 impl Order {
     pub fn units(&self) -> u32 {
         self.quantity.max(1)
+    }
+    pub fn is_hot(&self) -> bool {
+        self.method.is_empty() || self.method == METHOD_HOT
     }
 }
 
@@ -38,14 +54,39 @@ pub fn validate_create_order(
     if action.author() == &order.seller {
         return invalid("You cannot buy your own product");
     }
-    if order.price_hot != product.price_hot {
-        return invalid("Order price must match the product price");
-    }
-    if !is_eth_address(&order.buyer_wallet) {
-        return invalid("Buyer wallet must look like 0x followed by 40 hex characters");
-    }
-    if !is_tx_hash(&order.tx_hash) {
-        return invalid("Payment transaction hash is not valid");
+    let (_store_record, store): (Record, crate::Store) = get_entry(product.store_hash.clone())?;
+    if order.is_hot() {
+        if !is_price(&product.price_hot) || order.price_hot != product.price_hot {
+            return invalid("Order price must match the product price");
+        }
+        if !is_eth_address(&order.buyer_wallet) {
+            return invalid("Buyer wallet must look like 0x followed by 40 hex characters");
+        }
+        if !is_tx_hash(&order.tx_hash) {
+            return invalid("Payment transaction hash is not valid");
+        }
+        if !order.price_fiat.is_empty() || !order.shipping_fiat.is_empty() {
+            return invalid("HOT orders have no card price");
+        }
+    } else {
+        if order.method != METHOD_CARD && order.method != METHOD_PAYPAL {
+            return invalid("Unknown payment method");
+        }
+        if !store.accepts(&order.method) {
+            return invalid("This shop does not take that payment method");
+        }
+        if !is_fiat_price(&product.price_fiat) || order.price_fiat != product.price_fiat {
+            return invalid("Order price must match the product price");
+        }
+        if order.currency != store.currency {
+            return invalid("Order currency must match the shop currency");
+        }
+        if !order.price_hot.is_empty() || !order.buyer_wallet.is_empty() || !order.tx_hash.is_empty() || !order.shipping_hot.is_empty() {
+            return invalid("Card and PayPal orders have no HOT payment details");
+        }
+        if char_len(&order.pay_note) > 300 {
+            return invalid("Payment note is too long");
+        }
     }
     if product.is_physical() {
         if order.units() > MAX_QUANTITY {
@@ -54,13 +95,16 @@ pub fn validate_create_order(
         if product.stock.map_or(false, |left| order.units() > left) {
             return invalid("Not enough items in stock");
         }
-        if normalize_amount(&order.shipping_hot) != normalize_amount(&product.shipping_hot) {
+        if order.is_hot() && normalize_amount(&order.shipping_hot) != normalize_amount(&product.shipping_hot) {
+            return invalid("Order shipping must match the product shipping price");
+        }
+        if !order.is_hot() && normalize_amount(&order.shipping_fiat) != normalize_amount(&product.shipping_fiat) {
             return invalid("Order shipping must match the product shipping price");
         }
         if order.ship_to.is_none() {
             return invalid("Physical orders need a delivery address");
         }
-    } else if order.quantity > 1 || !order.shipping_hot.is_empty() || order.ship_to.is_some() {
+    } else if order.quantity > 1 || !order.shipping_hot.is_empty() || !order.shipping_fiat.is_empty() || order.ship_to.is_some() {
         return invalid("Digital orders have no quantity, shipping or address");
     }
     Ok(ValidateCallbackResult::Valid)

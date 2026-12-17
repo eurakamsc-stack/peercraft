@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { Api, Item, Order, Product, Store } from "../lib/api";
-  import { item, isPhysical, sameHash } from "../lib/api";
+  import { fiatTotal, isHotOrder, item, isPhysical, sameHash } from "../lib/api";
   import { orderTotal } from "../lib/eth";
   import { fill, t } from "../lib/i18n";
   import Cover from "./Cover.svelte";
@@ -39,11 +39,14 @@
 
   const physical = (s: Sale) => isPhysical(s.product) || !!s.order.value.ship_to;
   const units = (s: Sale) => (physical(s) ? s.order.value.quantity || 1 : 1);
+  const hot = (s: Sale) => isHotOrder(s.order.value);
   const total = (s: Sale) =>
-    physical(s) ? orderTotal(s.order.value.price_hot, units(s), s.order.value.shipping_hot ?? "") : s.order.value.price_hot;
+    !hot(s) ? fiatTotal(s.order.value.price_fiat ?? "", units(s), s.order.value.shipping_fiat ?? "")
+    : physical(s) ? orderTotal(s.order.value.price_hot, units(s), s.order.value.shipping_hot ?? "") : s.order.value.price_hot;
+  const unit = (s: Sale) => (hot(s) ? "HOT" : s.order.value.currency ?? "");
 
   let open = $derived(sales.filter(s => !s.done));
-  let toCheck = $derived(open.filter(s => !physical(s)).length);
+  let toCheck = $derived(open.filter(s => !physical(s) || (!hot(s) && !s.done)).length - open.filter(s => physical(s) && !hot(s)).length);
   let toShip = $derived(open.filter(physical).length);
   let soldOut = $derived(products.filter(p => isPhysical(p.value) && p.value.stock === 0).length);
   let low = $derived(products.filter(p => isPhysical(p.value) && p.value.stock != null && p.value.stock > 0 && p.value.stock <= 2).length);
@@ -51,7 +54,11 @@
   let delivered = $derived(sales.filter(s => s.done).length);
 
   let inPeriod = $derived(sales.filter(s => s.done && s.order.time >= Date.now() - days * 864e5));
-  let revenue = $derived(inPeriod.reduce((a, s) => a + Number(total(s)), 0));
+  let revenue = $derived.by(() => {
+    const by: Record<string, number> = {};
+    for (const s of inPeriod) by[unit(s)] = (by[unit(s)] ?? 0) + Number(total(s));
+    return Object.entries(by);
+  });
   let itemsSold = $derived(inPeriod.reduce((a, s) => a + units(s), 0));
   let buyers = $derived(new Set(inPeriod.map(s => s.order.value.buyer_wallet.toLowerCase())).size);
 
@@ -115,7 +122,9 @@
   </div>
   <div class="stats">
     <div><span>{$t("statOrders")}</span><b>{inPeriod.length}</b></div>
-    <div><span>{$t("statRevenue")}</span><b>{fmt(revenue)} <small>HOT</small></b></div>
+    <div><span>{$t("statRevenue")}</span>
+      {#if !revenue.length}<b>0</b>{/if}
+      {#each revenue as [u, v]}<b>{fmt(v)} <small>{u}</small></b>{/each}</div>
     <div><span>{$t("statItems")}</span><b>{itemsSold}</b></div>
     <div><span>{$t("statBuyers")}</span><b>{buyers}</b></div>
   </div>
@@ -129,7 +138,7 @@
           <div class="th"><Cover src={s.product?.cover_image} category={s.product?.category} title={s.product?.title} /></div>
           <div class="grow"><b>{s.product?.title ?? "…"}</b>
             <span class="muted small">{new Date(s.order.time).toLocaleString()}{#if physical(s)} · × {units(s)}{/if}</span></div>
-          <div class="amt">{total(s)} HOT<span class="small" class:ok={s.done}>{s.done ? (physical(s) ? $t("shipped") : $t("delivered")) : physical(s) ? $t("toShipShort") : $t("pending")}</span></div>
+          <div class="amt">{total(s)} {unit(s)}<span class="small" class:ok={s.done}>{s.done ? (physical(s) ? $t("shipped") : $t("delivered")) : physical(s) ? $t("toShipShort") : $t("pending")}</span></div>
         </div>
       {/each}
     </section>

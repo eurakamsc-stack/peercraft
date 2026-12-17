@@ -33,6 +33,9 @@ fn store() -> Store {
         description: "Calm planners".into(),
         wallet_address: SELLER_WALLET.into(),
         logo: String::new(),
+        currency: String::new(),
+        card_link: String::new(),
+        paypal_me: String::new(),
     }
 }
 
@@ -49,6 +52,8 @@ fn product(store_hash: ActionHash) -> Product {
         stock: None,
         ships_to: vec![],
         processing_days: 0,
+        price_fiat: String::new(),
+        shipping_fiat: String::new(),
     }
 }
 
@@ -109,6 +114,11 @@ async fn buy_deliver_and_review() {
         quantity: 0,
         shipping_hot: String::new(),
         ship_to: None,
+        method: String::new(),
+        price_fiat: String::new(),
+        shipping_fiat: String::new(),
+        currency: String::new(),
+        pay_note: String::new(),
     };
     let res: Result<Record, _> = bob_c.call_fallible(&bob, "create_order", bad.clone()).await;
     assert!(res.is_err(), "order price must match");
@@ -283,6 +293,11 @@ async fn buy_after_price_change() {
                 quantity: 0,
                 shipping_hot: String::new(),
                 ship_to: None,
+                method: String::new(),
+                price_fiat: String::new(),
+                shipping_fiat: String::new(),
+                currency: String::new(),
+                pay_note: String::new(),
             },
         )
         .await;
@@ -357,6 +372,11 @@ async fn physical_order_ship_and_track() {
         quantity: qty,
         shipping_hot: shipping.into(),
         ship_to: None,
+        method: String::new(),
+        price_fiat: String::new(),
+        shipping_fiat: String::new(),
+        currency: String::new(),
+        pay_note: String::new(),
     };
 
     // No address, wrong shipping or too many items: rejected.
@@ -412,4 +432,85 @@ async fn physical_order_ship_and_track() {
     let latest: Option<Record> = bob_c.call(&bob, "get_latest_product", product_hash.clone()).await;
     let p: Product = latest.unwrap().entry().to_app_option().unwrap().unwrap();
     assert_eq!(p.stock, Some(1));
+}
+
+
+#[tokio::test(flavor = "multi_thread")]
+async fn card_order_for_handmade_item() {
+    let (conductors, cells) = setup().await;
+    let (alice_c, bob_c) = (conductors.get(0).unwrap(), conductors.get(1).unwrap());
+    let alice = cells[0].zome("marketplace");
+    let bob = cells[1].zome("marketplace");
+    let alice_key = cells[0].agent_pubkey().clone();
+
+    // A shop with no way to get paid is rejected; card needs a currency.
+    let mut s = store();
+    s.wallet_address = String::new();
+    let res: Result<Record, _> = alice_c.call_fallible(&alice, "create_store", s.clone()).await;
+    assert!(res.is_err(), "shop needs a payment method");
+    s.card_link = "https://buy.stripe.com/test_123".into();
+    let res: Result<Record, _> = alice_c.call_fallible(&alice, "create_store", s.clone()).await;
+    assert!(res.is_err(), "card needs a currency");
+    s.currency = "CAD".into();
+    let store_rec: Record = alice_c.call(&alice, "create_store", s).await;
+
+    // Card-only product: no HOT price.
+    let mut p = product(store_rec.action_address().clone());
+    p.kind = "physical".into();
+    p.category = "jewelry".into();
+    p.price_hot = String::new();
+    p.price_fiat = "25.50".into();
+    p.shipping_fiat = "5".into();
+    p.stock = Some(2);
+    let res: Result<Record, _> = alice_c
+        .call_fallible(&alice, "create_product", Product { price_fiat: String::new(), ..p.clone() })
+        .await;
+    assert!(res.is_err(), "a product needs some price");
+    let prod: Record = alice_c.call(&alice, "create_product", p).await;
+    await_consistency(&cells).await.unwrap();
+
+    let order = |method: &str, currency: &str| Order {
+        product_hash: prod.action_address().clone(),
+        seller: alice_key.clone(),
+        price_hot: String::new(),
+        buyer_wallet: String::new(),
+        tx_hash: String::new(),
+        quantity: 1,
+        shipping_hot: String::new(),
+        ship_to: None,
+        method: method.into(),
+        price_fiat: "25.50".into(),
+        shipping_fiat: "5".into(),
+        currency: currency.into(),
+        pay_note: "Paid as Bob B.".into(),
+    };
+    let place = |o: Order| PlaceOrderInput { order: o, address: Some("Bob, 1 Main St, Toronto".into()) };
+
+    let res: Result<Record, _> = bob_c.call_fallible(&bob, "place_order", place(order("paypal", "CAD"))).await;
+    assert!(res.is_err(), "shop does not take PayPal");
+    let res: Result<Record, _> = bob_c.call_fallible(&bob, "place_order", place(order("card", "USD"))).await;
+    assert!(res.is_err(), "currency must match");
+    let res: Result<Record, _> = bob_c.call_fallible(&bob, "place_order", place(order("hot", "CAD"))).await;
+    assert!(res.is_err(), "HOT order needs HOT details");
+
+    let rec: Record = bob_c.call(&bob, "place_order", place(order("card", "CAD"))).await;
+    await_consistency(&cells).await.unwrap();
+
+    let listed: Vec<WebProduct> = bob_c.call(&bob, "web_list_products", ()).await;
+    assert_eq!(listed[0].price_fiat, "25.50");
+    assert_eq!(listed[0].shipping_fiat, "5");
+    assert_eq!(listed[0].store.currency, "CAD");
+    assert_eq!(listed[0].store.methods, vec!["card".to_string()]);
+
+    // Seller confirms the card payment outside PeerCraft and ships.
+    let _: Record = alice_c
+        .call(
+            &alice,
+            "ship_order",
+            ShipOrderInput {
+                order_hash: rec.action_address().clone(),
+                shipment: Shipment { carrier: "Canada Post".into(), tracking: "CP1".into(), note: String::new() },
+            },
+        )
+        .await;
 }

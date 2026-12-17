@@ -2,7 +2,7 @@ import type { ActionHash, AgentPubKey, AppClient, Link, Record } from "@holochai
 import { encodeHashToBase64 } from "@holochain/client";
 import { decode } from "@msgpack/msgpack";
 
-export type Store = { name: string; description: string; wallet_address: string; logo: string };
+export type Store = { name: string; description: string; wallet_address: string; logo: string; currency?: string; card_link?: string; paypal_me?: string };
 export type Product = {
   store_hash: ActionHash;
   title: string;
@@ -16,6 +16,9 @@ export type Product = {
   stock?: number | null;
   ships_to?: string[];
   processing_days?: number;
+  /** Price in the store's currency for card and PayPal; empty means HOT only. */
+  price_fiat?: string;
+  shipping_fiat?: string;
 };
 export type Order = {
   product_hash: ActionHash;
@@ -26,7 +29,30 @@ export type Order = {
   quantity?: number;
   shipping_hot?: string;
   ship_to?: unknown;
+  /** "hot" (or empty), "card" or "paypal" */
+  method?: string;
+  price_fiat?: string;
+  shipping_fiat?: string;
+  currency?: string;
+  pay_note?: string;
 };
+export type Method = "hot" | "card" | "paypal";
+export const isHotOrder = (o: Order) => !o.method || o.method === "hot";
+/** Payment methods a store + product combination can take. */
+export function methodsFor(s: Store | undefined | null, p: Product): Method[] {
+  if (!s) return [];
+  const out: Method[] = [];
+  if (s.card_link && p.price_fiat) out.push("card");
+  if (s.paypal_me && p.price_fiat) out.push("paypal");
+  if (s.wallet_address && p.price_hot) out.push("hot");
+  return out;
+}
+/** Money total with 2 decimals: qty × price + shipping. */
+export function fiatTotal(price: string, qty = 1, shipping = ""): string {
+  const c = (v: string) => Math.round(Number(v || "0") * 100);
+  return ((c(price) * qty + c(shipping)) / 100).toFixed(2);
+}
+export const CURRENCIES = ["USD", "EUR", "GBP", "CAD", "AUD", "TRY", "JPY", "CHF", "SEK", "NOK", "DKK", "PLN", "BRL", "MXN"] as const;
 export type Shipment = { carrier: string; tracking: string; note: string };
 export const SHIPMENT_MIME = "application/vnd.peercraft.shipment+json";
 export const isPhysical = (p?: Product | null) => p?.kind === "physical";

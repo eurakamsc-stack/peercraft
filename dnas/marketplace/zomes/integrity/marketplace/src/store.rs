@@ -8,6 +8,44 @@ pub struct Store {
     pub description: String,
     pub wallet_address: String,
     pub logo: String,
+    /// Currency for card and PayPal prices, like "USD". Needed when either is set.
+    #[serde(default)]
+    pub currency: String,
+    /// The seller's own card payment link (Stripe Payment Link or similar).
+    #[serde(default)]
+    pub card_link: String,
+    /// The seller's PayPal.me name.
+    #[serde(default)]
+    pub paypal_me: String,
+}
+
+impl Store {
+    pub fn accepts(&self, method: &str) -> bool {
+        match method {
+            METHOD_CARD => !self.card_link.is_empty(),
+            METHOD_PAYPAL => !self.paypal_me.is_empty(),
+            _ => !self.wallet_address.is_empty(),
+        }
+    }
+}
+
+pub fn validate_store_payment(store: &Store) -> ExternResult<ValidateCallbackResult> {
+    if !store.wallet_address.is_empty() && !is_eth_address(&store.wallet_address) {
+        return invalid("Wallet address must look like 0x followed by 40 hex characters");
+    }
+    if !store.card_link.is_empty() && !is_https_link(&store.card_link) {
+        return invalid("Card payment link must be an https link");
+    }
+    if !store.paypal_me.is_empty() && !is_paypal_name(&store.paypal_me) {
+        return invalid("PayPal.me name can only have letters and digits");
+    }
+    if store.wallet_address.is_empty() && store.card_link.is_empty() && store.paypal_me.is_empty() {
+        return invalid("Add at least one way to get paid");
+    }
+    if (!store.card_link.is_empty() || !store.paypal_me.is_empty()) && !is_currency(&store.currency) {
+        return invalid("Choose a currency for card and PayPal payments");
+    }
+    Ok(ValidateCallbackResult::Valid)
 }
 
 pub fn validate_create_store(
@@ -21,25 +59,22 @@ pub fn validate_create_store(
     if char_len(&store.description) > 2000 {
         return invalid("Store description is too long");
     }
-    if !is_eth_address(&store.wallet_address) {
-        return invalid("Wallet address must look like 0x followed by 40 hex characters");
-    }
     if store.logo.len() > MAX_IMAGE_CHARS {
         return invalid("Store logo is too large");
     }
-    Ok(ValidateCallbackResult::Valid)
+    validate_store_payment(&store)
 }
 
 pub fn validate_update_store(
     action: TypedAction<UpdateData>,
-    _store: Store,
+    store: Store,
     original_action: TypedAction<EntryCreationData>,
     _original_store: Store,
 ) -> ExternResult<ValidateCallbackResult> {
     if action.author() != original_action.author() {
         return invalid("Only the store owner can update a store");
     }
-    Ok(ValidateCallbackResult::Valid)
+    validate_store_payment(&store)
 }
 
 pub fn validate_delete_store(

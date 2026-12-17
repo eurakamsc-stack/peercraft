@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { Api, Item, Order, Product, Store } from "../lib/api";
-  import { item, sameHash, isPhysical } from "../lib/api";
+  import { fiatTotal, isHotOrder, item, sameHash, isPhysical } from "../lib/api";
   import { checkPayment, orderTotal } from "../lib/eth";
   import { short } from "../lib/files";
   import { t } from "../lib/i18n";
@@ -42,7 +42,7 @@
       };
     }));
     loaded = true;
-    if (auto) for (const r of rows) if (!r.delivered && !r.paid) await verify(r);
+    if (auto) for (const r of rows) if (!r.delivered && !r.paid && isHotOrder(r.order.value)) await verify(r);
   }
 
   /** The same transaction may only pay for one order. */
@@ -73,6 +73,28 @@
     r.busy = false;
   }
 
+  /** Card and PayPal: the seller checks their own account, then confirms here. */
+  async function confirmPaid(r: Row) {
+    if (r.busy) return;
+    r.busy = true;
+    try {
+      if (r.physical) {
+        r.paid = true;
+        r.address = (await api.readShipTo(r.order.hash).catch(() => null)) ?? "";
+      } else {
+        await api.deliver(r.order.hash);
+        r.delivered = true;
+      }
+      r.status = "";
+    } catch (e: any) { r.status = e?.message ?? String(e); }
+    r.busy = false;
+  }
+
+  function amount(o: Order) {
+    if (!isHotOrder(o)) return `${fiatTotal(o.price_fiat ?? "", o.quantity || 1, o.shipping_fiat ?? "")} ${o.currency ?? ""}`;
+    return (o.ship_to ? orderTotal(o.price_hot, o.quantity ?? 1, o.shipping_hot ?? "") : o.price_hot) + " HOT";
+  }
+
   async function ship(r: Row) {
     if (r.busy) return;
     if (!r.carrier.trim() && !r.tracking.trim()) { r.status = $t("carrier"); return; }
@@ -97,15 +119,20 @@
 {:else if !rows.length}<div class="empty">{$t("noSales")}</div>
 {:else}
   <div class="scroll"><table>
-    <thead><tr><th>{$t("title")}</th><th>HOT</th><th>{$t("buyer")}</th><th>Tx</th><th></th></tr></thead>
+    <thead><tr><th>{$t("title")}</th><th>{$t("total")}</th><th>{$t("buyer")}</th><th>{$t("payWith").replace("?", "")}</th><th></th></tr></thead>
     <tbody>
       {#each rows as r (r.order.key)}
         <tr>
           <td>{r.title}<div class="muted small">{new Date(r.order.time).toLocaleString()}</div></td>
-          <td>{r.physical ? orderTotal(r.order.value.price_hot, r.order.value.quantity ?? 1, r.order.value.shipping_hot ?? "") : r.order.value.price_hot}
+          <td>{amount(r.order.value)}
             {#if r.physical}<div class="muted small">× {r.order.value.quantity ?? 1}</div>{/if}</td>
-          <td><code>{short(r.order.value.buyer_wallet)}</code></td>
-          <td><a href={net.explorer + r.order.value.tx_hash} target="_blank" rel="noreferrer"><code>{short(r.order.value.tx_hash)}</code></a></td>
+          {#if isHotOrder(r.order.value)}
+            <td><code>{short(r.order.value.buyer_wallet)}</code></td>
+            <td>HOT · <a href={net.explorer + r.order.value.tx_hash} target="_blank" rel="noreferrer"><code>{short(r.order.value.tx_hash)}</code></a></td>
+          {:else}
+            <td class="small">{r.order.value.pay_note || "—"}</td>
+            <td>{r.order.value.method === "card" ? $t("mCard") : $t("mPaypal")}</td>
+          {/if}
           <td>
             {#if r.delivered}<span class="ok">✓ {r.physical ? $t("shipped") : $t("delivered")}</span>
             {:else if r.paid}
@@ -118,6 +145,8 @@
                 <button class="btn" disabled={r.busy} onclick={() => ship(r)}>{$t("markShipped")}</button>
                 {#if r.status}<div class="small err">{r.status}</div>{/if}
               </div>
+            {:else if !isHotOrder(r.order.value)}<button class="ghost" disabled={r.busy} onclick={() => confirmPaid(r)}>{$t("markPaid")}</button>
+              {#if r.status}<div class="small err">{r.status}</div>{/if}
             {:else}<button class="ghost" disabled={r.busy} onclick={() => verify(r)}>{$t("check")}</button>
               {#if r.status}<div class="small err">{r.status}</div>{/if}{/if}
           </td>

@@ -20,6 +20,10 @@ pub struct WebStore {
     pub name: String,
     pub description: String,
     pub logo: String,
+    /// Currency for card and PayPal prices ("" when the shop takes HOT only).
+    pub currency: String,
+    /// Payment methods the shop takes: "hot", "card", "paypal".
+    pub methods: Vec<String>,
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone)]
@@ -43,6 +47,10 @@ pub struct WebProduct {
     pub in_stock: bool,
     /// Countries the seller ships to; empty means worldwide.
     pub ships_to: Vec<String>,
+    /// Price in the shop currency for card and PayPal ("" when HOT only).
+    pub price_fiat: String,
+    /// Shipping in the shop currency ("0" when free; empty when not applicable).
+    pub shipping_fiat: String,
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone)]
@@ -71,10 +79,13 @@ fn web_store(store_hash: &ActionHash) -> ExternResult<Option<WebStore>> {
     let Some(store) = record.entry().to_app_option::<Store>().ok().flatten() else {
         return Ok(None);
     };
+    let methods: Vec<String> = ["hot", "card", "paypal"].iter().filter(|m| store.accepts(m)).map(|m| m.to_string()).collect();
     Ok(Some(WebStore {
         id: store_hash.to_string(),
         name: store.name,
         description: store.description,
+        methods,
+        currency: store.currency,
         logo: store.logo,
     }))
 }
@@ -128,6 +139,11 @@ fn web_product(original: &ActionHash) -> ExternResult<Option<(WebProduct, String
     };
     let in_stock = product.stock.map_or(true, |n| n > 0);
     let ships_to = product.ships_to.clone();
+    let shipping_fiat = match (physical, product.price_fiat.is_empty(), product.shipping_fiat.is_empty()) {
+        (true, false, true) => "0".to_string(),
+        (true, false, false) => product.shipping_fiat.clone(),
+        _ => String::new(),
+    };
     Ok(Some((
         WebProduct {
             id: original.to_string(),
@@ -143,6 +159,8 @@ fn web_product(original: &ActionHash) -> ExternResult<Option<(WebProduct, String
             shipping_hot,
             in_stock,
             ships_to,
+            price_fiat: product.price_fiat,
+            shipping_fiat,
         },
         product.cover_image,
         reviews,
