@@ -139,6 +139,7 @@ export function api(client: AppClient) {
       call<Record>("place_order", { order, address }).then(r => item<Order>(r)),
     shipOrder: (order_hash: ActionHash, shipment: Shipment) => call<Record>("ship_order", { order_hash, shipment }),
     readShipTo: (h: ActionHash) => call<string | null>("read_ship_to", h),
+    getOrder: async (h: ActionHash) => { const r = await call<Record | null>("get_order", h); return r ? item<Order>(r) : null; },
     readContact: (h: ActionHash) => call<string | null>("read_contact", h),
     reportProblem: (order_hash: ActionHash, reason: string, message: string) => call<Record>("report_problem", { order_hash, reason, message }),
     reportsForOrder: async (h: ActionHash) => (await call<Record[]>("get_reports_for_order", h)).map(r => item<Report>(r)),

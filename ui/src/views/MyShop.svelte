@@ -6,11 +6,12 @@
   import Cover from "./Cover.svelte";
   import ImportProducts from "./ImportProducts.svelte";
 
-  let { api }: { api: Api } = $props();
+  let { api, filter = "" }: { api: Api; filter?: string } = $props();
 
   let store = $state<Item<Store> | null>(null);
   let loaded = $state(false);
   let products: Item<Product>[] = $state([]);
+  let shown = $derived(filter.trim() ? products.filter(p => (p.value.title + " " + p.value.description).toLowerCase().includes(filter.trim().toLowerCase())) : products);
   let files: Record<string, FileInfo | null> = $state({});
   let editing = $state(false);
   let s = $state({ name: "", description: "", wallet_address: "", logo: "", currency: "USD", card_link: "", paypal_me: "" });
@@ -201,7 +202,7 @@
     <div>
       <h2>{$t("yourProducts")}</h2>
       {#if !products.length}<p class="muted">{$t("none")}</p>{/if}
-      {#each products as pr (pr.key)}
+      {#each shown as pr (pr.key)}
         <div class="item">
           <div class="thumb"><Cover src={pr.value.cover_image} category={pr.value.category} title={pr.value.title} /></div>
           <div class="grow">

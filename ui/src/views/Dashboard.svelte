@@ -6,7 +6,7 @@
   import Cover from "./Cover.svelte";
 
   type Go = "shop" | "sales" | "settings" | "import";
-  let { api, go }: { api: Api; go: (v: Go) => void } = $props();
+  let { api, go, only = "" }: { api: Api; go: (v: Go) => void; only?: string } = $props();
 
   type Sale = { order: Item<Order>; product: Product | null; done: boolean };
   let store: Item<Store> | null = $state(null);
@@ -82,6 +82,7 @@
 {:else if !store}
   <div class="empty">{$t("openShopFirst")} <div style="margin-top:14px"><button class="btn" onclick={() => go("shop")}>{$t("openShop")}</button></div></div>
 {:else}
+  {#if only !== "stats"}
   <section class="hello">
     <div class="logo">
       {#if store.value.logo?.startsWith("data:image/")}<img src={store.value.logo} alt="" />{:else}<span>{store.value.name.slice(0, 1).toUpperCase()}</span>{/if}
@@ -112,6 +113,7 @@
   </div>
   <p class="muted small">{toCheck + toShip + soldOut + noFile === 0 ? $t("allClear") : $t("tasksNote")}</p>
 
+  {/if}
   <div class="head2">
     <h2>{$t("stats")}</h2>
     <label class="per">{$t("period")}
@@ -129,6 +131,7 @@
     <div><span>{$t("statBuyers")}</span><b>{buyers}</b></div>
   </div>
 
+  {#if only !== "stats"}
   <div class="cols">
     <section>
       <h2>{$t("recent")}</h2>
@@ -151,6 +154,7 @@
       </section>
     {/if}
   </div>
+  {/if}
 {/if}
 
 <style>

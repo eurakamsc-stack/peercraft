@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onMount } from "svelte";
-  import { api as makeApi, type Item, type Product } from "./lib/api";
+  import { api as makeApi, sameHash, type Item, type Product } from "./lib/api";
+  import Extra from "./views/Extra.svelte";
   import { lang, t } from "./lib/i18n";
   import { loadNet } from "./lib/settings";
   import { CLIENT_CONTEXT_KEY, createClientStore } from "./contexts";
@@ -17,7 +18,7 @@
   setContext(CLIENT_CONTEXT_KEY, clientStore);
   onMount(() => clientStore.connect());
 
-  type View = "discover" | "dash" | "shop" | "orders" | "sales" | "settings";
+  type View = "discover" | "dash" | "shop" | "orders" | "sales" | "settings" | "msgs" | "stats" | "reports" | "marketing" | "finances" | "help";
   let view: View = $state("dash");
   let product: Item<Product> | null = $state(null);
   let query = $state("");
@@ -28,14 +29,32 @@
   let api = $derived($clientStore.client ? makeApi($clientStore.client) : null);
 
   function go(v: View | "import") { view = v === "import" ? "shop" : v; product = null; flash = ""; }
-  const managerViews: View[] = ["dash", "shop", "sales", "settings"];
+  const managerViews: View[] = ["dash", "shop", "sales", "settings", "msgs", "stats", "reports", "marketing", "finances", "help"];
   let inManager = $derived(managerViews.includes(view) && !product);
-  const side: [View, "dashboard" | "listings" | "ordersShipping" | "settings", string][] = [
-    ["dash", "dashboard", "M3 11.5 12 4l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"],
-    ["shop", "listings", "M4 7h16M4 12h16M4 17h10"],
-    ["sales", "ordersShipping", "M3 7h11v9H3zM14 10h4l3 3v3h-7M6.5 19a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3zm11 0a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3z"],
-    ["settings", "settings", "M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19 12a7 7 0 0 0-.1-1.2l2-1.6-2-3.4-2.4 1a7 7 0 0 0-2-1.2L14 3h-4l-.5 2.6a7 7 0 0 0-2 1.2l-2.4-1-2 3.4 2 1.6A7 7 0 0 0 5 12c0 .4 0 .8.1 1.2l-2 1.6 2 3.4 2.4-1a7 7 0 0 0 2 1.2L10 21h4l.5-2.6a7 7 0 0 0 2-1.2l2.4 1 2-3.4-2-1.6c.1-.4.1-.8.1-1.2z"],
+  type Key = "search" | "dashboard" | "listings" | "messages" | "ordersNav" | "stats" | "reportsNav" | "marketing" | "finances" | "help" | "settingsNav";
+  // Icons: filled shapes, like Etsy's Shop Manager.
+  const side: [View, Key, string][] = [
+    ["dash", "dashboard", "M3 11 12 3.5 21 11v9.5a.5.5 0 0 1-.5.5H15v-6.5H9V21H3.5a.5.5 0 0 1-.5-.5z"],
+    ["shop", "listings", "M3 13h8v8H3zM6.5 3 11 10H2zM17 13a4 4 0 1 1 0 8 4 4 0 0 1 0-8zM13 3h8v8h-8z"],
+    ["msgs", "messages", "M3 4h18v13H8l-5 4zM7 9h2v2H7zm4 0h2v2h-2zm4 0h2v2h-2z"],
+    ["sales", "ordersNav", "M7 3h10v2h3v16H4V5h3zM8 10h8v2H8zm0 4h8v2H8z"],
+    ["stats", "stats", "M3 13h4v8H3zM10 3h4v18h-4zM17 9h4v12h-4z"],
+    ["reports", "reportsNav", "M5 2h2v20H5zM8 3h12l-3 5 3 5H8z"],
+    ["marketing", "marketing", "M3 9h4l9-5v16l-9-5H6l1 5H4l-1-5zM18 9a3 3 0 0 1 0 6z"],
+    ["finances", "finances", "M12 2 22 7v2H2V7zM4 11h3v7H4zm6.5 0h3v7h-3zM17 11h3v7h-3zM2 20h20v2H2z"],
+    ["help", "help", "M12 2a10 10 0 1 1 0 20 10 10 0 0 1 0-20zm-1 14v2h2v-2zm1-10a4 4 0 0 0-4 4h2a2 2 0 1 1 3 1.7c-1.2.7-2 1.6-2 3.3h2c0-1 .5-1.5 1.4-2A4 4 0 0 0 12 6z"],
+    ["settings", "settingsNav", "M12 15.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM19.4 13l2.1 1.6-2 3.5-2.5-1a7.6 7.6 0 0 1-2.2 1.3L14.5 21h-5l-.4-2.6a7.6 7.6 0 0 1-2.2-1.3l-2.5 1-2-3.5L4.6 13a7.8 7.8 0 0 1 0-2.6L2.5 8.8l2-3.5 2.5 1A7.6 7.6 0 0 1 9.1 5L9.5 2.4h5l.4 2.6a7.6 7.6 0 0 1 2.2 1.3l2.5-1 2 3.5-2.2 1.6a7.8 7.8 0 0 1 0 2.6z"],
   ];
+  let sideSearch = $state("");
+  let sideOpen = $state(true);
+  let myStore = $state<{ name: string; logo: string } | null>(null);
+  $effect(() => {
+    if (!api || !inManager || myStore) return;
+    api.allStores().then(all => {
+      const mine = all.filter(x => sameHash(x.author, api!.me())).sort((a, b) => a.time - b.time)[0];
+      if (mine) myStore = { name: mine.value.name, logo: mine.value.logo };
+    }).catch(() => {});
+  });
 </script>
 
 <header>
@@ -59,14 +78,29 @@
 
 <div class="body" class:mgr={inManager}>
   {#if inManager}
-    <nav class="side" aria-label={$t("manager")}>
-      <h2>{$t("manager")}</h2>
+    <nav class="side" class:closed={!sideOpen} aria-label={$t("manager")}>
+      <div class="sh"><h2>{$t("manager")}</h2>
+        <button class="burger" aria-label="Menu" aria-expanded={sideOpen} onclick={() => (sideOpen = !sideOpen)}>
+          <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2"/></svg></button></div>
+      {#if sideOpen}
+      <form class="ssearch" role="search" onsubmit={e => { e.preventDefault(); go("shop"); }}>
+        <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.5 3a7.5 7.5 0 0 1 6 12l5 5-1.5 1.5-5-5a7.5 7.5 0 1 1-4.5-13.5zm0 2.5a5 5 0 1 0 0 10 5 5 0 0 0 0-10z" fill="currentColor"/></svg>
+        <input type="search" placeholder={$t("search")} aria-label={$t("searchListings")} bind:value={sideSearch} oninput={() => { if (view !== "shop") go("shop"); }} />
+      </form>
       {#each side as [v, k, d]}
         <button class:on={view === v} aria-current={view === v ? "page" : undefined} onclick={() => go(v)}>
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path {d}/></svg>{$t(k)}
+          <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path {d} fill="currentColor" fill-rule="evenodd"/></svg>{$t(k)}
         </button>
       {/each}
-      <button class="back" onclick={() => go("discover")}>← {$t("viewWindow")}</button>
+      <h3>{$t("channels")}</h3>
+      <button onclick={() => go("shop")}><span class="ch">P</span><span class="two">PeerCraft<small>{myStore?.name ?? "…"}</small></span><span class="pen" aria-hidden="true">✎</span></button>
+      <button onclick={() => go("marketing")}><span class="ch lt">↗</span><span class="two">{$t("webWindow")}<small>peer-craft.com/shop</small></span></button>
+      <button onclick={() => go("discover")}><span class="ch lt">⌂</span><span class="two">{$t("viewWindow")}<small>{$t("viewWindowP")}</small></span></button>
+      <div class="me">
+        <span class="av">{#if myStore?.logo?.startsWith("data:image/")}<img src={myStore.logo} alt="" />{:else}{(myStore?.name ?? "?").charAt(0).toUpperCase()}{/if}</span>
+        <span>{myStore?.name ?? ""}</span>
+      </div>
+      {/if}
     </nav>
   {/if}
   <main>
@@ -84,8 +118,12 @@
         <Discover {api} {query} open={p => (product = p)} shop={shopFilter} setShop={s => (shopFilter = s)} />
       {:else if view === "dash"}
         <Dashboard {api} {go} />
-      {:else if view === "shop"}
-        <MyShop {api} />
+      {:else if view === "shop" || view === "finances"}
+        <MyShop {api} filter={view === "shop" ? sideSearch : ""} />
+      {:else if view === "stats"}
+        <Dashboard {api} {go} only="stats" />
+      {:else if view === "msgs" || view === "reports" || view === "marketing" || view === "help"}
+        <Extra {api} page={view} />
       {:else if view === "orders"}
         <Orders {api} />
       {:else if view === "sales"}
@@ -112,22 +150,40 @@
   .ico { flex: none; width: 44px; height: 44px; border-radius: 999px; border: 0; background: none; color: #111; cursor: pointer; display: grid; place-items: center; }
   .ico:hover, .ico.on { background: var(--card); }
   .body { padding: 28px max(16px, 2.4vw) 64px; }
-  .body.mgr { display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 0; padding: 0; min-height: calc(100vh - 71px); }
+  .body.mgr { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0; padding: 0; min-height: calc(100vh - 71px); }
   .mgr main { padding: 36px clamp(20px, 4vw, 64px) 64px; }
-  .side { border-right: 1px solid var(--line); padding: 24px 14px; display: flex; flex-direction: column; gap: 2px; position: sticky; top: 71px; align-self: start; height: calc(100vh - 71px); }
-  .side h2 { font-size: 22px; font-weight: 600; margin: 0 10px 16px; letter-spacing: -.02em; }
-  .side button { all: unset; box-sizing: border-box; cursor: pointer; display: flex; align-items: center; gap: 14px; padding: 11px 14px; border-radius: 10px; font-size: 16px; }
-  .side button:hover { background: var(--card); }
-  .side button.on { background: var(--card); font-weight: 600; }
-  .side button:focus-visible { outline: 3px solid var(--blue); }
-  .side .back { margin-top: auto; color: var(--soft); }
+  .side { background: #f8f7f4; border-right: 1px solid var(--line); padding: 22px 12px; display: flex; flex-direction: column; gap: 2px; position: sticky; top: 71px; align-self: start; height: calc(100vh - 71px); overflow-y: auto; }
+  .side .sh { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; margin: 0 4px 10px 12px; }
+  .side h2 { font-size: 24px; font-weight: 600; margin: 0; letter-spacing: -.02em; line-height: 1.2; }
+  .side .burger { all: unset; cursor: pointer; padding: 6px; border-radius: 8px; display: grid; place-items: center; }
+  .side .burger:hover { background: #ecebe6; }
+  .side { width: 290px; box-sizing: border-box; }
+  .side.closed { width: 64px; }
+  .side.closed h2 { display: none; }
+  .ssearch { display: flex; align-items: center; gap: 14px; padding: 6px 14px; border-radius: 10px; }
+  .ssearch input { border: 0; background: transparent; padding: 6px 0; font-size: 16px; min-height: 0; }
+  .ssearch input:focus { outline: 0; }
+  .ssearch:focus-within { background: #ecebe6; }
+  .side button:not(.burger) { all: unset; box-sizing: border-box; cursor: pointer; display: flex; align-items: center; gap: 16px; padding: 10px 14px; border-radius: 10px; font-size: 16px; color: #222; }
+  .side button:not(.burger):hover { background: #ecebe6; }
+  .side button.on { background: #ecebe6; font-weight: 700; }
+  .side button:focus-visible, .side .burger:focus-visible { outline: 3px solid var(--blue); }
+  .side h3 { font-size: 15px; font-weight: 700; margin: 22px 14px 6px; color: #444; }
+  .side .ch { width: 22px; height: 22px; flex: none; border-radius: 4px; background: #222; color: #fff; display: grid; place-items: center; font-size: 13px; font-weight: 700; }
+  .side .ch.lt { background: #ddd9d0; color: #222; }
+  .side .two { display: flex; flex-direction: column; line-height: 1.3; flex: 1; }
+  .side .two small { color: var(--soft); font-size: 14px; }
+  .side .pen { font-size: 18px; }
+  .side .me { margin-top: auto; padding: 18px 10px 4px; display: flex; align-items: center; gap: 12px; border-top: 1px solid var(--line); }
+  .side .av { width: 44px; height: 44px; border-radius: 50%; overflow: hidden; background: #ddd9d0; display: grid; place-items: center; font-weight: 700; flex: none; }
+  .side .av img { width: 100%; height: 100%; object-fit: cover; }
   .flash { background: #e6f4ec; color: #1d5c40; padding: 12px 16px; border-radius: 12px; }
   @media (max-width: 860px) {
-    .body.mgr { grid-template-columns: 1fr; }
+    .body.mgr { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
     .side { position: static; height: auto; flex-direction: row; overflow-x: auto; border-right: 0; border-bottom: 1px solid var(--line); padding: 8px 12px; }
-    .side h2 { display: none; }
-    .side button { white-space: nowrap; padding: 9px 12px; }
-    .side .back { margin-top: 0; }
+    .side .sh, .side h3, .side .me, .ssearch { display: none; }
+    .side { width: auto; }
+    .side button:not(.burger) { white-space: nowrap; padding: 9px 12px; }
     .mgr main { padding: 24px 16px 64px; }
   }
   @media (max-width: 640px) { .top { flex-wrap: wrap; } .search { order: 3; flex-basis: 100%; } .langsel { margin-left: auto; } }
