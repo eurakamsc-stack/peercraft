@@ -1,0 +1,184 @@
+//! End-to-end marketplace flow between a seller (Alice) and a buyer (Bob).
+use holochain::prelude::*;
+use holochain::sweettest::*;
+use marketplace::sales::*;
+use marketplace_integrity::*;
+use std::path::Path;
+
+const SELLER_WALLET: &str = "0x1111111111111111111111111111111111111111";
+const BUYER_WALLET: &str = "0x2222222222222222222222222222222222222222";
+
+fn tx(n: u8) -> String {
+    format!("0x{}", format!("{:02x}", n).repeat(32))
+}
+
+async fn setup() -> (SweetConductorBatch, Vec<SweetCell>) {
+    let mut conductors = SweetConductorBatch::standard(2).await;
+    let dna_path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../workdir/marketplace.dna");
+    let dna_file = SweetDnaFile::from_bundle(&dna_path).await.unwrap();
+    let apps = conductors.setup_app("peercraft", &[dna_file]).await.unwrap();
+    let cells = apps.cells_flattened().into_iter().cloned().collect::<Vec<_>>();
+    conductors.exchange_peer_info().await;
+    (conductors, cells)
+}
+
+fn store() -> Store {
+    Store {
+        name: "QuietDesk".into(),
+        description: "Calm planners".into(),
+        wallet_address: SELLER_WALLET.into(),
+        logo: String::new(),
+    }
+}
+
+fn product(store_hash: ActionHash) -> Product {
+    Product {
+        store_hash,
+        title: "Weekly planner".into(),
+        description: "A minimal planner".into(),
+        price_hot: "1200".into(),
+        category: "templates".into(),
+        cover_image: String::new(),
+    }
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn buy_deliver_and_review() {
+    let (conductors, cells) = setup().await;
+    let (alice_c, bob_c) = (conductors.get(0).unwrap(), conductors.get(1).unwrap());
+    let alice = cells[0].zome("marketplace");
+    let bob = cells[1].zome("marketplace");
+    let alice_key = cells[0].agent_pubkey().clone();
+
+    // Alice opens a shop and lists a product with a private file.
+    let store_rec: Record = alice_c.call(&alice, "create_store", store()).await;
+    let store_hash = store_rec.action_address().clone();
+    let product_rec: Record = alice_c
+        .call(&alice, "create_product", product(store_hash.clone()))
+        .await;
+    let product_hash = product_rec.action_address().clone();
+    let file_bytes = b"%PDF-1.4 planner bytes".to_vec();
+    let info: FileInfo = alice_c
+        .call(
+            &alice,
+            "set_product_file",
+            SetProductFileInput {
+                product_hash: product_hash.clone(),
+                file_name: "planner.pdf".into(),
+                mime: "application/pdf".into(),
+                data: file_bytes.clone(),
+            },
+        )
+        .await;
+    assert_eq!(info.size, file_bytes.len() as u32);
+
+    await_consistency(&cells).await.unwrap();
+
+    // Bob sees the product but not the private file.
+    let products: Vec<Link> = bob_c.call(&bob, "get_all_products", ()).await;
+    assert_eq!(products.len(), 1);
+    let bob_view: Option<FileInfo> = bob_c
+        .call(&bob, "get_my_product_file_info", product_hash.clone())
+        .await;
+    assert!(bob_view.is_none());
+
+    // Bob cannot add products to Alice's store.
+    let res: Result<Record, _> = bob_c
+        .call_fallible(&bob, "create_product", product(store_hash.clone()))
+        .await;
+    assert!(res.is_err(), "buyer must not list in seller's store");
+
+    // A wrong price is rejected.
+    let mut bad = Order {
+        product_hash: product_hash.clone(),
+        seller: alice_key.clone(),
+        price_hot: "1".into(),
+        buyer_wallet: BUYER_WALLET.into(),
+        tx_hash: tx(1),
+    };
+    let res: Result<Record, _> = bob_c.call_fallible(&bob, "create_order", bad.clone()).await;
+    assert!(res.is_err(), "order price must match");
+
+    // Bob orders at the right price.
+    bad.price_hot = "1200".into();
+    let order_rec: Record = bob_c.call(&bob, "create_order", bad).await;
+    let order_hash = order_rec.action_address().clone();
+
+    let nothing_yet: Option<OpenedFile> = bob_c
+        .call(&bob, "open_delivery", order_hash.clone())
+        .await;
+    assert!(nothing_yet.is_none());
+
+    // Bob cannot deliver his own order.
+    let res: Result<Record, _> = bob_c
+        .call_fallible(&bob, "deliver_order", order_hash.clone())
+        .await;
+    assert!(res.is_err());
+
+    await_consistency(&cells).await.unwrap();
+
+    // Alice sees the sale and delivers it.
+    let sales: Vec<Link> = alice_c.call(&alice, "get_my_sales", ()).await;
+    assert_eq!(sales.len(), 1);
+    let d1: Record = alice_c
+        .call(&alice, "deliver_order", order_hash.clone())
+        .await;
+    await_consistency(&cells).await.unwrap();
+    let d2: Record = alice_c
+        .call(&alice, "deliver_order", order_hash.clone())
+        .await;
+    assert_eq!(d1.action_address(), d2.action_address(), "delivery is idempotent");
+
+    // Only Bob can open it, and he gets the exact file.
+    let opened: Option<OpenedFile> = bob_c
+        .call(&bob, "open_delivery", order_hash.clone())
+        .await;
+    let opened = opened.expect("delivered");
+    assert_eq!(opened.data, file_bytes);
+    assert_eq!(opened.file_name, "planner.pdf");
+    let res: Result<Option<OpenedFile>, _> = alice_c
+        .call_fallible(&alice, "open_delivery", order_hash.clone())
+        .await;
+    assert!(res.is_err(), "seller cannot open the buyer's delivery");
+
+    // Bob reviews; Alice may not review her own sale.
+    let review = Review {
+        product_hash: product_hash.clone(),
+        order_hash: order_hash.clone(),
+        rating: 5,
+        comment: "Lovely".into(),
+    };
+    let res: Result<Record, _> = alice_c
+        .call_fallible(&alice, "create_review", review.clone())
+        .await;
+    assert!(res.is_err(), "only the buyer can review");
+    let _: Record = bob_c.call(&bob, "create_review", review).await;
+    await_consistency(&cells).await.unwrap();
+    let reviews: Vec<Link> = alice_c
+        .call(&alice, "get_reviews_for_product", product_hash.clone())
+        .await;
+    assert_eq!(reviews.len(), 1);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn store_rules() {
+    let (conductors, _cells) = setup().await;
+    let alice_c = conductors.get(0).unwrap();
+    let alice = _cells[0].zome("marketplace");
+
+    let mut s = store();
+    s.wallet_address = "not-a-wallet".into();
+    let res: Result<Record, _> = alice_c.call_fallible(&alice, "create_store", s).await;
+    assert!(res.is_err(), "wallet must be an Ethereum address");
+
+    let rec: Record = alice_c.call(&alice, "create_store", store()).await;
+    let mut p = product(rec.action_address().clone());
+    p.price_hot = "free".into();
+    let res: Result<Record, _> = alice_c.call_fallible(&alice, "create_product", p).await;
+    assert!(res.is_err(), "price must be a number");
+
+    let mut p = product(rec.action_address().clone());
+    p.category = "cars".into();
+    let res: Result<Record, _> = alice_c.call_fallible(&alice, "create_product", p).await;
+    assert!(res.is_err(), "unknown category");
+}

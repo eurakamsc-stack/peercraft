@@ -1,0 +1,102 @@
+import type { ActionHash, AgentPubKey, AppClient, Link, Record } from "@holochain/client";
+import { encodeHashToBase64 } from "@holochain/client";
+import { decode } from "@msgpack/msgpack";
+
+export type Store = { name: string; description: string; wallet_address: string; logo: string };
+export type Product = {
+  store_hash: ActionHash;
+  title: string;
+  description: string;
+  price_hot: string;
+  category: string;
+  cover_image: string;
+};
+export type Order = {
+  product_hash: ActionHash;
+  seller: AgentPubKey;
+  price_hot: string;
+  buyer_wallet: string;
+  tx_hash: string;
+};
+export type Review = { product_hash: ActionHash; order_hash: ActionHash; rating: number; comment: string };
+export type FileInfo = { file_name: string; mime: string; size: number };
+export type OpenedFile = { file_name: string; mime: string; data: Uint8Array };
+
+export const CATEGORIES = ["templates", "ebooks", "music", "fonts", "art", "courses"] as const;
+
+/** An entry together with the hashes that identify it. */
+export type Item<T> = { hash: ActionHash; key: string; author: AgentPubKey; time: number; value: T };
+
+export const b64 = (h: Uint8Array) => encodeHashToBase64(h);
+
+export function item<T>(record: Record, hash?: ActionHash): Item<T> {
+  const h = hash ?? record.signed_action.hashed.hash;
+  return {
+    hash: h,
+    key: b64(h),
+    author: record.signed_action.hashed.content.header.author,
+    time: Math.floor(record.signed_action.hashed.content.header.timestamp / 1000),
+    value: decode((record.entry as any).Present.entry) as T,
+  };
+}
+
+const targets = (links: Link[]) => links.map(l => l.target as ActionHash);
+
+export function api(client: AppClient) {
+  const call = <T>(fn_name: string, payload: unknown = null) =>
+    client.callZome({ role_name: "marketplace", zome_name: "marketplace", fn_name, payload }) as Promise<T>;
+
+  async function many<T>(hashes: ActionHash[], fn: string): Promise<Item<T>[]> {
+    const out = await Promise.all(
+      hashes.map(async h => {
+        const r = await call<Record | null>(fn, h).catch(() => null);
+        return r ? item<T>(r, h) : null;
+      }),
+    );
+    return out.filter(Boolean) as Item<T>[];
+  }
+
+  return {
+    me: () => client.myPubKey,
+    // stores
+    createStore: (s: Store) => call<Record>("create_store", s).then(r => item<Store>(r)),
+    updateStore: (original: ActionHash, previous: ActionHash, s: Store) =>
+      call<Record>("update_store", { original_store_hash: original, previous_store_hash: previous, updated_store: s }),
+    latestStoreRecord: (h: ActionHash) => call<Record | null>("get_latest_store", h),
+    getStore: (h: ActionHash) => call<Record | null>("get_latest_store", h).then(r => (r ? item<Store>(r, h) : null)),
+    allStores: async () => many<Store>(targets(await call<Link[]>("get_all_stores")), "get_latest_store"),
+    // products
+    createProduct: (p: Product) => call<Record>("create_product", p).then(r => item<Product>(r)),
+    updateProduct: (original: ActionHash, previous: ActionHash, p: Product) =>
+      call<Record>("update_product", { original_product_hash: original, previous_product_hash: previous, updated_product: p }),
+    deleteProduct: (h: ActionHash) => call("delete_product", h),
+    originalProduct: (h: ActionHash) => call<ActionHash>("get_original_product_hash", h),
+    latestProduct: (h: ActionHash) => call<Record | null>("get_latest_product", h),
+    allProducts: async () => many<Product>(targets(await call<Link[]>("get_all_products")), "get_latest_product"),
+    productsForStore: async (s: ActionHash) =>
+      many<Product>(targets(await call<Link[]>("get_products_for_store", s)), "get_latest_product"),
+    setFile: (product_hash: ActionHash, f: OpenedFile) =>
+      call<FileInfo>("set_product_file", { product_hash, file_name: f.file_name, mime: f.mime, data: f.data }),
+    fileInfo: (h: ActionHash) => call<FileInfo | null>("get_my_product_file_info", h),
+    // orders
+    createOrder: (o: Order) => call<Record>("create_order", o).then(r => item<Order>(r)),
+    myOrders: async () => many<Order>(targets(await call<Link[]>("get_my_orders", client.myPubKey)), "get_order"),
+    mySales: async () => many<Order>(targets(await call<Link[]>("get_my_sales")), "get_order"),
+    deliver: (h: ActionHash) => call<Record>("deliver_order", h),
+    isDelivered: (h: ActionHash) => call<boolean>("is_order_delivered", h),
+    openDelivery: (h: ActionHash) => call<OpenedFile | null>("open_delivery", h),
+    // reviews
+    createReview: (r: Review) => call<Record>("create_review", r),
+    reviewsForProduct: async (p: ActionHash) =>
+      many<Review>(targets(await call<Link[]>("get_reviews_for_product", p)), "get_review"),
+    reviewsForOrder: async (o: ActionHash) =>
+      many<Review>(targets(await call<Link[]>("get_reviews_for_order", o)), "get_review"),
+  };
+}
+
+export type Api = ReturnType<typeof api>;
+
+/** Find the original (first) hash of a product from any of its revisions. */
+export function sameHash(a: Uint8Array, b: Uint8Array) {
+  return a.length === b.length && a.every((x, i) => x === b[i]);
+}

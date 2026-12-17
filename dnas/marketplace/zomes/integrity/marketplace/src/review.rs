@@ -18,8 +18,23 @@ pub fn validate_create_review(
     if order_record.action().author() != action.author() {
         return invalid("Only the buyer of an order can review it");
     }
+    // The order may point at a later revision of the product; reviews hang off the original.
     if order.product_hash != review.product_hash {
-        return invalid("Review must be for the product that was ordered");
+        let mut hash = order.product_hash.clone();
+        let mut matches_original = false;
+        for _ in 0..50 {
+            match &must_get_action(hash.clone())?.action().data {
+                ActionData::Update(u) => hash = u.original_action_address.clone(),
+                _ => break,
+            }
+            if hash == review.product_hash {
+                matches_original = true;
+                break;
+            }
+        }
+        if !matches_original {
+            return invalid("Review must be for the product that was ordered");
+        }
     }
     if review.rating < 1 || review.rating > 5 {
         return invalid("Rating must be between 1 and 5");

@@ -1,0 +1,36 @@
+<script lang="ts">
+  let { src = "", category = "templates", title = "" }: { src?: string; category?: string; title?: string } = $props();
+  const palette: Record<string, [string, string]> = {
+    templates: ["#ffd24a", "#1b2b6b"], ebooks: ["#ff8a4c", "#fff4e6"], music: ["#1f3fbf", "#ffd24a"],
+    fonts: ["#222222", "#ffb3c1"], art: ["#2f7d5b", "#fdebd2"], courses: ["#6d3fb8", "#e3ecff"],
+  };
+  let c = $derived(palette[category] ?? palette.templates);
+</script>
+
+{#if src && src.startsWith("data:image/")}
+  <img {src} alt={title} />
+{:else}
+  <svg viewBox="0 0 300 300" role="img" aria-label={title}>
+    <rect width="300" height="300" fill={c[0]} />
+    {#if category === "music"}
+      <circle cx="150" cy="150" r="105" fill="#111" /><circle cx="150" cy="150" r="40" fill={c[1]} /><circle cx="150" cy="150" r="6" fill="#111" />
+    {:else if category === "fonts"}
+      <text x="150" y="190" text-anchor="middle" font-family="Georgia,serif" font-size="130" fill={c[1]}>Aa</text>
+    {:else if category === "ebooks"}
+      <rect x="75" y="45" width="150" height="210" rx="6" fill={c[1]} /><rect x="75" y="45" width="14" height="210" fill="#0002" />
+      <rect x="105" y="85" width="95" height="10" rx="5" fill={c[0]} /><circle cx="152" cy="175" r="34" fill={c[0]} />
+    {:else if category === "courses"}
+      <rect x="45" y="70" width="210" height="135" rx="12" fill={c[1]} /><path d="M135 112v50l42-25z" fill={c[0]} />
+    {:else if category === "art"}
+      <rect x="75" y="45" width="150" height="210" fill={c[1]} stroke="#0002" stroke-width="10" />
+      <path d="M150 230V120M150 165c-28-8-40-30-36-52 22 4 36 26 36 52zM150 190c22-8 40-26 40-48-22 3-40 22-40 48z" fill={c[0]} />
+    {:else}
+      <rect x="55" y="55" width="190" height="190" rx="10" fill={c[1]} />
+      {#each [0, 1, 2, 3, 4] as r}<rect x="75" y={95 + r * 26} width="150" height="14" rx="4" fill={c[0]} opacity={0.3 + r * 0.12} />{/each}
+    {/if}
+  </svg>
+{/if}
+
+<style>
+  img, svg { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; }
+</style>

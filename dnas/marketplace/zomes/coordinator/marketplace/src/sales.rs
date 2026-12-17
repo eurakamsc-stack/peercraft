@@ -183,6 +183,12 @@ pub fn deliver_order(order_hash: ActionHash) -> ExternResult<Record> {
     get(delivery_hash, GetOptions::default())?.ok_or(guest("Could not read the new delivery"))
 }
 
+/// The first version of a product, given any of its revisions.
+#[hdk_extern]
+pub fn get_original_product_hash(product_hash: ActionHash) -> ExternResult<ActionHash> {
+    original_product_hash(&product_hash)
+}
+
 /// Walk an updated product back to its original create action.
 fn original_product_hash(product_hash: &ActionHash) -> ExternResult<ActionHash> {
     let mut hash = product_hash.clone();
