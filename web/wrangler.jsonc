@@ -1,0 +1,11 @@
+// Cloudflare Workers static site for peer-craft.com.
+// In Cloudflare: Workers > Import a repository > this repo, Root directory "web",
+// deploy command "npx wrangler deploy". Every push to main redeploys.
+{
+  "name": "peercraft",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./public",
+    "not_found_handling": "404-page"
+  }
+}
