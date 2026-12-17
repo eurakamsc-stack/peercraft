@@ -46,4 +46,6 @@ npm start               # 2 local agents with the UI (needs hc-spin, holochain, 
 
 ## Status
 
-Early work in progress. Not yet released.
+Early public versions. Download the app from https://peer-craft.com/download.
+
+- 0.4.0: discount codes, pay at pickup, photos in reviews. New network: shops from 0.3.x must be set up again.
