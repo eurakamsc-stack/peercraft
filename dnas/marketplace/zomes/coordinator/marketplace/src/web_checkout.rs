@@ -25,7 +25,7 @@ fn guest(msg: &str) -> WasmError {
 pub struct WebOrderInput {
     /// Product id as shown by web_list_products (its original hash).
     pub product_id: String,
-    /// "card" or "paypal".
+    /// "card", "paypal" or "cash" (pay when picking up).
     pub method: String,
     /// Items (physical products only).
     pub quantity: u32,
@@ -40,6 +40,9 @@ pub struct WebOrderInput {
     /// One choice per product option, in order.
     #[serde(default)]
     pub choices: Vec<String>,
+    /// A discount code the buyer typed, or "".
+    #[serde(default)]
+    pub discount_code: String,
 }
 
 #[derive(Serialize, Deserialize, Debug)]
@@ -58,6 +61,9 @@ pub struct WebOrderStatus {
     pub price_fiat: String,
     pub shipping_fiat: String,
     pub currency: String,
+    /// Percent off the item price from a discount code (0 when none).
+    #[serde(default)]
+    pub discount_percent: u8,
     pub placed_at: i64,
     /// "placed" (waiting for the seller), "shipped" or "delivered" (file ready).
     pub status: String,
@@ -130,8 +136,8 @@ pub fn web_place_order(input: WebOrderInput) -> ExternResult<WebOrderPlaced> {
     if recent.iter().any(|(_, o)| o.web_ref == reference) {
         return Err(guest("This order code was already used"));
     }
-    if input.method != rules::METHOD_CARD && input.method != rules::METHOD_PAYPAL {
-        return Err(guest("Pay by card or PayPal here; HOT payments are made in the app"));
+    if input.method != rules::METHOD_CARD && input.method != rules::METHOD_PAYPAL && input.method != rules::METHOD_CASH {
+        return Err(guest("Pay by card, PayPal or at pickup here; HOT payments are made in the app"));
     }
     if !is_email(&input.email) {
         return Err(guest("Please enter a valid e-mail address"));
@@ -156,7 +162,22 @@ pub fn web_place_order(input: WebOrderInput) -> ExternResult<WebOrderPlaced> {
     let me = agent_info()?.agent_initial_pubkey;
     let boxed = |text: String| ed_25519_x_salsa20_poly1305_encrypt(me.clone(), seller.clone(), text.into_bytes().into());
     let physical = product.is_physical();
-    let ship_to = if physical {
+    let pickup = input.method == rules::METHOD_CASH;
+    if pickup && !physical {
+        return Err(guest("Pickup is only for handmade items"));
+    }
+    let discount_code = input.discount_code.trim().to_uppercase();
+    let discount_percent = if discount_code.is_empty() {
+        0
+    } else {
+        store
+            .discounts
+            .iter()
+            .find(|d| d.code == discount_code)
+            .map(|d| d.percent)
+            .ok_or(guest("This discount code is not valid"))?
+    };
+    let ship_to = if physical && !pickup {
         let address = input.address.trim().to_string();
         if address.is_empty() || address.len() > rules::MAX_ADDRESS_BYTES {
             return Err(guest("Please enter your name and delivery address"));
@@ -176,12 +197,15 @@ pub fn web_place_order(input: WebOrderInput) -> ExternResult<WebOrderPlaced> {
         ship_to,
         method: input.method,
         price_fiat: product.price_fiat.clone(),
-        shipping_fiat: if physical { product.shipping_fiat.clone() } else { String::new() },
+        shipping_fiat: if physical && !pickup { product.shipping_fiat.clone() } else { String::new() },
         currency: store.currency,
         pay_note: input.pay_note.trim().to_string(),
         contact: Some(boxed(input.email.trim().to_string())?),
         web_ref: reference,
         choices: input.choices,
+        store_rev: Some(store_record.action_address().clone()),
+        discount_code,
+        discount_percent,
     };
     let record = crate::order::create_order(order)?;
     Ok(WebOrderPlaced {
@@ -217,6 +241,7 @@ pub fn web_order_status(code: String) -> ExternResult<Option<WebOrderStatus>> {
         price_fiat: order.price_fiat.clone(),
         shipping_fiat: order.shipping_fiat.clone(),
         currency: order.currency.clone(),
+        discount_percent: order.discount_percent,
         placed_at: record.action().timestamp().as_micros(),
         status: "placed".into(),
         shipment: String::new(),

@@ -2,7 +2,17 @@ use hdk::prelude::*;
 use marketplace_integrity::*;
 
 #[hdk_extern]
-pub fn create_order(order: Order) -> ExternResult<Record> {
+pub fn create_order(mut order: Order) -> ExternResult<Record> {
+    // Check the order against the shop as it is now (payment ways, discount codes).
+    if order.store_rev.is_none() {
+        let product: Option<Product> = get(order.product_hash.clone(), GetOptions::default())?
+            .and_then(|r| r.entry().to_app_option().ok().flatten());
+        if let Some(product) = product {
+            if let Some(latest) = crate::store::get_latest_store(product.store_hash)? {
+                order.store_rev = Some(latest.action_address().clone());
+            }
+        }
+    }
     let order_hash = create_entry(&EntryTypes::Order(order.clone()))?;
     create_link(
         order.product_hash.clone(),

@@ -141,7 +141,7 @@
   {:else if tab === "reviews"}
     {#if !reviews.length}<p class="muted">{$t("noReviews")}</p>{/if}
     {#each reviews as r (r.key)}
-      <div class="rev"><b>{"★".repeat(r.value.rating)}{"☆".repeat(5 - r.value.rating)}</b><p>{r.value.comment}</p>
+      <div class="rev"><b>{"★".repeat(r.value.rating)}{"☆".repeat(5 - r.value.rating)}</b><p>{r.value.comment}</p>{#if r.value.photos?.length}<div class="rphotos">{#each r.value.photos as ph}<img src={ph} alt="" loading="lazy" />{/each}</div>{/if}
         <span class="muted small">{new Date(r.time).toLocaleDateString()}</span></div>
     {/each}
   {:else if tab === "about"}
@@ -152,6 +152,7 @@
 {/if}
 
 <style>
+  .rphotos { display: flex; gap: 8px; flex-wrap: wrap; margin: 6px 0; } .rphotos img { width: 96px; height: 96px; object-fit: cover; border-radius: 12px; }
   .empty { border: 1px dashed var(--line); border-radius: 16px; padding: 28px; color: var(--soft); }
   .banner { position: relative; margin: 10px 0 0; border-radius: 16px; overflow: hidden; background: var(--card); }
   .banner img { width: 100%; aspect-ratio: 4 / 1; object-fit: cover; display: block; }

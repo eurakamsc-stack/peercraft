@@ -8,7 +8,12 @@ export type Store = {
   banner?: string; tagline?: string; location?: string; announcement?: string; policies?: string;
   /** The seller's own sections; products pick one. */
   sections?: string[];
+  /** Where buyers can pick items up and pay in person; empty means no pickup. */
+  pickup?: string;
+  /** Discount codes buyers can type at checkout. */
+  discounts?: Discount[];
 };
+export type Discount = { code: string; percent: number };
 export type ProductOption = { name: string; values: string[] };
 export type ChatMessage = { hash: ActionHash; from: AgentPubKey; to: AgentPubKey; about: ActionHash | null; text: string; time: number };
 export type Product = {
@@ -52,8 +57,12 @@ export type Order = {
   web_ref?: string;
   /** One choice per product option, in order. */
   choices?: string[];
+  /** The shop revision the buyer saw (filled in by the zome when missing). */
+  store_rev?: ActionHash | null;
+  discount_code?: string;
+  discount_percent?: number;
 };
-export type Method = "hot" | "card" | "paypal";
+export type Method = "hot" | "card" | "paypal" | "cash";
 export const isHotOrder = (o: Order) => !o.method || o.method === "hot";
 /** Payment methods a store + product combination can take. */
 export function methodsFor(s: Store | undefined | null, p: Product): Method[] {
@@ -61,21 +70,31 @@ export function methodsFor(s: Store | undefined | null, p: Product): Method[] {
   const out: Method[] = [];
   if (s.card_link && p.price_fiat) out.push("card");
   if (s.paypal_me && p.price_fiat) out.push("paypal");
+  if (s.pickup && p.price_fiat && p.kind === "physical") out.push("cash");
   if (s.wallet_address && p.price_hot) out.push("hot");
   return out;
 }
-/** Money total with 2 decimals: qty × price + shipping. */
-export function fiatTotal(price: string, qty = 1, shipping = ""): string {
+/** Money total with 2 decimals: qty × price, less a percent discount, + shipping. */
+export function fiatTotal(price: string, qty = 1, shipping = "", percent = 0): string {
   const c = (v: string) => Math.round(Number(v || "0") * 100);
-  return ((c(price) * qty + c(shipping)) / 100).toFixed(2);
+  const items = Math.round((c(price) * qty * (100 - (percent || 0))) / 100);
+  return ((items + c(shipping)) / 100).toFixed(2);
 }
+/** The discount a code gives at a shop (0 when it is not one of the shop's codes). */
+export function discountFor(s: Store | undefined | null, code: string): number {
+  const c = code.trim().toUpperCase();
+  return (c && s?.discounts?.find(d => d.code === c)?.percent) || 0;
+}
+/** Label key for a payment method. */
+export const methodKey = (m?: string) =>
+  m === "card" ? "mCard" : m === "paypal" ? "mPaypal" : m === "cash" ? "mCash" : "mHot";
 export const CURRENCIES = ["USD", "EUR", "GBP", "CAD", "AUD", "TRY", "JPY", "CHF", "SEK", "NOK", "DKK", "PLN", "BRL", "MXN"] as const;
 export type Report = { order_hash: ActionHash; reason: string; message: string };
 export const REPORT_REASONS = ["not_received", "not_as_described", "file_problem", "other"] as const;
 export type Shipment = { carrier: string; tracking: string; note: string };
 export const SHIPMENT_MIME = "application/vnd.peercraft.shipment+json";
 export const isPhysical = (p?: Product | null) => p?.kind === "physical";
-export type Review = { product_hash: ActionHash; order_hash: ActionHash; rating: number; comment: string };
+export type Review = { product_hash: ActionHash; order_hash: ActionHash; rating: number; comment: string; photos?: string[] };
 export type FileInfo = { file_name: string; mime: string; size: number };
 export type OpenedFile = { file_name: string; mime: string; data: Uint8Array };
 

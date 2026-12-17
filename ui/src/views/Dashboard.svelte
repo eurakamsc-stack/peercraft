@@ -41,7 +41,7 @@
   const units = (s: Sale) => (physical(s) ? s.order.value.quantity || 1 : 1);
   const hot = (s: Sale) => isHotOrder(s.order.value);
   const total = (s: Sale) =>
-    !hot(s) ? fiatTotal(s.order.value.price_fiat ?? "", units(s), s.order.value.shipping_fiat ?? "")
+    !hot(s) ? fiatTotal(s.order.value.price_fiat ?? "", units(s), s.order.value.shipping_fiat ?? "", s.order.value.discount_percent ?? 0)
     : physical(s) ? orderTotal(s.order.value.price_hot, units(s), s.order.value.shipping_hot ?? "") : s.order.value.price_hot;
   const unit = (s: Sale) => (hot(s) ? "HOT" : s.order.value.currency ?? "");
 
@@ -66,7 +66,7 @@
   let tips = $derived.by(() => {
     const out: Tip[] = [];
     if (!store) return out;
-    if (!store.value.wallet_address && !store.value.card_link && !store.value.paypal_me) out.push({ h: $t("tipWallet"), p: $t("tipWalletP"), to: "shop" });
+    if (!store.value.wallet_address && !store.value.card_link && !store.value.paypal_me && !store.value.pickup) out.push({ h: $t("tipWallet"), p: $t("tipWalletP"), to: "shop" });
     if (!products.length) out.push({ h: $t("tipFirst"), p: $t("tipFirstP"), to: "shop" }, { h: $t("tipImport"), p: $t("tipImportP"), to: "import" });
     if (!store.value.logo) out.push({ h: $t("tipLogo"), p: $t("tipLogoP"), to: "shop" });
     if (delivered > 0 && rating.n < delivered) out.push({ h: $t("tipReview"), p: $t("tipReviewP"), to: "sales" });

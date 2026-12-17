@@ -8,6 +8,19 @@ pub struct Review {
     pub order_hash: ActionHash,
     pub rating: u32,
     pub comment: String,
+    /// Up to 3 photos of the item (JPEG data URLs).
+    #[serde(default)]
+    pub photos: Vec<String>,
+}
+
+fn validate_review_photos(review: &Review) -> ExternResult<ValidateCallbackResult> {
+    if review.photos.len() > MAX_REVIEW_PHOTOS {
+        return invalid("A review can have at most 3 photos");
+    }
+    if review.photos.iter().any(|p| p.is_empty() || p.len() > MAX_IMAGE_CHARS) {
+        return invalid("Review photo is too large");
+    }
+    Ok(ValidateCallbackResult::Valid)
 }
 
 pub fn validate_create_review(
@@ -42,7 +55,7 @@ pub fn validate_create_review(
     if char_len(&review.comment) > 2000 {
         return invalid("Review is too long");
     }
-    Ok(ValidateCallbackResult::Valid)
+    validate_review_photos(&review)
 }
 
 pub fn validate_update_review(
@@ -59,7 +72,10 @@ pub fn validate_update_review(
     {
         return invalid("A review cannot move to another order");
     }
-    Ok(ValidateCallbackResult::Valid)
+    if review.rating < 1 || review.rating > 5 || char_len(&review.comment) > 2000 {
+        return invalid("Rating must be between 1 and 5 and the review at most 2000 characters");
+    }
+    validate_review_photos(&review)
 }
 
 pub fn validate_delete_review(

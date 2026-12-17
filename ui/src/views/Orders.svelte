@@ -1,8 +1,8 @@
 <script lang="ts">
   import type { Api, Item, Order, Product, Shipment } from "../lib/api";
-  import { fiatTotal, isHotOrder, item, isPhysical, REPORT_REASONS } from "../lib/api";
+  import { fiatTotal, isHotOrder, item, isPhysical, methodKey, REPORT_REASONS } from "../lib/api";
   import { orderTotal } from "../lib/eth";
-  import { saveBytes } from "../lib/files";
+  import { imageToDataUrl, saveBytes } from "../lib/files";
   import { t } from "../lib/i18n";
   import Cover from "./Cover.svelte";
 
@@ -57,6 +57,17 @@
     } catch (e: any) { msg = e?.message ?? String(e); }
   }
 
+  let photos: Record<string, string[]> = $state({});
+  async function addPhotos(r: Row, e: Event) {
+    const files = [...((e.target as HTMLInputElement).files ?? [])];
+    const now = photos[r.order.key] ?? [];
+    for (const f of files.slice(0, 3 - now.length)) {
+      try { now.push(await imageToDataUrl(f)); } catch (err: any) { msg = err?.message ?? String(err); }
+    }
+    photos[r.order.key] = [...now];
+    (e.target as HTMLInputElement).value = "";
+  }
+
   async function sendReview(r: Row) {
     msg = "";
     try {
@@ -65,6 +76,7 @@
         order_hash: r.order.hash,
         rating: rating[r.order.key] ?? 5,
         comment: comment[r.order.key] ?? "",
+        photos: photos[r.order.key] ?? [],
       });
       await load();
     } catch (e: any) { msg = e?.message ?? String(e); }
@@ -81,14 +93,14 @@
       <div class="thumb"><Cover src={r.product?.cover_image} category={r.product?.category} title={r.product?.title} /></div>
       <div class="grow">
         <b>{r.product?.title ?? "…"}</b>
-        <span>{#if !isHotOrder(r.order.value)}{fiatTotal(r.order.value.price_fiat ?? "", r.order.value.quantity || 1, r.order.value.shipping_fiat ?? "")} {r.order.value.currency} · {r.order.value.method === "card" ? $t("mCard") : $t("mPaypal")}{:else}{r.physical ? orderTotal(r.order.value.price_hot, r.order.value.quantity ?? 1, r.order.value.shipping_hot ?? "") : r.order.value.price_hot} HOT{/if}{#if r.physical} · × {r.order.value.quantity ?? 1}{/if}{#if r.order.value.choices?.length} · <b>{r.order.value.choices.join(" · ")}</b>{/if} · <span class="muted small">{new Date(r.order.time).toLocaleString()}</span></span>
+        <span>{#if !isHotOrder(r.order.value)}{fiatTotal(r.order.value.price_fiat ?? "", r.order.value.quantity || 1, r.order.value.shipping_fiat ?? "", r.order.value.discount_percent ?? 0)} {r.order.value.currency} · {$t(methodKey(r.order.value.method) as any)}{#if r.order.value.discount_percent} · −{r.order.value.discount_percent}%{/if}{:else}{r.physical ? orderTotal(r.order.value.price_hot, r.order.value.quantity ?? 1, r.order.value.shipping_hot ?? "") : r.order.value.price_hot} HOT{/if}{#if r.physical} · × {r.order.value.quantity ?? 1}{/if}{#if r.order.value.choices?.length} · <b>{r.order.value.choices.join(" · ")}</b>{/if} · <span class="muted small">{new Date(r.order.time).toLocaleString()}</span></span>
         {#if r.physical && r.address}
           <details><summary class="small">{$t("shipTo")}</summary><pre class="small">{r.address}</pre></details>
         {/if}
         {#if r.delivered}
           {#if r.physical}
-            <span class="ok">✓ {$t("shipped")}</span>
-            {#if r.shipment}
+            <span class="ok">✓ {r.order.value.method === "cash" ? $t("handedOver") : $t("shipped")}</span>
+            {#if r.shipment && r.order.value.method !== "cash"}
               <div class="small">{$t("trackingInfo")}: <b>{r.shipment.carrier}</b> {r.shipment.tracking}
                 {#if r.shipment.note}<div class="muted">{r.shipment.note}</div>{/if}</div>
             {/if}
@@ -108,12 +120,20 @@
                   {/each}
                 </div>
                 <textarea rows="2" bind:value={comment[r.order.key]} maxlength="2000"></textarea>
+                <div class="pics">
+                  {#each photos[r.order.key] ?? [] as ph, j}
+                    <span class="pic"><img src={ph} alt="" /><button class="link" aria-label={$t("remove")} onclick={() => photos[r.order.key].splice(j, 1)}>×</button></span>
+                  {/each}
+                  {#if (photos[r.order.key]?.length ?? 0) < 3}
+                    <label class="ghost addpic">+ {$t("addPhotos")}<input type="file" accept="image/*" multiple hidden onchange={e => addPhotos(r, e)} /></label>
+                  {/if}
+                </div>
                 <button class="ghost" onclick={() => sendReview(r)}>{$t("send")}</button>
               </div>
             </details>
           {/if}
         {:else}
-          <span class="muted">{r.physical ? $t("waitingShip") : $t("waiting")}</span>
+          <span class="muted">{r.order.value.method === "cash" ? $t("waitingPickup") : r.physical ? $t("waitingShip") : $t("waiting")}</span>
         {/if}
         {#if r.reported}
           <span class="muted small">⚑ {$t("repDone")}</span>
@@ -134,6 +154,7 @@
 {/if}
 
 <style>
+  .pics { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; } .pic { position: relative; } .pic img { width: 64px; height: 64px; object-fit: cover; border-radius: 10px; display: block; } .pic button { position: absolute; top: -6px; right: -6px; background: #fff; border-radius: 50%; width: 22px; height: 22px; line-height: 1; } .addpic { cursor: pointer; padding: 8px 12px; border: 1px dashed var(--line); border-radius: 10px; }
   .order { display: flex; gap: 16px; padding: 16px 0; border-bottom: 1px solid var(--line); }
   .thumb { width: 96px; flex: none; border-radius: 12px; overflow: hidden; }
   .grow { flex: 1; display: grid; gap: 4px; align-content: start; }

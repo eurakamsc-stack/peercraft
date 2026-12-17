@@ -15,9 +15,19 @@
   let files: Record<string, FileInfo | null> = $state({});
   let editing = $state(false);
   const emptyStore = { name: "", description: "", wallet_address: "", logo: "", currency: "USD", card_link: "", paypal_me: "",
-    banner: "", tagline: "", location: "", announcement: "", policies: "", sections: [] as string[] };
+    banner: "", tagline: "", location: "", announcement: "", policies: "", sections: [] as string[],
+    pickup: "", discounts: [] as { code: string; percent: number }[] };
   let s = $state({ ...emptyStore });
   let sectionsText = $state("");
+  /** Discount codes as typed. */
+  let discs = $state<{ code: string; percent: string }[]>([]);
+  const cleanDiscounts = () => {
+    const seen = new Set<string>();
+    return discs
+      .map(d => ({ code: d.code.trim().toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 20), percent: Math.round(Number(d.percent)) }))
+      .filter(d => d.code.length >= 3 && d.percent >= 1 && d.percent <= 90 && !seen.has(d.code) && seen.add(d.code))
+      .slice(0, 10);
+  };
   const emptyProduct = () => ({ title: "", description: "", price_hot: "", price_fiat: "", category: "templates", cover_image: "",
     images: [] as string[], section: "", featured: false });
   let p = $state(emptyProduct());
@@ -50,6 +60,7 @@
     s = { ...emptyStore, ...store!.value } as typeof s;
     if (!s.currency) s.currency = "USD";
     sectionsText = (s.sections ?? []).join("\n");
+    discs = (s.discounts ?? []).map(d => ({ code: d.code, percent: String(d.percent) }));
     editing = true;
   }
 
@@ -113,8 +124,10 @@
         tagline: s.tagline.trim(), location: s.location.trim(),
         sections: [...new Set(sectionsText.split("\n").map(x => x.trim().slice(0, 40)).filter(Boolean))].slice(0, 20),
         paypal_me: s.paypal_me.trim().replace(/^(https?:\/\/)?(www\.)?paypal\.me\//i, "").replace(/\/.*$/, ""),
+        pickup: s.pickup.trim().slice(0, 200),
+        discounts: cleanDiscounts(),
       };
-      if (!v.card_link && !v.paypal_me) v.currency = "";
+      if (!v.card_link && !v.paypal_me && !v.pickup) v.currency = "";
       if (store) {
         const latest = await api.latestStoreRecord(store.hash);
         await api.updateStore(store.hash, latest?.signed_action.hashed.hash ?? store.hash, v);
@@ -178,9 +191,9 @@
     (s.wallet_address.trim() === "" || isAddress(s.wallet_address.trim())) &&
     (s.card_link.trim() === "" || linkOk(s.card_link)) &&
     (s.paypal_me.trim() === "" || ppOk(s.paypal_me)) &&
-    (s.wallet_address.trim() !== "" || s.card_link.trim() !== "" || s.paypal_me.trim() !== ""),
+    (s.wallet_address.trim() !== "" || s.card_link.trim() !== "" || s.paypal_me.trim() !== "" || s.pickup.trim() !== ""),
   );
-  let takesFiat = $derived(!!store && (!!store.value.card_link || !!store.value.paypal_me));
+  let takesFiat = $derived(!!store && (!!store.value.card_link || !!store.value.paypal_me || !!store.value.pickup));
   let takesHot = $derived(!!store && !!store.value.wallet_address);
   const amountOk = (v: string) => /^\d+(\.\d+)?$/.test(v.trim());
   const fiatOk = (v: string) => /^\d+(\.\d{1,2})?$/.test(v.trim()) && Number(v) > 0;
@@ -207,7 +220,9 @@
     <p class="muted small">{$t("payToNote")}</p>
     <label>{$t("cardLink")}<input bind:value={s.card_link} placeholder="https://buy.stripe.com/…" spellcheck="false" /></label>
     <label>{$t("paypalMe")}<input bind:value={s.paypal_me} placeholder="paypal.me/yourname" spellcheck="false" /></label>
-    {#if s.card_link.trim() || s.paypal_me.trim()}
+    <label>{$t("pickupPlace")}<input bind:value={s.pickup} maxlength="200" placeholder={$t("pickupPh")} /></label>
+    <p class="muted small">{$t("pickupHelp")}</p>
+    {#if s.card_link.trim() || s.paypal_me.trim() || s.pickup.trim()}
       <label>{$t("currency")}<select bind:value={s.currency}>{#each CURRENCIES as c}<option value={c}>{c}</option>{/each}</select></label>
     {/if}
     <label>{$t("payoutWallet")}<input bind:value={s.wallet_address} placeholder="0x…" spellcheck="false" /></label>
@@ -222,6 +237,16 @@
     <label>{$t("location")}<input bind:value={s.location} maxlength="80" placeholder="Terrebonne, Québec" /></label>
     <label>{$t("sections")}<textarea bind:value={sectionsText} rows="4" placeholder={$t("sectionsPh")}></textarea></label>
     <p class="muted small">{$t("sectionsHelp")}</p>
+    <h2 class="sub">{$t("discountCodes")}</h2>
+    <p class="muted small">{$t("discountHelp")}</p>
+    {#each discs as d, i}
+      <div class="row disc">
+        <input aria-label={$t("discountCode")} bind:value={d.code} maxlength="20" placeholder="WELCOME10" spellcheck="false" style="text-transform:uppercase" />
+        <input aria-label={$t("percentOff")} bind:value={d.percent} inputmode="numeric" maxlength="2" placeholder="10" /><span>% {$t("off")}</span>
+        <button class="link danger" onclick={() => discs.splice(i, 1)}>{$t("remove")}</button>
+      </div>
+    {/each}
+    {#if discs.length < 10}<button class="ghost" onclick={() => discs.push({ code: "", percent: "10" })}>+ {$t("addCode")}</button>{/if}
     <label>{$t("announcement")}<textarea bind:value={s.announcement} rows="2" maxlength="2000"></textarea></label>
     <label>{$t("policies")}<textarea bind:value={s.policies} rows="4" maxlength="5000" placeholder={$t("policiesPh")}></textarea></label>
     <div class="row">
@@ -235,7 +260,7 @@
     {#if store.value.logo}<img class="logo" src={store.value.logo} alt="" />{/if}
     <div><h1>{store.value.name}</h1><p class="muted">{store.value.description}</p>
       <p class="small muted">{$t("payTo")}:
-        {[store.value.card_link ? $t("mCard") : "", store.value.paypal_me ? $t("mPaypal") : "", store.value.wallet_address ? $t("mHot") : ""].filter(Boolean).join(" · ")}
+        {[store.value.card_link ? $t("mCard") : "", store.value.paypal_me ? $t("mPaypal") : "", store.value.pickup ? $t("mCash") : "", store.value.wallet_address ? $t("mHot") : ""].filter(Boolean).join(" · ")}
         {#if store.value.currency}({store.value.currency}){/if}</p></div>
     <button class="ghost" onclick={startEdit}>{$t("editShop")}</button>
   </div>
@@ -324,6 +349,7 @@
 
 <style>
   .panel { display: grid; gap: 12px; max-width: 560px; border: 1px solid var(--line); border-radius: 18px; padding: 22px; align-content: start; }
+  .disc { align-items: center; gap: 8px; } .disc input:first-child { flex: 1; } .disc input:nth-child(2) { width: 64px; }
   .head { display: flex; gap: 18px; align-items: center; flex-wrap: wrap; margin-bottom: 22px; }
   .head > div { flex: 1; }
   .logo { width: 84px; height: 84px; border-radius: 50%; object-fit: cover; }

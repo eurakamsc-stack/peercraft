@@ -35,6 +35,21 @@ pub struct Store {
     /// The seller's own sections, like "Custom necklaces" (products pick one).
     #[serde(default)]
     pub sections: Vec<String>,
+    /// Where buyers can pick items up and pay in person, like "Kadıköy, Istanbul".
+    /// Empty means no pickup.
+    #[serde(default)]
+    pub pickup: String,
+    /// Discount codes buyers can enter at checkout.
+    #[serde(default)]
+    pub discounts: Vec<Discount>,
+}
+
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
+pub struct Discount {
+    /// Like "WELCOME10": uppercase letters and digits.
+    pub code: String,
+    /// Percent off the item price (not shipping), 1 to 90.
+    pub percent: u8,
 }
 
 impl Store {
@@ -42,6 +57,7 @@ impl Store {
         match method {
             METHOD_CARD => !self.card_link.is_empty(),
             METHOD_PAYPAL => !self.paypal_me.is_empty(),
+            METHOD_CASH => !self.pickup.is_empty(),
             _ => !self.wallet_address.is_empty(),
         }
     }
@@ -57,11 +73,28 @@ pub fn validate_store_payment(store: &Store) -> ExternResult<ValidateCallbackRes
     if !store.paypal_me.is_empty() && !is_paypal_name(&store.paypal_me) {
         return invalid("PayPal.me name can only have letters and digits");
     }
-    if store.wallet_address.is_empty() && store.card_link.is_empty() && store.paypal_me.is_empty() {
+    if char_len(&store.pickup) > 200 || store.pickup.trim() != store.pickup {
+        return invalid("Pickup place must be at most 200 characters");
+    }
+    if store.wallet_address.is_empty() && store.card_link.is_empty() && store.paypal_me.is_empty() && store.pickup.is_empty() {
         return invalid("Add at least one way to get paid");
     }
-    if (!store.card_link.is_empty() || !store.paypal_me.is_empty()) && !is_currency(&store.currency) {
-        return invalid("Choose a currency for card and PayPal payments");
+    if (!store.card_link.is_empty() || !store.paypal_me.is_empty() || !store.pickup.is_empty()) && !is_currency(&store.currency) {
+        return invalid("Choose a currency for card, PayPal and pickup payments");
+    }
+    if store.discounts.len() > MAX_DISCOUNTS {
+        return invalid("A shop can have at most 10 discount codes");
+    }
+    for (i, d) in store.discounts.iter().enumerate() {
+        if !is_discount_code(&d.code) {
+            return invalid("Discount codes are 3 to 20 capital letters or digits");
+        }
+        if d.percent == 0 || d.percent > MAX_DISCOUNT_PERCENT {
+            return invalid("A discount must be between 1 and 90 percent");
+        }
+        if store.discounts[..i].iter().any(|o| o.code == d.code) {
+            return invalid("Discount codes must be different");
+        }
     }
     Ok(ValidateCallbackResult::Valid)
 }

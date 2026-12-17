@@ -98,6 +98,20 @@ pub fn is_web_ref(s: &str) -> bool {
 pub const METHOD_HOT: &str = "hot";
 pub const METHOD_CARD: &str = "card";
 pub const METHOD_PAYPAL: &str = "paypal";
+/// Cash (or any payment) when the buyer picks the item up from the seller.
+pub const METHOD_CASH: &str = "cash";
+
+/// Photos a buyer can add to a review.
+pub const MAX_REVIEW_PHOTOS: usize = 3;
+/// Discount codes a shop can have at once.
+pub const MAX_DISCOUNTS: usize = 10;
+/// Largest discount a code can give, in percent.
+pub const MAX_DISCOUNT_PERCENT: u8 = 90;
+
+/// A discount code: 3 to 20 uppercase letters or digits, like "WELCOME10".
+pub fn is_discount_code(s: &str) -> bool {
+    (3..=20).contains(&s.len()) && s.chars().all(|c| c.is_ascii_uppercase() || c.is_ascii_digit())
+}
 
 /// Two uppercase letters, like "TR" or "US".
 pub fn is_country(s: &str) -> bool {
@@ -165,6 +179,9 @@ mod tests {
         assert!(!is_amount("-1"));
         assert!(is_country("TR"));
         assert!(!is_country("tr"));
+        assert!(is_discount_code("WELCOME10"));
+        assert!(!is_discount_code("welcome"));
+        assert!(!is_discount_code("AB"));
     }
     #[test]
     fn addresses() {

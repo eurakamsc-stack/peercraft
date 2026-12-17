@@ -44,6 +44,8 @@ fn store() -> Store {
         announcement: String::new(),
         policies: String::new(),
         sections: vec![],
+        pickup: String::new(),
+        discounts: vec![],
     }
 }
 
@@ -134,6 +136,9 @@ async fn buy_deliver_and_review() {
         contact: None,
         web_ref: String::new(),
         choices: vec![],
+        store_rev: None,
+        discount_code: String::new(),
+        discount_percent: 0,
     };
     let res: Result<Record, _> = bob_c.call_fallible(&bob, "create_order", bad.clone()).await;
     assert!(res.is_err(), "order price must match");
@@ -186,6 +191,7 @@ async fn buy_deliver_and_review() {
         order_hash: order_hash.clone(),
         rating: 5,
         comment: "Lovely".into(),
+        photos: vec![],
     };
     let res: Result<Record, _> = alice_c
         .call_fallible(&alice, "create_review", review.clone())
@@ -316,6 +322,9 @@ async fn buy_after_price_change() {
                 contact: None,
                 web_ref: String::new(),
         choices: vec![],
+        store_rev: None,
+        discount_code: String::new(),
+        discount_percent: 0,
             },
         )
         .await;
@@ -341,6 +350,7 @@ async fn buy_after_price_change() {
                 order_hash: order.action_address().clone(),
                 rating: 4,
                 comment: String::new(),
+                photos: vec![],
             },
         )
         .await;
@@ -398,6 +408,9 @@ async fn physical_order_ship_and_track() {
         contact: None,
         web_ref: String::new(),
         choices: vec![],
+        store_rev: None,
+        discount_code: String::new(),
+        discount_percent: 0,
     };
 
     // No address, wrong shipping or too many items: rejected.
@@ -507,6 +520,9 @@ async fn card_order_for_handmade_item() {
         contact: None,
         web_ref: String::new(),
         choices: vec![],
+        store_rev: None,
+        discount_code: String::new(),
+        discount_percent: 0,
     };
     let place = |o: Order| PlaceOrderInput { order: o, address: Some("Bob, 1 Main St, Toronto".into()) };
 
@@ -593,6 +609,7 @@ async fn web_order_in_browser() {
         email: "jane@example.com".into(),
         code: code.into(),
         choices: vec![],
+        discount_code: String::new(),
     };
     let ring_id = ring_rec.action_address();
     let planner_id = planner_rec.action_address();
@@ -770,6 +787,9 @@ async fn options_photos_shop_page_and_messages() {
             contact: None,
             web_ref: String::new(),
             choices: choices.into_iter().map(String::from).collect(),
+            store_rev: None,
+            discount_code: String::new(),
+            discount_percent: 0,
         },
         address: Some("Bob, 1 Main St".into()),
     };
@@ -800,4 +820,112 @@ async fn options_photos_shop_page_and_messages() {
     await_consistency(&cells).await.unwrap();
     let thread: Vec<PlainMessage> = bob_c.call(&bob, "get_my_messages", ()).await;
     assert_eq!(thread.iter().map(|m| m.text.as_str()).collect::<Vec<_>>(), vec!["When will it ship?", "Tomorrow!"]);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn discounts_pickup_and_photo_reviews() {
+    let (conductors, cells) = setup().await;
+    let (alice_c, bob_c) = (conductors.get(0).unwrap(), conductors.get(1).unwrap());
+    let alice = cells[0].zome("marketplace");
+    let bob = cells[1].zome("marketplace");
+    let alice_key = cells[0].agent_pubkey().clone();
+
+    // A shop that starts with card payments only.
+    let mut s = store();
+    s.wallet_address = String::new();
+    s.card_link = "https://buy.stripe.com/test_123".into();
+    s.currency = "EUR".into();
+    let bad = Store { discounts: vec![Discount { code: "half".into(), percent: 50 }], ..s.clone() };
+    let res: Result<Record, _> = alice_c.call_fallible(&alice, "create_store", bad).await;
+    assert!(res.is_err(), "codes are capital letters");
+    let bad = Store { discounts: vec![Discount { code: "ALL".into(), percent: 100 }], ..s.clone() };
+    let res: Result<Record, _> = alice_c.call_fallible(&alice, "create_store", bad).await;
+    assert!(res.is_err(), "at most 90 percent");
+    let store_rec: Record = alice_c.call(&alice, "create_store", s.clone()).await;
+
+    let mut p = product(store_rec.action_address().clone());
+    p.kind = "physical".into();
+    p.category = "ceramics".into();
+    p.price_hot = String::new();
+    p.price_fiat = "40".into();
+    p.shipping_fiat = "8".into();
+    let prod: Record = alice_c.call(&alice, "create_product", p).await;
+
+    // Later the seller adds pickup and a discount code.
+    let s2 = Store {
+        pickup: "Kadıköy, Istanbul".into(),
+        discounts: vec![Discount { code: "WELCOME10".into(), percent: 10 }],
+        ..s
+    };
+    let _: Record = alice_c
+        .call(&alice, "update_store", marketplace::store::UpdateStoreInput {
+            original_store_hash: store_rec.action_address().clone(),
+            previous_store_hash: store_rec.action_address().clone(),
+            updated_store: s2,
+        })
+        .await;
+    await_consistency(&cells).await.unwrap();
+
+    let order = |method: &str, code: &str, pct: u8, shipping: &str| Order {
+        product_hash: prod.action_address().clone(),
+        seller: alice_key.clone(),
+        price_hot: String::new(),
+        buyer_wallet: String::new(),
+        tx_hash: String::new(),
+        quantity: 1,
+        shipping_hot: String::new(),
+        ship_to: None,
+        method: method.into(),
+        price_fiat: "40".into(),
+        shipping_fiat: shipping.into(),
+        currency: "EUR".into(),
+        pay_note: String::new(),
+        contact: None,
+        web_ref: String::new(),
+        choices: vec![],
+        store_rev: None,
+        discount_code: code.into(),
+        discount_percent: pct,
+    };
+    let ship = |o: Order| PlaceOrderInput { order: o, address: Some("Bob, Paris".into()) };
+    let pick = |o: Order| PlaceOrderInput { order: o, address: None };
+
+    let res: Result<Record, _> = bob_c.call_fallible(&bob, "place_order", ship(order("card", "WELCOME10", 50, "8"))).await;
+    assert!(res.is_err(), "percent must match the code");
+    let res: Result<Record, _> = bob_c.call_fallible(&bob, "place_order", ship(order("card", "NOPE", 10, "8"))).await;
+    assert!(res.is_err(), "unknown code");
+    let res: Result<Record, _> = bob_c.call_fallible(&bob, "place_order", pick(order("cash", "", 0, "8"))).await;
+    assert!(res.is_err(), "pickup has no shipping");
+    let res: Result<Record, _> = bob_c.call_fallible(&bob, "place_order", ship(order("cash", "", 0, ""))).await;
+    assert!(res.is_err(), "pickup has no address");
+
+    // The updated shop is used: pickup and the code are accepted.
+    let rec: Record = bob_c.call(&bob, "place_order", ship(order("card", "WELCOME10", 10, "8"))).await;
+    let o: Order = rec.entry().to_app_option().unwrap().unwrap();
+    assert!(o.store_rev.is_some());
+    let pickup_rec: Record = bob_c.call(&bob, "place_order", pick(order("cash", "", 0, ""))).await;
+    await_consistency(&cells).await.unwrap();
+
+    let pct: u8 = bob_c
+        .call(&bob, "web_discount", WebDiscountInput { product_id: prod.action_address().to_string(), code: "welcome10".into() })
+        .await;
+    assert_eq!(pct, 10);
+    let listed: Vec<WebProduct> = bob_c.call(&bob, "web_list_products", ()).await;
+    assert_eq!(listed[0].store.pickup, "Kadıköy, Istanbul");
+    assert!(listed[0].store.methods.contains(&"cash".to_string()));
+    assert!(listed[0].store.has_discounts);
+
+    // A review with photos (at most 3).
+    let review = |n: usize| Review {
+        product_hash: prod.action_address().clone(),
+        order_hash: pickup_rec.action_address().clone(),
+        rating: 5,
+        comment: "Beautiful bowl".into(),
+        photos: vec!["data:image/jpeg;base64,AAAA".into(); n],
+    };
+    let res: Result<Record, _> = bob_c.call_fallible(&bob, "create_review", review(4)).await;
+    assert!(res.is_err(), "too many photos");
+    let r: Record = bob_c.call(&bob, "create_review", review(2)).await;
+    let back: Review = r.entry().to_app_option().unwrap().unwrap();
+    assert_eq!(back.photos.len(), 2);
 }

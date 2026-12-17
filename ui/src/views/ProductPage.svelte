@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { Api, Item, Method, Product, Review, Store } from "../lib/api";
-  import { b64, fiatTotal, isPhysical, methodsFor, sameHash } from "../lib/api";
+  import { b64, discountFor, fiatTotal, isPhysical, methodKey, methodsFor, sameHash } from "../lib/api";
   import { checkPayment, connectWallet, injected, isAddress, isTxHash, orderTotal, payWithWallet } from "../lib/eth";
   import { fill, t } from "../lib/i18n";
   import type { NetSettings } from "../lib/settings";
@@ -47,11 +47,14 @@
   let methods = $derived(methodsFor(store?.value, product.value));
   let method = $state<Method | "">("");
   $effect(() => { if (!method || !methods.includes(method as Method)) method = methods[0] ?? ""; });
-  let shippingFiat = $derived(physical ? product.value.shipping_fiat || "0" : "");
-  let fiat = $derived(product.value.price_fiat ? fiatTotal(product.value.price_fiat, physical ? qty : 1, shippingFiat) : "");
+  let pickup = $derived(method === "cash");
+  let shippingFiat = $derived(physical && !pickup ? product.value.shipping_fiat || "0" : "");
+  let code = $state("");
+  let pct = $derived(method !== "hot" ? discountFor(store?.value, code) : 0);
+  let fiat = $derived(product.value.price_fiat ? fiatTotal(product.value.price_fiat, physical ? qty : 1, shippingFiat, pct) : "");
   let cur = $derived(store?.value.currency ?? "");
   let payNote = $state("");
-  let shipOk = $derived(!physical || (address.trim().length > 5 && qty >= 1 && qty <= maxQty));
+  let shipOk = $derived(!physical || ((pickup || address.trim().length > 5) && qty >= 1 && qty <= maxQty));
   let canOrder = $derived(shipOk && choicesOk && (method === "hot" ? isAddress(wallet) && isTxHash(tx) : method !== ""));
   let paypalUrl = $derived(store?.value.paypal_me ? `https://paypal.me/${store.value.paypal_me}/${fiat}${cur}` : "");
   let avg = $derived(reviews.length ? reviews.reduce((s, r) => s + r.value.rating, 0) / reviews.length : 0);
@@ -124,9 +127,10 @@
         const o = {
           product_hash: revision, seller: product.author, price_hot: "", buyer_wallet: "", tx_hash: "",
           method, price_fiat: product.value.price_fiat ?? "", currency: cur, pay_note: payNote.trim().slice(0, 300),
-          shipping_fiat: physical ? product.value.shipping_fiat ?? "" : "", choices: options.map((_, i) => choices[i]),
+          shipping_fiat: physical && !pickup ? product.value.shipping_fiat ?? "" : "", choices: options.map((_, i) => choices[i]),
+          discount_code: pct ? code.trim().toUpperCase() : "", discount_percent: pct,
         };
-        if (physical) await api.placeOrder({ ...o, quantity: qty }, address.trim());
+        if (physical) await api.placeOrder({ ...o, quantity: qty }, pickup ? null : address.trim());
         else await api.createOrder(o);
         ordered(); busy = false; return;
       }
@@ -207,7 +211,7 @@
       {#if physical && !soldOut}
         <label class="field">{$t("quantity")}<select bind:value={qty}>{#each Array.from({ length: maxQty }, (_, i) => i + 1) as n}<option value={n}>{n}</option>{/each}</select></label>
       {/if}
-      {#if methods.length}<p class="muted small">{$t("payAccepted")}: {methods.map(m => m === "card" ? $t("mCard") : m === "paypal" ? $t("mPaypal") : $t("mHot")).join(", ")}</p>{/if}
+      {#if methods.length}<p class="muted small">{$t("payAccepted")}: {methods.map(m => $t(methodKey(m) as any)).join(", ")}</p>{/if}
       {#if canCart && !soldOut}
         <button class="btn cta" onclick={toCart} disabled={!store || !choicesOk}>{$t("addToCart")}</button>
         {#if added}<p class="ok">✓ {$t("addedToCart")} <button class="more" onclick={viewCart}>{$t("viewCart")}</button></p>{/if}
@@ -231,16 +235,18 @@
         {#if options.length}<p class="muted small">{options.map((o, i) => `${o.name}: ${choices[i]}`).join(" · ")}</p>{/if}
         {#if physical}
           <p class="muted small">{$t("quantity")}: {qty}</p>
-          <label>{$t("address")}<textarea rows="4" bind:value={address} maxlength="1500"></textarea></label>
-          <p class="muted small">🔒 {$t("addressNote")}</p>
         {/if}
         {#if methods.length > 1}
           <div class="methods" role="radiogroup" aria-label={$t("payWith")}>
             {#each methods as m}
               <button role="radio" aria-checked={method === m} class:on={method === m} onclick={() => (method = m)}>
-                {m === "card" ? $t("mCard") : m === "paypal" ? $t("mPaypal") : $t("mHot")}</button>
+                {$t(methodKey(m) as any)}</button>
             {/each}
           </div>
+        {/if}
+        {#if physical && !pickup}
+          <label>{$t("address")}<textarea rows="4" bind:value={address} maxlength="1500"></textarea></label>
+          <p class="muted small">🔒 {$t("addressNote")}</p>
         {/if}
         {#if method === "hot"}
           <p>{$t("payStep1")}</p>
@@ -258,15 +264,25 @@
           <label>{$t("yourWallet")}<input bind:value={wallet} placeholder="0x…" spellcheck="false" /></label>
           <label>{$t("txId")}<input bind:value={tx} placeholder="0x…" spellcheck="false" /></label>
         {:else}
+          {#if store.value.discounts?.length}
+            <label>{$t("discountCode")}<input bind:value={code} maxlength="20" spellcheck="false" style="text-transform:uppercase" /></label>
+            {#if code.trim()}<p class="small" class:ok={pct > 0} class:err={!pct}>{pct ? fill($t("codeApplied"), pct) : $t("codeUnknown")}</p>{/if}
+          {/if}
           <div class="row"><span>{$t("amountDue")}:</span><code>{fiat} {cur}</code>
-            {#if physical}<span class="muted small">{qty} × {product.value.price_fiat} + {shippingFiat}</span>{/if}</div>
-          <p>{method === "card" ? $t("cardStep") : $t("paypalStep")}</p>
-          <p class="small warn">🛡 {method === "card" ? $t("protCard") : $t("protPaypal")}</p>
-          <a class="btn" href={method === "card" ? store.value.card_link : paypalUrl} target="_blank" rel="noreferrer">{method === "card" ? $t("openCard") : $t("openPaypal")} ↗</a>
-          <label>{$t("payNote")}<input bind:value={payNote} maxlength="300" /></label>
-          <p class="muted small">{$t("fiatWait")}</p>
+            {#if physical}<span class="muted small">{qty} × {product.value.price_fiat}{pct ? ` − ${pct}%` : ""}{pickup ? "" : ` + ${shippingFiat}`}</span>{/if}</div>
+          {#if pickup}
+            <p>{fill($t("pickupStep"), store.value.pickup ?? "")}</p>
+            <p class="small warn">🤝 {$t("protCash")}</p>
+            <label>{$t("pickupNote")}<input bind:value={payNote} maxlength="300" /></label>
+          {:else}
+            <p>{method === "card" ? $t("cardStep") : $t("paypalStep")}</p>
+            <p class="small warn">🛡 {method === "card" ? $t("protCard") : $t("protPaypal")}</p>
+            <a class="btn" href={method === "card" ? store.value.card_link : paypalUrl} target="_blank" rel="noreferrer">{method === "card" ? $t("openCard") : $t("openPaypal")} ↗</a>
+            <label>{$t("payNote")}<input bind:value={payNote} maxlength="300" /></label>
+            <p class="muted small">{$t("fiatWait")}</p>
+          {/if}
         {/if}
-        <button class="btn" onclick={placeOrder} disabled={busy || !canOrder}>{busy ? $t("saving") : method === "hot" ? $t("placeOrder") : $t("iPaid")}</button>
+        <button class="btn" onclick={placeOrder} disabled={busy || !canOrder}>{busy ? $t("saving") : method === "hot" || pickup ? $t("placeOrder") : $t("iPaid")}</button>
         {#if msg}<p class="err">{msg}</p>{/if}
       </div>
     {/if}
@@ -318,7 +334,7 @@
     <div class="first"><b>{$t("firstReview")}</b><p class="muted">{$t("firstReviewP")}</p></div>
   {/if}
   {#each shopReviews.slice(0, 6) as r (r.key)}
-    <div class="rev"><b class="stars">{stars(r.value.rating)}</b><p>{r.value.comment}</p>
+    <div class="rev"><b class="stars">{stars(r.value.rating)}</b><p>{r.value.comment}</p>{#if r.value.photos?.length}<div class="rphotos">{#each r.value.photos as ph}<img src={ph} alt="" loading="lazy" />{/each}</div>{/if}
       <span class="muted small">{new Date(r.time).toLocaleDateString()}{#if sameHash(r.value.product_hash, product.hash)} · {$t("thisItem")}{/if}</span></div>
   {/each}
 </section>
@@ -357,6 +373,7 @@
 <p class="muted small listed">{fill($t("listedOn"), listed)}</p>
 
 <style>
+  .rphotos { display: flex; gap: 8px; flex-wrap: wrap; margin: 6px 0; } .rphotos img { width: 96px; height: 96px; object-fit: cover; border-radius: 12px; }
   .tools { background: #f2f1ee; margin: -28px calc(-1 * max(16px, 2.4vw)) 18px; padding: 14px max(16px, 2.4vw); display: grid; gap: 6px; }
   .trow { display: flex; flex-wrap: wrap; gap: 6px 20px; }
   .tl { all: unset; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; color: #222; }

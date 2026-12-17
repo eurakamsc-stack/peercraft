@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { Api, Item, Order, Product, Report, Store } from "../lib/api";
-  import { fiatTotal, isHotOrder, item, sameHash, isPhysical } from "../lib/api";
+  import { fiatTotal, isHotOrder, item, methodKey, sameHash, isPhysical } from "../lib/api";
   import { checkPayment, orderTotal } from "../lib/eth";
   import { short } from "../lib/files";
   import { t } from "../lib/i18n";
@@ -94,8 +94,20 @@
   }
 
   function amount(o: Order) {
-    if (!isHotOrder(o)) return `${fiatTotal(o.price_fiat ?? "", o.quantity || 1, o.shipping_fiat ?? "")} ${o.currency ?? ""}`;
+    if (!isHotOrder(o)) return `${fiatTotal(o.price_fiat ?? "", o.quantity || 1, o.shipping_fiat ?? "", o.discount_percent ?? 0)} ${o.currency ?? ""}`;
     return (o.ship_to ? orderTotal(o.price_hot, o.quantity ?? 1, o.shipping_hot ?? "") : o.price_hot) + " HOT";
+  }
+
+  /** Pickup orders: the buyer came, paid and took the item. */
+  async function handedOver(r: Row) {
+    if (r.busy) return;
+    r.busy = true;
+    try {
+      await api.shipOrder(r.order.hash, { carrier: "Pickup", tracking: "", note: $t("handedOverNote") });
+      r.delivered = true;
+      r.status = "";
+    } catch (e: any) { r.status = e?.message ?? String(e); }
+    r.busy = false;
   }
 
   async function ship(r: Row) {
@@ -138,10 +150,15 @@
             <td class="small">{r.order.value.pay_note || "—"}
               {#if r.contact}<div><a href={"mailto:" + r.contact}>{r.contact}</a></div>{/if}
               {#if r.order.value.web_ref}<div class="muted">{$t("webOrder")}</div>{/if}</td>
-            <td>{r.order.value.method === "card" ? $t("mCard") : $t("mPaypal")}</td>
+            <td>{$t(methodKey(r.order.value.method) as any)}
+              {#if r.order.value.discount_code}<div class="muted small">{r.order.value.discount_code} −{r.order.value.discount_percent}%</div>{/if}</td>
           {/if}
           <td>
-            {#if r.delivered}<span class="ok">✓ {r.physical ? $t("shipped") : $t("delivered")}</span>
+            {#if r.delivered}<span class="ok">✓ {r.order.value.method === "cash" ? $t("handedOver") : r.physical ? $t("shipped") : $t("delivered")}</span>
+            {:else if r.order.value.method === "cash"}
+              <div class="muted small">{$t("pickupOrder")}</div>
+              <button class="btn" disabled={r.busy} onclick={() => handedOver(r)}>{$t("markHandedOver")}</button>
+              {#if r.status}<div class="small err">{r.status}</div>{/if}
             {:else if r.paid}
               <div class="ship">
                 <span class="ok">✓ {$t("paidShip")}</span>

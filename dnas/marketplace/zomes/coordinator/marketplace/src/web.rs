@@ -22,7 +22,7 @@ pub struct WebStore {
     pub logo: String,
     /// Currency for card and PayPal prices ("" when the shop takes HOT only).
     pub currency: String,
-    /// Payment methods the shop takes: "hot", "card", "paypal".
+    /// Payment methods the shop takes: "hot", "card", "paypal", "cash" (pickup).
     pub methods: Vec<String>,
     /// The seller's own card payment link (https), or "".
     pub card_link: String,
@@ -41,6 +41,12 @@ pub struct WebStore {
     pub policies: String,
     #[serde(default)]
     pub sections: Vec<String>,
+    /// Where buyers can pick items up and pay in person ("" when no pickup).
+    #[serde(default)]
+    pub pickup: String,
+    /// True when the shop has discount codes (check one with web_discount).
+    #[serde(default)]
+    pub has_discounts: bool,
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone)]
@@ -106,7 +112,7 @@ fn web_store(store_hash: &ActionHash) -> ExternResult<Option<WebStore>> {
     let Some(store) = record.entry().to_app_option::<Store>().ok().flatten() else {
         return Ok(None);
     };
-    let methods: Vec<String> = ["hot", "card", "paypal"].iter().filter(|m| store.accepts(m)).map(|m| m.to_string()).collect();
+    let methods: Vec<String> = ["hot", "card", "paypal", "cash"].iter().filter(|m| store.accepts(m)).map(|m| m.to_string()).collect();
     Ok(Some(WebStore {
         id: store_hash.to_string(),
         name: store.name,
@@ -122,6 +128,8 @@ fn web_store(store_hash: &ActionHash) -> ExternResult<Option<WebStore>> {
         announcement: store.announcement,
         policies: store.policies,
         sections: store.sections,
+        pickup: store.pickup,
+        has_discounts: !store.discounts.is_empty(),
     }))
 }
 
@@ -308,4 +316,28 @@ pub fn web_product_image(id: String) -> ExternResult<String> {
         .flatten()
         .map(|p| p.cover_image)
         .unwrap_or_default())
+}
+
+#[derive(Serialize, Deserialize, Debug)]
+pub struct WebDiscountInput {
+    pub product_id: String,
+    pub code: String,
+}
+
+/// Percent off a discount code gives on this product's shop (0 when unknown).
+#[hdk_extern]
+pub fn web_discount(input: WebDiscountInput) -> ExternResult<u8> {
+    let Some(latest) = get_latest_product(parse_hash(&input.product_id)?)? else {
+        return Ok(0);
+    };
+    let Some(product) = latest.entry().to_app_option::<Product>().ok().flatten() else {
+        return Ok(0);
+    };
+    let Some(store) = get_latest_store(product.store_hash)?
+        .and_then(|r| r.entry().to_app_option::<Store>().ok().flatten())
+    else {
+        return Ok(0);
+    };
+    let code = input.code.trim().to_uppercase();
+    Ok(store.discounts.iter().find(|d| d.code == code).map_or(0, |d| d.percent))
 }

@@ -41,6 +41,15 @@ pub struct Order {
     /// The buyer's choice for each product option, in the product's option order.
     #[serde(default)]
     pub choices: Vec<String>,
+    /// The shop revision the buyer saw (payment ways, currency, discount codes).
+    /// None means the shop as first created.
+    #[serde(default)]
+    pub store_rev: Option<ActionHash>,
+    /// Discount code the buyer entered, and its percent off the item price.
+    #[serde(default)]
+    pub discount_code: String,
+    #[serde(default)]
+    pub discount_percent: u8,
 }
 
 impl Order {
@@ -50,6 +59,33 @@ impl Order {
     pub fn is_hot(&self) -> bool {
         self.method.is_empty() || self.method == METHOD_HOT
     }
+    pub fn is_pickup(&self) -> bool {
+        self.method == METHOD_CASH
+    }
+}
+
+/// The shop revision an order names: the shop the product belongs to, or one
+/// of that shop's later revisions by the same seller.
+fn order_store(order: &Order, product: &crate::Product) -> ExternResult<Result<crate::Store, String>> {
+    let Some(rev) = order.store_rev.clone() else {
+        let (_, store): (Record, crate::Store) = get_entry(product.store_hash.clone())?;
+        return Ok(Ok(store));
+    };
+    let (record, store): (Record, crate::Store) = get_entry(rev.clone())?;
+    if record.action().author() != &order.seller {
+        return Ok(Err("The shop belongs to someone else".into()));
+    }
+    let mut hash = rev;
+    for _ in 0..200 {
+        if hash == product.store_hash {
+            return Ok(Ok(store));
+        }
+        match &must_get_action(hash.clone())?.action().data {
+            ActionData::Update(u) => hash = u.original_action_address.clone(),
+            _ => break,
+        }
+    }
+    Ok(Err("The shop revision is not this product's shop".into()))
 }
 
 pub fn validate_create_order(
@@ -64,7 +100,10 @@ pub fn validate_create_order(
     if action.author() == &order.seller {
         return invalid("You cannot buy your own product");
     }
-    let (_store_record, store): (Record, crate::Store) = get_entry(product.store_hash.clone())?;
+    let store = match order_store(&order, &product)? {
+        Ok(store) => store,
+        Err(e) => return invalid(&e),
+    };
     if order.is_hot() {
         if !is_price(&product.price_hot) || order.price_hot != product.price_hot {
             return invalid("Order price must match the product price");
@@ -78,8 +117,11 @@ pub fn validate_create_order(
         if !order.price_fiat.is_empty() || !order.shipping_fiat.is_empty() {
             return invalid("HOT orders have no card price");
         }
+        if !order.discount_code.is_empty() || order.discount_percent != 0 {
+            return invalid("Discount codes work with card, PayPal and pickup payments");
+        }
     } else {
-        if order.method != METHOD_CARD && order.method != METHOD_PAYPAL {
+        if order.method != METHOD_CARD && order.method != METHOD_PAYPAL && order.method != METHOD_CASH {
             return invalid("Unknown payment method");
         }
         if !store.accepts(&order.method) {
@@ -97,6 +139,13 @@ pub fn validate_create_order(
         if char_len(&order.pay_note) > 300 {
             return invalid("Payment note is too long");
         }
+        if order.discount_code.is_empty() {
+            if order.discount_percent != 0 {
+                return invalid("A discount needs a code");
+            }
+        } else if !store.discounts.iter().any(|d| d.code == order.discount_code && d.percent == order.discount_percent) {
+            return invalid("This discount code is not valid for this shop");
+        }
     }
     if !order.web_ref.is_empty() && !is_web_ref(&order.web_ref) {
         return invalid("Web order reference is not valid");
@@ -113,15 +162,23 @@ pub fn validate_create_order(
         if product.stock.map_or(false, |left| order.units() > left) {
             return invalid("Not enough items in stock");
         }
-        if order.is_hot() && normalize_amount(&order.shipping_hot) != normalize_amount(&product.shipping_hot) {
-            return invalid("Order shipping must match the product shipping price");
+        if order.is_pickup() {
+            if !order.shipping_fiat.is_empty() || order.ship_to.is_some() {
+                return invalid("Pickup orders have no shipping or address");
+            }
+        } else {
+            if order.is_hot() && normalize_amount(&order.shipping_hot) != normalize_amount(&product.shipping_hot) {
+                return invalid("Order shipping must match the product shipping price");
+            }
+            if !order.is_hot() && normalize_amount(&order.shipping_fiat) != normalize_amount(&product.shipping_fiat) {
+                return invalid("Order shipping must match the product shipping price");
+            }
+            if order.ship_to.is_none() {
+                return invalid("Physical orders need a delivery address");
+            }
         }
-        if !order.is_hot() && normalize_amount(&order.shipping_fiat) != normalize_amount(&product.shipping_fiat) {
-            return invalid("Order shipping must match the product shipping price");
-        }
-        if order.ship_to.is_none() {
-            return invalid("Physical orders need a delivery address");
-        }
+    } else if order.is_pickup() {
+        return invalid("Pickup is for handmade items, not digital files");
     } else if order.quantity > 1 || !order.shipping_hot.is_empty() || !order.shipping_fiat.is_empty() || order.ship_to.is_some() {
         return invalid("Digital orders have no quantity, shipping or address");
     }
