@@ -278,10 +278,10 @@ menu.querySelectorAll('nav a').forEach(a=>a.addEventListener('click',()=>openMen
 addEventListener('keydown',e=>{if(e.key==='Escape'&&!menu.hidden)openMenu(false)});
 
 // drifting images
-const IMGS=['vinyl','book','jug','cards','font','sound','plant','play'].map(n=>'img/'+n+'.jpg');
+const IMGS=['ring','vinyl','candle','book','necklace','mug','cards','earrings','yarn','font','bowl','sound','soap','plant','jug','play'].map(n=>'img/'+n+'.jpg');
 const stage=document.getElementById('stage');
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
-const N=innerWidth<600?7:11, LIFE=9000, cards=[];
+const N=innerWidth<600?8:14, LIFE=9000, cards=[];
 for(let i=0;i<N;i++){
   const im=new Image(); im.src=IMGS[i%IMGS.length]; im.alt=''; im.className='float';
   stage.appendChild(im);
