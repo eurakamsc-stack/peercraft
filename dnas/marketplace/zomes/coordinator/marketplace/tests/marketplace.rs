@@ -13,11 +13,14 @@ fn tx(n: u8) -> String {
 }
 
 async fn setup() -> (SweetConductorBatch, Vec<SweetCell>) {
-    let mut conductors = SweetConductorBatch::standard(2).await;
+    // No admin websocket: it would also bind IPv6 loopback, which some CI containers lack.
+    let mut config = SweetConductorConfig::standard();
+    config.admin_interfaces = None;
+    let mut conductors = SweetConductorBatch::from_config_rendezvous(2, config).await;
     let dna_path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../workdir/marketplace.dna");
     let dna_file = SweetDnaFile::from_bundle(&dna_path).await.unwrap();
     let apps = conductors.setup_app("peercraft", &[dna_file]).await.unwrap();
-    let cells = apps.cells_flattened().into_iter().cloned().collect::<Vec<_>>();
+    let cells = apps.cells_flattened();
     conductors.exchange_peer_info().await;
     (conductors, cells)
 }
@@ -181,4 +184,89 @@ async fn store_rules() {
     p.category = "cars".into();
     let res: Result<Record, _> = alice_c.call_fallible(&alice, "create_product", p).await;
     assert!(res.is_err(), "unknown category");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn buy_after_price_change() {
+    let (conductors, cells) = setup().await;
+    let (alice_c, bob_c) = (conductors.get(0).unwrap(), conductors.get(1).unwrap());
+    let alice = cells[0].zome("marketplace");
+    let bob = cells[1].zome("marketplace");
+
+    let store_rec: Record = alice_c.call(&alice, "create_store", store()).await;
+    let original: Record = alice_c
+        .call(&alice, "create_product", product(store_rec.action_address().clone()))
+        .await;
+    let original_hash = original.action_address().clone();
+    let _: FileInfo = alice_c
+        .call(
+            &alice,
+            "set_product_file",
+            SetProductFileInput {
+                product_hash: original_hash.clone(),
+                file_name: "a.txt".into(),
+                mime: "text/plain".into(),
+                data: b"hello".to_vec(),
+            },
+        )
+        .await;
+    let mut cheaper = product(store_rec.action_address().clone());
+    cheaper.price_hot = "800".into();
+    #[derive(serde::Serialize, Debug)]
+    struct Upd {
+        original_product_hash: ActionHash,
+        previous_product_hash: ActionHash,
+        updated_product: Product,
+    }
+    let rev: Record = alice_c
+        .call(
+            &alice,
+            "update_product",
+            Upd {
+                original_product_hash: original_hash.clone(),
+                previous_product_hash: original_hash.clone(),
+                updated_product: cheaper,
+            },
+        )
+        .await;
+    await_consistency(&cells).await.unwrap();
+
+    let order: Record = bob_c
+        .call(
+            &bob,
+            "create_order",
+            Order {
+                product_hash: rev.action_address().clone(),
+                seller: cells[0].agent_pubkey().clone(),
+                price_hot: "800".into(),
+                buyer_wallet: BUYER_WALLET.into(),
+                tx_hash: tx(7),
+            },
+        )
+        .await;
+    let found: ActionHash = bob_c
+        .call(&bob, "get_original_product_hash", rev.action_address().clone())
+        .await;
+    assert_eq!(found, original_hash);
+    await_consistency(&cells).await.unwrap();
+    let _: Record = alice_c
+        .call(&alice, "deliver_order", order.action_address().clone())
+        .await;
+    await_consistency(&cells).await.unwrap();
+    let opened: Option<OpenedFile> = bob_c
+        .call(&bob, "open_delivery", order.action_address().clone())
+        .await;
+    assert_eq!(opened.unwrap().data, b"hello".to_vec());
+    let _: Record = bob_c
+        .call(
+            &bob,
+            "create_review",
+            Review {
+                product_hash: original_hash,
+                order_hash: order.action_address().clone(),
+                rating: 4,
+                comment: String::new(),
+            },
+        )
+        .await;
 }
