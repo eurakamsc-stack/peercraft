@@ -1,12 +1,8 @@
 <!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>PeerCraft — the peer-to-peer marketplace for digital craft</title>
-<meta name="description" content="Sell templates, e-books, music and other digital goods directly to buyers. Your shop and your customers' data stay with you. Built on Holochain.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PeerCraft — the peer-to-peer marketplace for handmade and digital craft</title>
+<meta name="description" content="Sell handmade goods, art, templates, music and more directly to buyers. Built on Holochain.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;800&display=swap" rel="stylesheet">
 <style>
 :root{--ink:#000;--paper:#fff;--grey:#9a9a9a;--line:#e6e6e6}
@@ -108,13 +104,56 @@ footer .big{font-weight:800;font-size:clamp(60px,17.5vw,300px);letter-spacing:-.
   .tagline{font-size:13px}
 }
 @media (prefers-reduced-motion:reduce){.menu{transition:none}}
-</style>
-</head>
-<body>
 
-<a class="corner brand" href="#top">PeerCraft</a>
-<button class="corner menu-btn" id="menuBtn" aria-expanded="false" aria-controls="menu" data-t="menu">Menu</button>
-
+body{background:#111;color:#ececec}
+.head{--hb:#123a32;--ht:#1c4a40;background:var(--hb);padding-bottom:40px}
+.head .empty{background:var(--ht)}
+.head .nav a,.head .logo small,.head .where,.head .hero2 p{color:rgba(255,255,255,.62)}
+.head .nav a:first-child{color:#fff}
+.head .btn.o{border-color:rgba(255,255,255,.35)}
+:root{--grey:#7a7a7a;--line:#2a2a2a}
+.top{display:flex;align-items:center;justify-content:space-between;padding:26px 3.4vw;gap:20px}
+.logo{display:flex;align-items:baseline;gap:14px;text-decoration:none}
+.logo b{font-weight:600;font-size:24px;letter-spacing:-.04em;color:#fff}
+.logo small,.where{font-family:ui-monospace,"SF Mono",Menlo,monospace;font-size:12px;letter-spacing:.12em;color:#8a8a8a;text-transform:uppercase}
+.nav{display:flex;gap:34px}
+.nav a{text-decoration:none;color:#9a9a9a;font-size:18px;padding-bottom:4px}
+.nav a:first-child{color:#fff;border-bottom:2px solid #fff}
+.nav a:hover{color:#fff}
+.top .menu-btn{position:static;display:none;color:#fff;mix-blend-mode:normal}
+.grid{display:grid;grid-template-columns:repeat(10,1fr);gap:14px;padding:8px 3.4vw 3.4vw}
+.tile{aspect-ratio:1;border-radius:10px;overflow:hidden;display:block;opacity:0;transform:scale(.96);animation:in .7s cubic-bezier(.2,.7,.2,1) forwards;animation-delay:var(--d)}
+@keyframes in{to{opacity:1;transform:none}}
+.empty{background:#1d1d1f}
+.gap{animation:none}
+.img img{width:100%;height:100%;object-fit:cover;transition:transform .5s}
+.img:hover img{transform:scale(1.05)}
+.card{background:#ecebe6;color:#111;text-decoration:none;padding:14px 16px;display:flex;flex-direction:column;justify-content:space-between}
+.card .live,.card .until{font-family:ui-monospace,Menlo,monospace;font-size:12px;letter-spacing:.06em;text-transform:uppercase;display:flex;align-items:center;gap:7px}
+.card .live i{width:10px;height:10px;border-radius:50%;background:#46c37b;box-shadow:0 0 0 3px #bfe8cf}
+.card b{font-weight:500;font-size:clamp(13px,1.2vw,19px);line-height:1.2;letter-spacing:-.01em}
+.hero2{display:flex;justify-content:space-between;align-items:flex-end;padding:30px 3.4vw 10px;gap:30px}
+.hero2 h1{font-weight:600;font-size:clamp(34px,4.6vw,72px);line-height:1;letter-spacing:-.045em;max-width:16ch;color:#fff}
+.hero2 p{max-width:36ch;color:#9a9a9a;font-size:17px;line-height:1.5}
+.hero2 .acts{display:flex;gap:10px;margin-top:18px}
+.btn{display:inline-block;border-radius:99px;padding:13px 22px;font-weight:600;font-size:15px;text-decoration:none}
+.btn.w{background:#fff;color:#111}.btn.o{border:1px solid #444;color:#fff}
+.statement span{color:#6a6a6a}
+.lead,.step p,.faq p{color:#a5a5a5}
+.fee.grey strong{color:#333}
+.founders{background:#ecebe6;color:#111}
+.founders .lead{color:#555}
+.perks li{border-color:#cfcfc8;color:#333}.perks li b{color:#111}
+.pill{background:#111;color:#fff}.pill:hover{background:#333}
+.gallery img{border-radius:10px}
+footer .big{color:#fff}
+.foot{color:#888}
+@media (max-width:1000px){.nav{display:none}.top .menu-btn{display:block}.where{display:none}
+ .grid{grid-template-columns:repeat(4,1fr);gap:10px}.grid .gap{display:none}.grid .empty:nth-of-type(3n){display:none}
+ .hero2{flex-direction:column;align-items:flex-start}}
+@media (max-width:560px){.logo small{display:none}.card{padding:9px 10px}.card .live{font-size:10px}.card .until{display:none}}
+@media (prefers-reduced-motion:reduce){.tile{animation:none;opacity:1;transform:none}}
+</style></head><body>
 <div class="menu" id="menu" role="dialog" aria-modal="true" aria-label="Menu" hidden>
   <div class="menu-top"><span>PeerCraft</span><button id="closeBtn" data-t="close">Close</button></div>
   <nav>
@@ -133,18 +172,76 @@ footer .big{font-weight:800;font-size:clamp(60px,17.5vw,300px);letter-spacing:-.
   </div>
 </div>
 
-<main id="top">
-<header class="hero">
-  <div class="stage" id="stage" aria-hidden="true"></div>
-  <h1>PeerCraft</h1>
-  <p class="tagline" data-t="tag">The peer-to-peer marketplace for digital craft</p>
-  <a class="cta l" href="#sellers" data-t="open">Open your shop</a>
-  <a class="cta r" href="shop/" data-t="browse">Browse the shop</a>
-</header>
 
+<main id="top">
+<div class="head">
+<header class="top">
+  <a class="logo" href="#top"><b>peercraft</b><small data-t="sub">Handmade &amp; digital marketplace</small></a>
+  <nav class="nav"><a href="#top">Index</a><a href="shop/" data-t="m3">Browse the shop</a><a href="#what" data-t="m1">What you can sell</a><a href="#how" data-t="m2">How it works</a><a href="#sellers" data-t="m4">For sellers</a><a href="#faq" data-t="m5">Questions</a></nav>
+  <span class="where">On Holochain · P2P</span>
+  <button class="corner menu-btn" id="menuBtn" aria-expanded="false" aria-controls="menu" data-t="menu">Menu</button>
+</header>
+<div class="grid" aria-label="PeerCraft products">
+<a class="tile img" href="shop/" style="--d:0ms"><img src="img/ring.jpg" alt=""></a>
+<span class="tile gap"></span>
+<span class="tile empty" style="--d:106ms"></span>
+<a class="tile img" href="shop/" style="--d:111ms"><img src="img/vinyl.jpg" alt=""></a>
+<span class="tile gap"></span>
+<a class="tile img" href="shop/" style="--d:185ms"><img src="img/candle.jpg" alt=""></a>
+<a class="tile img" href="shop/" style="--d:222ms"><img src="img/book.jpg" alt=""></a>
+<span class="tile empty" style="--d:371ms"></span>
+<span class="tile gap"></span>
+<a class="tile img" href="shop/" style="--d:333ms"><img src="img/necklace.jpg" alt=""></a>
+<span class="tile gap"></span>
+<a class="tile img" href="shop/" style="--d:407ms"><img src="img/mug.jpg" alt=""></a>
+<span class="tile empty" style="--d:636ms"></span>
+<span class="tile gap"></span>
+<a class="tile card" href="#sellers" style="--d:0ms"><span class="live"><i></i><span data-t="cardTop">Now open</span></span><b data-t="cardT">Founding sellers</b><span class="until" data-t="cardB">Join before launch</span></a>
+<a class="tile img" href="shop/" style="--d:555ms"><img src="img/cards.jpg" alt=""></a>
+<a class="tile img" href="shop/" style="--d:592ms"><img src="img/earrings.jpg" alt=""></a>
+<span class="tile gap"></span>
+<a class="tile img" href="shop/" style="--d:666ms"><img src="img/yarn.jpg" alt=""></a>
+<span class="tile empty" style="--d:107ms"></span>
+<span class="tile empty" style="--d:160ms"></span>
+<a class="tile img" href="shop/" style="--d:777ms"><img src="img/font.jpg" alt=""></a>
+<a class="tile img" href="shop/" style="--d:814ms"><img src="img/bowl.jpg" alt=""></a>
+<a class="tile img" href="shop/" style="--d:851ms"><img src="img/sound.jpg" alt=""></a>
+<span class="tile gap"></span>
+<span class="tile gap"></span>
+<span class="tile empty" style="--d:478ms"></span>
+<a class="tile img" href="shop/" style="--d:99ms"><img src="img/soap.jpg" alt=""></a>
+<span class="tile gap"></span>
+<a class="tile img" href="shop/" style="--d:173ms"><img src="img/plant.jpg" alt=""></a>
+<a class="tile img" href="shop/" style="--d:210ms"><img src="img/jug.jpg" alt=""></a>
+<span class="tile empty" style="--d:743ms"></span>
+<span class="tile gap"></span>
+<a class="tile img" href="shop/" style="--d:321ms"><img src="img/play.jpg" alt=""></a>
+<span class="tile gap"></span>
+<a class="tile img" href="shop/" style="--d:395ms"><img src="img/ring.jpg" alt=""></a>
+<span class="tile gap"></span>
+<span class="tile empty" style="--d:161ms"></span>
+<a class="tile img" href="shop/" style="--d:506ms"><img src="img/vinyl.jpg" alt=""></a>
+<a class="tile img" href="shop/" style="--d:543ms"><img src="img/candle.jpg" alt=""></a>
+<span class="tile gap"></span>
+<span class="tile empty" style="--d:373ms"></span>
+<span class="tile gap"></span>
+<a class="tile img" href="shop/" style="--d:691ms"><img src="img/book.jpg" alt=""></a>
+<span class="tile empty" style="--d:532ms"></span>
+<span class="tile gap"></span>
+<a class="tile img" href="shop/" style="--d:802ms"><img src="img/necklace.jpg" alt=""></a>
+<span class="tile empty" style="--d:691ms"></span>
+<span class="tile gap"></span>
+<span class="tile empty" style="--d:797ms"></span>
+</div>
+<div class="hero2">
+  <h1 data-t="h1">A marketplace where your shop belongs to you</h1>
+  <div><p data-t="h1p">Sell jewellery, ceramics, art, templates, music and more straight to buyers. No company in the middle.</p>
+  <div class="acts"><a class="btn w" href="#sellers" data-t="open">Open your shop</a><a class="btn o" href="shop/" data-t="browse">Browse the shop</a></div></div>
+</div>
+</div>
 <section>
   <div class="wrap">
-    <p class="statement" data-t="st" data-html>A shop that belongs to you. <span>No company holds your customers, your files or your earnings. Buyers pay you directly, and the app delivers the file.</span></p>
+    <p class="statement" data-t="st" data-html>A shop that belongs to you. <span>No company holds your customers, your files or your earnings. Buyers pay you directly, with no one taking a cut in between.</span></p>
   </div>
 </section>
 
@@ -152,14 +249,14 @@ footer .big{font-weight:800;font-size:clamp(60px,17.5vw,300px);letter-spacing:-.
   <div class="wrap">
     <h2 data-t="whatH">What you can sell</h2>
     <div class="gallery">
-      <figure><img src="img/vinyl.jpg" alt="" loading="lazy"><figcaption><span data-t="g1">Music</span><small>.mp3 .wav</small></figcaption></figure>
-      <figure><img src="img/book.jpg" alt="" loading="lazy"><figcaption><span data-t="g2">E-books</span><small>.pdf .epub</small></figcaption></figure>
-      <figure><img src="img/jug.jpg" alt="" loading="lazy"><figcaption><span data-t="g3">Product renders</span><small>.png .blend</small></figcaption></figure>
-      <figure><img src="img/cards.jpg" alt="" loading="lazy"><figcaption><span data-t="g4">Templates</span><small>.fig .psd</small></figcaption></figure>
-      <figure><img src="img/font.jpg" alt="" loading="lazy"><figcaption><span data-t="g5">Fonts</span><small>.otf .woff2</small></figcaption></figure>
-      <figure><img src="img/sound.jpg" alt="" loading="lazy"><figcaption><span data-t="g6">Sound packs</span><small>.zip</small></figcaption></figure>
-      <figure><img src="img/plant.jpg" alt="" loading="lazy"><figcaption><span data-t="g7">Printable art</span><small>.pdf .jpg</small></figcaption></figure>
-      <figure><img src="img/play.jpg" alt="" loading="lazy"><figcaption><span data-t="g8">Courses</span><small>.mp4</small></figcaption></figure>
+      <figure><img src="img/ring.jpg" alt="" loading="lazy"><figcaption><span data-t="g1">Jewellery</span><small data-t="hm">Handmade</small></figcaption></figure>
+      <figure><img src="img/vinyl.jpg" alt="" loading="lazy"><figcaption><span data-t="g2">Music</span><small data-t="dg">Digital</small></figcaption></figure>
+      <figure><img src="img/bowl.jpg" alt="" loading="lazy"><figcaption><span data-t="g3">Ceramics</span><small data-t="hm">Handmade</small></figcaption></figure>
+      <figure><img src="img/cards.jpg" alt="" loading="lazy"><figcaption><span data-t="g4">Templates</span><small data-t="dg">Digital</small></figcaption></figure>
+      <figure><img src="img/candle.jpg" alt="" loading="lazy"><figcaption><span data-t="g5">Candles</span><small data-t="hm">Handmade</small></figcaption></figure>
+      <figure><img src="img/book.jpg" alt="" loading="lazy"><figcaption><span data-t="g6">E-books</span><small data-t="dg">Digital</small></figcaption></figure>
+      <figure><img src="img/yarn.jpg" alt="" loading="lazy"><figcaption><span data-t="g7">Knitwear</span><small data-t="hm">Handmade</small></figcaption></figure>
+      <figure><img src="img/plant.jpg" alt="" loading="lazy"><figcaption><span data-t="g8">Printable art</span><small data-t="dg">Digital</small></figcaption></figure>
     </div>
   </div>
 </section>
@@ -171,7 +268,7 @@ footer .big{font-weight:800;font-size:clamp(60px,17.5vw,300px);letter-spacing:-.
       <div class="step"><b>1</b><h3 data-t="s1h">Install the app</h3><p data-t="s1p">Download PeerCraft for Windows, Mac or Linux. Your shop lives on your own computer.</p></div>
       <div class="step"><b>2</b><h3 data-t="s2h">List your work</h3><p data-t="s2p">Add a product with a price in HOT, or import your listings from Etsy, Shopify or Amazon with a CSV file.</p></div>
       <div class="step"><b>3</b><h3 data-t="s3h">Get paid</h3><p data-t="s3p">The buyer pays your wallet directly with MetaMask. The app checks the payment on the blockchain.</p></div>
-      <div class="step"><b>4</b><h3 data-t="s4h">Deliver</h3><p data-t="s4p">The file is encrypted for that buyer only and arrives in their app. No one else can open it.</p></div>
+      <div class="step"><b>4</b><h3 data-t="s4h">Deliver</h3><p data-t="s4p">Ship the item to the buyer, or let the app send a digital file encrypted for that buyer only.</p></div>
     </div>
   </div>
 </section>
@@ -206,7 +303,7 @@ footer .big{font-weight:800;font-size:clamp(60px,17.5vw,300px);letter-spacing:-.
     <details><summary data-t="q1">Do I need to know about crypto?</summary><p data-t="a1">A little. Buyers pay with HOT through MetaMask, a free browser wallet. Card payments are planned for a later version.</p></details>
     <details><summary data-t="q2">Where are my files and customer data kept?</summary><p data-t="a2">On your computer and on the computers of the people you trade with. There is no central server that collects them.</p></details>
     <details><summary data-t="q3">Does my computer need to stay on?</summary><p data-t="a3">Your shop is reachable while the app is running. Always-on hosting through Holo is on the roadmap.</p></details>
-    <details><summary data-t="q4">Can I sell physical products?</summary><p data-t="a4">Not yet. Version 1 is for digital goods only: templates, e-books, music, fonts, courses and similar files.</p></details>
+    <details><summary data-t="q4">Can I sell handmade, physical products?</summary><p data-t="a4">Yes. Jewellery, ceramics, candles, knitwear and other handmade work belong on PeerCraft. Shipping details and order tracking are being added now; digital files can already be sold.</p></details>
     <details><summary data-t="q5">Does PeerCraft have its own token?</summary><p data-t="a5">No. PeerCraft uses HOT, the existing Holochain token. We are not selling a token.</p></details>
   </div>
 </section>
@@ -216,17 +313,16 @@ footer .big{font-weight:800;font-size:clamp(60px,17.5vw,300px);letter-spacing:-.
   <div class="big" aria-hidden="true">PeerCraft</div>
   <div class="foot"><span data-t="built">Built on Holochain</span><a href="shop/" data-t="browse2">Browse the shop</a><span>© 2026 PeerCraft</span></div>
 </footer>
-
 <script>
 const T={
-en:{menu:"Menu",close:"Close",m1:"What you can sell",m2:"How it works",m3:"Browse the shop",m4:"For sellers",m5:"Questions",mnote:"Built on Holochain. No company in the middle.",
-tag:"The peer-to-peer marketplace for digital craft",open:"Open your shop",browse:"Browse the shop",
-st:'A shop that belongs to you. <span>No company holds your customers, your files or your earnings. Buyers pay you directly, and the app delivers the file.</span>',
-whatH:"What you can sell",g1:"Music",g2:"E-books",g3:"Product renders",g4:"Templates",g5:"Fonts",g6:"Sound packs",g7:"Printable art",g8:"Courses",
+en:{cardTop:"Now open",cardT:"Founding sellers",cardB:"Join before launch",h1:"A marketplace where your shop belongs to you",h1p:"Sell jewellery, ceramics, art, templates, music and more straight to buyers. No company in the middle.",menu:"Menu",close:"Close",m1:"What you can sell",m2:"How it works",m3:"Browse the shop",m4:"For sellers",m5:"Questions",mnote:"Built on Holochain. No company in the middle.",
+tag:"The peer-to-peer marketplace for handmade and digital craft",open:"Open your shop",browse:"Browse the shop",
+st:'A shop that belongs to you. <span>No company holds your customers, your files or your earnings. Buyers pay you directly, with no one taking a cut in between.</span>',
+whatH:"What you can sell",g1:"Jewellery",g2:"Music",g3:"Ceramics",g4:"Templates",g5:"Candles",g6:"E-books",g7:"Knitwear",g8:"Printable art",hm:"Handmade",dg:"Digital",
 howH:"How it works",s1h:"Install the app",s1p:"Download PeerCraft for Windows, Mac or Linux. Your shop lives on your own computer.",
 s2h:"List your work",s2p:"Add a product with a price in HOT, or import your listings from Etsy, Shopify or Amazon with a CSV file.",
 s3h:"Get paid",s3p:"The buyer pays your wallet directly with MetaMask. The app checks the payment on the blockchain.",
-s4h:"Deliver",s4p:"The file is encrypted for that buyer only and arrives in their app. No one else can open it.",
+s4h:"Deliver",s4p:"Ship the item to the buyer, or let the app send a digital file encrypted for that buyer only.",
 feeH:"Sell for $10, keep",f1:"On PeerCraft",f2:"On a typical big marketplace",
 fnote:"Example for one $10 sale using Etsy's published US fees: $0.20 listing fee, 6.5% transaction fee and 3% + $0.25 payment processing. PeerCraft takes no cut in version 1. You only pay the network's transaction fee for HOT.",
 fH:"Founding sellers",fLead:"We are opening PeerCraft to the Holochain community first. The first sellers help shape the marketplace.",
@@ -235,17 +331,17 @@ p3h:"Free import help",p3p:"We help you move your listings from Etsy or another 
 qH:"Questions",q1:"Do I need to know about crypto?",a1:"A little. Buyers pay with HOT through MetaMask, a free browser wallet. Card payments are planned for a later version.",
 q2:"Where are my files and customer data kept?",a2:"On your computer and on the computers of the people you trade with. There is no central server that collects them.",
 q3:"Does my computer need to stay on?",a3:"Your shop is reachable while the app is running. Always-on hosting through Holo is on the roadmap.",
-q4:"Can I sell physical products?",a4:"Not yet. Version 1 is for digital goods only: templates, e-books, music, fonts, courses and similar files.",
+q4:"Can I sell handmade, physical products?",a4:"Yes. Jewellery, ceramics, candles, knitwear and other handmade work belong on PeerCraft. Shipping details and order tracking are being added now; digital files can already be sold.",
 q5:"Does PeerCraft have its own token?",a5:"No. PeerCraft uses HOT, the existing Holochain token. We are not selling a token.",
 built:"Built on Holochain",browse2:"Browse the shop"},
-tr:{menu:"Menü",close:"Kapat",m1:"Neler satılır",m2:"Nasıl çalışır",m3:"Mağazaya göz at",m4:"Satıcılar için",m5:"Sorular",mnote:"Holochain üzerinde. Arada şirket yok.",
-tag:"Dijital el emeği için eşten eşe pazar yeri",open:"Mağazanı aç",browse:"Mağazaya göz at",
-st:'Sana ait bir mağaza. <span>Müşterilerin, dosyaların ve kazancın hiçbir şirketin elinde değil. Alıcı doğrudan sana öder, dosyayı uygulama teslim eder.</span>',
-whatH:"Neler satılır",g1:"Müzik",g2:"E-kitaplar",g3:"Ürün görselleri",g4:"Şablonlar",g5:"Yazı tipleri",g6:"Ses paketleri",g7:"Basılabilir sanat",g8:"Kurslar",
+tr:{cardTop:"Şimdi açık",cardT:"Kurucu satıcılar",cardB:"Açılıştan önce katıl",h1:"Mağazanın gerçekten sana ait olduğu pazar yeri",h1p:"Takı, seramik, sanat, şablon, müzik ve daha fazlasını doğrudan alıcılara sat. Arada şirket yok.",sub:"El yapımı ve dijital pazar yeri",menu:"Menü",close:"Kapat",m1:"Neler satılır",m2:"Nasıl çalışır",m3:"Mağazaya göz at",m4:"Satıcılar için",m5:"Sorular",mnote:"Holochain üzerinde. Arada şirket yok.",
+tag:"El yapımı ve dijital ürünler için eşten eşe pazar yeri",open:"Mağazanı aç",browse:"Mağazaya göz at",
+st:'Sana ait bir mağaza. <span>Müşterilerin, dosyaların ve kazancın hiçbir şirketin elinde değil. Alıcı doğrudan sana öder, arada kesinti yapan kimse yok.</span>',
+whatH:"Neler satılır",g1:"Takı",g2:"Müzik",g3:"Seramik",g4:"Şablonlar",g5:"Mumlar",g6:"E-kitaplar",g7:"Örgü",g8:"Basılabilir sanat",hm:"El yapımı",dg:"Dijital",
 howH:"Nasıl çalışır",s1h:"Uygulamayı kur",s1p:"PeerCraft'ı Windows, Mac veya Linux için indir. Mağazan kendi bilgisayarında yaşar.",
 s2h:"Ürünlerini ekle",s2p:"HOT fiyatıyla ürün ekle ya da Etsy, Shopify veya Amazon ilanlarını CSV dosyasıyla içe aktar.",
 s3h:"Ödemeni al",s3p:"Alıcı MetaMask ile doğrudan cüzdanına öder. Uygulama ödemeyi blokzincirde kontrol eder.",
-s4h:"Teslim et",s4p:"Dosya yalnızca o alıcı için şifrelenir ve onun uygulamasına gelir. Başka kimse açamaz.",
+s4h:"Teslim et",s4p:"Ürünü alıcıya kargola ya da dijital dosyayı uygulama yalnızca o alıcı için şifreleyip göndersin.",
 feeH:"10 $'a sat, cebinde kalan",f1:"PeerCraft'ta",f2:"Tipik büyük bir pazar yerinde",
 fnote:"Etsy'nin ABD için yayımladığı ücretlerle tek bir 10 $'lık satış örneği: 0,20 $ ilan ücreti, %6,5 işlem ücreti ve %3 + 0,25 $ ödeme işleme ücreti. PeerCraft 1. sürümde kesinti almaz. Sadece HOT için ağın işlem ücretini ödersin.",
 fH:"Kurucu satıcılar",fLead:"PeerCraft'ı önce Holochain topluluğuna açıyoruz. İlk satıcılar pazar yerine birlikte yön veriyor.",
@@ -254,13 +350,13 @@ p3h:"Ücretsiz aktarım desteği",p3p:"İlanlarını Etsy'den veya başka bir pa
 qH:"Sorular",q1:"Kripto bilmem gerekiyor mu?",a1:"Biraz. Alıcılar ücretsiz bir tarayıcı cüzdanı olan MetaMask ile HOT öder. Kartla ödeme sonraki bir sürümde planlanıyor.",
 q2:"Dosyalarım ve müşteri bilgilerim nerede tutuluyor?",a2:"Senin bilgisayarında ve alışveriş yaptığın kişilerin bilgisayarlarında. Bunları toplayan merkezi bir sunucu yok.",
 q3:"Bilgisayarım hep açık mı kalmalı?",a3:"Uygulama açıkken mağazana ulaşılabilir. Holo ile sürekli açık barındırma yol haritasında.",
-q4:"Fiziksel ürün satabilir miyim?",a4:"Henüz değil. 1. sürüm yalnızca dijital ürünler için: şablonlar, e-kitaplar, müzik, yazı tipleri, kurslar ve benzeri dosyalar.",
+q4:"El yapımı, fiziksel ürün satabilir miyim?",a4:"Evet. Takı, seramik, mum, örgü ve diğer el yapımı işler PeerCraft'ta satılabilir. Kargo bilgisi ve sipariş takibi şu an ekleniyor; dijital dosyalar şimdiden satılabiliyor.",
 q5:"PeerCraft'ın kendi tokenı var mı?",a5:"Hayır. PeerCraft mevcut Holochain tokenı HOT'u kullanır. Token satmıyoruz.",
 built:"Holochain üzerinde",browse2:"Mağazaya göz at"}};
 
 function setLang(l){
   const d=T[l]||T.en; document.documentElement.lang=l;
-  document.querySelectorAll('[data-t]').forEach(el=>{const v=d[el.dataset.t]; if(v==null)return; if(el.hasAttribute('data-html'))el.innerHTML=v; else el.textContent=v;});
+  document.querySelectorAll('[data-t]').forEach(el=>{const v=d[el.dataset.t]; if(v==null)return; if(el.hasAttribute('data-html')||el.dataset.t==='cardT')el.innerHTML=v; else el.textContent=v;});
   document.querySelectorAll('[data-lang]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.lang===l));
   try{localStorage.setItem('pc-lang',l)}catch(e){}
 }
@@ -277,44 +373,5 @@ document.getElementById('closeBtn').onclick=()=>openMenu(false);
 menu.querySelectorAll('nav a').forEach(a=>a.addEventListener('click',()=>openMenu(false)));
 addEventListener('keydown',e=>{if(e.key==='Escape'&&!menu.hidden)openMenu(false)});
 
-// drifting images
-const IMGS=['ring','vinyl','candle','book','necklace','mug','cards','earrings','yarn','font','bowl','sound','soap','plant','jug','play'].map(n=>'img/'+n+'.jpg');
-const stage=document.getElementById('stage');
-const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
-const N=innerWidth<600?8:14, LIFE=9000, cards=[];
-for(let i=0;i<N;i++){
-  const im=new Image(); im.src=IMGS[i%IMGS.length]; im.alt=''; im.className='float';
-  stage.appendChild(im);
-  const c={el:im,start:0};
-  function reset(t){
-    const a=Math.random()*Math.PI*2;
-    const W=innerWidth,H=innerHeight, base=Math.min(W,H);
-    c.w=base*(innerWidth<600?.30:.17)*(0.75+Math.random()*.6);
-    c.dx=Math.cos(a)*W*(0.45+Math.random()*.2);
-    c.dy=Math.sin(a)*H*(0.45+Math.random()*.2);
-    c.sx=Math.cos(a)*W*.06; c.sy=Math.sin(a)*H*.06;
-    c.start=t; im.style.setProperty('--w',c.w+'px');
-  }
-  c.reset=reset; cards.push(c);
-}
-if(reduce){
-  cards.forEach((c,i)=>{c.reset(0);const p=.6;const x=c.sx+(c.dx-c.sx)*p,y=c.sy+(c.dy-c.sy)*p;
-    c.el.style.transform=`translate(-50%,-50%) translate(${x}px,${y}px)`;c.el.style.opacity=1;});
-}else{
-  const t0=performance.now();
-  cards.forEach((c,i)=>{c.reset(t0-(i/N)*LIFE)});
-  function frame(t){
-    for(const c of cards){
-      let p=(t-c.start)/LIFE; if(p>=1){c.reset(t);p=0;}
-      const e=1-Math.pow(1-p,1.6);
-      const x=c.sx+(c.dx-c.sx)*e, y=c.sy+(c.dy-c.sy)*e, s=.55+.65*e;
-      c.el.style.transform=`translate(-50%,-50%) translate(${x}px,${y}px) scale(${s})`;
-      c.el.style.opacity=p<.12?p/.12:(p>.85?(1-p)/.15:1);
-    }
-    requestAnimationFrame(frame);
-  }
-  requestAnimationFrame(frame);
-}
 </script>
-</body>
-</html>
+</body></html>
