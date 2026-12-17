@@ -2,14 +2,17 @@
 # by wrapping the .webhapp with Holochain's Kangaroo Electron template.
 # Runs on every push to main, or from the Actions tab ("Run workflow").
 # Installers appear under the run's Artifacts.
+# Pushing a tag "v<APP_VERSION>" (e.g. v0.2.3) also publishes a public GitHub release.
+# The website's Download button and the app's auto-update read that release.
 name: desktop
 on:
   push:
     branches: [main]
+    tags: ['v*']
   workflow_dispatch:
 
 env:
-  APP_VERSION: 0.2.2
+  APP_VERSION: 0.2.3
 
 jobs:
   webhapp:
@@ -37,8 +40,28 @@ jobs:
           name: webhapp
           path: workdir/peercraft.webhapp
 
+  draft:
+    # On a version tag: open a draft release the installer jobs upload into.
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Check the tag matches APP_VERSION
+        run: test "${GITHUB_REF_NAME}" = "v${APP_VERSION}"
+      - name: Create draft release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release view "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 || \
+            gh release create "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" --draft \
+              --title "PeerCraft $APP_VERSION" --notes "Download the file for your computer below."
+
   installer:
-    needs: webhapp
+    needs: [webhapp, draft]
+    if: ${{ !cancelled() && needs.webhapp.result == 'success' && needs.draft.result != 'failure' }}
+    permissions:
+      contents: write
     strategy:
       fail-fast: false
       matrix:
@@ -66,11 +89,11 @@ jobs:
         run: |
           # APP_VERSION: bump the minor version whenever the zomes change. Kangaroo keeps
           # data per "breaking version" (0.2.x) and only installs the hApp once per data folder.
-          sed -i.bak "s/org.holochain.kangaroo-electron/com.peercraft.app/; s/Holochain Kangaroo Electron/PeerCraft/; s/version: '0.1.0'/version: '${{ env.APP_VERSION }}'/; s/autoUpdates: true/autoUpdates: false/" kangaroo.config.ts
-          # Kangaroo's updater would read releases of holochain/kangaroo-electron (the
-          # template repo), not ours, and offer a foreign app. Keep it off until we
-          # publish our own releases.
-          grep -q "autoUpdates: false" kangaroo.config.ts
+          sed -i.bak "s/org.holochain.kangaroo-electron/com.peercraft.app/; s/Holochain Kangaroo Electron/PeerCraft/; s/version: '0.1.0'/version: '${{ env.APP_VERSION }}'/" kangaroo.config.ts
+          # Auto-update must read OUR releases. Without this block electron-builder falls
+          # back to the template repo (holochain/kangaroo-electron) and offers a foreign app.
+          printf '%s\n' 'publish:' '  provider: github' '  owner: eurakamsc-stack' '  repo: peercraft' '  releaseType: draft' >> templates/electron-builder-template.yml
+          grep -q "repo: peercraft" templates/electron-builder-template.yml
           grep -nE "version:" kangaroo.config.ts
           grep -nE "appId|productName" kangaroo.config.ts
       - name: Build
@@ -80,8 +103,13 @@ jobs:
           corepack enable
           yarn setup
           yarn build
-          # --publish never: only build the installer, do not upload a GitHub release
-          yarn electron-builder ${{ matrix.target }} --publish never
+          grep -q "repo: peercraft" electron-builder.yml
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            # Upload installers + update files (latest*.yml) into the draft release.
+            GH_TOKEN="${{ secrets.GITHUB_TOKEN }}" yarn electron-builder ${{ matrix.target }} --publish always
+          else
+            yarn electron-builder ${{ matrix.target }} --publish never
+          fi
       - uses: actions/upload-artifact@v4
         with:
           name: PeerCraft-${{ matrix.os }}
@@ -91,3 +119,15 @@ jobs:
             kangaroo/dist/*.AppImage
             kangaroo/dist/*.deb
           if-no-files-found: warn
+
+  release:
+    # All installers uploaded: make the release public.
+    needs: installer
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release edit "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" --draft=false --latest

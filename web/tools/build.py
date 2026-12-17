@@ -79,6 +79,7 @@ body{background:#111;color:#ececec}
 .founders .lead{color:#555}
 .perks li{border-color:#cfcfc8;color:#333}.perks li b{color:#111}
 .pill{background:#111;color:#fff}.pill:hover{background:#333}
+.pill.ghost{background:transparent;color:#111}.pill.ghost:hover{background:#dcdad3}
 .gallery img{border-radius:10px}
 footer .big{color:#fff}
 .foot{color:#888}
