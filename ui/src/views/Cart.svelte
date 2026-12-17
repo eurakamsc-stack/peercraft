@@ -1,0 +1,172 @@
+<script lang="ts">
+  // Basket: items grouped by shop. Each shop is paid once (card or PayPal),
+  // then one order per item goes to that shop.
+  import type { Api, Item, Method, Product, Store } from "../lib/api";
+  import { b64, fiatTotal, isPhysical, methodsFor } from "../lib/api";
+  import { cart, removeLine, removeLines, setQty } from "../lib/cart";
+  import { fill, t } from "../lib/i18n";
+  import Cover from "./Cover.svelte";
+
+  let { api, open, done }: { api: Api; open: (p: Item<Product>) => void; done: () => void } = $props();
+
+  let products: Record<string, Item<Product>> = $state({});
+  let stores: Record<string, Item<Store>> = $state({});
+  let loaded = $state(false);
+  $effect(() => {
+    Promise.all([api.allProducts(), api.allStores()]).then(([ps, ss]) => {
+      products = Object.fromEntries(ps.map(p => [p.key, p]));
+      stores = Object.fromEntries(ss.map(s => [s.key, s]));
+      loaded = true;
+    }).catch(() => (loaded = true));
+  });
+
+  type Line = { i: number; p: Item<Product>; qty: number; choices: string[] };
+  let groups = $derived.by(() => {
+    const out = new Map<string, Line[]>();
+    $cart.forEach((l, i) => {
+      const p = products[l.key]; if (!p) return;
+      const k = b64(p.value.store_hash);
+      out.set(k, [...(out.get(k) ?? []), { i, p, qty: l.qty, choices: l.choices }]);
+    });
+    return [...out.entries()].map(([k, lines]) => ({ k, store: stores[k] ?? null, lines }));
+  });
+  let missing = $derived(loaded ? $cart.filter(l => !products[l.key]).length : 0);
+
+  const physical = (p: Product) => isPhysical(p);
+  const lineTotal = (l: Line) => fiatTotal(l.p.value.price_fiat ?? "0", physical(l.p.value) ? l.qty : 1, physical(l.p.value) ? l.p.value.shipping_fiat ?? "0" : "");
+  const sum = (ls: Line[]) => (ls.reduce((a, l) => a + Math.round(Number(lineTotal(l)) * 100), 0) / 100).toFixed(2);
+  function common(store: Item<Store> | null, ls: Line[]): Method[] {
+    if (!store) return [];
+    return (["card", "paypal"] as Method[]).filter(m => ls.every(l => methodsFor(store.value, l.p.value).includes(m)));
+  }
+  function money(v: string, cur?: string) {
+    if (!cur) return v;
+    try { return Number(v).toLocaleString(undefined, { style: "currency", currency: cur }); } catch { return `${v} ${cur}`; }
+  }
+
+  // checkout state per shop
+  let active = $state("");
+  let method = $state<Method | "">("");
+  let address = $state("");
+  let note = $state("");
+  let busy = $state(false);
+  let msg = $state("");
+  function start(k: string, ms: Method[]) { active = k; method = ms[0] ?? ""; msg = ""; }
+
+  async function placeAll(g: { k: string; store: Item<Store> | null; lines: Line[] }) {
+    msg = "";
+    const needsAddress = g.lines.some(l => physical(l.p.value));
+    if (!g.store || !method || (needsAddress && address.trim().length < 6) || !note.trim()) { msg = $t("errors"); return; }
+    busy = true;
+    try {
+      for (const l of g.lines) {
+        const latest = await api.latestProduct(l.p.hash);
+        const o = {
+          product_hash: latest!.signed_action.hashed.hash, seller: l.p.author, price_hot: "", buyer_wallet: "", tx_hash: "",
+          method, price_fiat: l.p.value.price_fiat ?? "", currency: g.store.value.currency ?? "", pay_note: note.trim().slice(0, 300),
+          shipping_fiat: physical(l.p.value) ? l.p.value.shipping_fiat ?? "" : "", choices: l.choices,
+        };
+        if (physical(l.p.value)) await api.placeOrder({ ...o, quantity: l.qty }, address.trim());
+        else await api.createOrder(o);
+      }
+      removeLines(new Set(g.lines.map(l => l.i)));
+      active = ""; note = "";
+      done();
+    } catch (e: any) { msg = e?.message ?? String(e); }
+    busy = false;
+  }
+</script>
+
+<h1>{$t("cart")}</h1>
+{#if !loaded}<p class="muted">…</p>
+{:else if !groups.length}
+  <div class="empty">{$t("cartEmpty")}</div>
+{:else}
+  <p class="muted">{fill($t("cartCount"), $cart.length)}</p>
+  {#each groups as g (g.k)}
+    {@const ms = common(g.store, g.lines)}
+    {@const cur = g.store?.value.currency}
+    {@const total = sum(g.lines)}
+    <section class="shop">
+      <h2>{g.store?.value.name ?? "…"}</h2>
+      <div class="cols">
+        <div class="lines">
+          {#each g.lines as l (l.i)}
+            <div class="line">
+              <button class="th" onclick={() => open(l.p)} aria-label={l.p.value.title}><Cover src={l.p.value.cover_image} category={l.p.value.category} title={l.p.value.title} /></button>
+              <div class="info">
+                <button class="ttl" onclick={() => open(l.p)}>{l.p.value.title}</button>
+                {#if l.choices.length}<p class="muted small">{(l.p.value.options ?? []).map((o, j) => `${o.name}: ${l.choices[j]}`).join(" · ")}</p>{/if}
+                <div class="row">
+                  {#if physical(l.p.value)}
+                    <label class="q">{$t("quantity")}
+                      <select value={l.qty} onchange={e => setQty(l.i, Number((e.target as HTMLSelectElement).value))}>
+                        {#each Array.from({ length: Math.min(99, l.p.value.stock ?? 99) }, (_, n) => n + 1) as n}<option value={n}>{n}</option>{/each}
+                      </select></label>
+                  {/if}
+                  <button class="link" onclick={() => removeLine(l.i)}>{$t("remove")}</button>
+                </div>
+              </div>
+              <b class="amt">{money(lineTotal(l), cur)}</b>
+            </div>
+          {/each}
+        </div>
+        <aside class="pay">
+          <div class="sum"><span>{$t("total")}</span><b>{money(total, cur)}</b></div>
+          <p class="muted small">{$t("cartShipNote")}</p>
+          {#if !ms.length}
+            <p class="note">{$t("cartNoCommon")}</p>
+          {:else if active !== g.k}
+            <button class="btn wide" onclick={() => start(g.k, ms)}>{$t("checkout")}</button>
+          {:else}
+            {#if ms.length > 1}
+              <div class="methods" role="radiogroup" aria-label={$t("payWith")}>
+                {#each ms as m}<button role="radio" aria-checked={method === m} class:on={method === m} onclick={() => (method = m)}>{m === "card" ? $t("mCard") : $t("mPaypal")}</button>{/each}
+              </div>
+            {/if}
+            {#if g.lines.some(l => physical(l.p.value))}
+              <label>{$t("address")}<textarea rows="4" bind:value={address} maxlength="1500"></textarea></label>
+              <p class="muted small">🔒 {$t("addressNote")}</p>
+            {/if}
+            <p>{method === "card" ? $t("cardStep") : $t("paypalStep")}</p>
+            <a class="btn" target="_blank" rel="noreferrer"
+              href={method === "card" ? g.store!.value.card_link : `https://paypal.me/${g.store!.value.paypal_me}/${total}${cur}`}>
+              {method === "card" ? $t("openCard") : $t("openPaypal")} ({money(total, cur)}) ↗</a>
+            <label>{$t("payNote")}<input bind:value={note} maxlength="300" /></label>
+            <button class="btn wide" onclick={() => placeAll(g)} disabled={busy}>{busy ? $t("saving") : $t("iPaid")}</button>
+            {#if msg}<p class="err">{msg}</p>{/if}
+          {/if}
+        </aside>
+      </div>
+    </section>
+  {/each}
+{/if}
+{#if missing}<p class="muted small">{fill($t("cartGone"), missing)}</p>{/if}
+
+<style>
+  h1 { font-family: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif; font-weight: 400; font-size: 34px; letter-spacing: -.01em; margin: 0 0 4px; }
+  .shop { border: 1px solid var(--line); border-radius: 16px; padding: 20px; margin: 18px 0; max-width: 1200px; }
+  .shop h2 { margin: 0 0 14px; font-size: 20px; }
+  .cols { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 28px; }
+  @media (max-width: 860px) { .cols { grid-template-columns: 1fr; } }
+  .line { display: grid; grid-template-columns: 96px minmax(0, 1fr) auto; gap: 16px; padding: 12px 0; border-bottom: 1px solid var(--line); align-items: start; }
+  .line:last-child { border-bottom: 0; }
+  .th { all: unset; cursor: pointer; width: 96px; height: 96px; border-radius: 10px; overflow: hidden; background: var(--card); display: grid; }
+  .th :global(img), .th :global(svg) { width: 100%; height: 100%; object-fit: cover; }
+  .ttl { all: unset; cursor: pointer; font-weight: 600; }
+  .ttl:hover { text-decoration: underline; }
+  .info p { margin: 4px 0; }
+  .row { display: flex; gap: 16px; align-items: end; margin-top: 8px; flex-wrap: wrap; }
+  .q { display: grid; gap: 4px; font-size: 14px; }
+  .q select { width: 90px; }
+  .amt { font-size: 17px; }
+  .pay { background: var(--card); border-radius: 14px; padding: 16px; display: grid; gap: 10px; align-content: start; }
+  .sum { display: flex; justify-content: space-between; font-size: 18px; }
+  .wide { width: 100%; }
+  a.btn { text-decoration: none; }
+  .methods { display: flex; gap: 8px; }
+  .methods button { border: 1.5px solid var(--line); background: var(--bg); border-radius: 999px; padding: 8px 16px; font-weight: 600; cursor: pointer; }
+  .methods button.on { border-color: var(--ink); background: var(--ink); color: var(--bg); }
+  .note { background: var(--bg); padding: 10px; border-radius: 10px; margin: 0; }
+  textarea { width: 100%; }
+</style>

@@ -13,6 +13,8 @@
   import Orders from "./views/Orders.svelte";
   import ProductPage from "./views/ProductPage.svelte";
   import Footer from "./views/Footer.svelte";
+  import Cart from "./views/Cart.svelte";
+  import { cart } from "./lib/cart";
   import Sales from "./views/Sales.svelte";
   import Settings from "./views/Settings.svelte";
 
@@ -20,7 +22,7 @@
   setContext(CLIENT_CONTEXT_KEY, clientStore);
   onMount(() => clientStore.connect());
 
-  type View = "discover" | "dash" | "shop" | "orders" | "sales" | "settings" | "msgs" | "stats" | "reports" | "marketing" | "finances" | "help";
+  type View = "cart" | "discover" | "dash" | "shop" | "orders" | "sales" | "settings" | "msgs" | "stats" | "reports" | "marketing" | "finances" | "help";
   let view: View = $state("dash");
   let product: Item<Product> | null = $state(null);
   let query = $state("");
@@ -72,6 +74,10 @@
     <button class="ico" class:on={view === "msgs" && !product} title={$t("messages")} aria-label={$t("messages")} onclick={() => go("msgs")}>
       <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg>
     </button>
+    <button class="ico cartico" class:on={view === "cart" && !product} title={$t("cart")} aria-label={`${$t("cart")} (${$cart.length})`} onclick={() => go("cart")}>
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 4h2.5l2.2 11h10.6L20.5 8H7"/><circle cx="9.5" cy="19.5" r="1.5"/><circle cx="17" cy="19.5" r="1.5"/></svg>
+      {#if $cart.length}<span class="badge">{$cart.length}</span>{/if}
+    </button>
     <button class="ico" class:on={view === "orders" && !product} title={$t("purchases")} aria-label={$t("purchases")} onclick={() => go("orders")}>
       <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8h12l-1 12H7zM9 8V6.5a3 3 0 0 1 6 0V8" fill="none" stroke="currentColor" stroke-width="2"/></svg>
     </button>
@@ -121,7 +127,7 @@
           openShop={k => { shopFilter = k; product = null; view = "discover"; }}
           open={p => (product = p)}
           search={q => { query = q; shopFilter = ""; product = null; view = "discover"; }}
-          edit={() => go("shop")} stats={() => go("stats")} />
+          edit={() => go("shop")} stats={() => go("stats")} viewCart={() => go("cart")} />
       {:else if view === "discover"}
         {#if shopFilter}
           <ShopPage {api} shopKey={shopFilter} open={p => (product = p)} back={() => (shopFilter = "")} edit={() => { shopFilter = ""; go("shop"); }} />
@@ -136,6 +142,8 @@
         <Dashboard {api} {go} only="stats" />
       {:else if view === "msgs" || view === "reports" || view === "marketing" || view === "help"}
         <Extra {api} page={view} />
+      {:else if view === "cart"}
+        <Cart {api} open={p => (product = p)} done={() => { view = "orders"; flash = $t("ordered"); }} />
       {:else if view === "orders"}
         <Orders {api} />
       {:else if view === "sales"}
@@ -162,6 +170,8 @@
   .langsel { width: auto; flex: none; border-radius: 999px; padding: 9px 14px; min-height: 44px; }
   .ico { flex: none; width: 44px; height: 44px; border-radius: 999px; border: 0; background: none; color: #111; cursor: pointer; display: grid; place-items: center; }
   .ico:hover, .ico.on { background: var(--card); }
+  .cartico { position: relative; }
+  .badge { position: absolute; top: 2px; right: 0; min-width: 18px; height: 18px; border-radius: 9px; background: #ff5b1f; color: #fff; font-size: 11px; font-weight: 700; display: grid; place-items: center; padding: 0 4px; }
   .body { padding: 28px max(16px, 2.4vw) 64px; }
   .body.mgr { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0; padding: 0; min-height: calc(100vh - 71px); }
   .mgr main { padding: 36px clamp(20px, 4vw, 64px) 64px; }

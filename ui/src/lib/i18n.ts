@@ -100,6 +100,10 @@ const en = {
   slogan: "Your shop. Your data. Your customers.", sloganSub: "PeerCraft runs on Holochain: no company in the middle, no central server. Each shop lives on its owner's own computer, and your data stays with you.",
   fShop: "Shop", fSell: "Sell", fAbout: "About", fWebShop: "PeerCraft on the web", fImport: "Import from Etsy", fHow: "How it works", fCode: "Open source code",
   payAccepted: "Payment", fHelpCenter: "Help center", fFaq: "Questions", fForum: "Community forum", fNav: "Footer", fNoMiddle: "No middleman. No central server. No cut.",
+  cart: "Basket", cartEmpty: "Your basket is empty. Add items from any shop and pay each shop once.", cartCount: "{n} items in your basket",
+  remove: "Remove", cartShipNote: "Shipping is included per item. Each shop is paid separately, straight to the seller.",
+  cartNoCommon: "These items can't be paid together. Open each item and buy it on its own.", checkout: "Pay this shop",
+  cartGone: "{n} item(s) are no longer for sale and are hidden.", addToCart: "Add to basket", addedToCart: "Added to your basket.", viewCart: "View basket", buyNow: "Buy it now",
 };
 type Dict = typeof en;
 const tr: Dict = {
@@ -202,6 +206,10 @@ const tr: Dict = {
   slogan: "Senin dükkânın. Senin verin. Senin müşterin.", sloganSub: "PeerCraft Holochain üzerinde çalışır: arada şirket yok, merkezi sunucu yok. Her dükkân sahibinin kendi bilgisayarında durur, verilerin sende kalır.",
   fShop: "Alışveriş", fSell: "Satış", fAbout: "Hakkında", fWebShop: "PeerCraft web'de", fImport: "Etsy'den aktar", fHow: "Nasıl çalışır", fCode: "Açık kaynak kod",
   payAccepted: "Ödeme", fHelpCenter: "Yardım merkezi", fFaq: "Sorular", fForum: "Topluluk forumu", fNav: "Alt menü", fNoMiddle: "Aracı yok. Merkezi sunucu yok. Komisyon yok.",
+  cart: "Sepet", cartEmpty: "Sepetin boş. Herhangi bir dükkândan ürün ekle, her dükkâna tek seferde öde.", cartCount: "Sepetinde {n} ürün var",
+  remove: "Kaldır", cartShipNote: "Kargo her ürüne dahildir. Her dükkâna ayrı ödenir, para doğrudan satıcıya gider.",
+  cartNoCommon: "Bu ürünler birlikte ödenemiyor. Her ürünü açıp tek tek satın al.", checkout: "Bu dükkâna öde",
+  cartGone: "{n} ürün artık satışta değil, gizlendi.", addToCart: "Sepete ekle", addedToCart: "Sepetine eklendi.", viewCart: "Sepete git", buyNow: "Hemen satın al",
 };
 
 const start = (() => {

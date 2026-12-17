@@ -1,0 +1,21 @@
+// Shopping cart, kept on this computer only (like Etsy's basket).
+import { writable } from "svelte/store";
+
+export type CartLine = { key: string; store: string; qty: number; choices: string[] };
+const KEY = "peercraft.cart";
+function load(): CartLine[] { try { return JSON.parse(localStorage.getItem(KEY) || "[]"); } catch { return []; } }
+
+export const cart = writable<CartLine[]>(load());
+cart.subscribe(v => { try { localStorage.setItem(KEY, JSON.stringify(v)); } catch {} });
+
+const same = (a: CartLine, key: string, choices: string[]) => a.key === key && a.choices.join("\u0001") === choices.join("\u0001");
+export function addToCart(line: CartLine) {
+  cart.update(list => {
+    const i = list.findIndex(x => same(x, line.key, line.choices));
+    if (i < 0) return [...list, line];
+    const next = [...list]; next[i] = { ...next[i], qty: Math.min(99, next[i].qty + line.qty) }; return next;
+  });
+}
+export function setQty(i: number, qty: number) { cart.update(l => l.map((x, j) => (j === i ? { ...x, qty: Math.max(1, Math.min(99, qty)) } : x))); }
+export function removeLine(i: number) { cart.update(l => l.filter((_, j) => j !== i)); }
+export function removeLines(keys: Set<number>) { cart.update(l => l.filter((_, j) => !keys.has(j))); }

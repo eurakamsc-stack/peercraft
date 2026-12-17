@@ -5,10 +5,11 @@
   import { fill, t } from "../lib/i18n";
   import type { NetSettings } from "../lib/settings";
   import Cover from "./Cover.svelte";
+  import { addToCart } from "../lib/cart";
 
-  let { api, net, product, back, ordered, openShop = () => {}, open = () => {}, search = () => {}, edit = () => {}, stats = () => {} }: {
+  let { api, net, product, back, ordered, openShop = () => {}, open = () => {}, search = () => {}, edit = () => {}, stats = () => {}, viewCart = () => {} }: {
     api: Api; net: NetSettings; product: Item<Product>; back: () => void; ordered: () => void; openShop?: (key: string) => void;
-    open?: (p: Item<Product>) => void; search?: (q: string) => void; edit?: () => void; stats?: () => void;
+    open?: (p: Item<Product>) => void; search?: (q: string) => void; edit?: () => void; stats?: () => void; viewCart?: () => void;
   } = $props();
 
   let store = $state<Item<Store> | null>(null);
@@ -86,6 +87,12 @@
   function money(p: Product, c = store?.value.currency ?? "") {
     if (p.price_fiat && c) { try { return Number(p.price_fiat).toLocaleString(undefined, { style: "currency", currency: c }); } catch { return `${p.price_fiat} ${c}`; } }
     return p.price_hot ? `${p.price_hot} HOT` : "";
+  }
+  let added = $state(false);
+  let canCart = $derived(methods.some(m => m !== "hot"));
+  function toCart() {
+    addToCart({ key: product.key, store: b64(product.value.store_hash), qty: physical ? qty : 1, choices: options.map((_, i) => choices[i]) });
+    added = true;
   }
   function step(d: number) { shown = (shown + d + photos.length) % photos.length; }
   async function share() { await copy(webLink, "w"); shared = true; setTimeout(() => (shared = false), 1800); }
@@ -200,7 +207,13 @@
         <label class="field">{$t("quantity")}<select bind:value={qty}>{#each Array.from({ length: maxQty }, (_, i) => i + 1) as n}<option value={n}>{n}</option>{/each}</select></label>
       {/if}
       {#if methods.length}<p class="muted small">{$t("payAccepted")}: {methods.map(m => m === "card" ? $t("mCard") : m === "paypal" ? $t("mPaypal") : $t("mHot")).join(", ")}</p>{/if}
-      <button class="btn cta" onclick={() => (buying = true)} disabled={!store || soldOut || !methods.length || !choicesOk}>{soldOut ? $t("soldOut") : $t("buy")}</button>
+      {#if canCart && !soldOut}
+        <button class="btn cta" onclick={toCart} disabled={!store || !choicesOk}>{$t("addToCart")}</button>
+        {#if added}<p class="ok">✓ {$t("addedToCart")} <button class="more" onclick={viewCart}>{$t("viewCart")}</button></p>{/if}
+        <button class="ghost wide" onclick={() => (buying = true)} disabled={!store || !methods.length || !choicesOk}>{$t("buyNow")}</button>
+      {:else}
+        <button class="btn cta" onclick={() => (buying = true)} disabled={!store || soldOut || !methods.length || !choicesOk}>{soldOut ? $t("soldOut") : $t("buy")}</button>
+      {/if}
       {#if options.length && !choicesOk}<p class="muted small">{$t("pickOptions")}</p>{/if}
       <button class="ghost wide" onclick={() => (asking = !asking)}>{$t("askSeller")}</button>
       {#if asking}
