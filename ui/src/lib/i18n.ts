@@ -106,6 +106,9 @@ const en = {
   cartGone: "{n} item(s) are no longer for sale and are hidden.", addToCart: "Add to basket", addedToCart: "Added to your basket.", viewCart: "View basket", buyNow: "Buy it now",
   favorites: "Favourites", fav: "Save to favourites", unfav: "Remove from favourites", favItemsTab: "Items", favShopsTab: "Shops you follow",
   noFavItems: "Tap the heart on any item to save it here.", noFollowed: "Follow a shop from its page to keep it here.", follow: "Follow shop", following: "Following", unfollow: "Unfollow",
+  filters: "Filters", sortBy: "Sort by", sortNew: "Newest", sortLow: "Lowest price", sortHigh: "Highest price", itemType: "Item type", handmadeItems: "Handmade items", digitalItems: "Digital items",
+  priceRange: "Price", min: "Min", max: "Max", shipsToCountry: "Ships to", clearFilters: "Clear filters", nResults: "{n} results",
+  notifSale: "You have a new order.", notifMsg: "You have a new message.",
 };
 type Dict = typeof en;
 const tr: Dict = {
@@ -214,6 +217,9 @@ const tr: Dict = {
   cartGone: "{n} ürün artık satışta değil, gizlendi.", addToCart: "Sepete ekle", addedToCart: "Sepetine eklendi.", viewCart: "Sepete git", buyNow: "Hemen satın al",
   favorites: "Favorilerim", fav: "Favorilere ekle", unfav: "Favorilerden çıkar", favItemsTab: "Ürünler", favShopsTab: "Takip ettiğin dükkânlar",
   noFavItems: "Bir ürünü kaydetmek için üstündeki kalbe dokun.", noFollowed: "Bir dükkânı sayfasından takip et, burada görünsün.", follow: "Dükkânı takip et", following: "Takip ediliyor", unfollow: "Takibi bırak",
+  filters: "Filtreler", sortBy: "Sırala", sortNew: "En yeni", sortLow: "En düşük fiyat", sortHigh: "En yüksek fiyat", itemType: "Ürün türü", handmadeItems: "El yapımı ürünler", digitalItems: "Dijital ürünler",
+  priceRange: "Fiyat", min: "En az", max: "En çok", shipsToCountry: "Gönderim ülkesi", clearFilters: "Filtreleri temizle", nResults: "{n} sonuç",
+  notifSale: "Yeni bir siparişin var.", notifMsg: "Yeni bir mesajın var.",
 };
 
 const start = (() => {

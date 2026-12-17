@@ -1,6 +1,6 @@
 <script lang="ts">
   import { CATEGORIES, type Api, type Item, type Product, type Store } from "../lib/api";
-  import { t } from "../lib/i18n";
+  import { fill, t } from "../lib/i18n";
   import Cover from "./Cover.svelte";
   import Heart from "./Heart.svelte";
 
@@ -31,12 +31,27 @@
   const timer = setInterval(load, 15000);
   $effect(() => () => clearInterval(timer));
 
+  // Filters, like a marketplace search page.
+  let sort = $state<"new" | "low" | "high">("new");
+  let kind = $state<"" | "physical" | "digital">("");
+  let freeShip = $state(false);
+  let shipTo = $state("");
+  let minP = $state("");
+  let maxP = $state("");
+  const num = (p: Product) => Number(p.price_fiat || p.price_hot || 0);
+  let filtersOn = $derived(kind !== "" || freeShip || shipTo.trim() !== "" || minP !== "" || maxP !== "" || sort !== "new");
+  function clearFilters() { sort = "new"; kind = ""; freeShip = false; shipTo = ""; minP = ""; maxP = ""; }
   let shown = $derived(
     products.filter(p => {
       const q = query.trim().toLowerCase();
-      return (!shop || b64(p.value.store_hash) === shop) && (cat === "all" || p.value.category === cat) &&
-        (!q || (p.value.title + " " + p.value.description).toLowerCase().includes(q));
-    }),
+      const v = p.value, phys = isPhysical(v), cc = shipTo.trim().toUpperCase();
+      return (!shop || b64(v.store_hash) === shop) && (cat === "all" || v.category === cat) &&
+        (!q || (v.title + " " + v.description + " " + (v.section ?? "")).toLowerCase().includes(q)) &&
+        (!kind || (kind === "physical") === phys) &&
+        (!freeShip || !phys || Number(v.shipping_fiat || v.shipping_hot || 0) === 0) &&
+        (!cc || !phys || !v.ships_to?.length || v.ships_to.includes(cc)) &&
+        (minP === "" || num(v) >= Number(minP)) && (maxP === "" || num(v) <= Number(maxP));
+    }).sort((a, b) => sort === "low" ? num(a.value) - num(b.value) : sort === "high" ? num(b.value) - num(a.value) : b.time - a.time),
   );
   import { b64, isPhysical } from "../lib/api";
   function price(p: Product) {
@@ -59,6 +74,16 @@
     <button class:on={cat === c} onclick={() => (cat = c)}>{$t(c as any)}</button>
   {/each}
 </div>
+
+<div class="filters" role="group" aria-label={$t("filters")}>
+  <label>{$t("sortBy")}<select bind:value={sort}><option value="new">{$t("sortNew")}</option><option value="low">{$t("sortLow")}</option><option value="high">{$t("sortHigh")}</option></select></label>
+  <label>{$t("itemType")}<select bind:value={kind}><option value="">{$t("all")}</option><option value="physical">{$t("handmadeItems")}</option><option value="digital">{$t("digitalItems")}</option></select></label>
+  <label>{$t("priceRange")}<span class="pr"><input type="number" min="0" inputmode="decimal" placeholder={$t("min")} bind:value={minP} /><span aria-hidden="true">–</span><input type="number" min="0" inputmode="decimal" placeholder={$t("max")} bind:value={maxP} /></span></label>
+  <label>{$t("shipsToCountry")}<input maxlength="2" placeholder="CA, TR, FR…" bind:value={shipTo} /></label>
+  <label class="ck"><input type="checkbox" bind:checked={freeShip} /> {$t("freeShipping")}</label>
+  {#if filtersOn}<button class="link" onclick={clearFilters}>{$t("clearFilters")}</button>{/if}
+</div>
+{#if !loading && products.length}<p class="muted small count">{fill($t("nResults"), shown.length)}</p>{/if}
 
 {#if loading}
   <p class="muted">…</p>
@@ -100,4 +125,14 @@
   .price { font-weight: 700; font-size: 17px; }
   .tag { color: var(--blue); font-size: 13px; font-weight: 600; }
   .cw { position: relative; display: grid; }
+  .filters { display: flex; flex-wrap: wrap; gap: 12px 18px; align-items: end; margin: 6px 0 10px; }
+  .filters label { display: grid; gap: 4px; font-size: 13px; font-weight: 600; color: #444; }
+  .filters select, .filters input { min-height: 40px; padding: 6px 10px; font-size: 15px; border-radius: 999px; }
+  .filters select { width: auto; }
+  .pr { display: flex; gap: 6px; align-items: center; }
+  .pr input { width: 90px; }
+  .filters label input[maxlength] { width: 120px; }
+  .filters .ck { display: flex; align-items: center; gap: 8px; min-height: 40px; font-size: 15px; }
+  .filters .ck input { width: 18px; height: 18px; min-height: 0; }
+  .count { margin: 0 0 12px; }
 </style>

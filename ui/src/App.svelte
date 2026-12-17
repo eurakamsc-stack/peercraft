@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onMount } from "svelte";
-  import { api as makeApi, sameHash, type Item, type Product } from "./lib/api";
+  import { api as makeApi, b64, sameHash, type Item, type Product } from "./lib/api";
   import Extra from "./views/Extra.svelte";
   import ShopPage from "./views/ShopPage.svelte";
   import { lang, t } from "./lib/i18n";
@@ -50,6 +50,44 @@
     ["help", "help", "M12 2a10 10 0 1 1 0 20 10 10 0 0 1 0-20zm-1 14v2h2v-2zm1-10a4 4 0 0 0-4 4h2a2 2 0 1 1 3 1.7c-1.2.7-2 1.6-2 3.3h2c0-1 .5-1.5 1.4-2A4 4 0 0 0 12 6z"],
     ["settings", "settingsNav", "M12 15.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM19.4 13l2.1 1.6-2 3.5-2.5-1a7.6 7.6 0 0 1-2.2 1.3L14.5 21h-5l-.4-2.6a7.6 7.6 0 0 1-2.2-1.3l-2.5 1-2-3.5L4.6 13a7.8 7.8 0 0 1 0-2.6L2.5 8.8l2-3.5 2.5 1A7.6 7.6 0 0 1 9.1 5L9.5 2.4h5l.4 2.6a7.6 7.6 0 0 1 2.2 1.3l2.5-1 2 3.5-2.2 1.6a7.8 7.8 0 0 1 0 2.6z"],
   ];
+  // Notifications: new sales and new messages, checked every 30 s while the app is open.
+  let newSales = $state(0);
+  let newMsgs = $state(0);
+  const seen = (k: string) => { try { return JSON.parse(localStorage.getItem(k) || "null"); } catch { return null; } };
+  const mark = (k: string, v: unknown) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
+  function notify(title: string, body: string) {
+    try {
+      if (typeof Notification === "undefined") return;
+      if (Notification.permission === "granted") new Notification(title, { body });
+      else if (Notification.permission !== "denied") Notification.requestPermission();
+    } catch {}
+  }
+  async function poll() {
+    if (!api) return;
+    try {
+      const me = api.me();
+      const [sales, msgs] = await Promise.all([api.mySales().catch(() => []), api.myMessages().catch(() => [])]);
+      const saleKeys = sales.map(x => x.key);
+      const inbox = msgs.filter(m => !sameHash(m.from, me)).map(m => b64(m.hash));
+      const oldS: string[] | null = seen("peercraft.seenSales"), oldM: string[] | null = seen("peercraft.seenMsgs");
+      if (oldS === null) mark("peercraft.seenSales", saleKeys);
+      if (oldM === null) mark("peercraft.seenMsgs", inbox);
+      const freshS = oldS ? saleKeys.filter(k => !oldS.includes(k)) : [];
+      const freshM = oldM ? inbox.filter(k => !oldM.includes(k)) : [];
+      if (freshS.length > newSales) notify("PeerCraft", $t("notifSale"));
+      if (freshM.length > newMsgs) notify("PeerCraft", $t("notifMsg"));
+      newSales = freshS.length; newMsgs = freshM.length;
+      if (view === "sales" && !product && newSales) { mark("peercraft.seenSales", saleKeys); newSales = 0; }
+      if (view === "msgs" && !product && newMsgs) { mark("peercraft.seenMsgs", inbox); newMsgs = 0; }
+    } catch {}
+  }
+  $effect(() => {
+    if (!api) return;
+    poll();
+    const id = setInterval(poll, 30000);
+    return () => clearInterval(id);
+  });
+  $effect(() => { view; product; if (api && (view === "sales" || view === "msgs")) poll(); });
   let sideSearch = $state("");
   let sideOpen = $state(true);
   let myStore = $state<{ name: string; logo: string } | null>(null);
@@ -72,8 +110,9 @@
     <select class="langsel" aria-label="Language" value={$lang} onchange={e => lang.set((e.target as HTMLSelectElement).value as "en" | "tr")}>
       <option value="en">English</option><option value="tr">Türkçe</option>
     </select>
-    <button class="ico" class:on={view === "msgs" && !product} title={$t("messages")} aria-label={$t("messages")} onclick={() => go("msgs")}>
+    <button class="ico cartico" class:on={view === "msgs" && !product} title={$t("messages")} aria-label={$t("messages")} onclick={() => go("msgs")}>
       <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg>
+      {#if newMsgs}<span class="badge">{newMsgs}</span>{/if}
     </button>
     <button class="ico" class:on={view === "favs" && !product} title={$t("favorites")} aria-label={$t("favorites")} onclick={() => go("favs")}>
       <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-4.4-7.5-10.1A4.4 4.4 0 0 1 12 7.6a4.4 4.4 0 0 1 7.5 2.8c0 5.7-7.5 10.1-7.5 10.1z" fill="none" stroke="currentColor" stroke-width="2"/></svg>
@@ -85,8 +124,9 @@
     <button class="ico" class:on={view === "orders" && !product} title={$t("purchases")} aria-label={$t("purchases")} onclick={() => go("orders")}>
       <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8h12l-1 12H7zM9 8V6.5a3 3 0 0 1 6 0V8" fill="none" stroke="currentColor" stroke-width="2"/></svg>
     </button>
-    <button class="ico" class:on={inManager} title={$t("manager")} aria-label={$t("manager")} onclick={() => go("dash")}>
+    <button class="ico cartico" class:on={inManager} title={$t("manager")} aria-label={$t("manager")} onclick={() => go(newSales ? "sales" : "dash")}>
       <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 9.5 5.5 4h13L20 9.5M4 9.5h16M4 9.5a2.7 2.7 0 0 0 5.3 0 2.7 2.7 0 0 0 5.4 0 2.7 2.7 0 0 0 5.3 0M5.5 12.5V20h13v-7.5M10 20v-4.5h4V20"/></svg>
+      {#if newSales}<span class="badge">{newSales}</span>{/if}
     </button>
   </div>
 </header>
