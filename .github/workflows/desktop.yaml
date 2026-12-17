@@ -2,14 +2,19 @@
 # by wrapping the .webhapp with Holochain's Kangaroo Electron template.
 # Runs on every push to main, or from the Actions tab ("Run workflow").
 # Installers appear under the run's Artifacts.
-# Pushing a tag "v<APP_VERSION>" (e.g. v0.2.3) also publishes a public GitHub release.
+# "Run workflow" with "publish" ticked also publishes a public GitHub release
+# v<APP_VERSION> (e.g. v0.2.3).
 # The website's Download button and the app's auto-update read that release.
 name: desktop
 on:
   push:
     branches: [main]
-    tags: ['v*']
   workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish a public release v<APP_VERSION>
+        type: boolean
+        default: false
 
 env:
   APP_VERSION: 0.2.3
@@ -41,20 +46,21 @@ jobs:
           path: workdir/peercraft.webhapp
 
   draft:
-    # On a version tag: open a draft release the installer jobs upload into.
-    if: startsWith(github.ref, 'refs/tags/v')
+    # Publishing: open a draft release the installer jobs upload into.
+    if: ${{ inputs.publish }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
-      - name: Check the tag matches APP_VERSION
-        run: test "${GITHUB_REF_NAME}" = "v${APP_VERSION}"
       - name: Create draft release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          gh release view "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 || \
-            gh release create "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" --draft \
+          if gh release view "v$APP_VERSION" -R "$GITHUB_REPOSITORY" --json isDraft -q .isDraft 2>/dev/null | grep -q false; then
+            echo "v$APP_VERSION is already published: bump APP_VERSION first"; exit 1
+          fi
+          gh release view "v$APP_VERSION" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 || \
+            gh release create "v$APP_VERSION" -R "$GITHUB_REPOSITORY" --draft --target "$GITHUB_SHA" \
               --title "PeerCraft $APP_VERSION" --notes "Download the file for your computer below."
 
   installer:
@@ -104,7 +110,7 @@ jobs:
           yarn setup
           yarn build
           grep -q "repo: peercraft" electron-builder.yml
-          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+          if [[ "${{ inputs.publish }}" == "true" ]]; then
             # Upload installers + update files (latest*.yml) into the draft release.
             GH_TOKEN="${{ secrets.GITHUB_TOKEN }}" yarn electron-builder ${{ matrix.target }} --publish always
           else
@@ -123,11 +129,11 @@ jobs:
   release:
     # All installers uploaded: make the release public.
     needs: installer
-    if: startsWith(github.ref, 'refs/tags/v')
+    if: ${{ inputs.publish }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
       - env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: gh release edit "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" --draft=false --latest
+        run: gh release edit "v$APP_VERSION" -R "$GITHUB_REPOSITORY" --draft=false --latest
