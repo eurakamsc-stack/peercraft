@@ -97,7 +97,7 @@ const en = {
   shipReturns: "Shipping and return policies", meetSeller: "Meet the seller", firstReview: "No reviews yet for this shop",
   firstReviewP: "Bought something here? You can leave the first review from My orders.", thisItem: "this item", moreFrom: "More from {n}",
   seeMore: "See more", mayAlsoLike: "You may also like", relatedSearches: "Explore related searches", listedOn: "Listed on {n}",
-  slogan: "Our mission is to keep commerce between people.", sloganSub: "PeerCraft runs on Holochain: no company in the middle, no central server. Each shop lives on its owner's own computer, and your data stays with you.",
+  slogan: "Your shop. Your data. Your customers.", sloganSub: "PeerCraft runs on Holochain: no company in the middle, no central server. Each shop lives on its owner's own computer, and your data stays with you.",
   fShop: "Shop", fSell: "Sell", fAbout: "About", fWebShop: "PeerCraft on the web", fImport: "Import from Etsy", fHow: "How it works", fCode: "Open source code",
   payAccepted: "Payment", fHelpCenter: "Help center", fFaq: "Questions", fForum: "Community forum", fNav: "Footer", fNoMiddle: "No middleman. No central server. No cut.",
 };
@@ -199,7 +199,7 @@ const tr: Dict = {
   shipReturns: "Kargo ve iade koşulları", meetSeller: "Satıcıyla tanış", firstReview: "Bu dükkânın henüz yorumu yok",
   firstReviewP: "Buradan bir şey aldın mı? İlk yorumu Siparişlerim'den bırakabilirsin.", thisItem: "bu ürün", moreFrom: "{n} dükkânından daha fazlası",
   seeMore: "Daha fazla gör", mayAlsoLike: "Bunları da beğenebilirsin", relatedSearches: "İlgili aramalar", listedOn: "{n} tarihinde listelendi",
-  slogan: "Misyonumuz alışverişi insanlar arasında tutmak.", sloganSub: "PeerCraft Holochain üzerinde çalışır: arada şirket yok, merkezi sunucu yok. Her dükkân sahibinin kendi bilgisayarında durur, verilerin sende kalır.",
+  slogan: "Senin dükkânın. Senin verin. Senin müşterin.", sloganSub: "PeerCraft Holochain üzerinde çalışır: arada şirket yok, merkezi sunucu yok. Her dükkân sahibinin kendi bilgisayarında durur, verilerin sende kalır.",
   fShop: "Alışveriş", fSell: "Satış", fAbout: "Hakkında", fWebShop: "PeerCraft web'de", fImport: "Etsy'den aktar", fHow: "Nasıl çalışır", fCode: "Açık kaynak kod",
   payAccepted: "Ödeme", fHelpCenter: "Yardım merkezi", fFaq: "Sorular", fForum: "Topluluk forumu", fNav: "Alt menü", fNoMiddle: "Aracı yok. Merkezi sunucu yok. Komisyon yok.",
 };
