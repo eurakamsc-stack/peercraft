@@ -628,7 +628,7 @@ async fn web_order_in_browser() {
     let _: Record = alice_c.call(&alice, "deliver_order", planner_hash).await;
     await_consistency(&cells).await.unwrap();
 
-    let st: Option<WebOrderStatus> = node_c.call(&node, "web_order_status", code_a).await;
+    let st: Option<WebOrderStatus> = node_c.call(&node, "web_order_status", code_a.clone()).await;
     let st = st.unwrap();
     assert_eq!(st.status, "shipped");
     assert!(st.shipment.contains("LP42"), "{}", st.shipment);
@@ -639,4 +639,32 @@ async fn web_order_in_browser() {
     let file = file.expect("file ready");
     assert_eq!(file.file_name, "planner.pdf");
     assert_eq!(file.data_base64, "JVBERiBwbGFubmVy");
+
+    // The web buyer reports a problem; the seller sees it.
+    let bad: Result<(), _> = node_c
+        .call_fallible(&node, "web_report", WebReportInput { code: code_a.clone(), reason: "nonsense".into(), message: "x".into() })
+        .await;
+    assert!(bad.is_err(), "unknown reason");
+    let _: () = node_c
+        .call(&node, "web_report", WebReportInput { code: code_a.clone(), reason: "not_received".into(), message: "Still waiting after 3 weeks".into() })
+        .await;
+    await_consistency(&cells).await.unwrap();
+    let reports: Vec<Record> = alice_c.call(&alice, "get_reports_about_me", ()).await;
+    assert_eq!(reports.len(), 1);
+    let st: Option<WebOrderStatus> = node_c.call(&node, "web_order_status", code_a.clone()).await;
+    assert!(st.unwrap().reported);
+    let all: Vec<Record> = node_c.call(&node, "list_all_reports", ()).await;
+    assert_eq!(all.len(), 1);
+
+    // The node hides the shop from its web shop window.
+    let listed: Vec<WebProduct> = node_c.call(&node, "web_list_products", ()).await;
+    assert!(!listed.is_empty());
+    let _: () = node_c.call(&node, "hide_store", store_rec.action_address().clone()).await;
+    let listed: Vec<WebProduct> = node_c.call(&node, "web_list_products", ()).await;
+    assert!(listed.is_empty(), "hidden shop is not listed");
+    let res: Result<WebOrderPlaced, _> = node_c.call_fallible(&node, "web_place_order", input(ring_id, "card", &"d".repeat(40), "Jane, Paris")).await;
+    assert!(res.is_err(), "hidden shop takes no web orders");
+    let _: () = node_c.call(&node, "unhide_store", store_rec.action_address().clone()).await;
+    let listed: Vec<WebProduct> = node_c.call(&node, "web_list_products", ()).await;
+    assert!(!listed.is_empty(), "shown again");
 }

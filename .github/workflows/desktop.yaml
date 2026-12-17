@@ -8,6 +8,9 @@ on:
     branches: [main]
   workflow_dispatch:
 
+env:
+  APP_VERSION: 0.2.0
+
 jobs:
   webhapp:
     runs-on: ubuntu-latest
@@ -61,7 +64,10 @@ jobs:
         shell: bash
         working-directory: kangaroo
         run: |
-          sed -i.bak "s/org.holochain.kangaroo-electron/com.peercraft.app/; s/Holochain Kangaroo Electron/PeerCraft/" kangaroo.config.ts
+          # APP_VERSION: bump the minor version whenever the zomes change. Kangaroo keeps
+          # data per "breaking version" (0.2.x) and only installs the hApp once per data folder.
+          sed -i.bak "s/org.holochain.kangaroo-electron/com.peercraft.app/; s/Holochain Kangaroo Electron/PeerCraft/; s/version: '0.1.0'/version: '${{ env.APP_VERSION }}'/" kangaroo.config.ts
+          grep -nE "version:" kangaroo.config.ts
           grep -nE "appId|productName" kangaroo.config.ts
       - name: Build
         shell: bash

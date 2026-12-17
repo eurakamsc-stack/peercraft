@@ -55,6 +55,8 @@ export function fiatTotal(price: string, qty = 1, shipping = ""): string {
   return ((c(price) * qty + c(shipping)) / 100).toFixed(2);
 }
 export const CURRENCIES = ["USD", "EUR", "GBP", "CAD", "AUD", "TRY", "JPY", "CHF", "SEK", "NOK", "DKK", "PLN", "BRL", "MXN"] as const;
+export type Report = { order_hash: ActionHash; reason: string; message: string };
+export const REPORT_REASONS = ["not_received", "not_as_described", "file_problem", "other"] as const;
 export type Shipment = { carrier: string; tracking: string; note: string };
 export const SHIPMENT_MIME = "application/vnd.peercraft.shipment+json";
 export const isPhysical = (p?: Product | null) => p?.kind === "physical";
@@ -138,6 +140,9 @@ export function api(client: AppClient) {
     shipOrder: (order_hash: ActionHash, shipment: Shipment) => call<Record>("ship_order", { order_hash, shipment }),
     readShipTo: (h: ActionHash) => call<string | null>("read_ship_to", h),
     readContact: (h: ActionHash) => call<string | null>("read_contact", h),
+    reportProblem: (order_hash: ActionHash, reason: string, message: string) => call<Record>("report_problem", { order_hash, reason, message }),
+    reportsForOrder: async (h: ActionHash) => (await call<Record[]>("get_reports_for_order", h)).map(r => item<Report>(r)),
+    reportsAboutMe: async () => (await call<Record[]>("get_reports_about_me", null)).map(r => item<Report>(r)),
     shipment: async (h: ActionHash): Promise<Shipment | null> => {
       const f = await call<OpenedFile | null>("open_delivery", h);
       if (!f || f.mime !== SHIPMENT_MIME) return null;

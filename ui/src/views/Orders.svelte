@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { Api, Item, Order, Product, Shipment } from "../lib/api";
-  import { fiatTotal, isHotOrder, item, isPhysical } from "../lib/api";
+  import { fiatTotal, isHotOrder, item, isPhysical, REPORT_REASONS } from "../lib/api";
   import { orderTotal } from "../lib/eth";
   import { saveBytes } from "../lib/files";
   import { t } from "../lib/i18n";
@@ -10,8 +10,10 @@
 
   type Row = {
     order: Item<Order>; product: Product | null; delivered: boolean; reviewed: boolean;
-    physical: boolean; shipment: Shipment | null; address: string;
+    physical: boolean; shipment: Shipment | null; address: string; reported: boolean;
   };
+  let reason: Record<string, string> = $state({});
+  let repText: Record<string, string> = $state({});
   let rows: Row[] = $state([]);
   let loaded = $state(false);
   let rating: Record<string, number> = $state({});
@@ -28,7 +30,8 @@
       const physical = isPhysical(product) || !!order.value.ship_to;
       const shipment = physical && delivered ? await api.shipment(order.hash).catch(() => null) : null;
       const address = physical ? (await api.readShipTo(order.hash).catch(() => null)) ?? "" : "";
-      return { order, product, delivered, reviewed, physical, shipment, address };
+      const reported = (await api.reportsForOrder(order.hash).catch(() => [])).length > 0;
+      return { order, product, delivered, reviewed, physical, shipment, address, reported };
     }));
     loaded = true;
   }
@@ -41,6 +44,16 @@
     try {
       const f = await api.openDelivery(r.order.hash);
       if (f) saveBytes(f.file_name, f.mime, f.data);
+    } catch (e: any) { msg = e?.message ?? String(e); }
+  }
+
+  async function sendReport(r: Row) {
+    msg = "";
+    const text = (repText[r.order.key] ?? "").trim();
+    if (!text) { msg = $t("repMsg"); return; }
+    try {
+      await api.reportProblem(r.order.hash, reason[r.order.key] ?? "not_received", text);
+      await load();
     } catch (e: any) { msg = e?.message ?? String(e); }
   }
 
@@ -101,6 +114,19 @@
           {/if}
         {:else}
           <span class="muted">{r.physical ? $t("waitingShip") : $t("waiting")}</span>
+        {/if}
+        {#if r.reported}
+          <span class="muted small">⚑ {$t("repDone")}</span>
+        {:else}
+          <details><summary class="small">⚑ {$t("rep")}</summary>
+            <div class="rev">
+              <select bind:value={reason[r.order.key]}>
+                {#each REPORT_REASONS as k}<option value={k}>{$t(("r_" + k) as any)}</option>{/each}
+              </select>
+              <textarea rows="3" placeholder={$t("repMsg")} bind:value={repText[r.order.key]} maxlength="2000"></textarea>
+              <button class="ghost" onclick={() => sendReport(r)}>{$t("repSend")}</button>
+            </div>
+          </details>
         {/if}
       </div>
     </div>

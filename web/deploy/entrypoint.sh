@@ -5,7 +5,7 @@ set -euo pipefail
 
 : "${BOOTSTRAP_URL:=https://dev-test-bootstrap2.holochain.org}"
 : "${RELAY_URL:=$BOOTSTRAP_URL}"
-: "${NETWORK_SEED:=PeerCraft-0.1.x}"
+: "${NETWORK_SEED:=PeerCraft-0.2.x}"
 : "${HAPP_PATH:=/happ/peercraft.happ}"
 : "${CONDUCTOR_PASSPHRASE:?Set CONDUCTOR_PASSPHRASE (keeps the keys of this node encrypted)}"
 APP_ID=peercraft
@@ -31,7 +31,7 @@ hc client call -p $ADMIN enable-app "$APP_ID" >/dev/null || true
 
 export HC_GW_ADMIN_WS_URL="ws://127.0.0.1:$ADMIN"
 export HC_GW_ALLOWED_APP_IDS="$APP_ID"
-export HC_GW_ALLOWED_FNS_peercraft="marketplace/web_list_products,marketplace/web_get_product,marketplace/web_product_image,marketplace/web_place_order,marketplace/web_order_status,marketplace/web_download"
+export HC_GW_ALLOWED_FNS_peercraft="marketplace/web_list_products,marketplace/web_get_product,marketplace/web_product_image,marketplace/web_place_order,marketplace/web_order_status,marketplace/web_download,marketplace/web_report"
 export HC_GW_ADDRESS="${HC_GW_ADDRESS:-0.0.0.0}"
 export HC_GW_PORT="${HC_GW_PORT:-8090}"
 # Warnings only: request logs would include the buyer details carried in order URLs.

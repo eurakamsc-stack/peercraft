@@ -60,6 +60,8 @@ pub struct WebOrderStatus {
     pub status: String,
     /// For shipped orders: {"carrier":..,"tracking":..,"note":..} as JSON text.
     pub shipment: String,
+    /// The buyer has reported a problem with this order.
+    pub reported: bool,
 }
 
 #[derive(Serialize, Deserialize, Debug)]
@@ -144,6 +146,9 @@ pub fn web_place_order(input: WebOrderInput) -> ExternResult<WebOrderPlaced> {
         .to_app_option()
         .map_err(|e| wasm_error!(e))?
         .ok_or(guest("Shop not found"))?;
+    if crate::report::hidden_stores()?.contains(&product.store_hash) {
+        return Err(guest("This shop is not available"));
+    }
     let seller = latest.action().author().clone();
     let me = agent_info()?.agent_initial_pubkey;
     let boxed = |text: String| ed_25519_x_salsa20_poly1305_encrypt(me.clone(), seller.clone(), text.into_bytes().into());
@@ -211,6 +216,7 @@ pub fn web_order_status(code: String) -> ExternResult<Option<WebOrderStatus>> {
         placed_at: record.action().timestamp().as_micros(),
         status: "placed".into(),
         shipment: String::new(),
+        reported: !crate::report::get_reports_for_order(order_hash.clone())?.is_empty(),
     };
     if let Some(file) = crate::sales::open_delivery(order_hash)? {
         if file.mime == crate::sales::SHIPMENT_MIME {
@@ -279,4 +285,30 @@ pub fn read_contact(order_hash: ActionHash) -> ExternResult<Option<String>> {
     };
     let bytes = ed_25519_x_salsa20_poly1305_decrypt(me, other, boxed)?;
     Ok(String::from_utf8(bytes.as_ref().to_vec()).ok())
+}
+
+#[derive(Serialize, Deserialize, Debug)]
+pub struct WebReportInput {
+    pub code: String,
+    /// "not_received", "not_as_described", "file_problem" or "other".
+    pub reason: String,
+    pub message: String,
+}
+
+/// A web buyer reports a problem with their order (needs the order code).
+#[hdk_extern]
+pub fn web_report(input: WebReportInput) -> ExternResult<()> {
+    let Some((record, _)) = find(&input.code)? else {
+        return Err(guest("Order not found"));
+    };
+    let order_hash = record.action_address().clone();
+    if crate::report::get_reports_for_order(order_hash.clone())?.len() >= 3 {
+        return Err(guest("This order already has reports"));
+    }
+    crate::report::report_problem(crate::report::ReportProblemInput {
+        order_hash,
+        reason: input.reason,
+        message: input.message,
+    })?;
+    Ok(())
 }

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { Api, Item, Order, Product, Store } from "../lib/api";
+  import type { Api, Item, Order, Product, Report, Store } from "../lib/api";
   import { fiatTotal, isHotOrder, item, sameHash, isPhysical } from "../lib/api";
   import { checkPayment, orderTotal } from "../lib/eth";
   import { short } from "../lib/files";
@@ -10,7 +10,7 @@
 
   type Row = {
     order: Item<Order>; title: string; delivered: boolean; status: string; busy: boolean;
-    physical: boolean; paid: boolean; address: string; contact: string; carrier: string; tracking: string; note: string;
+    physical: boolean; paid: boolean; address: string; contact: string; reports: Report[]; carrier: string; tracking: string; note: string;
   };
   let rows: Row[] = $state([]);
   let loaded = $state(false);
@@ -22,6 +22,7 @@
     const stores = (await api.allStores()).filter((s: Item<Store>) => sameHash(s.author, api.me()));
     wallet = stores[0]?.value.wallet_address ?? "";
     const sales = (await api.mySales()).sort((a, b) => b.time - a.time);
+    const reports = await api.reportsAboutMe().catch(() => [] as Item<Report>[]);
     const prev = Object.fromEntries(rows.map(r => [r.order.key, r]));
     rows = await Promise.all(sales.map(async order => {
       const rec = await api.latestProduct(order.value.product_hash).catch(() => null);
@@ -35,6 +36,7 @@
         busy: false,
         physical: isPhysical(product) || !!order.value.ship_to,
         paid: old?.paid ?? false,
+        reports: reports.filter(x => sameHash(x.value.order_hash, order.hash)).map(x => x.value),
         address: old?.address ?? "",
         contact: old?.contact ?? (order.value.contact ? (await api.readContact(order.hash).catch(() => null)) ?? "" : ""),
         carrier: old?.carrier ?? "",
@@ -124,7 +126,8 @@
     <tbody>
       {#each rows as r (r.order.key)}
         <tr>
-          <td>{r.title}<div class="muted small">{new Date(r.order.time).toLocaleString()}</div></td>
+          <td>{r.title}<div class="muted small">{new Date(r.order.time).toLocaleString()}</div>
+            {#each r.reports as rep}<div class="small err">⚑ {$t(("r_" + rep.reason) as any)}: {rep.message}</div>{/each}</td>
           <td>{amount(r.order.value)}
             {#if r.physical}<div class="muted small">× {r.order.value.quantity ?? 1}</div>{/if}</td>
           {#if isHotOrder(r.order.value)}

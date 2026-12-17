@@ -4,6 +4,7 @@ pub mod delivery;
 pub mod my_orders;
 pub mod order;
 pub mod product;
+pub mod report;
 pub mod review;
 pub mod sales;
 pub mod store;

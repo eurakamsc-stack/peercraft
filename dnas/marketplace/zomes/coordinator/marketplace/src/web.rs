@@ -126,6 +126,9 @@ fn web_product(original: &ActionHash) -> ExternResult<Option<(WebProduct, String
     let Some(product) = record.entry().to_app_option::<Product>().ok().flatten() else {
         return Ok(None);
     };
+    if crate::report::hidden_stores()?.contains(&product.store_hash) {
+        return Ok(None);
+    }
     let Some(store) = web_store(&product.store_hash)? else {
         return Ok(None);
     };
