@@ -352,10 +352,11 @@
   .crumbs button:focus-visible { outline: 3px solid var(--blue); }
   .wrap { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(320px, 1fr); gap: clamp(24px, 4vw, 64px); max-width: 1400px; margin: 0 auto 48px; align-items: start; }
   @media (max-width: 900px) { .wrap { grid-template-columns: 1fr; } }
-  .gal { display: grid; grid-template-columns: 76px minmax(0, 1fr); gap: 18px; align-items: start; position: sticky; top: 90px; }
-  .gal.one { grid-template-columns: 1fr; }
-  @media (max-width: 900px) { .gal { position: static; grid-template-columns: 1fr; } .thumbs { order: 2; flex-direction: row !important; } }
-  .thumbs { display: flex; flex-direction: column; gap: 10px; }
+  .gal { display: grid; gap: 14px; align-content: start; position: sticky; top: 90px; }
+  @media (max-width: 900px) { .gal { position: static; } }
+  .thumbs { order: 2; display: flex; flex-wrap: wrap; gap: 10px; padding-left: 64px; }
+  .gal.one .thumbs, .stage:not(:has(.arrow)) ~ .thumbs { padding-left: 0; }
+  @media (max-width: 600px) { .thumbs { padding-left: 0; } }
   .thumbs button { all: unset; cursor: pointer; border-radius: 8px; overflow: hidden; outline: 2px solid transparent; outline-offset: 2px; opacity: .8; }
   .thumbs button.on { outline-color: var(--ink); opacity: 1; }
   .thumbs button:focus-visible { outline-color: var(--blue); }
