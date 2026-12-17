@@ -41,11 +41,11 @@ jobs:
       matrix:
         include:
           - os: windows-latest
-            build: build:windows
+            target: --win
           - os: macos-latest
-            build: build:mac-arm64
+            target: --mac --arm64
           - os: ubuntu-22.04
-            build: build:linux
+            target: --linux
     runs-on: ${{ matrix.os }}
     steps:
       - name: Get Kangaroo (Holochain 0.7 line)
@@ -69,7 +69,9 @@ jobs:
         run: |
           corepack enable
           yarn setup
-          yarn ${{ matrix.build }}
+          yarn build
+          # --publish never: only build the installer, do not upload a GitHub release
+          npx electron-builder ${{ matrix.target }} --config --publish never
       - uses: actions/upload-artifact@v4
         with:
           name: PeerCraft-${{ matrix.os }}
