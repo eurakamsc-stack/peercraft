@@ -12,7 +12,58 @@
   let store = $state<Item<Store> | null>(null);
   let loaded = $state(false);
   let products: Item<Product>[] = $state([]);
-  let shown = $derived(filter.trim() ? products.filter(p => (p.value.title + " " + p.value.description).toLowerCase().includes(filter.trim().toLowerCase())) : products);
+  // Listings page state.
+  let q = $state("");
+  $effect(() => { q = filter; });
+  let layout = $state<"grid" | "list">((() => { try { return localStorage.getItem("peercraft.listLayout") === "list" ? "list" : "grid"; } catch { return "grid"; } })());
+  $effect(() => { try { localStorage.setItem("peercraft.listLayout", layout); } catch {} });
+  let sort = $state<"new" | "old" | "az" | "plow" | "phigh" | "stock">("new");
+  let status = $state<"all" | "active" | "soldout">("all");
+  let onlyFeatured = $state(false);
+  let secFilter = $state("");
+  let picked = $state<string[]>([]);
+  let formOpen = $state(false);
+  let previewing = $state(false);
+  const isSoldOut = (x: Item<Product>) => isPhysical(x.value) && x.value.stock === 0;
+  const priceNum = (x: Item<Product>) => Number(x.value.price_fiat || x.value.price_hot || 0);
+  let visible = $derived.by(() => {
+    const needle = q.trim().toLowerCase();
+    const list = products.filter(x =>
+      (!needle || (x.value.title + " " + x.value.description).toLowerCase().includes(needle)) &&
+      (status === "all" || (status === "soldout") === isSoldOut(x)) &&
+      (!onlyFeatured || x.value.featured) && (!secFilter || x.value.section === secFilter));
+    const by: Record<typeof sort, (a: Item<Product>, b: Item<Product>) => number> = {
+      new: (a, b) => b.time - a.time, old: (a, b) => a.time - b.time, az: (a, b) => a.value.title.localeCompare(b.value.title),
+      plow: (a, b) => priceNum(a) - priceNum(b), phigh: (a, b) => priceNum(b) - priceNum(a),
+      stock: (a, b) => (a.value.stock ?? 1e9) - (b.value.stock ?? 1e9),
+    };
+    return [...list].sort(by[sort]);
+  });
+  function stockText(x: Item<Product>) {
+    if (!isPhysical(x.value)) return $t("kindDigital");
+    if (x.value.stock == null) return $t("madeToOrder");
+    return x.value.stock === 0 ? $t("soldOut") : fill($t("inStock"), x.value.stock);
+  }
+  function priceText(x: Item<Product>) {
+    const cur = store?.value.currency;
+    if (x.value.price_fiat && cur) { try { return Number(x.value.price_fiat).toLocaleString(undefined, { style: "currency", currency: cur }); } catch { return `${x.value.price_fiat} ${cur}`; } }
+    return x.value.price_hot ? `${x.value.price_hot} HOT` : "";
+  }
+  const PER_PAGE = 40;
+  let page = $state(0);
+  let pages = $derived(Math.ceil(visible.length / PER_PAGE));
+  $effect(() => { if (page > 0 && page >= pages) page = 0; });
+  let pageItems = $derived(visible.slice(page * PER_PAGE, (page + 1) * PER_PAGE));
+  async function toggleStar(pr: Item<Product>) {
+    msg = "";
+    try { await saveProductValue(pr, { ...pr.value, featured: !pr.value.featured }); await load(); } catch (e: any) { msg = e?.message ?? String(e); }
+  }
+  function copyListing(pr: Item<Product>) {
+    editProduct(pr);
+    editingProduct = null;
+    p.title = (p.title + " " + $t("copySuffix")).slice(0, 120);
+  }
+  const togglePick = (k: string) => { picked = picked.includes(k) ? picked.filter(x => x !== k) : [...picked, k]; };
   let files: Record<string, FileInfo | null> = $state({});
   let editing = $state(false);
   const emptyStore = { name: "", description: "", wallet_address: "", logo: "", currency: "USD", card_link: "", paypal_me: "",
@@ -72,7 +123,38 @@
       .filter(o => o.name && o.values.length);
   }
 
+  function newListing() { cancelEdit(); pFile = null; formOpen = true; window.scrollTo({ top: 0 }); }
+  function closeForm() { cancelEdit(); pFile = null; formOpen = false; previewing = false; }
+  async function onAnyPhotos(e: Event) {
+    const list = [...((e.target as HTMLInputElement).files ?? [])];
+    for (const f of list) {
+      const d = await imageToDataUrl(f).catch(err => { msg = err.message; return ""; });
+      if (!d) continue;
+      if (!p.cover_image) p.cover_image = d;
+      else if (p.images.length < 4) p.images = [...p.images, d];
+    }
+    (e.target as HTMLInputElement).value = "";
+  }
+  async function saveProductValue(pr: Item<Product>, value: Product) {
+    const latest = await api.latestProduct(pr.hash);
+    await api.updateProduct(pr.hash, latest?.signed_action.hashed.hash ?? pr.hash, value);
+  }
+  async function setFeatured(on: boolean) {
+    msg = ""; busy = true;
+    try { for (const pr of products.filter(x => picked.includes(x.key) && !!x.value.featured !== on)) await saveProductValue(pr, { ...pr.value, featured: on }); picked = []; await load(); }
+    catch (e: any) { msg = e?.message ?? String(e); }
+    busy = false;
+  }
+  async function removePicked() {
+    if (!confirm(fill($t("confirmDeleteN"), picked.length))) return;
+    msg = ""; busy = true;
+    try { for (const pr of products.filter(x => picked.includes(x.key))) await api.deleteProduct(pr.hash); picked = []; await load(); }
+    catch (e: any) { msg = e?.message ?? String(e); }
+    busy = false;
+  }
+
   function editProduct(pr: Item<Product>) {
+    formOpen = true;
     const v = pr.value;
     editingProduct = pr;
     kind = isPhysical(v) ? "physical" : "digital";
@@ -90,15 +172,7 @@
     opts = [{ name: "", values: "" }, { name: "", values: "" }];
   }
 
-  async function onPhotos(e: Event) {
-    const list = [...((e.target as HTMLInputElement).files ?? [])];
-    for (const f of list) {
-      if (p.images.length >= 4) break;
-      const d = await imageToDataUrl(f).catch(err => { msg = err.message; return ""; });
-      if (d) p.images = [...p.images, d];
-    }
-    (e.target as HTMLInputElement).value = "";
-  }
+
 
   async function onBanner(e: Event) {
     const f = (e.target as HTMLInputElement).files?.[0];
@@ -113,10 +187,7 @@
     const f = (e.target as HTMLInputElement).files?.[0];
     if (f) s.logo = await imageToDataUrl(f, 300).catch(() => "");
   }
-  async function onCover(e: Event) {
-    const f = (e.target as HTMLInputElement).files?.[0];
-    if (f) p.cover_image = await imageToDataUrl(f).catch(err => { msg = err.message; return ""; });
-  }
+
 
   async function saveStore() {
     msg = ""; okMsg = ""; busy = true;
@@ -175,6 +246,7 @@
       }
       cancelEdit();
       pFile = null;
+      formOpen = false;
       await load();
     } catch (e: any) { msg = e?.message ?? String(e); }
     busy = false;
@@ -187,6 +259,7 @@
   }
 
   async function remove(pr: Item<Product>) {
+    if (!confirm(fill($t("confirmDeleteN"), 1))) return;
     try { await api.deleteProduct(pr.hash); await load(); } catch (e: any) { msg = e.message; }
   }
 
@@ -269,96 +342,190 @@
   </div>
   <ShopPreview {s} sections={[...new Set(sectionsText.split("\n").map(x => x.trim()).filter(Boolean))].slice(0, 20)} {products} />
   </div>
-{:else}
-  <div class="head">
-    {#if store.value.logo}<img class="logo" src={store.value.logo} alt="" />{/if}
-    <div><h1>{store.value.name}</h1><p class="muted">{store.value.description}</p>
-      <p class="small muted">{$t("payTo")}:
-        {[store.value.card_link ? $t("mCard") : "", store.value.paypal_me ? $t("mPaypal") : "", store.value.pickup ? $t("mCash") : "", store.value.wallet_address ? $t("mHot") : ""].filter(Boolean).join(" · ")}
-        {#if store.value.currency}({store.value.currency}){/if}</p></div>
-    <button class="ghost" onclick={editShop}>✎ {$t("editShop")}</button>
+{:else if !formOpen}
+  <div class="lhead">
+    <h1>{$t("listings")}</h1>
+    <label class="lsearch"><input type="search" bind:value={q} placeholder={$t("searchListingsPh")} aria-label={$t("searchListings")} /></label>
+    <button class="btn" onclick={newListing}>+ {$t("addListing")}</button>
   </div>
-
-  <div class="cols">
-    <div class="panel">
-      <h2>{editingProduct ? $t("editProduct") : $t("addProduct")}</h2>
-      {#if !editingProduct}
+  <div class="lbody">
+    <div>
+      <div class="bulk">
+        <label class="selall"><input type="checkbox" checked={visible.length > 0 && visible.every(x => picked.includes(x.key))} onchange={e => (picked = (e.target as HTMLInputElement).checked ? visible.map(x => x.key) : [])} aria-label={$t("selectAll")} /></label>
+        <button class="ghost sm" disabled={!picked.length} onclick={() => setFeatured(true)}>★ {$t("feature")}</button>
+        <button class="ghost sm" disabled={!picked.length} onclick={() => setFeatured(false)}>{$t("unfeature")}</button>
+        <button class="ghost sm dangerb" disabled={!picked.length} onclick={removePicked}>{$t("delete")}{picked.length ? ` (${picked.length})` : ""}</button>
+      </div>
+      {#if msg}<p class="err">{msg}</p>{/if}
+      {#if !products.length}
+        <div class="emptyl"><p>{$t("noListingsYet")}</p><button class="btn" onclick={newListing}>+ {$t("addListing")}</button></div>
+      {:else if !visible.length}<p class="muted">{$t("noMatch")}</p>{/if}
+      {#if layout === "grid"}
+        <div class="lgrid">
+          {#each pageItems as pr (pr.key)}
+            <div class="lcard" class:sel={picked.includes(pr.key)}>
+              <button class="open" onclick={() => editProduct(pr)}>
+                <div class="im"><Cover src={pr.value.cover_image} category={pr.value.category} title={pr.value.title} /></div>
+                <span class="tt">{pr.value.title}</span>
+                <span class="small muted">{stockText(pr)}</span>
+                <span class="pr">{priceText(pr)}</span>
+              </button>
+              <div class="cfoot">
+                <input type="checkbox" checked={picked.includes(pr.key)} onchange={() => togglePick(pr.key)} aria-label={pr.value.title} />
+                <button class="starb" class:on={pr.value.featured} aria-pressed={!!pr.value.featured} title={$t("featuredLabel")} onclick={() => toggleStar(pr)}>★</button>
+                <details class="gear"><summary aria-label={$t("edit")}>⚙ ▾</summary>
+                  <div class="menu"><button onclick={() => editProduct(pr)}>{$t("edit")}</button><button onclick={() => copyListing(pr)}>{$t("copyListing")}</button><button class="danger" onclick={() => remove(pr)}>{$t("delete")}</button></div>
+                </details>
+              </div>
+            </div>
+          {/each}
+        </div>
+      {:else}
+        <div class="llist">
+          {#each pageItems as pr (pr.key)}
+            <div class="lrow" class:sel={picked.includes(pr.key)}>
+              <input type="checkbox" checked={picked.includes(pr.key)} onchange={() => togglePick(pr.key)} aria-label={pr.value.title} />
+              <div class="thumb"><Cover src={pr.value.cover_image} category={pr.value.category} title={pr.value.title} /></div>
+              <button class="open grow" onclick={() => editProduct(pr)}><b>{#if pr.value.featured}★ {/if}{pr.value.title}</b><span class="small muted">{pr.value.section || ""}</span></button>
+              <span class="small muted">{stockText(pr)}</span>
+              <span class="pr">{priceText(pr)}</span>
+              <button class="link" onclick={() => editProduct(pr)}>{$t("edit")}</button>
+              <button class="link danger" onclick={() => remove(pr)}>{$t("delete")}</button>
+            </div>
+          {/each}
+        </div>
+      {/if}
+      {#if pages > 1}
+        <nav class="pager" aria-label={$t("pages")}>
+          <button disabled={page === 0} onclick={() => (page -= 1)} aria-label="‹">‹</button>
+          {#each Array(pages) as _, i}<button class:on={page === i} aria-current={page === i ? "page" : undefined} onclick={() => (page = i)}>{i + 1}</button>{/each}
+          <button disabled={page >= pages - 1} onclick={() => (page += 1)} aria-label="›">›</button>
+        </nav>
+      {/if}
+      <ImportProducts {api} {store} done={load} />
+    </div>
+    <aside class="lside">
+      <div class="lay" role="group" aria-label={$t("layout")}>
+        <button class:on={layout === "grid"} aria-pressed={layout === "grid"} onclick={() => (layout = "grid")} aria-label={$t("gridView")}>▦</button>
+        <button class:on={layout === "list"} aria-pressed={layout === "list"} onclick={() => (layout = "list")} aria-label={$t("listView")}>☰</button>
+      </div>
+      <label>{$t("sortBy")}<select bind:value={sort}>
+        <option value="new">{$t("sortNew")}</option><option value="old">{$t("sortOld")}</option>
+        <option value="az">{$t("sortAz")}</option><option value="plow">{$t("sortPriceLow")}</option>
+        <option value="phigh">{$t("sortPriceHigh")}</option><option value="stock">{$t("sortStock")}</option>
+      </select></label>
+      <fieldset>
+        <legend>{$t("listingStatus")}</legend>
+        <label class="rad"><input type="radio" bind:group={status} value="all" /> {$t("all")} <span>{products.length}</span></label>
+        <label class="rad"><input type="radio" bind:group={status} value="active" /> {$t("active")} <span>{products.filter(x => !isSoldOut(x)).length}</span></label>
+        <label class="rad"><input type="radio" bind:group={status} value="soldout" /> {$t("soldOut")} <span>{products.filter(isSoldOut).length}</span></label>
+      </fieldset>
+      <label class="rad"><input type="checkbox" bind:checked={onlyFeatured} /> {$t("featured")}</label>
+      {#if store.value.sections?.length}
+        <label>{$t("sections")}<select bind:value={secFilter}><option value="">{$t("all")}</option>{#each store.value.sections as sec}<option value={sec}>{sec}</option>{/each}</select></label>
+      {/if}
+      <button class="link" onclick={editShop}>✎ {$t("editShop")}</button>
+    </aside>
+  </div>
+{:else}
+  <nav class="crumbs"><button class="link" onclick={closeForm}>{$t("listings")}</button> › <span>{editingProduct ? editingProduct.value.title : $t("newListing")}</span></nav>
+  <h1 class="ftitle">{editingProduct ? $t("editProduct") : $t("newListing")}</h1>
+  <div class="ftabs" role="tablist">
+    {#each [["f-photos", "tabPhotos"], ["f-about", "tabAbout"], ["f-options", "options"], ["f-price", "tabPrice"], ["f-ship", kind === "physical" ? "tabShipping" : "file"], ["f-settings", "tabSettings"]] as [id, label]}
+      <button role="tab" onclick={() => document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" })}>{$t(label as any)}</button>
+    {/each}
+  </div>
+  <div class="fform">
+    {#if !editingProduct}
+      <section class="fcard">
+        <h2>{$t("whatSell")}</h2>
         <div class="kind" role="radiogroup">
           <label><input type="radio" bind:group={kind} value="physical" /> {$t("kindPhysical")}</label>
           <label><input type="radio" bind:group={kind} value="digital" /> {$t("kindDigital")}</label>
         </div>
-      {/if}
+      </section>
+    {/if}
+    <section class="fcard" id="f-photos">
+      <h2>{$t("tabPhotos")}</h2>
+      <p class="muted small">{$t("photosHelp")}</p>
+      <div class="photos">
+        {#if p.cover_image}<div class="ph main"><img src={p.cover_image} alt="" /><span class="badge">{$t("coverBadge")}</span><button class="x" aria-label={$t("delete")} onclick={() => (p.cover_image = "")}>×</button></div>{/if}
+        {#each p.images as img, i}
+          <div class="ph"><img src={img} alt="" /><button class="x" aria-label={$t("delete")} onclick={() => (p.images = p.images.filter((_, j) => j !== i))}>×</button></div>
+        {/each}
+        {#if !p.cover_image || p.images.length < 4}
+          <label class="drop">+ {$t("addPhotos")}<input type="file" accept="image/*" multiple onchange={onAnyPhotos} /></label>
+        {/if}
+      </div>
+    </section>
+    <section class="fcard" id="f-about">
+      <h2>{$t("tabAbout")}</h2>
       <label>{$t("title")}<input bind:value={p.title} maxlength="120" /></label>
-      <label>{$t("description")}<textarea bind:value={p.description} rows="4" maxlength="5000"></textarea></label>
+      <label>{$t("description")}<textarea bind:value={p.description} rows="6" maxlength="5000"></textarea></label>
+      <label>{$t("category")}<select bind:value={p.category}>{#each cats as c}<option value={c}>{$t(c)}</option>{/each}</select></label>
+    </section>
+    <section class="fcard" id="f-options">
+      <h2>{$t("options")}</h2>
+      <p class="muted small">{$t("optionsHelp")}</p>
+      {#each opts as o, i}
+        <div class="two">
+          <input bind:value={o.name} maxlength="40" placeholder={i === 0 ? $t("optNamePh1") : $t("optNamePh2")} aria-label={$t("optName")} />
+          <input bind:value={o.values} placeholder={i === 0 ? "40 cm, 45 cm, 50 cm" : $t("optValsPh2")} aria-label={$t("optValues")} />
+        </div>
+      {/each}
+    </section>
+    <section class="fcard" id="f-price">
+      <h2>{$t("tabPrice")}</h2>
       <div class="two">
         {#if takesFiat}<label>{$t("priceFiat")} ({store.value.currency})<input bind:value={p.price_fiat} inputmode="decimal" placeholder="25.00" /></label>{/if}
         {#if takesHot}<label>{takesFiat ? $t("priceHotOpt") : $t("price")}<input bind:value={p.price_hot} inputmode="decimal" placeholder="1200" /></label>{/if}
       </div>
-      <label>{$t("category")}<select bind:value={p.category}>{#each cats as c}<option value={c}>{$t(c)}</option>{/each}</select></label>
-      {#if store.value.sections?.length}
-        <label>{$t("section")}<select bind:value={p.section}><option value="">—</option>{#each store.value.sections as sec}<option value={sec}>{sec}</option>{/each}</select></label>
-      {/if}
-      <label>{$t("cover")}<input type="file" accept="image/*" onchange={onCover} /></label>
-      {#if p.cover_image}<img class="pthumb" src={p.cover_image} alt="" />{/if}
-      <label>{$t("morePhotos")} ({p.images.length}/4)<input type="file" accept="image/*" multiple onchange={onPhotos} disabled={p.images.length >= 4} /></label>
-      {#if p.images.length}
-        <div class="photos">
-          {#each p.images as img, i}
-            <div class="ph"><img src={img} alt="" /><button class="x" aria-label={$t("delete")} onclick={() => (p.images = p.images.filter((_, j) => j !== i))}>×</button></div>
-          {/each}
-        </div>
-      {/if}
-      <fieldset class="opts">
-        <legend>{$t("options")}</legend>
-        <p class="muted small">{$t("optionsHelp")}</p>
-        {#each opts as o, i}
-          <div class="two">
-            <input bind:value={o.name} maxlength="40" placeholder={i === 0 ? $t("optNamePh1") : $t("optNamePh2")} aria-label={$t("optName")} />
-            <input bind:value={o.values} placeholder={i === 0 ? "40 cm, 45 cm, 50 cm" : $t("optValsPh2")} aria-label={$t("optValues")} />
-          </div>
-        {/each}
-      </fieldset>
-      <label class="check"><input type="checkbox" bind:checked={p.featured} /> {$t("featuredLabel")}</label>
+      {#if kind === "physical"}<label class="half">{$t("stock")}<input bind:value={ship.stock} inputmode="numeric" placeholder="10" /></label>{/if}
+    </section>
+    <section class="fcard" id="f-ship">
       {#if kind === "digital"}
-        <label>{$t("file")}<input type="file" onchange={e => (pFile = (e.target as HTMLInputElement).files?.[0] ?? null)} /></label>
+        <h2>{$t("file")}</h2>
+        {#if editingProduct && files[editingProduct.key]}<p class="small ok">{$t("fileAttached")}: {files[editingProduct.key]!.file_name}</p>{/if}
+        <input type="file" onchange={e => (pFile = (e.target as HTMLInputElement).files?.[0] ?? null)} aria-label={$t("file")} />
       {:else}
+        <h2>{$t("tabShipping")}</h2>
         <div class="two">
           {#if takesFiat}<label>{$t("shippingFiat")}<input bind:value={ship.shipping_fiat} inputmode="decimal" placeholder="0" /></label>{/if}
           {#if takesHot}<label>{$t("shipping")}<input bind:value={ship.shipping_hot} inputmode="decimal" placeholder="0" /></label>{/if}
-          <label>{$t("stock")}<input bind:value={ship.stock} inputmode="numeric" placeholder="10" /></label>
         </div>
         <label>{$t("shipsTo")}<input bind:value={ship.ships_to} placeholder="TR, DE, US" /></label>
-        <label>{$t("processing")}<input bind:value={ship.processing_days} inputmode="numeric" placeholder="3" /></label>
+        <label class="half">{$t("processing")}<input bind:value={ship.processing_days} inputmode="numeric" placeholder="3" /></label>
       {/if}
-      <div class="row">
-        <button class="btn" onclick={addProduct} disabled={busy || !productValid}>{busy ? $t("saving") : editingProduct ? $t("save") : $t("publish")}</button>
-        {#if editingProduct}<button class="ghost" onclick={cancelEdit}>{$t("back")}</button>{/if}
-      </div>
-      {#if msg}<p class="err">{msg}</p>{/if}
-    </div>
-    <div>
-      <h2>{$t("yourProducts")}</h2>
-      {#if !products.length}<p class="muted">{$t("none")}</p>{/if}
-      {#each shown as pr (pr.key)}
-        <div class="item">
-          <div class="thumb"><Cover src={pr.value.cover_image} category={pr.value.category} title={pr.value.title} /></div>
-          <div class="grow">
-            <b>{#if pr.value.featured}★ {/if}{pr.value.title}</b>{#if pr.value.section}<span class="small muted">{pr.value.section}</span>{/if}<div>{[pr.value.price_fiat ? `${pr.value.price_fiat} ${store.value.currency}` : "", pr.value.price_hot ? `${pr.value.price_hot} HOT` : ""].filter(Boolean).join(" · ")}</div>
-            {#if isPhysical(pr.value)}
-              <div class="small muted">{$t("shipFile")}{#if pr.value.stock != null} · {pr.value.stock === 0 ? $t("soldOut") : fill($t("left"), pr.value.stock)}{/if}</div>
-            {:else if files[pr.key]}<div class="small ok">{$t("fileAttached")}: {files[pr.key]!.file_name} ({fmtSize(files[pr.key]!.size)})</div>
-            {:else}<div class="small err">{$t("noFile")}</div>{/if}
-            <div class="row small">
-              <button class="link" onclick={() => editProduct(pr)}>{$t("edit")}</button>
-              {#if !isPhysical(pr.value)}<label class="filebtn">{$t("replaceFile")}<input type="file" onchange={e => replaceFile(pr, e)} /></label>{/if}
-              <button class="link danger" onclick={() => remove(pr)}>{$t("delete")}</button>
-            </div>
-          </div>
-        </div>
-      {/each}
-    </div>
+    </section>
+    <section class="fcard" id="f-settings">
+      <h2>{$t("tabSettings")}</h2>
+      {#if store.value.sections?.length}
+        <label class="half">{$t("section")}<select bind:value={p.section}><option value="">—</option>{#each store.value.sections as sec}<option value={sec}>{sec}</option>{/each}</select></label>
+      {:else}<p class="muted small">{$t("noSectionsYet")} <button class="link" onclick={editShop}>{$t("editShop")}</button></p>{/if}
+      <label class="check"><input type="checkbox" bind:checked={p.featured} /> {$t("featuredLabel")}</label>
+    </section>
   </div>
-  <ImportProducts {api} {store} done={load} />
+  {#if previewing}
+    <div class="modal" role="dialog" aria-modal="true" aria-label={$t("previewBtn")}>
+      <div class="mbox">
+        <button class="x close" aria-label={$t("back")} onclick={() => (previewing = false)}>×</button>
+        <div class="pv">
+          <div class="pvim"><Cover src={p.cover_image} category={p.category} title={p.title} /></div>
+          <div><h2>{p.title || "—"}</h2><p class="pvprice">{p.price_fiat && takesFiat ? `${p.price_fiat} ${store.value.currency}` : p.price_hot ? `${p.price_hot} HOT` : ""}</p>
+            {#each cleanOptions() as o}<label>{o.name}<select>{#each o.values as v}<option>{v}</option>{/each}</select></label>{/each}
+            <p class="pre small">{p.description}</p></div>
+        </div>
+      </div>
+    </div>
+  {/if}
+  <div class="fbar">
+    <button class="link" onclick={closeForm}>{$t("cancel")}</button>
+    {#if !productValid}<span class="small muted">{$t("listingNeeds")}</span>{/if}
+    <span class="sp"></span>
+    <button class="ghost" onclick={() => (previewing = true)}>{$t("previewBtn")}</button>
+    <button class="btn" onclick={addProduct} disabled={busy || !productValid}>{busy ? $t("saving") : editingProduct ? $t("save") : $t("publishBtn")}</button>
+  </div>
+  {#if msg}<p class="err">{msg}</p>{/if}
 {/if}
 
 <style>
@@ -369,30 +536,91 @@
   .editcols { display: grid; grid-template-columns: minmax(0, 560px) minmax(0, 1fr); gap: 28px; align-items: start; }
   @media (max-width: 960px) { .editcols { grid-template-columns: 1fr; } }
   .disc { align-items: center; gap: 8px; } .disc input:first-child { flex: 1; } .disc input:nth-child(2) { width: 64px; }
-  .head { display: flex; gap: 18px; align-items: center; flex-wrap: wrap; margin-bottom: 22px; }
-  .head > div { flex: 1; }
   .logo { width: 84px; height: 84px; border-radius: 50%; object-fit: cover; }
   .bannerprev { width: 100%; aspect-ratio: 4 / 1; object-fit: cover; border-radius: 12px; }
-  .pthumb { width: 96px; height: 96px; object-fit: cover; border-radius: 10px; }
   .photos { display: flex; gap: 8px; flex-wrap: wrap; }
   .ph { position: relative; }
   .ph img { width: 72px; height: 72px; object-fit: cover; border-radius: 10px; display: block; }
   .ph .x { position: absolute; top: -6px; right: -6px; width: 22px; height: 22px; border-radius: 50%; border: 0; background: #111; color: #fff; cursor: pointer; line-height: 1; }
-  .opts { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px 12px; display: grid; gap: 8px; }
-  .opts legend { font-weight: 600; padding: 0 4px; }
   .check { display: flex; gap: 8px; align-items: center; font-weight: 600; }
-  .cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 28px; }
-  @media (max-width: 860px) { .cols { grid-template-columns: 1fr; } }
   .kind { display: flex; gap: 18px; flex-wrap: wrap; }
   .kind label { display: flex; gap: 6px; align-items: center; font-weight: 600; }
+  .kind input, .check input { width: auto; margin: 0; flex: none; }
   .sub { font-size: 18px; margin: 8px 0 0; }
   .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-  .item { display: flex; gap: 14px; padding: 12px 0; border-bottom: 1px solid var(--line); }
   .thumb { width: 76px; flex: none; border-radius: 10px; overflow: hidden; }
-  .grow { flex: 1; display: grid; gap: 2px; }
   .row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
-  .filebtn { color: var(--blue); cursor: pointer; font-weight: 600; }
-  .filebtn input { display: none; }
   .ok { color: #2f7d5b; }
-  code { overflow-wrap: anywhere; }
+  /* Listings page */
+  .lhead { display: flex; gap: 18px; align-items: center; flex-wrap: wrap; margin-bottom: 22px; }
+  .lhead h1 { margin: 0; font-size: 28px; margin-right: auto; }
+  .lsearch input { width: min(420px, 60vw); border-radius: 999px; }
+  .lbody { display: grid; grid-template-columns: minmax(0, 1fr) 240px; gap: 28px; align-items: start; }
+  @media (max-width: 900px) { .lbody { grid-template-columns: 1fr; } .lside { order: -1; } }
+  .lside { display: grid; gap: 16px; position: sticky; top: 16px; }
+  .lside fieldset { border: 0; padding: 0; margin: 0; display: grid; gap: 8px; }
+  .lside legend { font-weight: 700; font-size: 17px; margin-bottom: 6px; }
+  .rad { display: flex; gap: 8px; align-items: center; justify-content: flex-start; font-weight: 500; }
+  .rad input { width: auto; margin: 0; flex: none; }
+  .bulk button:disabled { opacity: .45; cursor: default; }
+  .rad span { color: var(--soft); font-size: 14px; }
+  .lay { display: flex; gap: 8px; }
+  .lay button { width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--ink); background: #fff; cursor: pointer; font-size: 18px; }
+  .lay button.on { background: var(--ink); color: #fff; }
+  .bulk { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 18px; }
+  .selall { border: 1px solid var(--ink); border-radius: 999px; padding: 8px 14px; display: flex; }
+  .sm { padding: 8px 16px; }
+  .dangerb:not(:disabled) { color: #b3261e; border-color: #b3261e; }
+  .lgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 16px; }
+  .lcard { border: 1px solid var(--line); border-radius: 6px; background: #fff; display: flex; flex-direction: column; }
+  .lcard.sel { outline: 2px solid var(--ink); }
+  .open { all: unset; cursor: pointer; display: flex; flex-direction: column; gap: 3px; padding-bottom: 10px; }
+  .open:focus-visible { outline: 3px solid var(--blue); }
+  .lcard .open > :not(.im) { padding: 0 10px; }
+  .lcard .im { overflow: hidden; border-radius: 6px 6px 0 0; margin-bottom: 6px; }
+  .tt { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pr { font-weight: 600; }
+  .cfoot { display: flex; align-items: center; justify-content: space-between; border-top: 1px solid var(--line); padding: 8px 12px; margin-top: auto; }
+  .starb { border: 0; background: none; font-size: 22px; color: #555; cursor: pointer; line-height: 1; }
+  .starb.on { color: #e8a317; }
+  .gear { position: relative; }
+  .gear summary { list-style: none; cursor: pointer; font-size: 18px; color: #555; }
+  .gear summary::-webkit-details-marker { display: none; }
+  .menu { position: absolute; right: 0; bottom: 30px; background: #fff; border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 8px 24px #0002; display: grid; min-width: 140px; z-index: 5; overflow: hidden; }
+  .menu button { all: unset; cursor: pointer; padding: 10px 14px; }
+  .menu button:hover, .menu button:focus-visible { background: #f0efea; }
+  .menu .danger { color: #b3261e; }
+  .llist { display: grid; }
+  .lrow { display: flex; gap: 14px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--line); }
+  .lrow .thumb { width: 64px; flex: none; border-radius: 8px; overflow: hidden; }
+  .lrow .grow { flex: 1; display: grid; gap: 2px; }
+  .pager { display: flex; gap: 8px; margin: 22px 0; }
+  .pager button { width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--line); background: #fff; cursor: pointer; }
+  .pager button.on { border-color: var(--ink); font-weight: 700; }
+  .emptyl { border: 1px dashed var(--line); border-radius: 16px; padding: 28px; display: grid; gap: 12px; justify-items: start; }
+  /* Listing form */
+  .crumbs { font-size: 15px; margin-bottom: 6px; }
+  .crumbs .link { text-decoration: underline; }
+  .ftitle { margin: 0 0 12px; font-size: 26px; }
+  .ftabs { display: flex; gap: 26px; flex-wrap: wrap; border-bottom: 1px solid var(--line); margin-bottom: 18px; position: sticky; top: 0; background: var(--bg); z-index: 3; }
+  .ftabs button { all: unset; cursor: pointer; padding: 12px 0; border-bottom: 2px solid transparent; }
+  .ftabs button:hover, .ftabs button:focus-visible { border-bottom-color: var(--ink); }
+  .fform { display: grid; gap: 16px; max-width: 900px; padding-bottom: 90px; }
+  .fcard { border: 1px solid var(--line); border-radius: 14px; padding: 22px 26px; display: grid; gap: 12px; scroll-margin-top: 60px; }
+  .fcard h2 { margin: 0; font-size: 21px; }
+  .half { max-width: 260px; }
+  .ph.main img { width: 120px; height: 120px; }
+  .ph .badge { position: absolute; left: 6px; bottom: 6px; background: #fff; border-radius: 6px; padding: 1px 6px; font-size: 12px; font-weight: 600; }
+  .drop { width: 120px; height: 120px; border: 2px dashed var(--line); border-radius: 10px; display: grid; place-items: center; text-align: center; cursor: pointer; font-weight: 600; font-size: 14px; padding: 6px; box-sizing: border-box; }
+  .drop input { display: none; }
+  .fbar { position: sticky; bottom: 0; display: flex; gap: 12px; align-items: center; background: var(--bg); border-top: 1px solid var(--line); padding: 14px 4px; z-index: 4; }
+  .fbar .sp { flex: 1; }
+  .modal { position: fixed; inset: 0; background: #0006; display: grid; place-items: center; z-index: 50; padding: 20px; }
+  .mbox { background: #fff; border-radius: 18px; padding: 26px; max-width: 860px; width: 100%; max-height: 90vh; overflow: auto; position: relative; }
+  .close { position: absolute; top: 12px; right: 12px; width: 32px; height: 32px; border-radius: 50%; border: 0; background: #111; color: #fff; cursor: pointer; font-size: 18px; }
+  .pv { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+  @media (max-width: 700px) { .pv { grid-template-columns: 1fr; } }
+  .pvim { border-radius: 12px; overflow: hidden; }
+  .pvprice { font-size: 24px; font-weight: 700; margin: 4px 0 12px; }
+  .pre { white-space: pre-wrap; }
 </style>
