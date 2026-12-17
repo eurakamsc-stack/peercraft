@@ -5,6 +5,7 @@
   import { fill, t } from "../lib/i18n";
   import Cover from "./Cover.svelte";
   import ImportProducts from "./ImportProducts.svelte";
+  import ShopPreview from "./ShopPreview.svelte";
 
   let { api, filter = "" }: { api: Api; filter?: string } = $props();
 
@@ -193,6 +194,10 @@
     (s.paypal_me.trim() === "" || ppOk(s.paypal_me)) &&
     (s.wallet_address.trim() !== "" || s.card_link.trim() !== "" || s.paypal_me.trim() !== "" || s.pickup.trim() !== ""),
   );
+  let storeMissing = $derived(
+    !s.name.trim() ? $t("needName")
+    : !(s.wallet_address.trim() || s.card_link.trim() || s.paypal_me.trim() || s.pickup.trim()) ? $t("needPayWay")
+    : !storeValid ? $t("checkRed") : "");
   let takesFiat = $derived(!!store && (!!store.value.card_link || !!store.value.paypal_me || !!store.value.pickup));
   let takesHot = $derived(!!store && !!store.value.wallet_address);
   const amountOk = (v: string) => /^\d+(\.\d+)?$/.test(v.trim());
@@ -212,6 +217,7 @@
 {#if !loaded}
   <p class="muted">…</p>
 {:else if !store || editing}
+  <div class="editcols">
   <div class="panel">
     <h1>{store ? $t("editShop") : $t("openShop")}</h1>
     <label>{$t("shopName")}<input bind:value={s.name} maxlength="80" /></label>
@@ -249,11 +255,14 @@
     {#if discs.length < 10}<button class="ghost" onclick={() => discs.push({ code: "", percent: "10" })}>+ {$t("addCode")}</button>{/if}
     <label>{$t("announcement")}<textarea bind:value={s.announcement} rows="2" maxlength="2000"></textarea></label>
     <label>{$t("policies")}<textarea bind:value={s.policies} rows="4" maxlength="5000" placeholder={$t("policiesPh")}></textarea></label>
-    <div class="row">
+    <div class="row savebar">
+      {#if storeMissing}<span class="small muted miss">{storeMissing}</span>{/if}
       <button class="btn" onclick={saveStore} disabled={busy || !storeValid}>{busy ? $t("saving") : store ? $t("save") : $t("create")}</button>
       {#if editing}<button class="ghost" onclick={() => (editing = false)}>{$t("back")}</button>{/if}
     </div>
     {#if msg}<p class="err">{msg}</p>{/if}
+  </div>
+  <ShopPreview {s} sections={[...new Set(sectionsText.split("\n").map(x => x.trim()).filter(Boolean))].slice(0, 20)} {products} />
   </div>
 {:else}
   <div class="head">
@@ -349,6 +358,10 @@
 
 <style>
   .panel { display: grid; gap: 12px; max-width: 560px; border: 1px solid var(--line); border-radius: 18px; padding: 22px; align-content: start; }
+  .savebar { position: sticky; bottom: 0; background: var(--bg, #fff); padding: 12px 0 4px; border-top: 1px solid var(--line); z-index: 2; }
+  .miss { flex-basis: 100%; }
+  .editcols { display: grid; grid-template-columns: minmax(0, 560px) minmax(0, 1fr); gap: 28px; align-items: start; }
+  @media (max-width: 960px) { .editcols { grid-template-columns: 1fr; } }
   .disc { align-items: center; gap: 8px; } .disc input:first-child { flex: 1; } .disc input:nth-child(2) { width: 64px; }
   .head { display: flex; gap: 18px; align-items: center; flex-wrap: wrap; margin-bottom: 22px; }
   .head > div { flex: 1; }
