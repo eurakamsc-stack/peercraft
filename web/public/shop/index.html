@@ -65,6 +65,27 @@ header{position:sticky}.top{position:relative}
 .skel{border-radius:10px;background:var(--card);aspect-ratio:1;animation:pulse 1.2s infinite alternate}
 @keyframes pulse{to{opacity:.5}}@media(prefers-reduced-motion:reduce){.skel{animation:none}}
 /* product page */
+.crumbs{display:flex;justify-content:center;flex-wrap:wrap;gap:8px;margin:22px 0 22px;font-size:15px}.crumbs a{color:inherit}
+.pp2{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(300px,1fr);gap:clamp(24px,4vw,64px);align-items:start;padding-bottom:40px}
+@media(max-width:900px){.pp2{grid-template-columns:1fr}}
+.gal{display:grid;grid-template-columns:72px minmax(0,1fr);gap:16px;align-items:start}.gal.one{grid-template-columns:1fr}
+@media(max-width:900px){.gal{grid-template-columns:1fr}.thumbs{order:2;flex-direction:row!important;overflow-x:auto}}
+.thumbs{display:flex;flex-direction:column;gap:10px}.thumbs button{padding:0;border:0;border-radius:8px;overflow:hidden;cursor:pointer;outline:2px solid transparent;outline-offset:2px;background:var(--tint);width:72px;height:72px;flex:none}
+.thumbs button.on{outline-color:var(--ink)}.thumbs img{width:100%;height:100%;object-fit:cover;display:block}
+.stage{display:grid;grid-template-columns:48px minmax(0,1fr) 48px;gap:8px;align-items:center}.gal.one .stage{grid-template-columns:1fr}
+.stage .im{aspect-ratio:1;border-radius:14px;position:relative}.stage .im img{width:100%;height:100%;object-fit:cover;display:block}
+.arrow{width:46px;height:46px;border-radius:50%;border:0;background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.15);font-size:26px;line-height:1;cursor:pointer}
+.side{display:grid;gap:12px}.ptitle{font-family:'Iowan Old Style','Palatino Linotype',Palatino,Georgia,serif;font-weight:400;font-size:clamp(24px,2.2vw,32px);line-height:1.2;margin:0;letter-spacing:-.01em}
+.side .price{font-size:28px;margin:0}.seller{display:flex;gap:10px;align-items:center}.seller .stars{margin:0}
+.facts{list-style:none;padding:0;margin:0;display:grid;gap:6px}.facts li{display:flex;gap:10px;align-items:baseline}.ic{width:16px;flex:none;text-align:center;color:#1f5fd1;font-weight:700}.ic.dot::before{content:'●';font-size:11px}
+.side details{border-top:1px solid var(--line);padding:14px 0 4px}.side summary{cursor:pointer;font-weight:700;font-size:18px}.side details>*:not(summary){margin-top:10px}.side details .desc{margin-top:10px}
+.meet{border-top:1px solid var(--line);padding-top:16px;display:grid;gap:12px}.meet h2{font-size:20px;margin:0}
+.mrow{display:flex;gap:14px;align-items:center;text-decoration:none;color:inherit}.mrow small{display:block;color:var(--soft)}
+.mlogo{width:64px;height:64px;border-radius:10px;overflow:hidden;background:var(--tint);display:grid;place-items:center;font-weight:700;font-size:24px;flex:none}.mlogo img{width:100%;height:100%;object-fit:cover}
+.ghostbtn{display:flex;justify-content:center;align-items:center;min-height:48px;border:1.5px solid var(--ink);border-radius:999px;font-weight:700;color:inherit;text-decoration:none}
+.psec{margin-bottom:40px}.psec h2{font-family:'Iowan Old Style','Palatino Linotype',Palatino,Georgia,serif;font-weight:400;font-size:28px}.psh{display:flex;justify-content:space-between;align-items:center;gap:12px}.psh .ghostbtn{padding:0 18px;min-height:40px}
+.listed{margin-bottom:24px}
+
 .back{display:inline-block;margin:20px 0 10px;font-weight:600;text-decoration:none;color:var(--soft)}
 .back:hover{color:var(--ink)}
 .pp{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:clamp(20px,4vw,48px);padding-bottom:48px}
@@ -277,6 +298,20 @@ pl:{slogan:'Naszą misją jest utrzymać handel między ludźmi.',sloganSub:'Pee
 ja:{slogan:'私たちの使命は、商いを人と人のあいだに保つこと。',sloganSub:'PeerCraftはHolochain上で動きます。間に企業も中央サーバーもありません。各ショップは持ち主のパソコンにあり、データはあなたの手元に残ります。',fHow:'しくみ',fFaq:'よくある質問',fCode:'オープンソース',fForum:'コミュニティフォーラム',fDl:'アプリをダウンロード',fShop:'ショッピング',fAbout:'概要',fHelp:'ヘルプ',fNoMiddle:'仲介なし。中央サーバーなし。手数料なし。'},
 };
 for (const l in FOOT) Object.assign(T[l], FOOT[l]);
+// Etsy-style product page texts.
+const PP = {
+en:{home:'Home',shipsFrom:'Ships from',freeShip:'Free shipping',instant:'Instant download',returnsNote:"Returns and exchanges: see the shop's policies",itemDetails:'Item details',madeBy:'Handmade by {n}',digitalBy:'Digital item by {n}',shipReturns:'Shipping and return policies',meetSeller:'Meet the seller',seeShop:'Visit the shop',moreFrom:'More from {n}',mayLike:'You may also like',listedOn:'Listed on {n}',prev:'Previous photo',next:'Next photo',sampleNote:'Sample listing: real shops appear here as sellers open them.',sampleDesc:'Made by hand in a small studio. This is a sample listing that shows how product pages look on PeerCraft.'},
+tr:{home:'Ana sayfa',shipsFrom:'Gönderildiği yer',freeShip:'Ücretsiz kargo',instant:'Anında indirme',returnsNote:'İade ve değişim: dükkânın koşullarına bak',itemDetails:'Ürün detayları',madeBy:'{n} tarafından el yapımı',digitalBy:'{n} dijital ürünü',shipReturns:'Kargo ve iade koşulları',meetSeller:'Satıcıyla tanış',seeShop:'Dükkâna git',moreFrom:'{n} dükkânından daha fazlası',mayLike:'Bunları da beğenebilirsin',listedOn:'{n} tarihinde listelendi',prev:'Önceki fotoğraf',next:'Sonraki fotoğraf',sampleNote:'Örnek ilan: satıcılar dükkân açtıkça gerçek ürünler burada görünür.',sampleDesc:'Küçük bir atölyede elle yapıldı. Bu, PeerCraft ürün sayfalarının nasıl göründüğünü gösteren örnek bir ilandır.'},
+de:{home:'Startseite',shipsFrom:'Versand aus',freeShip:'Kostenloser Versand',instant:'Sofort-Download',returnsNote:'Rückgabe und Umtausch: siehe Shop-Richtlinien',itemDetails:'Artikeldetails',madeBy:'Handgemacht von {n}',digitalBy:'Digitaler Artikel von {n}',shipReturns:'Versand- und Rückgaberichtlinien',meetSeller:'Lerne die Verkäuferin kennen',seeShop:'Zum Shop',moreFrom:'Mehr von {n}',mayLike:'Das könnte dir auch gefallen',listedOn:'Eingestellt am {n}',prev:'Vorheriges Foto',next:'Nächstes Foto',sampleNote:'Beispielangebot: echte Shops erscheinen hier, sobald Verkäufer sie eröffnen.',sampleDesc:'Von Hand in einem kleinen Atelier gefertigt. Dies ist ein Beispielangebot.'},
+fr:{home:"Page d'accueil",shipsFrom:'Expédié depuis',freeShip:'Livraison gratuite',instant:'Téléchargement immédiat',returnsNote:'Retours et échanges : voir les conditions de la boutique',itemDetails:"Détails de l'article",madeBy:'Fait main par {n}',digitalBy:'Article numérique de {n}',shipReturns:'Conditions de livraison et de retour',meetSeller:'Faites la connaissance du vendeur',seeShop:'Voir la boutique',moreFrom:'Plus de {n}',mayLike:'Vous aimerez peut-être aussi',listedOn:'Mis en vente le {n}',prev:'Photo précédente',next:'Photo suivante',sampleNote:"Annonce d'exemple : les vraies boutiques apparaissent ici à mesure que les vendeurs les ouvrent.",sampleDesc:"Fait main dans un petit atelier. Ceci est une annonce d'exemple."},
+es:{home:'Inicio',shipsFrom:'Se envía desde',freeShip:'Envío gratis',instant:'Descarga inmediata',returnsNote:'Devoluciones y cambios: ver las políticas de la tienda',itemDetails:'Detalles del artículo',madeBy:'Hecho a mano por {n}',digitalBy:'Artículo digital de {n}',shipReturns:'Políticas de envío y devolución',meetSeller:'Conoce a quien vende',seeShop:'Ver la tienda',moreFrom:'Más de {n}',mayLike:'También te puede gustar',listedOn:'Publicado el {n}',prev:'Foto anterior',next:'Foto siguiente',sampleNote:'Anuncio de ejemplo: las tiendas reales aparecen aquí cuando se abren.',sampleDesc:'Hecho a mano en un pequeño taller. Este es un anuncio de ejemplo.'},
+it:{home:'Home',shipsFrom:'Spedito da',freeShip:'Spedizione gratuita',instant:'Download immediato',returnsNote:'Resi e cambi: vedi le condizioni del negozio',itemDetails:"Dettagli dell'articolo",madeBy:'Fatto a mano da {n}',digitalBy:'Articolo digitale di {n}',shipReturns:'Condizioni di spedizione e reso',meetSeller:'Conosci chi vende',seeShop:'Vai al negozio',moreFrom:'Altro da {n}',mayLike:'Potrebbe piacerti anche',listedOn:'Pubblicato il {n}',prev:'Foto precedente',next:'Foto successiva',sampleNote:'Annuncio di esempio: i negozi veri compaiono qui man mano che aprono.',sampleDesc:'Fatto a mano in un piccolo laboratorio. Questo è un annuncio di esempio.'},
+pt:{home:'Início',shipsFrom:'Enviado de',freeShip:'Frete grátis',instant:'Download imediato',returnsNote:'Devoluções e trocas: veja as políticas da loja',itemDetails:'Detalhes do item',madeBy:'Feito à mão por {n}',digitalBy:'Item digital de {n}',shipReturns:'Políticas de envio e devolução',meetSeller:'Conheça quem vende',seeShop:'Ver a loja',moreFrom:'Mais de {n}',mayLike:'Você também pode gostar',listedOn:'Anunciado em {n}',prev:'Foto anterior',next:'Próxima foto',sampleNote:'Anúncio de exemplo: lojas reais aparecem aqui conforme abrem.',sampleDesc:'Feito à mão em um pequeno ateliê. Este é um anúncio de exemplo.'},
+nl:{home:'Home',shipsFrom:'Verzonden vanuit',freeShip:'Gratis verzending',instant:'Direct downloaden',returnsNote:'Retouren en ruilen: zie het winkelbeleid',itemDetails:'Productdetails',madeBy:'Handgemaakt door {n}',digitalBy:'Digitaal product van {n}',shipReturns:'Verzend- en retourbeleid',meetSeller:'Maak kennis met de verkoper',seeShop:'Naar de winkel',moreFrom:'Meer van {n}',mayLike:'Misschien vind je dit ook leuk',listedOn:'Geplaatst op {n}',prev:'Vorige foto',next:'Volgende foto',sampleNote:'Voorbeeldadvertentie: echte winkels verschijnen hier zodra ze openen.',sampleDesc:'Met de hand gemaakt in een klein atelier. Dit is een voorbeeldadvertentie.'},
+pl:{home:'Strona główna',shipsFrom:'Wysyłka z',freeShip:'Darmowa wysyłka',instant:'Natychmiastowe pobranie',returnsNote:'Zwroty i wymiany: zobacz zasady sklepu',itemDetails:'Szczegóły produktu',madeBy:'Ręcznie wykonane przez {n}',digitalBy:'Produkt cyfrowy od {n}',shipReturns:'Zasady wysyłki i zwrotów',meetSeller:'Poznaj sprzedawcę',seeShop:'Przejdź do sklepu',moreFrom:'Więcej od {n}',mayLike:'Może Ci się spodobać',listedOn:'Wystawiono {n}',prev:'Poprzednie zdjęcie',next:'Następne zdjęcie',sampleNote:'Przykładowa oferta: prawdziwe sklepy pojawią się tu, gdy sprzedawcy je otworzą.',sampleDesc:'Wykonane ręcznie w małej pracowni. To przykładowa oferta.'},
+ja:{home:'ホーム',shipsFrom:'発送元',freeShip:'送料無料',instant:'すぐにダウンロード',returnsNote:'返品・交換：ショップのポリシーをご確認ください',itemDetails:'商品の詳細',madeBy:'{n}のハンドメイド',digitalBy:'{n}のデジタル商品',shipReturns:'配送・返品ポリシー',meetSeller:'出品者について',seeShop:'ショップを見る',moreFrom:'{n}の他の商品',mayLike:'こちらもおすすめ',listedOn:'{n}に出品',prev:'前の写真',next:'次の写真',sampleNote:'サンプル出品です。出品者がショップを開くと実際の商品がここに表示されます。',sampleDesc:'小さな工房で手作りされました。これはサンプル出品です。'},
+};
+for (const l in PP) Object.assign(T[l], PP[l]);
 const GROUPS = {
   accessories:['accessories'], art:['handmade_art','art'], bags:['bags'], bath:['bath'], books:['ebooks','music'],
   clothing:['clothing'], craft:['textiles'], digital:['templates','ebooks','music','fonts','art','courses'],
@@ -389,7 +424,7 @@ function renderCats() {
 }
 function card(p) {
   const art = p._img ? sampleArt(p) : `<img alt="" data-img="${esc(p.id)}" loading="lazy" hidden>`;
-  const link = p._img ? '#/s/' + encodeURIComponent(p.store.id) : '#/p/' + encodeURIComponent(p.id);
+  const link = '#/p/' + encodeURIComponent(p.id);
   return `<a class="item" href="${link}"><div class="im">${art}${favBtn(p)}</div><h3>${esc(p.title)}</h3>` +
     `<div class="shop">${esc(t().by)} ${esc(p.store.name)}${p._img ? ' · ' + t().sample : ''}</div>${stars(p.rating_avg, p.rating_count)}<div class="price">${price(p)}</div></a>`;
 }
@@ -416,31 +451,86 @@ function renderList() {
 }
 async function renderProduct(id) {
   const main = $('#main');
-  main.innerHTML = `<a class="back" href="#/">${t().back}</a><div class="pp"><div class="skel"></div><div></div></div>`;
+  main.innerHTML = `<div class="pp"><div class="skel"></div><div></div></div>`;
   let page = null;
-  try { page = await call('web_get_product', id); } catch (e) { page = null; }
+  const sample = id.startsWith('sample-') ? SAMPLES.find(x => x.id === id) : null;
+  if (sample) page = {product: {...sample, description: t().sampleDesc, kind: 'physical', in_stock: true, ships_to: [], shipping_fiat: '0', photos: 1, options: [],
+    store: {...sample.store, location: '', methods: [], policies: ''}}, cover_image: '', reviews: []};
+  else { try { page = await call('web_get_product', id); } catch (e) { page = null; } }
   if (!page) {
     main.innerHTML = `<a class="back" href="#/">${t().back}</a><div class="empty" style="margin-bottom:40px">${t().notFound}</div>`;
     return;
   }
-  const p = page.product;
+  const p = page.product, st = p.store, T_ = t();
   document.title = p.title + ' · PeerCraft';
-  const img = page.cover_image && page.cover_image.startsWith('data:image/') ? `<img src="${esc(page.cover_image)}" alt="${esc(p.title)}">` : '';
+  const phys = p.kind === 'physical';
+  const nPh = Math.max(1, p.photos || 1);
+  const photo0 = sample ? sample._img : (page.cover_image && page.cover_image.startsWith('data:image/') ? page.cover_image : '');
+  const thumbs = nPh > 1 ? `<div class="thumbs">${Array.from({length: nPh}, (_, i) => `<button data-ph="${i}" aria-label="${i + 1} / ${nPh}" ${i ? '' : 'class="on"'}><img alt="" ${i === 0 && photo0 ? `src="${esc(photo0)}"` : ''}></button>`).join('')}</div>` : '';
+  const arrows = nPh > 1;
+  const rated = (state.products || []).filter(x => x.store.id === st.id && x.rating_count);
+  const sn = rated.reduce((a, x) => a + x.rating_count, 0), savg = sn ? rated.reduce((a, x) => a + x.rating_avg * x.rating_count, 0) / sn : 0;
+  const shipLine = phys ? (Number(p.shipping_fiat || p.shipping_hot || 0) ? `${T_.shipping}: ${p.price_fiat && st.currency ? money(p.shipping_fiat, st.currency) : p.shipping_hot + ' HOT'}` : T_.freeShip) : T_.instant;
+  const facts = [
+    phys && st.location ? `<li><span class="ic dot"></span>${esc(T_.shipsFrom)}: ${esc(st.location)}</li>` : '',
+    `<li><span class="ic">✓</span>${esc(shipLine)}</li>`,
+    st.policies ? `<li><span class="ic">✓</span>${esc(T_.returnsNote)}</li>` : ''].join('');
   const revs = page.reviews.length ? page.reviews.map(r =>
     `<div class="rev"><span class="stars">${'★'.repeat(r.rating)}${'☆'.repeat(5 - r.rating)}</span><time>${new Date(r.created_at / 1000).toLocaleDateString(lang)}</time>${r.comment ? `<p>${esc(r.comment)}</p>` : ''}</div>`).join('')
-    : `<p class="shop">${t().noReviews}</p>`;
-  main.innerHTML = `<a class="back" href="#/">${t().back}</a><div class="pp">
-    <div><div class="im">${img}</div><div class="desc">${esc(p.description)}</div>
-      <div class="reviews"><h2>${t().reviews}</h2>${revs}</div></div>
-    <div><span class="pill">${esc(t().cat[p.category] || p.category)}</span>
-      <h1 style="margin-top:10px">${esc(p.title)}</h1>
-      <div class="shop">${esc(t().by)} <a class="slink" href="#/s/${encodeURIComponent(p.store.id)}">${esc(p.store.name)}</a></div>${stars(p.rating_avg, p.rating_count)}
+    : `<p class="shop">${T_.noReviews}</p>`;
+  const others = (state.products || []).filter(x => x.id !== p.id);
+  const more = others.filter(x => x.store.id === st.id).slice(0, 6);
+  const like = others.filter(x => x.store.id !== st.id && (GROUPS[groupOf(p.category)] || [p.category]).includes(x.category)).slice(0, 12);
+  const logo = st.logo && st.logo.startsWith('data:image/') ? `<img src="${esc(st.logo)}" alt="">` : `<span>${esc((st.name || '?').charAt(0).toUpperCase())}</span>`;
+  const catName = T_.cat[p.category] || p.category;
+  const listed = p.updated_at ? new Date(p.updated_at / 1000).toLocaleDateString(lang, {day: 'numeric', month: 'long', year: 'numeric'}) : '';
+  main.innerHTML = `<nav class="crumbs" aria-label="Breadcrumb"><a href="#/">${esc(T_.home)}</a><span aria-hidden="true">›</span><a href="#/" data-cat="${esc(groupOf(p.category))}">${esc(catName)}</a></nav>
+  <div class="pp2">
+    <div class="gal ${thumbs ? '' : 'one'}">${thumbs}
+      <div class="stage">${arrows ? `<button class="arrow" data-step="-1" aria-label="${esc(T_.prev)}">‹</button>` : ''}<div class="im" id="mainPh">${photo0 ? `<img src="${esc(photo0)}" alt="${esc(p.title)}">` : ''}${favBtn(p)}</div>${arrows ? `<button class="arrow" data-step="1" aria-label="${esc(T_.next)}">›</button>` : ''}</div>
+    </div>
+    <div class="side">
+      ${sample ? `<div class="notice" role="status">${esc(T_.sampleNote)}</div>` : ''}
+      <h1 class="ptitle">${esc(p.title)}</h1>
       <div class="price">${price(p)}</div>
+      <div class="seller"><a class="slink" href="#/s/${encodeURIComponent(st.id)}">${esc(st.name)}</a>${sn ? `<span class="stars">${'★'.repeat(Math.round(savg))}${'☆'.repeat(5 - Math.round(savg))}</span>` : ''}</div>
+      <ul class="facts">${facts}</ul>
       ${buyArea(p)}
-      <div class="how" ${webMethods(p).length && p.price_fiat && p.store.currency ? 'hidden' : ''}><strong>${t().howTitle}</strong><ol>${t().how.map(s => `<li>${esc(s)}</li>`).join('')}</ol></div>
-    </div></div>`;
+      <div class="how" ${webMethods(p).length && p.price_fiat && st.currency ? 'hidden' : ''}><strong>${T_.howTitle}</strong><ol>${T_.how.map(x => `<li>${esc(x)}</li>`).join('')}</ol></div>
+      <details open><summary>${esc(T_.itemDetails)}</summary>
+        <ul class="facts"><li><span class="ic">✋</span>${esc((phys ? T_.madeBy : T_.digitalBy).replace('{n}', st.name))}</li></ul>
+        <div class="desc">${esc(p.description)}</div></details>
+      ${phys || st.policies ? `<details open><summary>${esc(T_.shipReturns)}</summary>
+        ${phys ? `<p>${T_.shipsTo}: ${p.ships_to.length ? esc(p.ships_to.join(', ')) : T_.worldwide}</p>` : ''}
+        ${st.location ? `<p>${esc(T_.shipsFrom)}: ${esc(st.location)}</p>` : ''}
+        ${st.policies ? `<div class="desc">${esc(st.policies)}</div>` : ''}</details>` : ''}
+      <div class="meet"><h2>${esc(T_.meetSeller)}</h2>
+        <a class="mrow" href="#/s/${encodeURIComponent(st.id)}"><span class="mlogo">${logo}</span><span><b>${esc(st.name)}</b>${st.tagline ? `<small>${esc(st.tagline)}</small>` : ''}${st.location ? `<small>${esc(st.location)}</small>` : ''}</span></a>
+        <a class="ghostbtn" href="#/s/${encodeURIComponent(st.id)}">${esc(T_.seeShop)}</a></div>
+    </div>
+  </div>
+  <section class="psec"><h2>${T_.reviews}</h2>${revs}</section>
+  ${more.length ? `<section class="psec"><div class="psh"><h2>${esc(T_.moreFrom.replace('{n}', st.name))}</h2><a class="ghostbtn" href="#/s/${encodeURIComponent(st.id)}">${esc(T_.seeShop)}</a></div><div class="grid">${more.map(card).join('')}</div></section>` : ''}
+  ${like.length ? `<section class="psec"><h2>${esc(T_.mayLike)}</h2><div class="grid">${like.map(card).join('')}</div></section>` : ''}
+  ${listed ? `<p class="shop listed">${esc(T_.listedOn.replace('{n}', listed))}</p>` : ''}`;
+  fillImages(main);
+  // Photos: load extra ones on demand.
+  const photos = [photo0];
+  let cur = 0;
+  const loadPh = async n => { if (photos[n] === undefined && !sample) photos[n] = await call('web_product_photo', {id: p.id, n}).catch(() => ''); return photos[n] || ''; };
+  const show = async n => {
+    cur = (n + nPh) % nPh;
+    const src = await loadPh(cur);
+    const im = $('#mainPh'); const img = im.querySelector('img') || im.insertBefore(document.createElement('img'), im.firstChild);
+    if (src) { img.src = src; img.alt = p.title; }
+    main.querySelectorAll('.thumbs button').forEach((b, i) => b.classList.toggle('on', i === cur));
+  };
+  main.querySelectorAll('.thumbs button').forEach(async (b, i) => { b.onclick = () => show(i); if (i) { const src = await loadPh(i); if (src) b.querySelector('img').src = src; } });
+  main.querySelectorAll('.arrow').forEach(b => b.onclick = () => show(cur + Number(b.dataset.step)));
+  window.scrollTo(0, 0);
   wireCheckout(p);
 }
+function groupOf(c) { for (const [g, list] of Object.entries(GROUPS)) if (list.includes(c)) return g; return c; }
 
 // ---- buying in the browser (card / PayPal) -----------------------------------
 const fiatTotal = (price, qty, ship) => { const c = v => Math.round(Number(v || '0') * 100); return ((c(price) * qty + c(ship)) / 100).toFixed(2); };
@@ -574,7 +664,8 @@ function route() {
   state.store = sm ? decodeURIComponent(sm[1]) : '';
   if (state.store) return renderList();
   const m = location.hash.match(/^#\/p\/(.+)$/);
-  if (m && !state.demo && API) renderProduct(decodeURIComponent(m[1])); else renderList();
+  const pid = m ? decodeURIComponent(m[1]) : '';
+  if (pid && (pid.startsWith('sample-') || (!state.demo && API))) renderProduct(pid); else renderList();
 }
 function applyLang() {
   document.documentElement.lang = lang;
@@ -608,6 +699,7 @@ $('#catPanel').addEventListener('click', e => { const b = e.target.closest('[dat
 document.addEventListener('click', e => { if (!e.target.closest('#catPanel')) closePanel(); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#catPanel').hidden) { closePanel(); $('#catBtn').focus(); } });
 $('#main').addEventListener('click', e => {
+  const c = e.target.closest('.crumbs [data-cat]'); if (c) { state.cat = c.dataset.cat; renderCats(); return; }
   const b = e.target.closest('[data-fav]'); if (!b) return;
   e.preventDefault(); e.stopPropagation();
   const id = b.dataset.fav; favs.has(id) ? favs.delete(id) : favs.add(id); saveFavs();
