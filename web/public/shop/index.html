@@ -27,10 +27,17 @@ header{position:sticky;top:0;z-index:9;background:var(--bg);border-bottom:1px so
 .lang button{border:0;background:transparent;padding:0 12px;min-height:40px;font-weight:600;cursor:pointer}
 .lang button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 .get{flex:none;font-weight:600;text-decoration:none;padding:10px 16px;border-radius:999px;background:var(--ink);color:var(--bg)}
+.catbtn{flex:none;display:flex;align-items:center;gap:8px;border:0;background:transparent;font-weight:600;font-size:15px;padding:10px 12px;border-radius:999px;cursor:pointer;min-height:44px}
+.catbtn:hover,.catbtn[aria-expanded=true]{background:var(--card)}
+.catpanel{position:absolute;z-index:20;top:calc(100% - 6px);left:max(16px,2.4vw);width:min(340px,calc(100vw - 32px));max-height:min(70vh,620px);overflow:auto;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 40px rgba(17,17,17,.14);padding:6px 0}
+.catpanel[hidden]{display:none}
+.catpanel button{display:block;width:100%;text-align:left;border:0;background:transparent;padding:13px 22px;font-size:16px;cursor:pointer}
+.catpanel button:hover,.catpanel button:focus-visible,.catpanel button[aria-current=true]{background:var(--card)}
+header{position:sticky}.top{position:relative}
 .cats{display:flex;gap:4px;overflow-x:auto;padding-bottom:8px;scrollbar-width:none}
 .cats button{flex:none;border:0;background:transparent;padding:8px 12px;border-radius:999px;cursor:pointer;color:var(--soft);font-weight:500;min-height:40px}
 .cats button:hover,.cats button[aria-pressed=true]{background:var(--card);color:var(--ink)}
-@media(max-width:480px){.get{display:none}.lang{margin-left:auto}}
+@media(max-width:480px){.get{display:none}.lang{margin-left:auto}.catbtn span{display:none}}
 @media(max-width:720px){.top{flex-wrap:wrap}.search{order:3;flex-basis:100%}.get{margin-left:auto;padding:8px 12px;font-size:14px}.logo small{font-size:9px}.lang button{padding:0 9px}}
 .notice{background:var(--tint2);border-radius:10px;padding:12px 16px;margin-top:18px;font-size:14px}
 .intro{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;padding-block:24px 8px}
@@ -74,6 +81,8 @@ footer{border-top:1px solid var(--line);padding-block:24px;font-size:14px;color:
 <header>
   <div class="w top">
     <a class="logo" href="/"><b><span class="lp">peer</span><span class="lc">craft</span></b><small data-t="sub">Handmade &amp; digital marketplace</small></a>
+    <button class="catbtn" id="catBtn" aria-expanded="false" aria-controls="catPanel"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg><span data-t="cats">Categories</span></button>
+    <div class="catpanel" id="catPanel" hidden></div>
     <form class="search" role="search" id="searchForm">
       <input id="q" type="search" autocomplete="off" data-ph="search" aria-label="Search">
       <button aria-label="Search"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg></button>
@@ -100,7 +109,8 @@ let API = null;
 const T = {
   en: {
     search: 'Search for jewelry, ceramics, templates, music…',
-    sub: 'Handmade & digital marketplace',
+    sub: 'Handmade & digital marketplace', cats: 'Categories',
+    grp: {accessories:'Accessories',art:'Art & collectibles',bags:'Bags & purses',bath:'Bath & beauty',books:'Books, movies & music',clothing:'Clothing',craft:'Craft supplies & tools',digital:'Digital downloads',gifts:'Gifts',home:'Home & living',jewelry:'Jewelry',kids:'Kids & baby',paper:'Paper & party supplies',pets:'Pet supplies',toys:'Toys & games',wedding:'Weddings'},
     getApp: 'Get the app',
     all: 'All',
     cat: {jewelry:'Jewelry',ceramics:'Ceramics',candles:'Candles',textiles:'Textiles',accessories:'Accessories',home:'Home',handmade_art:'Art & prints',templates:'Templates',ebooks:'E-books',music:'Music',fonts:'Fonts',art:'Digital art',courses:'Courses',other:'Other'},
@@ -121,7 +131,8 @@ const T = {
   },
   tr: {
     search: 'Takı, seramik, şablon, müzik ara…',
-    sub: 'El yapımı & dijital pazar yeri',
+    sub: 'El yapımı & dijital pazar yeri', cats: 'Kategoriler',
+    grp: {accessories:'Aksesuarlar',art:'Sanat ve koleksiyon',bags:'Çanta ve cüzdan',bath:'Banyo ve güzellik',books:'Kitap, film ve müzik',clothing:'Giyim',craft:'Hobi malzemeleri ve aletler',digital:'Dijital indirmeler',gifts:'Hediyeler',home:'Ev ve yaşam',jewelry:'Takı',kids:'Çocuk ve bebek',paper:'Kırtasiye ve parti',pets:'Evcil hayvan',toys:'Oyun ve oyuncak',wedding:'Düğün'},
     getApp: 'Uygulamayı indir',
     all: 'Tümü',
     cat: {jewelry:'Takı',ceramics:'Seramik',candles:'Mum',textiles:'Tekstil',accessories:'Aksesuar',home:'Ev',handmade_art:'Sanat & baskı',templates:'Şablonlar',ebooks:'E-kitaplar',music:'Müzik',fonts:'Yazı tipleri',art:'Dijital sanat',courses:'Kurslar',other:'Diğer'},
@@ -141,7 +152,15 @@ const T = {
     footer: 'PeerCraft, Holochain üzerinde eşten eşe bir pazar yeridir. Bu sayfa sadece mağazaların yayınladıklarını gösterir; siparişleri veya dosyaları göremez.'
   }
 };
-const CATS = ['jewelry','ceramics','candles','textiles','accessories','home','handmade_art','templates','ebooks','music','fonts','art','courses'];
+// Etsy-style top-level groups; each lists the app categories it shows.
+const GROUPS = {
+  accessories:['accessories'], art:['handmade_art','art'], bags:['bags'], bath:['bath'], books:['ebooks','music'],
+  clothing:['clothing'], craft:['textiles'], digital:['templates','ebooks','music','fonts','art','courses'],
+  gifts:['jewelry','candles','ceramics','handmade_art'], home:['home','ceramics','candles'], jewelry:['jewelry'],
+  kids:['kids'], paper:['templates'], pets:['pets'], toys:['toys'], wedding:['wedding']
+};
+const CATS = Object.keys(GROUPS);
+const BAR = ['jewelry','home','art','craft','accessories','gifts','digital','books','paper'];
 
 let lang = (localStorage.getItem('pc-lang') || (navigator.language || '').slice(0,2)) === 'tr' ? 'tr' : 'en';
 fetch('/cc').then(r => r.json()).then(d => { if (!localStorage.getItem('pc-lang-manual') && d.c === 'TR' && lang !== 'tr') { lang = 'tr'; applyLang(); } }).catch(() => {});
@@ -203,12 +222,15 @@ function price(p) { return `${Number(p.price_hot).toLocaleString(lang)} HOT`; }
 function visible() {
   const q = state.q.trim().toLowerCase();
   return (state.products || []).filter(p =>
-    (!state.cat || p.category === state.cat) &&
+    (!state.cat || (GROUPS[state.cat] || [state.cat]).includes(p.category)) &&
     (!q || (p.title + ' ' + p.description + ' ' + p.store.name).toLowerCase().includes(q)));
 }
 function renderCats() {
-  $('#cats').innerHTML = ['', ...CATS].map(c =>
-    `<button data-cat="${c}" aria-pressed="${state.cat === c}">${esc(c ? t().cat[c] : t().all)}</button>`).join('');
+  $('#cats').innerHTML = ['', ...BAR].map(c =>
+    `<button data-cat="${c}" aria-pressed="${state.cat === c}">${esc(c ? t().grp[c] : t().all)}</button>`).join('');
+  const names = CATS.map(c => [c, t().grp[c]]).sort((a, b) => a[1].localeCompare(b[1], lang));
+  $('#catPanel').innerHTML = [['', t().all], ...names].map(([c, n]) =>
+    `<button data-cat="${c}" aria-current="${state.cat === c}">${esc(n)}</button>`).join('');
 }
 function card(p) {
   const art = p._img ? sampleArt(p) : `<img alt="" data-img="${esc(p.id)}" loading="lazy" hidden>`;
@@ -280,6 +302,21 @@ document.querySelector('.lang').addEventListener('click', e => {
   const b = e.target.closest('[data-lang]'); if (!b) return;
   lang = b.dataset.lang; localStorage.setItem('pc-lang', lang); localStorage.setItem('pc-lang-manual', '1'); applyLang();
 });
+function pickCat(c) {
+  state.cat = c; renderCats(); closePanel();
+  if (location.hash.startsWith('#/p/')) location.hash = '#/'; else renderList();
+}
+function closePanel() { $('#catPanel').hidden = true; $('#catBtn').setAttribute('aria-expanded', 'false'); }
+$('#catBtn').addEventListener('click', e => {
+  e.stopPropagation();
+  const open = $('#catPanel').hidden;
+  if (open) $('#catPanel').style.left = innerWidth > 480 ? $('#catBtn').offsetLeft + 'px' : '';
+  $('#catPanel').hidden = !open; $('#catBtn').setAttribute('aria-expanded', String(open));
+  if (open) $('#catPanel').querySelector('button')?.focus();
+});
+$('#catPanel').addEventListener('click', e => { const b = e.target.closest('[data-cat]'); if (b) pickCat(b.dataset.cat); });
+document.addEventListener('click', e => { if (!e.target.closest('#catPanel')) closePanel(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#catPanel').hidden) { closePanel(); $('#catBtn').focus(); } });
 $('#cats').addEventListener('click', e => {
   const b = e.target.closest('[data-cat]'); if (!b) return;
   state.cat = b.dataset.cat; renderCats();
