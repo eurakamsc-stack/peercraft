@@ -2,7 +2,8 @@
 # by wrapping the .webhapp with Holochain's Kangaroo Electron template.
 # Runs on every push to main, or from the Actions tab ("Run workflow").
 # Installers appear under the run's Artifacts.
-# "Run workflow" with "publish" ticked also publishes a public GitHub release
+# A push to main whose commit message contains "[release]", or "Run workflow" with
+# "publish" ticked, also publishes a public GitHub release
 # v<APP_VERSION> (e.g. v0.2.3).
 # The website's Download button and the app's auto-update read that release.
 name: desktop
@@ -47,7 +48,7 @@ jobs:
 
   draft:
     # Publishing: open a draft release the installer jobs upload into.
-    if: ${{ inputs.publish }}
+    if: ${{ inputs.publish || contains(github.event.head_commit.message, '[release]') }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -110,7 +111,7 @@ jobs:
           yarn setup
           yarn build
           grep -q "repo: peercraft" electron-builder.yml
-          if [[ "${{ inputs.publish }}" == "true" ]]; then
+          if [[ "${{ inputs.publish || contains(github.event.head_commit.message, '[release]') }}" == "true" ]]; then
             # Upload installers + update files (latest*.yml) into the draft release.
             GH_TOKEN="${{ secrets.GITHUB_TOKEN }}" yarn electron-builder ${{ matrix.target }} --publish always
           else
@@ -129,7 +130,7 @@ jobs:
   release:
     # All installers uploaded: make the release public.
     needs: installer
-    if: ${{ inputs.publish }}
+    if: ${{ inputs.publish || contains(github.event.head_commit.message, '[release]') }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
