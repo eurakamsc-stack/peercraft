@@ -1,8 +1,11 @@
 # Builds the PeerCraft desktop app (Windows installer, plus macOS and Linux)
 # by wrapping the .webhapp with Holochain's Kangaroo Electron template.
-# Run it from the Actions tab ("Run workflow"); installers appear under the run's Artifacts.
+# Runs on every push to main, or from the Actions tab ("Run workflow").
+# Installers appear under the run's Artifacts.
 name: desktop
 on:
+  push:
+    branches: [main]
   workflow_dispatch:
 
 jobs:
