@@ -34,4 +34,4 @@ jobs:
       - name: Check and build UI
         run: |
           npm ci
-          cd ui && npx svelte-check --fail-on-warnings=false && npx vite build
+          cd ui && npx svelte-check && npx vite build
