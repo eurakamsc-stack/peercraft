@@ -1,0 +1,32 @@
+# Start with:  docker compose up -d --build
+# Needs a .env file next to this one (copy .env.example).
+services:
+  node:
+    build: .
+    restart: unless-stopped
+    environment:
+      - CONDUCTOR_PASSPHRASE=${CONDUCTOR_PASSPHRASE}
+      - NETWORK_SEED=${NETWORK_SEED:-PeerCraft-0.1.x}
+      - BOOTSTRAP_URL=${BOOTSTRAP_URL:-https://dev-test-bootstrap2.holochain.org}
+    volumes:
+      - node-data:/data
+      - node-public:/public
+      - ./happ:/happ:ro
+  web:
+    image: caddy:2
+    restart: unless-stopped
+    depends_on: [node]
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      - SITE_DOMAIN=${SITE_DOMAIN:-localhost}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./site:/srv:ro
+      - node-public:/node/public:ro
+      - caddy-data:/data
+volumes:
+  node-data:
+  node-public:
+  caddy-data:

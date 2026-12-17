@@ -1,0 +1,16 @@
+# Holochain 0.7 conductor for the PeerCraft always-on node.
+# Bootstrap/relay and network seed must match the desktop app (Kangaroo config),
+# otherwise this node would sit on a different network.
+admin_interfaces:
+- driver:
+    type: websocket
+    port: 4444
+    danger_bind_addr: 127.0.0.1
+    allowed_origins: '*'
+network:
+  bootstrap_url: "__BOOTSTRAP_URL__"
+  relay_url: "__RELAY_URL__"
+data_root_path: "/data/holochain"
+keystore:
+  type: lair_server_in_proc
+  lair_root: "/data/holochain/ks"

@@ -2,6 +2,7 @@
 use holochain::prelude::*;
 use holochain::sweettest::*;
 use marketplace::sales::*;
+use marketplace::web::*;
 use marketplace_integrity::*;
 use std::path::Path;
 
@@ -162,6 +163,25 @@ async fn buy_deliver_and_review() {
         .call(&alice, "get_reviews_for_product", product_hash.clone())
         .await;
     assert_eq!(reviews.len(), 1);
+
+    // The public web shop window shows the product, its store and rating,
+    // using plain-text ids, and never the private file.
+    let listed: Vec<WebProduct> = bob_c.call(&bob, "web_list_products", ()).await;
+    assert_eq!(listed.len(), 1);
+    assert_eq!(listed[0].id, product_hash.to_string());
+    assert_eq!(listed[0].store.name, "QuietDesk");
+    assert_eq!(listed[0].rating_count, 1);
+    assert_eq!(listed[0].rating_avg, 5.0);
+    let page: Option<WebProductPage> = bob_c
+        .call(&bob, "web_get_product", product_hash.to_string())
+        .await;
+    let page = page.expect("listed product page");
+    assert_eq!(page.reviews.len(), 1);
+    assert_eq!(page.reviews[0].comment, "Lovely");
+    let missing: Result<Option<WebProductPage>, _> = bob_c
+        .call_fallible(&bob, "web_get_product", "not-a-hash".to_string())
+        .await;
+    assert!(missing.is_err());
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -182,6 +202,8 @@ async fn store_rules() {
         .await;
     let listed: Vec<Link> = alice_c.call(&alice, "get_all_products", ()).await;
     assert!(listed.is_empty());
+    let web: Vec<WebProduct> = alice_c.call(&alice, "web_list_products", ()).await;
+    assert!(web.is_empty(), "web shop window hides products without a file");
 
     let mut p = product(rec.action_address().clone());
     p.price_hot = "free".into();

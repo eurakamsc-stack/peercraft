@@ -7,6 +7,7 @@ pub mod product;
 pub mod review;
 pub mod sales;
 pub mod store;
+pub mod web;
 use hdk::prelude::*;
 use marketplace_integrity::*;
 

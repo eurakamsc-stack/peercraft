@@ -1,0 +1,195 @@
+//! Read-only functions for the public web shop window (peer-craft.com).
+//!
+//! They are called through the Holochain HTTP Gateway, which turns a URL into a
+//! zome call and the answer into JSON. Every value here is plain text or numbers
+//! so the browser page can use it directly. These functions never write and
+//! never return private data (product files, orders, deliveries).
+
+use hdk::prelude::*;
+use marketplace_integrity::*;
+
+use crate::product::get_latest_product;
+use crate::store::get_latest_store;
+
+/// Most products one listing call returns, to keep gateway calls fast.
+const MAX_LIST: usize = 200;
+
+#[derive(Serialize, Deserialize, Debug, Clone)]
+pub struct WebStore {
+    pub id: String,
+    pub name: String,
+    pub description: String,
+    pub logo: String,
+}
+
+#[derive(Serialize, Deserialize, Debug, Clone)]
+pub struct WebProduct {
+    /// Hash of the original product action: stable id used in links.
+    pub id: String,
+    pub title: String,
+    pub description: String,
+    pub price_hot: String,
+    pub category: String,
+    pub store: WebStore,
+    /// Microseconds since 1970 of the latest edit.
+    pub updated_at: i64,
+    pub rating_avg: f32,
+    pub rating_count: u32,
+}
+
+#[derive(Serialize, Deserialize, Debug, Clone)]
+pub struct WebReview {
+    pub rating: u32,
+    pub comment: String,
+    pub created_at: i64,
+}
+
+#[derive(Serialize, Deserialize, Debug, Clone)]
+pub struct WebProductPage {
+    pub product: WebProduct,
+    pub cover_image: String,
+    pub reviews: Vec<WebReview>,
+}
+
+fn parse_hash(id: &str) -> ExternResult<ActionHash> {
+    ActionHash::try_from(id.to_string())
+        .map_err(|_| wasm_error!(WasmErrorInner::Guest("Unknown id".to_string())))
+}
+
+fn web_store(store_hash: &ActionHash) -> ExternResult<Option<WebStore>> {
+    let Some(record) = get_latest_store(store_hash.clone())? else {
+        return Ok(None);
+    };
+    let Some(store) = record.entry().to_app_option::<Store>().ok().flatten() else {
+        return Ok(None);
+    };
+    Ok(Some(WebStore {
+        id: store_hash.to_string(),
+        name: store.name,
+        description: store.description,
+        logo: store.logo,
+    }))
+}
+
+fn reviews(original: &ActionHash) -> ExternResult<Vec<WebReview>> {
+    let links = get_links(
+        LinkQuery::try_new(original.clone(), LinkTypes::ProductToReviews)?,
+        GetStrategy::default(),
+    )?;
+    let mut out = Vec::new();
+    for link in links {
+        let Some(hash) = link.target.into_action_hash() else { continue };
+        let Some(record) = get(hash, GetOptions::default())? else { continue };
+        let Some(review) = record.entry().to_app_option::<Review>().ok().flatten() else {
+            continue;
+        };
+        out.push(WebReview {
+            rating: review.rating,
+            comment: review.comment,
+            created_at: record.action().timestamp().as_micros(),
+        });
+    }
+    out.sort_by(|a, b| b.created_at.cmp(&a.created_at));
+    Ok(out)
+}
+
+/// Builds the public view of one product, or None if it is gone or hidden.
+fn web_product(original: &ActionHash) -> ExternResult<Option<(WebProduct, String, Vec<WebReview>)>> {
+    let Some(record) = get_latest_product(original.clone())? else {
+        return Ok(None);
+    };
+    let Some(product) = record.entry().to_app_option::<Product>().ok().flatten() else {
+        return Ok(None);
+    };
+    let Some(store) = web_store(&product.store_hash)? else {
+        return Ok(None);
+    };
+    let reviews = reviews(original)?;
+    let rating_count = reviews.len() as u32;
+    let rating_avg = if rating_count == 0 {
+        0.0
+    } else {
+        reviews.iter().map(|r| r.rating as f32).sum::<f32>() / rating_count as f32
+    };
+    Ok(Some((
+        WebProduct {
+            id: original.to_string(),
+            title: product.title,
+            description: product.description,
+            price_hot: product.price_hot,
+            category: product.category,
+            store,
+            updated_at: record.action().timestamp().as_micros(),
+            rating_avg,
+            rating_count,
+        },
+        product.cover_image,
+        reviews,
+    )))
+}
+
+/// Products listed in the shared catalogue (only ones with a file attached),
+/// newest first, without cover images.
+#[hdk_extern]
+pub fn web_list_products(_: ()) -> ExternResult<Vec<WebProduct>> {
+    let path = Path::from("all_products");
+    let mut links = get_links(
+        LinkQuery::try_new(path.path_entry_hash()?, LinkTypes::AllProducts)?,
+        GetStrategy::default(),
+    )?;
+    links.sort_by(|a, b| b.timestamp.cmp(&a.timestamp));
+    let mut seen = std::collections::HashSet::new();
+    let mut out = Vec::new();
+    for link in links {
+        if out.len() >= MAX_LIST {
+            break;
+        }
+        let Some(hash) = link.target.into_action_hash() else { continue };
+        if !seen.insert(hash.clone()) {
+            continue;
+        }
+        if let Some((product, _, _)) = web_product(&hash)? {
+            out.push(product);
+        }
+    }
+    Ok(out)
+}
+
+/// One product with its cover image and reviews, for the product page.
+#[hdk_extern]
+pub fn web_get_product(id: String) -> ExternResult<Option<WebProductPage>> {
+    let original = parse_hash(&id)?;
+    let listed = {
+        let path = Path::from("all_products");
+        get_links(
+            LinkQuery::try_new(path.path_entry_hash()?, LinkTypes::AllProducts)?,
+            GetStrategy::default(),
+        )?
+        .into_iter()
+        .any(|l| l.target.into_action_hash().as_ref() == Some(&original))
+    };
+    if !listed {
+        return Ok(None);
+    }
+    Ok(web_product(&original)?.map(|(product, cover_image, reviews)| WebProductPage {
+        product,
+        cover_image,
+        reviews,
+    }))
+}
+
+/// Cover image (a data: URL) of a listed product, for product cards.
+#[hdk_extern]
+pub fn web_product_image(id: String) -> ExternResult<String> {
+    let original = parse_hash(&id)?;
+    let Some(record) = get_latest_product(original)? else {
+        return Ok(String::new());
+    };
+    Ok(record
+        .entry()
+        .to_app_option::<Product>()
+        .ok()
+        .flatten()
+        .map(|p| p.cover_image)
+        .unwrap_or_default())
+}
