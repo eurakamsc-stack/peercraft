@@ -1,25 +1,37 @@
-name: "test"
+name: test
 on:
   push:
-    branches: [ main ]
+    branches: [main]
   pull_request:
-    branches: [ main ]
 
 jobs:
-  testbuild:
+  test:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-
-      - name: Install nix
-        uses: cachix/install-nix-action@v31
+      - uses: dtolnay/rust-toolchain@stable
         with:
-          install_url: https://releases.nixos.org/nix/nix-2.23.2/install
-
-      - uses: cachix/cachix-action@v16
+          targets: wasm32-unknown-unknown
+      - uses: actions/cache@v4
         with:
-          name: holochain-ci
-
-      - name: Install and test
+          path: |
+            ~/.cargo/bin
+            ~/.cargo/registry
+            target
+          key: cargo-${{ hashFiles('Cargo.lock') }}
+      - name: Install hc CLI
+        run: command -v hc || cargo install holochain_cli@0.7.2 --locked
+      - name: Build zomes and pack DNA
         run: |
-          nix develop --command bash -c "npm install && npm run test"
+          RUSTFLAGS='--cfg getrandom_backend="custom"' cargo build --release --target wasm32-unknown-unknown
+          hc dna pack dnas/marketplace/workdir
+          hc app pack workdir
+      - name: Rust tests (two simulated users)
+        run: cargo test
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check and build UI
+        run: |
+          npm ci
+          cd ui && npx svelte-check --fail-on-warnings=false && npx vite build
