@@ -142,7 +142,7 @@
   .logo b { font-weight: 600; font-size: 26px; letter-spacing: -.04em; }
   .lp { color: #111; } .lc { color: #ff5b1f; }
   .logo:focus-visible { outline: 3px solid var(--blue); outline-offset: 4px; }
-  .search { flex: 1; display: flex; border: 1.5px solid #111; border-radius: 999px; overflow: hidden; min-height: 46px; }
+  .search { flex: 1; max-width: 680px; margin: 0 auto; display: flex; border: 1.5px solid #111; border-radius: 999px; overflow: hidden; min-height: 46px; }
   .search input { border: 0; border-radius: 0; padding: 0 18px; background: transparent; }
   .search input:focus { outline: 0; }
   .search button { border: 0; background: #ff5b1f; color: #fff; width: 52px; border-radius: 999px; margin: 3px; cursor: pointer; display: grid; place-items: center; }
@@ -186,5 +186,5 @@
     .side button:not(.burger) { white-space: nowrap; padding: 9px 12px; }
     .mgr main { padding: 24px 16px 64px; }
   }
-  @media (max-width: 640px) { .top { flex-wrap: wrap; } .search { order: 3; flex-basis: 100%; } .langsel { margin-left: auto; } }
+  @media (max-width: 640px) { .top { flex-wrap: wrap; } .search { order: 3; flex-basis: 100%; max-width: none; } .langsel { margin-left: auto; } }
 </style>
