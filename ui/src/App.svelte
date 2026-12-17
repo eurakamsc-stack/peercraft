@@ -18,7 +18,7 @@
   onMount(() => clientStore.connect());
 
   type View = "discover" | "dash" | "shop" | "orders" | "sales" | "settings";
-  let view: View = $state("discover");
+  let view: View = $state("dash");
   let product: Item<Product> | null = $state(null);
   let query = $state("");
   let shopFilter = $state("");

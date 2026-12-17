@@ -66,7 +66,7 @@
   let tips = $derived.by(() => {
     const out: Tip[] = [];
     if (!store) return out;
-    if (!store.value.wallet_address) out.push({ h: $t("tipWallet"), p: $t("tipWalletP"), to: "shop" });
+    if (!store.value.wallet_address && !store.value.card_link && !store.value.paypal_me) out.push({ h: $t("tipWallet"), p: $t("tipWalletP"), to: "shop" });
     if (!products.length) out.push({ h: $t("tipFirst"), p: $t("tipFirstP"), to: "shop" }, { h: $t("tipImport"), p: $t("tipImportP"), to: "import" });
     if (!store.value.logo) out.push({ h: $t("tipLogo"), p: $t("tipLogoP"), to: "shop" });
     if (delivered > 0 && rating.n < delivered) out.push({ h: $t("tipReview"), p: $t("tipReviewP"), to: "sales" });
