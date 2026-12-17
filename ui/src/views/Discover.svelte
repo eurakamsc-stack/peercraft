@@ -2,6 +2,7 @@
   import { CATEGORIES, type Api, type Item, type Product, type Store } from "../lib/api";
   import { t } from "../lib/i18n";
   import Cover from "./Cover.svelte";
+  import Heart from "./Heart.svelte";
 
   let { api, query, open, shop = "", setShop = () => {} }: {
     api: Api; query: string; open: (p: Item<Product>) => void; shop?: string; setShop?: (s: string) => void;
@@ -70,13 +71,13 @@
 {:else}
   <div class="grid">
     {#each shown as p (p.key)}
-      <button class="card" onclick={() => open(p)}>
+      <div class="cw"><Heart id={p.key} /><button class="card" onclick={() => open(p)}>
         <div class="im"><Cover src={p.value.cover_image} category={p.value.category} title={p.value.title} /></div>
         <span class="title">{p.value.title}</span>
         <span class="muted small">{stores[b64(p.value.store_hash)] ?? ""}</span>
         <span class="price">{price(p.value)}</span>
         {#if !isPhysical(p.value)}<span class="tag">{$t("instant")}</span>{/if}
-      </button>
+      </button></div>
     {/each}
   </div>
 {/if}
@@ -98,4 +99,5 @@
   .title { font-weight: 500; line-height: 1.35; display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
   .price { font-weight: 700; font-size: 17px; }
   .tag { color: var(--blue); font-size: 13px; font-weight: 600; }
+  .cw { position: relative; display: grid; }
 </style>

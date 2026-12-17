@@ -5,6 +5,7 @@
   import { fill, t } from "../lib/i18n";
   import type { NetSettings } from "../lib/settings";
   import Cover from "./Cover.svelte";
+  import Heart from "./Heart.svelte";
   import { addToCart } from "../lib/cart";
 
   let { api, net, product, back, ordered, openShop = () => {}, open = () => {}, search = () => {}, edit = () => {}, stats = () => {}, viewCart = () => {} }: {
@@ -176,7 +177,7 @@
     {/if}
     <div class="stage">
       {#if photos.length > 1}<button class="arrow l" onclick={() => step(-1)} aria-label={$t("prevPhoto")}><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4"/></svg></button>{/if}
-      <div class="im"><Cover src={photos[shown] ?? product.value.cover_image} category={product.value.category} title={product.value.title} /></div>
+      <div class="im"><Heart id={product.key} /><Cover src={photos[shown] ?? product.value.cover_image} category={product.value.category} title={product.value.title} /></div>
       {#if photos.length > 1}<button class="arrow r" onclick={() => step(1)} aria-label={$t("nextPhoto")}><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.4"/></svg></button>{/if}
     </div>
   </div>
@@ -327,8 +328,8 @@
     <div class="sh"><h2>{fill($t("moreFrom"), store?.value.name ?? "")}</h2>{#if store}<button class="ghost" onclick={() => openShop(store!.key)}>{$t("seeMore")}</button>{/if}</div>
     <div class="grid">
       {#each shopItems.slice(0, 6) as p (p.key)}
-        <button class="card" onclick={() => open(p)}><div class="ci"><Cover src={p.value.cover_image} category={p.value.category} title={p.value.title} /></div>
-          <span class="ct">{p.value.title}</span><b>{money(p.value)}</b></button>
+        <div class="cw"><Heart id={p.key} /><button class="card" onclick={() => open(p)}><div class="ci"><Cover src={p.value.cover_image} category={p.value.category} title={p.value.title} /></div>
+          <span class="ct">{p.value.title}</span><b>{money(p.value)}</b></button></div>
       {/each}
     </div>
   </section>
@@ -339,8 +340,8 @@
     <div class="sh"><h2>{$t("mayAlsoLike")}</h2><button class="ghost" onclick={() => search($t(product.value.category as any))}>{$t("seeMore")}</button></div>
     <div class="grid">
       {#each similar as p (p.key)}
-        <button class="card" onclick={() => open(p)}><div class="ci"><Cover src={p.value.cover_image} category={p.value.category} title={p.value.title} /></div>
-          <span class="ct">{p.value.title}</span><b>{money(p.value, curOf[b64(p.value.store_hash)] ?? "")}</b></button>
+        <div class="cw"><Heart id={p.key} /><button class="card" onclick={() => open(p)}><div class="ci"><Cover src={p.value.cover_image} category={p.value.category} title={p.value.title} /></div>
+          <span class="ct">{p.value.title}</span><b>{money(p.value, curOf[b64(p.value.store_hash)] ?? "")}</b></button></div>
       {/each}
     </div>
   </section>
@@ -378,7 +379,7 @@
   .gal.one .stage, .stage:not(:has(.arrow)) { grid-template-columns: 1fr; }
   .arrow { width: 48px; height: 48px; border-radius: 50%; border: 0; background: #fff; box-shadow: 0 2px 10px rgba(0,0,0,.15); cursor: pointer; display: grid; place-items: center; color: #111; }
   .arrow:hover { box-shadow: 0 3px 14px rgba(0,0,0,.25); }
-  .im { border-radius: 14px; overflow: hidden; background: var(--card); aspect-ratio: 1 / 1; display: grid; }
+  .im { position: relative; border-radius: 14px; overflow: hidden; background: var(--card); aspect-ratio: 1 / 1; display: grid; }
   .im :global(img), .im :global(svg) { width: 100%; height: 100%; object-fit: cover; display: block; }
   .buy { display: grid; gap: 12px; }
   .buy h1 { font-family: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif; font-weight: 400; font-size: clamp(24px, 2.2vw, 32px); letter-spacing: -.01em; line-height: 1.2; margin: 0; }
@@ -448,4 +449,5 @@
   .chips button:hover { background: #e4e2dc; }
   .listed { max-width: 1400px; margin: 0 auto; }
   @media (prefers-reduced-motion: reduce) { .ci :global(img) { transition: none; } }
+  .cw { position: relative; display: grid; }
 </style>

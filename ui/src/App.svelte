@@ -14,6 +14,7 @@
   import ProductPage from "./views/ProductPage.svelte";
   import Footer from "./views/Footer.svelte";
   import Cart from "./views/Cart.svelte";
+  import Favorites from "./views/Favorites.svelte";
   import { cart } from "./lib/cart";
   import Sales from "./views/Sales.svelte";
   import Settings from "./views/Settings.svelte";
@@ -22,7 +23,7 @@
   setContext(CLIENT_CONTEXT_KEY, clientStore);
   onMount(() => clientStore.connect());
 
-  type View = "cart" | "discover" | "dash" | "shop" | "orders" | "sales" | "settings" | "msgs" | "stats" | "reports" | "marketing" | "finances" | "help";
+  type View = "favs" | "cart" | "discover" | "dash" | "shop" | "orders" | "sales" | "settings" | "msgs" | "stats" | "reports" | "marketing" | "finances" | "help";
   let view: View = $state("dash");
   let product: Item<Product> | null = $state(null);
   let query = $state("");
@@ -73,6 +74,9 @@
     </select>
     <button class="ico" class:on={view === "msgs" && !product} title={$t("messages")} aria-label={$t("messages")} onclick={() => go("msgs")}>
       <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg>
+    </button>
+    <button class="ico" class:on={view === "favs" && !product} title={$t("favorites")} aria-label={$t("favorites")} onclick={() => go("favs")}>
+      <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-4.4-7.5-10.1A4.4 4.4 0 0 1 12 7.6a4.4 4.4 0 0 1 7.5 2.8c0 5.7-7.5 10.1-7.5 10.1z" fill="none" stroke="currentColor" stroke-width="2"/></svg>
     </button>
     <button class="ico cartico" class:on={view === "cart" && !product} title={$t("cart")} aria-label={`${$t("cart")} (${$cart.length})`} onclick={() => go("cart")}>
       <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 4h2.5l2.2 11h10.6L20.5 8H7"/><circle cx="9.5" cy="19.5" r="1.5"/><circle cx="17" cy="19.5" r="1.5"/></svg>
@@ -142,6 +146,8 @@
         <Dashboard {api} {go} only="stats" />
       {:else if view === "msgs" || view === "reports" || view === "marketing" || view === "help"}
         <Extra {api} page={view} />
+      {:else if view === "favs"}
+        <Favorites {api} open={p => (product = p)} openShop={k => { shopFilter = k; view = "discover"; }} />
       {:else if view === "cart"}
         <Cart {api} open={p => (product = p)} done={() => { view = "orders"; flash = $t("ordered"); }} />
       {:else if view === "orders"}

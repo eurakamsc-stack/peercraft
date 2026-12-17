@@ -104,6 +104,8 @@ const en = {
   remove: "Remove", cartShipNote: "Shipping is included per item. Each shop is paid separately, straight to the seller.",
   cartNoCommon: "These items can't be paid together. Open each item and buy it on its own.", checkout: "Pay this shop",
   cartGone: "{n} item(s) are no longer for sale and are hidden.", addToCart: "Add to basket", addedToCart: "Added to your basket.", viewCart: "View basket", buyNow: "Buy it now",
+  favorites: "Favourites", fav: "Save to favourites", unfav: "Remove from favourites", favItemsTab: "Items", favShopsTab: "Shops you follow",
+  noFavItems: "Tap the heart on any item to save it here.", noFollowed: "Follow a shop from its page to keep it here.", follow: "Follow shop", following: "Following", unfollow: "Unfollow",
 };
 type Dict = typeof en;
 const tr: Dict = {
@@ -210,6 +212,8 @@ const tr: Dict = {
   remove: "Kaldır", cartShipNote: "Kargo her ürüne dahildir. Her dükkâna ayrı ödenir, para doğrudan satıcıya gider.",
   cartNoCommon: "Bu ürünler birlikte ödenemiyor. Her ürünü açıp tek tek satın al.", checkout: "Bu dükkâna öde",
   cartGone: "{n} ürün artık satışta değil, gizlendi.", addToCart: "Sepete ekle", addedToCart: "Sepetine eklendi.", viewCart: "Sepete git", buyNow: "Hemen satın al",
+  favorites: "Favorilerim", fav: "Favorilere ekle", unfav: "Favorilerden çıkar", favItemsTab: "Ürünler", favShopsTab: "Takip ettiğin dükkânlar",
+  noFavItems: "Bir ürünü kaydetmek için üstündeki kalbe dokun.", noFollowed: "Bir dükkânı sayfasından takip et, burada görünsün.", follow: "Dükkânı takip et", following: "Takip ediliyor", unfollow: "Takibi bırak",
 };
 
 const start = (() => {

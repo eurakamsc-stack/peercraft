@@ -5,6 +5,8 @@
   import { b64, isPhysical, sameHash } from "../lib/api";
   import { fill, t } from "../lib/i18n";
   import Cover from "./Cover.svelte";
+  import Heart from "./Heart.svelte";
+  import { followedShops, toggle } from "../lib/favs";
 
   let { api, shopKey, open, back, edit = () => {} }: {
     api: Api; shopKey: string; open: (p: Item<Product>) => void; back: () => void; edit?: () => void;
@@ -77,7 +79,8 @@
     </div>
     <div class="acts">
       {#if mine}{#if !store.value.banner}<button class="ghost" onclick={edit}>✎ {$t("editShop")}</button>{/if}
-      {:else}<button class="ghost" onclick={() => (asking = !asking)}>💬 {$t("contact")}</button>{/if}
+      {:else}<button class="ghost" aria-pressed={$followedShops.includes(store.key)} onclick={() => toggle(followedShops, store!.key)}>{$followedShops.includes(store.key) ? "♥ " + $t("following") : "♡ " + $t("follow")}</button>
+        <button class="ghost" onclick={() => (asking = !asking)}>💬 {$t("contact")}</button>{/if}
     </div>
   </header>
   {#if asking}
@@ -115,10 +118,10 @@
           <h2>{$t("featured")}</h2>
           <div class="grid">
             {#each featured as p (p.key)}
-              <button class="card" onclick={() => open(p)}>
+              <div class="cw"><Heart id={p.key} /><button class="card" onclick={() => open(p)}>
                 <div class="im"><Cover src={p.value.cover_image} category={p.value.category} title={p.value.title} /></div>
                 <span class="title">{p.value.title}</span><span class="price">{price(p.value)}</span>
-              </button>
+              </button></div>
             {/each}
           </div>
         {/if}
@@ -126,11 +129,11 @@
         {#if !filtered.length}<p class="muted">{$t("noMatch")}</p>{/if}
         <div class="grid">
           {#each filtered as p (p.key)}
-            <button class="card" onclick={() => open(p)}>
+            <div class="cw"><Heart id={p.key} /><button class="card" onclick={() => open(p)}>
               <div class="im"><Cover src={p.value.cover_image} category={p.value.category} title={p.value.title} /></div>
               <span class="title">{p.value.title}</span><span class="price">{price(p.value)}</span>
               {#if !isPhysical(p.value)}<span class="dtag">{$t("instant")}</span>{/if}
-            </button>
+            </button></div>
           {/each}
         </div>
       </div>
@@ -190,4 +193,5 @@
   .rev p { margin: 4px 0; }
   .pre { white-space: pre-wrap; max-width: 760px; }
   .ok { color: #2f7d5b; font-weight: 600; }
+  .cw { position: relative; display: grid; }
 </style>
