@@ -3,10 +3,13 @@
   import { t } from "../lib/i18n";
   import Cover from "./Cover.svelte";
 
-  let { api, query, open }: { api: Api; query: string; open: (p: Item<Product>) => void } = $props();
+  let { api, query, open, shop = "", setShop = () => {} }: {
+    api: Api; query: string; open: (p: Item<Product>) => void; shop?: string; setShop?: (s: string) => void;
+  } = $props();
 
   let products: Item<Product>[] = $state([]);
   let stores: Record<string, string> = $state({});
+  let storeInfo: Record<string, Store> = $state({});
   let cat = $state("all");
   let loading = $state(true);
   let error = $state("");
@@ -16,6 +19,7 @@
       const [ps, ss] = await Promise.all([api.allProducts(), api.allStores()]);
       products = ps.sort((a, b) => b.time - a.time);
       stores = Object.fromEntries(ss.map((s: Item<Store>) => [s.key, s.value.name]));
+      storeInfo = Object.fromEntries(ss.map((s: Item<Store>) => [s.key, s.value]));
     } catch (e: any) {
       error = e?.message ?? String(e);
     } finally {
@@ -29,13 +33,26 @@
   let shown = $derived(
     products.filter(p => {
       const q = query.trim().toLowerCase();
-      return (cat === "all" || p.value.category === cat) &&
+      return (!shop || b64(p.value.store_hash) === shop) && (cat === "all" || p.value.category === cat) &&
         (!q || (p.value.title + " " + p.value.description).toLowerCase().includes(q));
     }),
   );
-  import { b64 } from "../lib/api";
+  import { b64, isPhysical } from "../lib/api";
+  function price(p: Product) {
+    const cur = storeInfo[b64(p.store_hash)]?.currency;
+    if (p.price_fiat && cur) { try { return Number(p.price_fiat).toLocaleString(undefined, { style: "currency", currency: cur }); } catch { return `${p.price_fiat} ${cur}`; } }
+    return `${p.price_hot} HOT`;
+  }
+  let info = $derived(shop ? storeInfo[shop] : undefined);
 </script>
 
+{#if shop}
+  <div class="shead">
+    <div class="slogo">{#if info?.logo?.startsWith("data:image/")}<img src={info.logo} alt= />{:else}{(info?.name ?? "?").charAt(0).toUpperCase()}{/if}</div>
+    <div><h2>{info?.name ?? "…"}</h2>{#if info?.description}<p class="muted">{info.description}</p>{/if}
+      <button class="ghost" onclick={() => setShop("")}>← {$t("all")}</button></div>
+  </div>
+{/if}
 <div class="chips" role="group" aria-label="Categories">
   {#each ["all", ...CATEGORIES] as c}
     <button class:on={cat === c} onclick={() => (cat = c)}>{$t(c as any)}</button>
@@ -57,14 +74,19 @@
         <div class="im"><Cover src={p.value.cover_image} category={p.value.category} title={p.value.title} /></div>
         <span class="title">{p.value.title}</span>
         <span class="muted small">{stores[b64(p.value.store_hash)] ?? ""}</span>
-        <span class="price">{p.value.price_hot} HOT</span>
-        <span class="tag">{$t("instant")}</span>
+        <span class="price">{price(p.value)}</span>
+        {#if !isPhysical(p.value)}<span class="tag">{$t("instant")}</span>{/if}
       </button>
     {/each}
   </div>
 {/if}
 
 <style>
+  .shead { display: flex; gap: 16px; align-items: center; margin: 0 0 18px; }
+  .shead h2 { margin: 0 0 4px; }
+  .shead p { margin: 0 0 6px; }
+  .slogo { width: 72px; height: 72px; flex: none; border-radius: 50%; overflow: hidden; background: var(--card); display: grid; place-items: center; font-size: 30px; font-weight: 700; }
+  .slogo img { width: 100%; height: 100%; object-fit: cover; }
   .chips { display: flex; gap: 6px; flex-wrap: wrap; margin: 4px 0 20px; }
   .chips button { border: 1px solid var(--line); background: var(--bg); border-radius: 999px; padding: 8px 14px; cursor: pointer; min-height: 40px; font-weight: 500; }
   .chips button.on { background: var(--ink); color: var(--bg); border-color: var(--ink); }

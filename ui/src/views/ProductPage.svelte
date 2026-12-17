@@ -6,8 +6,8 @@
   import type { NetSettings } from "../lib/settings";
   import Cover from "./Cover.svelte";
 
-  let { api, net, product, back, ordered }: {
-    api: Api; net: NetSettings; product: Item<Product>; back: () => void; ordered: () => void;
+  let { api, net, product, back, ordered, openShop = () => {} }: {
+    api: Api; net: NetSettings; product: Item<Product>; back: () => void; ordered: () => void; openShop?: (key: string) => void;
   } = $props();
 
   let store = $state<Item<Store> | null>(null);
@@ -97,7 +97,7 @@
   <div>
     <p class="muted">{$t(product.value.category as any)}</p>
     <h1>{product.value.title}</h1>
-    {#if store}<p>{$t("by")} <b>{store.value.name}</b></p>{/if}
+    {#if store}<p>{$t("by")} <button class="slink" onclick={() => openShop(store!.key)}>{store.value.name}</button></p>{/if}
     <p class="big">{#if product.value.price_fiat}{product.value.price_fiat} {cur}{/if}{#if product.value.price_fiat && product.value.price_hot}<span class="or"> · </span>{/if}{#if product.value.price_hot}{product.value.price_hot} HOT{/if}</p>
     {#if physical}
       <p class="ship">
@@ -169,6 +169,7 @@
 </section>
 
 <style>
+  .slink { all: unset; cursor: pointer; font-weight: 700; text-decoration: underline; }
   .wrap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 32px; margin: 12px 0 32px; }
   @media (max-width: 760px) { .wrap { grid-template-columns: 1fr; } }
   .im { border-radius: 18px; overflow: hidden; background: var(--card); }

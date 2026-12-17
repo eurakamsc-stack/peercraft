@@ -21,6 +21,7 @@
   let view: View = $state("discover");
   let product: Item<Product> | null = $state(null);
   let query = $state("");
+  let shopFilter = $state("");
   let net = $state(loadNet());
   let flash = $state("");
 
@@ -77,9 +78,10 @@
       {#if flash}<p class="flash">{flash}</p>{/if}
       {#if product}
         <ProductPage {api} {net} {product} back={() => (product = null)}
-          ordered={() => { product = null; view = "orders"; flash = $t("ordered"); }} />
+          ordered={() => { product = null; view = "orders"; flash = $t("ordered"); }}
+          openShop={k => { shopFilter = k; product = null; view = "discover"; }} />
       {:else if view === "discover"}
-        <Discover {api} {query} open={p => (product = p)} />
+        <Discover {api} {query} open={p => (product = p)} shop={shopFilter} setShop={s => (shopFilter = s)} />
       {:else if view === "dash"}
         <Dashboard {api} {go} />
       {:else if view === "shop"}
