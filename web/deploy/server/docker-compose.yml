@@ -1,0 +1,49 @@
+# The always-on PeerCraft node on a server (Hetzner cloud-config downloads this).
+# The node image is built by GitHub Actions from main; the updater pulls new
+# versions of this file, the Caddyfile and the image every hour.
+name: peercraft
+services:
+  node:
+    image: ghcr.io/eurakamsc-stack/peercraft-node:latest
+    restart: unless-stopped
+    environment:
+      - CONDUCTOR_PASSPHRASE=${CONDUCTOR_PASSPHRASE}
+      - NETWORK_SEED=${NETWORK_SEED:-PeerCraft-0.4.x}
+      - BOOTSTRAP_URL=${BOOTSTRAP_URL:-https://dev-test-bootstrap2.holochain.org}
+    volumes:
+      - node-data:/data
+      - node-public:/public
+  web:
+    image: caddy:2
+    restart: unless-stopped
+    depends_on: [node]
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      - SITE_DOMAIN=${SITE_DOMAIN:-node.peer-craft.com}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - node-public:/node/public:ro
+      - caddy-data:/data
+  updater:
+    image: docker:cli
+    restart: unless-stopped
+    working_dir: /opt/peercraft
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - /opt/peercraft:/opt/peercraft
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        while true; do
+          sleep 3600
+          base=https://raw.githubusercontent.com/eurakamsc-stack/peercraft/main/web/deploy/server
+          wget -q -O docker-compose.yml.new $$base/docker-compose.yml && mv docker-compose.yml.new docker-compose.yml
+          wget -q -O Caddyfile.new $$base/Caddyfile && mv Caddyfile.new Caddyfile
+          docker compose pull -q node web && docker compose up -d node web
+        done
+volumes:
+  node-data:
+  node-public:
+  caddy-data:

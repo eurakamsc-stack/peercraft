@@ -1,0 +1,8 @@
+target
+node_modules
+**/node_modules
+ui
+web/public
+*.happ
+*.webhapp
+.git

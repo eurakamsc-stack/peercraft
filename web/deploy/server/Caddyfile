@@ -1,0 +1,24 @@
+# node.peer-craft.com: only the gateway. The shop pages are on peer-craft.com
+# (Cloudflare Worker), which forwards /gw/*, /api-health and /dna_hash here.
+# No access log: order requests carry the buyer's details in the URL.
+{$SITE_DOMAIN:localhost} {
+	encode gzip
+	handle /gw/* {
+		@notget not method GET
+		respond @notget 405
+		uri strip_prefix /gw
+		reverse_proxy node:8090
+	}
+	handle /api-health {
+		rewrite * /health
+		reverse_proxy node:8090
+	}
+	handle /dna_hash {
+		root * /node/public
+		header Cache-Control "no-cache"
+		file_server
+	}
+	handle {
+		redir https://peer-craft.com{uri}
+	}
+}
