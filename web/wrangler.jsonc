@@ -6,7 +6,7 @@
   "main": "src/worker.js",
   "compatibility_date": "2026-12-01",
   // Set NODE_ORIGIN (e.g. "https://node.peer-craft.com") once the always-on node runs.
-  "vars": { "NODE_ORIGIN": "" },
+  "vars": { "NODE_ORIGIN": "https://node.peer-craft.com" },
   "assets": {
     "directory": "./public",
     "binding": "ASSETS",
