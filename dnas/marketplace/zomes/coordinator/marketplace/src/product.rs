@@ -13,13 +13,8 @@ pub fn create_product(product: Product) -> ExternResult<Record> {
     let record = get(product_hash.clone(), GetOptions::default())?.ok_or(wasm_error!(
         WasmErrorInner::Guest("Could not find the newly created Product".to_string())
     ))?;
-    let path = Path::from("all_products");
-    create_link(
-        path.path_entry_hash()?,
-        product_hash.clone(),
-        LinkTypes::AllProducts,
-        (),
-    )?;
+    // The product shows up in the shared catalogue once its file is attached
+    // (see `sales::set_product_file`), so buyers never pay for something undeliverable.
     Ok(record)
 }
 

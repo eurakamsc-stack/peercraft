@@ -93,6 +93,7 @@ pub fn set_product_file(input: SetProductFileInput) -> ExternResult<FileInfo> {
         delete_entry(hash)?;
     }
     let size = input.data.len() as u32;
+    list_in_catalogue(&input.product_hash)?;
     create_entry(&EntryTypes::ProductFile(ProductFile {
         product_hash: input.product_hash,
         file_name: input.file_name.clone(),
@@ -104,6 +105,25 @@ pub fn set_product_file(input: SetProductFileInput) -> ExternResult<FileInfo> {
         mime: input.mime,
         size,
     })
+}
+
+fn list_in_catalogue(product_hash: &ActionHash) -> ExternResult<()> {
+    let path = Path::from("all_products");
+    let listed = get_links(
+        LinkQuery::try_new(path.path_entry_hash()?, LinkTypes::AllProducts)?,
+        GetStrategy::default(),
+    )?
+    .into_iter()
+    .any(|l| l.target.into_action_hash().as_ref() == Some(product_hash));
+    if !listed {
+        create_link(
+            path.path_entry_hash()?,
+            product_hash.clone(),
+            LinkTypes::AllProducts,
+            (),
+        )?;
+    }
+    Ok(())
 }
 
 /// What file (if any) I have attached to one of my products.

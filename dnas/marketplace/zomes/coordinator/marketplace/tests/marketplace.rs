@@ -176,6 +176,13 @@ async fn store_rules() {
     assert!(res.is_err(), "wallet must be an Ethereum address");
 
     let rec: Record = alice_c.call(&alice, "create_store", store()).await;
+    // A product without a file is not listed in the shared catalogue yet.
+    let _: Record = alice_c
+        .call(&alice, "create_product", product(rec.action_address().clone()))
+        .await;
+    let listed: Vec<Link> = alice_c.call(&alice, "get_all_products", ()).await;
+    assert!(listed.is_empty());
+
     let mut p = product(rec.action_address().clone());
     p.price_hot = "free".into();
     let res: Result<Record, _> = alice_c.call_fallible(&alice, "create_product", p).await;
