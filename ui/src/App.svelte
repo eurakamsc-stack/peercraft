@@ -23,7 +23,7 @@
   setContext(CLIENT_CONTEXT_KEY, clientStore);
   onMount(() => clientStore.connect());
 
-  type View = "favs" | "cart" | "discover" | "dash" | "shop" | "orders" | "sales" | "settings" | "msgs" | "stats" | "reports" | "marketing" | "finances" | "help";
+  type View = "favs" | "cart" | "discover" | "dash" | "shop" | "editshop" | "orders" | "sales" | "settings" | "msgs" | "stats" | "reports" | "marketing" | "finances" | "help";
   let view: View = $state("dash");
   let product: Item<Product> | null = $state(null);
   let query = $state("");
@@ -34,13 +34,14 @@
   let api = $derived($clientStore.client ? makeApi($clientStore.client) : null);
 
   function go(v: View | "import") { view = v === "import" ? "shop" : v; product = null; flash = ""; }
-  const managerViews: View[] = ["dash", "shop", "sales", "settings", "msgs", "stats", "reports", "marketing", "finances", "help"];
+  const managerViews: View[] = ["dash", "shop", "editshop", "sales", "settings", "msgs", "stats", "reports", "marketing", "finances", "help"];
   let inManager = $derived(managerViews.includes(view) && !product);
-  type Key = "search" | "dashboard" | "listings" | "messages" | "ordersNav" | "stats" | "reportsNav" | "marketing" | "finances" | "help" | "settingsNav";
+  type Key = "search" | "dashboard" | "listings" | "editShop" | "messages" | "ordersNav" | "stats" | "reportsNav" | "marketing" | "finances" | "help" | "settingsNav";
   // Icons: filled shapes, like Etsy's Shop Manager.
   const side: [View, Key, string][] = [
     ["dash", "dashboard", "M3 11 12 3.5 21 11v9.5a.5.5 0 0 1-.5.5H15v-6.5H9V21H3.5a.5.5 0 0 1-.5-.5z"],
     ["shop", "listings", "M3 13h8v8H3zM6.5 3 11 10H2zM17 13a4 4 0 1 1 0 8 4 4 0 0 1 0-8zM13 3h8v8h-8z"],
+    ["editshop", "editShop", "M4 4h11l-1.5 2H6v12h12V11l2-2v11H4zM18.5 2.5l3 3L13 14H10v-3z"],
     ["msgs", "messages", "M3 4h18v13H8l-5 4zM7 9h2v2H7zm4 0h2v2h-2zm4 0h2v2h-2z"],
     ["sales", "ordersNav", "M7 3h10v2h3v16H4V5h3zM8 10h8v2H8zm0 4h8v2H8z"],
     ["stats", "stats", "M3 13h4v8H3zM10 3h4v18h-4zM17 9h4v12h-4z"],
@@ -95,7 +96,7 @@
     if (!api || !inManager || myStore) return;
     api.allStores().then(all => {
       const mine = all.filter(x => sameHash(x.author, api!.me())).sort((a, b) => a.time - b.time)[0];
-      if (mine) myStore = { name: mine.value.name, logo: mine.value.logo };
+      if (mine) api!.getStore(mine.hash).then(l => { const v = (l ?? mine).value; myStore = { name: v.name, logo: v.logo }; }).catch(() => {});
     }).catch(() => {});
   });
 </script>
@@ -148,7 +149,7 @@
         </button>
       {/each}
       <h3>{$t("channels")}</h3>
-      <button onclick={() => go("shop")}><span class="ch">P</span><span class="two">PeerCraft<small>{myStore?.name ?? "…"}</small></span><span class="pen" aria-hidden="true">✎</span></button>
+      <button onclick={() => go("editshop")}><span class="ch">P</span><span class="two">PeerCraft<small>{myStore?.name ?? "…"}</small></span><span class="pen" aria-hidden="true">✎</span></button>
       <button onclick={() => go("marketing")}><span class="ch lt">↗</span><span class="two">{$t("webWindow")}<small>peer-craft.com/shop</small></span></button>
       <button onclick={() => go("discover")}><span class="ch lt">⌂</span><span class="two">{$t("viewWindow")}<small>{$t("viewWindowP")}</small></span></button>
       <div class="me">
@@ -171,17 +172,19 @@
           openShop={k => { shopFilter = k; product = null; view = "discover"; }}
           open={p => (product = p)}
           search={q => { query = q; shopFilter = ""; product = null; view = "discover"; }}
-          edit={() => go("shop")} stats={() => go("stats")} viewCart={() => go("cart")} />
+          edit={() => go("editshop")} stats={() => go("stats")} viewCart={() => go("cart")} />
       {:else if view === "discover"}
         {#if shopFilter}
-          <ShopPage {api} shopKey={shopFilter} open={p => (product = p)} back={() => (shopFilter = "")} edit={() => { shopFilter = ""; go("shop"); }} />
+          <ShopPage {api} shopKey={shopFilter} open={p => (product = p)} back={() => (shopFilter = "")} edit={() => { shopFilter = ""; go("editshop"); }} />
         {:else}
           <Discover {api} {query} open={p => (product = p)} />
         {/if}
       {:else if view === "dash"}
         <Dashboard {api} {go} />
+      {:else if view === "editshop"}
+        <MyShop {api} mode="edit" saved={() => (myStore = null)} />
       {:else if view === "shop" || view === "finances"}
-        <MyShop {api} filter={view === "shop" ? sideSearch : ""} />
+        <MyShop {api} filter={view === "shop" ? sideSearch : ""} editShop={() => go("editshop")} saved={() => (myStore = null)} />
       {:else if view === "stats"}
         <Dashboard {api} {go} only="stats" />
       {:else if view === "msgs" || view === "reports" || view === "marketing" || view === "help"}

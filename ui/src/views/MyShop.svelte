@@ -7,7 +7,7 @@
   import ImportProducts from "./ImportProducts.svelte";
   import ShopPreview from "./ShopPreview.svelte";
 
-  let { api, filter = "" }: { api: Api; filter?: string } = $props();
+  let { api, filter = "", mode = "listings", editShop = () => {}, saved = () => {} }: { api: Api; filter?: string; mode?: "listings" | "edit"; editShop?: () => void; saved?: () => void } = $props();
 
   let store = $state<Item<Store> | null>(null);
   let loaded = $state(false);
@@ -43,6 +43,7 @@
   let pFile: File | null = $state(null);
   let busy = $state(false);
   let msg = $state("");
+  let okMsg = $state("");
 
   async function load() {
     const mine = (await api.allStores()).filter(x => sameHash(x.author, api.me()));
@@ -55,7 +56,7 @@
     }
     loaded = true;
   }
-  load();
+  load().then(() => { if (mode === "edit" && store) startEdit(); });
 
   function startEdit() {
     s = { ...emptyStore, ...store!.value } as typeof s;
@@ -118,7 +119,7 @@
   }
 
   async function saveStore() {
-    msg = ""; busy = true;
+    msg = ""; okMsg = ""; busy = true;
     try {
       const v = {
         ...s, wallet_address: s.wallet_address.trim(), card_link: s.card_link.trim(),
@@ -135,8 +136,12 @@
       } else {
         await api.createStore(v);
       }
+      const first = !store;
       editing = false;
       await load();
+      if (mode === "edit" && !first) startEdit();
+      okMsg = $t("savedShop");
+      if (first || mode === "edit") saved();
     } catch (e: any) { msg = e?.message ?? String(e); }
     busy = false;
   }
@@ -216,7 +221,7 @@
 
 {#if !loaded}
   <p class="muted">…</p>
-{:else if !store || editing}
+{:else if !store || editing || mode === "edit"}
   <div class="editcols">
   <div class="panel">
     <h1>{store ? $t("editShop") : $t("openShop")}</h1>
@@ -258,7 +263,7 @@
     <div class="row savebar">
       {#if storeMissing}<span class="small muted miss">{storeMissing}</span>{/if}
       <button class="btn" onclick={saveStore} disabled={busy || !storeValid}>{busy ? $t("saving") : store ? $t("save") : $t("create")}</button>
-      {#if editing}<button class="ghost" onclick={() => (editing = false)}>{$t("back")}</button>{/if}
+      {#if okMsg}<span class="okm">✓ {okMsg}</span>{/if}
     </div>
     {#if msg}<p class="err">{msg}</p>{/if}
   </div>
@@ -271,7 +276,7 @@
       <p class="small muted">{$t("payTo")}:
         {[store.value.card_link ? $t("mCard") : "", store.value.paypal_me ? $t("mPaypal") : "", store.value.pickup ? $t("mCash") : "", store.value.wallet_address ? $t("mHot") : ""].filter(Boolean).join(" · ")}
         {#if store.value.currency}({store.value.currency}){/if}</p></div>
-    <button class="ghost" onclick={startEdit}>{$t("editShop")}</button>
+    <button class="ghost" onclick={editShop}>✎ {$t("editShop")}</button>
   </div>
 
   <div class="cols">
@@ -359,6 +364,7 @@
 <style>
   .panel { display: grid; gap: 12px; max-width: 560px; border: 1px solid var(--line); border-radius: 18px; padding: 22px; align-content: start; }
   .savebar { position: sticky; bottom: 0; background: var(--bg, #fff); padding: 12px 0 4px; border-top: 1px solid var(--line); z-index: 2; }
+  .okm { color: #2f7d5b; font-weight: 600; }
   .miss { flex-basis: 100%; }
   .editcols { display: grid; grid-template-columns: minmax(0, 560px) minmax(0, 1fr); gap: 28px; align-items: start; }
   @media (max-width: 960px) { .editcols { grid-template-columns: 1fr; } }
