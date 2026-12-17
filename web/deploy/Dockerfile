@@ -2,7 +2,7 @@
 # One container: a Holochain conductor that keeps the marketplace online 24/7,
 # and the official Holochain HTTP Gateway that serves the web shop window
 # (public catalogue and browser checkout through the web_* functions only).
-FROM rust:1.90-bookworm AS build
+FROM rust:1-bookworm AS build
 RUN apt-get update && apt-get install -y --no-install-recommends cmake perl golang && rm -rf /var/lib/apt/lists/*
 RUN cargo install holochain --version 0.7.2 --locked \
  && cargo install holochain_cli --version 0.7.2 --locked \

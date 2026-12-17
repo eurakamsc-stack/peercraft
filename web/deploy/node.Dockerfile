@@ -1,7 +1,7 @@
 # PeerCraft always-on node image (built by .github/workflows/node-image.yaml).
 # Build context: the repository root. Builds the hApp from source, so the image
 # always matches the zomes on main.
-FROM rust:1.90-bookworm AS tools
+FROM rust:1-bookworm AS tools
 RUN apt-get update && apt-get install -y --no-install-recommends cmake perl golang && rm -rf /var/lib/apt/lists/*
 RUN cargo install holochain --version 0.7.2 --locked \
  && cargo install holochain_cli --version 0.7.2 --locked \
