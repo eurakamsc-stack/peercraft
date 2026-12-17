@@ -1,0 +1,127 @@
+// Import product listings exported as CSV from other marketplaces
+// (Etsy, Shopify, Amazon flat files, WooCommerce, Gumroad, ...).
+
+/** RFC 4180-ish CSV/TSV parser: quotes, escaped quotes, newlines inside quotes. */
+export function parseCsv(text: string): string[][] {
+  text = text.replace(/^\uFEFF/, "");
+  const firstLine = text.slice(0, text.indexOf("\n") >>> 0);
+  const sep = (firstLine.match(/\t/g)?.length ?? 0) > (firstLine.match(/,/g)?.length ?? 0) ? "\t"
+    : (firstLine.match(/;/g)?.length ?? 0) > (firstLine.match(/,/g)?.length ?? 0) ? ";" : ",";
+  const rows: string[][] = [];
+  let row: string[] = [], cell = "", q = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (q) {
+      if (c === '"' && text[i + 1] === '"') { cell += '"'; i++; }
+      else if (c === '"') q = false;
+      else cell += c;
+    } else if (c === '"' && cell === "") q = true;
+    else if (c === sep) { row.push(cell); cell = ""; }
+    else if (c === "\n" || c === "\r") {
+      if (c === "\r" && text[i + 1] === "\n") i++;
+      row.push(cell); cell = "";
+      if (row.some(x => x.trim() !== "")) rows.push(row);
+      row = [];
+    } else cell += c;
+  }
+  row.push(cell);
+  if (row.some(x => x.trim() !== "")) rows.push(row);
+  return rows;
+}
+
+export type Field = "title" | "description" | "price" | "currency" | "image" | "tags";
+
+// Header names used by common exports, most specific first.
+const NAMES: Record<Field, string[]> = {
+  title: ["title", "item_name", "item name", "product name", "name", "product title", "listing title"],
+  description: ["description", "body (html)", "body_html", "product_description", "product description", "long description", "short description", "summary"],
+  price: ["price", "variant price", "regular price", "standard_price", "standard price", "sale price", "your price", "list price"],
+  currency: ["currency_code", "currency code", "currency"],
+  image: ["image1", "image src", "image_src", "images", "main_image_url", "main image url", "image", "image url", "thumbnail", "cover image"],
+  tags: ["tags", "tag", "keywords", "generic_keywords", "categories", "category", "type", "product type"],
+};
+
+const norm = (s: string) => s.trim().toLowerCase().replace(/\s+/g, " ");
+
+export function detectColumns(header: string[]): Record<Field, number> {
+  const h = header.map(norm);
+  const out = {} as Record<Field, number>;
+  for (const f of Object.keys(NAMES) as Field[]) {
+    out[f] = -1;
+    for (const name of NAMES[f]) {
+      const i = h.indexOf(name);
+      if (i >= 0) { out[f] = i; break; }
+    }
+    if (out[f] < 0) out[f] = h.findIndex(x => NAMES[f].some(n => x.startsWith(n)));
+  }
+  return out;
+}
+
+/** Strip HTML tags and decode the common entities (Shopify/WooCommerce descriptions). */
+export function plainText(s: string): string {
+  const doc = new DOMParser().parseFromString(s.replace(/<br\s*\/?>|<\/p>|<\/li>/gi, "\n"), "text/html");
+  return (doc.body.textContent ?? "").replace(/\n{3,}/g, "\n\n").trim();
+}
+
+/** "$12.50", "12,50 €", "1,299.00" -> 12.5 / 1299 */
+export function parseMoney(s: string): number {
+  let t = s.replace(/[^\d.,]/g, "");
+  if (t.includes(",") && t.includes(".")) t = t.lastIndexOf(",") > t.lastIndexOf(".") ? t.replace(/\./g, "").replace(",", ".") : t.replace(/,/g, "");
+  else if (t.includes(",")) t = /,\d{1,2}$/.test(t) ? t.replace(",", ".") : t.replace(/,/g, "");
+  const n = parseFloat(t);
+  return Number.isFinite(n) ? n : NaN;
+}
+
+const CATEGORY_WORDS: [string, RegExp][] = [
+  ["fonts", /\b(font|typeface|lettering|otf|ttf)\b/i],
+  ["music", /\b(music|beat|track|song|audio|sample pack|loop|mp3|wav|sound)\b/i],
+  ["courses", /\b(course|class|lesson|tutorial|workshop|masterclass)\b/i],
+  ["ebooks", /\b(e-?book|guide|recipe|book|novel|zine|comic|workbook|journal)\b/i],
+  ["art", /\b(print|printable|poster|wall art|art|illustration|clipart|svg|png)\b/i],
+  ["templates", /\b(template|planner|notion|canva|spreadsheet|excel|invitation|resume|kit|checklist)\b/i],
+];
+
+export function guessCategory(text: string, fallback = "templates"): string {
+  for (const [c, re] of CATEGORY_WORDS) if (re.test(text)) return c;
+  return fallback;
+}
+
+export type Draft = {
+  include: boolean;
+  title: string;
+  description: string;
+  price: number; // in source currency
+  currency: string;
+  image: string; // URL
+  category: string;
+};
+
+export function toDrafts(rows: string[][], cols: Record<Field, number>): Draft[] {
+  const get = (r: string[], f: Field) => (cols[f] >= 0 ? (r[cols[f]] ?? "").trim() : "");
+  const seen = new Set<string>();
+  const out: Draft[] = [];
+  for (const r of rows.slice(1)) {
+    const title = plainText(get(r, "title")).slice(0, 120);
+    if (!title || seen.has(title)) continue; // Shopify repeats rows per variant/image
+    seen.add(title);
+    const description = plainText(get(r, "description")).slice(0, 5000);
+    const image = (get(r, "image").split(/[,\s|]+/).find(u => /^https?:\/\//.test(u)) ?? "");
+    out.push({
+      include: true,
+      title,
+      description,
+      price: parseMoney(get(r, "price")),
+      currency: get(r, "currency").toUpperCase() || "USD",
+      image,
+      category: guessCategory(title + " " + get(r, "tags") + " " + description.slice(0, 300)),
+    });
+  }
+  return out;
+}
+
+/** Price in HOT, rounded to whole HOT for prices above 10, else 2 decimals. */
+export function toHot(price: number, rate: number): string {
+  const v = price * rate;
+  if (!(v > 0)) return "";
+  return v >= 10 ? String(Math.round(v)) : String(Math.round(v * 100) / 100);
+}

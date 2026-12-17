@@ -4,6 +4,7 @@
   import { fmtSize, imageToDataUrl, readFile } from "../lib/files";
   import { t } from "../lib/i18n";
   import Cover from "./Cover.svelte";
+  import ImportProducts from "./ImportProducts.svelte";
 
   let { api }: { api: Api } = $props();
 
@@ -148,6 +149,7 @@
       {/each}
     </div>
   </div>
+  <ImportProducts {api} storeHash={store.hash} done={load} />
 {/if}
 
 <style>

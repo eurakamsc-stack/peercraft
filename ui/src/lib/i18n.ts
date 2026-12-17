@@ -17,7 +17,7 @@ const en = {
   useWallet: "Use my browser wallet", logo: "Logo (optional)", create: "Create shop", save: "Save",
   editShop: "Edit shop", addProduct: "Add a product", title: "Title", description: "Description", price: "Price in HOT",
   category: "Category", cover: "Cover image", file: "File to sell (max 3 MB)", publish: "List product",
-  fileAttached: "File attached", noFile: "No file attached: buyers cannot receive it yet.", replaceFile: "Replace file",
+  fileAttached: "File attached", noFile: "No file yet: buyers will see this product once you attach its file.", replaceFile: "Replace file",
   delete: "Delete", yourProducts: "Your products", none: "None yet.",
   noOrders: "You have not bought anything yet.", waiting: "Waiting for the seller to confirm payment",
   ready: "Ready to download", download: "Download", review: "Leave a review", send: "Send", thanks: "Thanks for your review.",
@@ -26,6 +26,11 @@ const en = {
   pending: "Payment not confirmed yet", dupTx: "This transaction was already used for another order",
   net: "Network", token: "Token contract", rpc: "Payment check server (RPC)", reset: "Use HOT on Ethereum mainnet",
   testnet: "Use Sepolia test network", netNote: "Change these only for testing. Buyers and sellers must use the same settings.",
+  impTitle: "Import from another marketplace", impHelp: "Export your listings as a CSV file from Etsy (Shop Manager → Settings → Options → Download Data), Shopify, Amazon, WooCommerce or Gumroad, then choose it here. Digital files are not part of those exports: attach each file afterwards. Products appear to buyers once their file is attached.",
+  impFile: "CSV file", impEmpty: "This file has no listings.", impColumns: "Check which column is which",
+  col_title: "Title", col_description: "Description", col_price: "Price", col_currency: "Currency", col_image: "Image URL", col_tags: "Tags / category",
+  impRate: "How many HOT for one unit of your current currency? You can change each price later.",
+  impGo: "Import {n} products", impDone: "Imported {n} products. Now attach a file to each one.", impNoImg: "{n} photos could not be copied; add covers by hand.",
   needShop: "Open your shop first.", saving: "Saving…", errors: "Something went wrong",
 };
 type Dict = typeof en;
@@ -46,7 +51,7 @@ const tr: Dict = {
   useWallet: "Tarayıcı cüzdanımı kullan", logo: "Logo (isteğe bağlı)", create: "Mağazayı oluştur", save: "Kaydet",
   editShop: "Mağazayı düzenle", addProduct: "Ürün ekle", title: "Başlık", description: "Açıklama", price: "HOT cinsinden fiyat",
   category: "Kategori", cover: "Kapak görseli", file: "Satılacak dosya (en fazla 3 MB)", publish: "Ürünü yayınla",
-  fileAttached: "Dosya ekli", noFile: "Dosya ekli değil: alıcılar henüz teslim alamaz.", replaceFile: "Dosyayı değiştir",
+  fileAttached: "Dosya ekli", noFile: "Henüz dosya yok: dosyayı ekleyince ürün alıcılara görünür.", replaceFile: "Dosyayı değiştir",
   delete: "Sil", yourProducts: "Ürünlerin", none: "Henüz yok.",
   noOrders: "Henüz bir şey satın almadın.", waiting: "Satıcının ödemeyi doğrulaması bekleniyor",
   ready: "İndirmeye hazır", download: "İndir", review: "Yorum yaz", send: "Gönder", thanks: "Yorumun için teşekkürler.",
@@ -55,6 +60,11 @@ const tr: Dict = {
   pending: "Ödeme henüz onaylanmadı", dupTx: "Bu işlem numarası başka bir siparişte kullanılmış",
   net: "Ağ", token: "Token sözleşmesi", rpc: "Ödeme kontrol sunucusu (RPC)", reset: "Ethereum ana ağında HOT kullan",
   testnet: "Sepolia test ağını kullan", netNote: "Bunları sadece test için değiştir. Alıcı ve satıcı aynı ayarları kullanmalı.",
+  impTitle: "Başka bir pazar yerinden aktar", impHelp: "İlanlarını Etsy (Shop Manager → Settings → Options → Download Data), Shopify, Amazon, WooCommerce veya Gumroad'dan CSV dosyası olarak indir ve burada seç. Dijital dosyalar bu dışa aktarımlarda yer almaz: her ürüne dosyasını sonra ekle. Ürünler dosyası eklenince alıcılara görünür.",
+  impFile: "CSV dosyası", impEmpty: "Bu dosyada ilan yok.", impColumns: "Hangi sütunun ne olduğunu kontrol et",
+  col_title: "Başlık", col_description: "Açıklama", col_price: "Fiyat", col_currency: "Para birimi", col_image: "Görsel linki", col_tags: "Etiketler / kategori",
+  impRate: "Şu anki para biriminin 1 birimi kaç HOT olsun? Her fiyatı sonra değiştirebilirsin.",
+  impGo: "{n} ürünü aktar", impDone: "{n} ürün aktarıldı. Şimdi her birine dosyasını ekle.", impNoImg: "{n} fotoğraf kopyalanamadı, kapakları elle ekle.",
   needShop: "Önce mağazanı aç.", saving: "Kaydediliyor…", errors: "Bir şeyler ters gitti",
 };
 
