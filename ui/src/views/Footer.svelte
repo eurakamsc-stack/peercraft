@@ -36,7 +36,7 @@
       <select aria-label="Language" value={$lang} onchange={e => lang.set((e.target as HTMLSelectElement).value as "en" | "tr")}>
         <option value="en">🌐 English</option><option value="tr">🌐 Türkçe</option>
       </select>
-      <span>© {new Date().getFullYear()} PeerCraft</span>
+      <span>© {new Date().getFullYear()} PeerCraft · v{__APP_VERSION__}</span>
       <span>{$t("fNoMiddle")}</span>
     </div>
   </div>
