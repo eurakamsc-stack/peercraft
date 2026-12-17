@@ -51,12 +51,17 @@
   /** Try to bring the listing photo along; some shops' image servers refuse, then we skip it. */
   async function cover(url: string) {
     if (!url) return "";
-    try {
-      const res = await fetch(url);
-      if (!res.ok) return "";
-      const blob = await res.blob();
-      return await imageToDataUrl(new File([blob], "cover", { type: blob.type }));
-    } catch { return ""; }
+    // Direct first; if the image server refuses the app, go through peer-craft.com's image relay.
+    for (const u of [url, `https://peer-craft.com/img?u=${encodeURIComponent(url)}`]) {
+      try {
+        const res = await fetch(u);
+        if (!res.ok) continue;
+        const blob = await res.blob();
+        if (!blob.type.startsWith("image/")) continue;
+        return await imageToDataUrl(new File([blob], "cover", { type: blob.type }));
+      } catch {}
+    }
+    return "";
   }
 
   async function run() {
