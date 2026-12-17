@@ -1,0 +1,185 @@
+<script lang="ts">
+  import type { Api, Item, Order, Product, Store } from "../lib/api";
+  import { item, isPhysical, sameHash } from "../lib/api";
+  import { orderTotal } from "../lib/eth";
+  import { fill, t } from "../lib/i18n";
+  import Cover from "./Cover.svelte";
+
+  type Go = "shop" | "sales" | "settings" | "import";
+  let { api, go }: { api: Api; go: (v: Go) => void } = $props();
+
+  type Sale = { order: Item<Order>; product: Product | null; done: boolean };
+  let store: Item<Store> | null = $state(null);
+  let products: Item<Product>[] = $state([]);
+  let sales: Sale[] = $state([]);
+  let hasFile: Record<string, boolean> = $state({});
+  let rating = $state({ avg: 0, n: 0 });
+  let loaded = $state(false);
+  let days = $state(30);
+
+  async function load() {
+    const mine = (await api.allStores()).filter(x => sameHash(x.author, api.me())).sort((a, b) => a.time - b.time);
+    store = mine[0] ?? null;
+    if (store) {
+      store = (await api.getStore(store.hash)) ?? store;
+      products = await api.productsForStore(store.hash);
+      for (const p of products) if (!isPhysical(p.value)) hasFile[p.key] = !!(await api.fileInfo(p.hash).catch(() => null));
+      let sum = 0, n = 0;
+      for (const p of products) for (const r of await api.reviewsForProduct(p.hash).catch(() => [])) { sum += r.value.rating; n++; }
+      rating = { avg: n ? sum / n : 0, n };
+    }
+    const raw = (await api.mySales()).sort((a, b) => b.time - a.time);
+    sales = await Promise.all(raw.map(async order => {
+      const rec = await api.latestProduct(order.value.product_hash).catch(() => null);
+      return { order, product: rec ? item<Product>(rec).value : null, done: await api.isDelivered(order.hash).catch(() => false) };
+    }));
+    loaded = true;
+  }
+  load();
+
+  const physical = (s: Sale) => isPhysical(s.product) || !!s.order.value.ship_to;
+  const units = (s: Sale) => (physical(s) ? s.order.value.quantity || 1 : 1);
+  const total = (s: Sale) =>
+    physical(s) ? orderTotal(s.order.value.price_hot, units(s), s.order.value.shipping_hot ?? "") : s.order.value.price_hot;
+
+  let open = $derived(sales.filter(s => !s.done));
+  let toCheck = $derived(open.filter(s => !physical(s)).length);
+  let toShip = $derived(open.filter(physical).length);
+  let soldOut = $derived(products.filter(p => isPhysical(p.value) && p.value.stock === 0).length);
+  let low = $derived(products.filter(p => isPhysical(p.value) && p.value.stock != null && p.value.stock > 0 && p.value.stock <= 2).length);
+  let noFile = $derived(products.filter(p => !isPhysical(p.value) && hasFile[p.key] === false).length);
+  let delivered = $derived(sales.filter(s => s.done).length);
+
+  let inPeriod = $derived(sales.filter(s => s.done && s.order.time >= Date.now() - days * 864e5));
+  let revenue = $derived(inPeriod.reduce((a, s) => a + Number(total(s)), 0));
+  let itemsSold = $derived(inPeriod.reduce((a, s) => a + units(s), 0));
+  let buyers = $derived(new Set(inPeriod.map(s => s.order.value.buyer_wallet.toLowerCase())).size);
+
+  type Tip = { h: string; p: string; to: Go };
+  let tips = $derived.by(() => {
+    const out: Tip[] = [];
+    if (!store) return out;
+    if (!store.value.wallet_address) out.push({ h: $t("tipWallet"), p: $t("tipWalletP"), to: "shop" });
+    if (!products.length) out.push({ h: $t("tipFirst"), p: $t("tipFirstP"), to: "shop" }, { h: $t("tipImport"), p: $t("tipImportP"), to: "import" });
+    if (!store.value.logo) out.push({ h: $t("tipLogo"), p: $t("tipLogoP"), to: "shop" });
+    if (delivered > 0 && rating.n < delivered) out.push({ h: $t("tipReview"), p: $t("tipReviewP"), to: "sales" });
+    return out.slice(0, 4);
+  });
+
+  const fmt = (n: number) => n.toLocaleString(undefined, { maximumFractionDigits: 2 });
+  const stars = (a: number) => "★".repeat(Math.round(a)) + "☆".repeat(5 - Math.round(a));
+</script>
+
+{#if !loaded}
+  <p class="muted">…</p>
+{:else if !store}
+  <div class="empty">{$t("openShopFirst")} <div style="margin-top:14px"><button class="btn" onclick={() => go("shop")}>{$t("openShop")}</button></div></div>
+{:else}
+  <section class="hello">
+    <div class="logo">
+      {#if store.value.logo?.startsWith("data:image/")}<img src={store.value.logo} alt="" />{:else}<span>{store.value.name.slice(0, 1).toUpperCase()}</span>{/if}
+    </div>
+    <div>
+      <h1>{fill($t("hello"), store.value.name)}</h1>
+      <p class="meta">
+        {#if rating.n}<span class="stars">{stars(rating.avg)}</span> {rating.avg.toFixed(1)} ({rating.n}){:else}{$t("noRating")}{/if}
+        <span class="sep"></span>{fill($t("salesN"), delivered)}
+        <span class="sep"></span>{fill($t("activeN"), products.length)}
+      </p>
+    </div>
+  </section>
+
+  <h2>{$t("topTasks")}</h2>
+  <div class="tasks">
+    <button class="task" onclick={() => go("sales")}>
+      <b>{$t("ordersShipping")} →</b>
+      <span class:hot={toCheck}>{fill($t("toCheck"), toCheck)}</span>
+      <span class:hot={toShip}>{fill($t("toShip"), toShip)}</span>
+    </button>
+    <button class="task" onclick={() => go("shop")}>
+      <b>{$t("listings")} →</b>
+      <span class:hot={soldOut}>{fill($t("soldOutN"), soldOut)}</span>
+      <span class:hot={low}>{fill($t("lowStock"), low)}</span>
+      <span class:hot={noFile}>{fill($t("needFile"), noFile)}</span>
+    </button>
+  </div>
+  <p class="muted small">{toCheck + toShip + soldOut + noFile === 0 ? $t("allClear") : $t("tasksNote")}</p>
+
+  <div class="head2">
+    <h2>{$t("stats")}</h2>
+    <label class="per">{$t("period")}
+      <select bind:value={days}>
+        <option value={7}>{$t("d7")}</option><option value={30}>{$t("d30")}</option><option value={365}>{$t("d365")}</option>
+      </select>
+    </label>
+  </div>
+  <div class="stats">
+    <div><span>{$t("statOrders")}</span><b>{inPeriod.length}</b></div>
+    <div><span>{$t("statRevenue")}</span><b>{fmt(revenue)} <small>HOT</small></b></div>
+    <div><span>{$t("statItems")}</span><b>{itemsSold}</b></div>
+    <div><span>{$t("statBuyers")}</span><b>{buyers}</b></div>
+  </div>
+
+  <div class="cols">
+    <section>
+      <h2>{$t("recent")}</h2>
+      {#if !sales.length}<p class="muted">{$t("noActivity")}</p>{/if}
+      {#each sales.slice(0, 6) as s (s.order.key)}
+        <div class="act">
+          <div class="th"><Cover src={s.product?.cover_image} category={s.product?.category} title={s.product?.title} /></div>
+          <div class="grow"><b>{s.product?.title ?? "…"}</b>
+            <span class="muted small">{new Date(s.order.time).toLocaleString()}{#if physical(s)} · × {units(s)}{/if}</span></div>
+          <div class="amt">{total(s)} HOT<span class="small" class:ok={s.done}>{s.done ? (physical(s) ? $t("shipped") : $t("delivered")) : physical(s) ? $t("toShipShort") : $t("pending")}</span></div>
+        </div>
+      {/each}
+    </section>
+    {#if tips.length}
+      <section>
+        <h2>{$t("advisor")}</h2>
+        {#each tips as tip}
+          <div class="tip"><div><b>{tip.h}</b><p>{tip.p}</p></div><button class="ghost" onclick={() => go(tip.to)}>{$t("go")}</button></div>
+        {/each}
+      </section>
+    {/if}
+  </div>
+{/if}
+
+<style>
+  .hello { display: flex; gap: 20px; align-items: center; margin-bottom: 36px; }
+  .logo { width: 84px; height: 84px; border-radius: 14px; overflow: hidden; background: #f3ece4; display: grid; place-items: center; flex: none; }
+  .logo img { width: 100%; height: 100%; object-fit: cover; }
+  .logo span { font-size: 38px; font-weight: 600; color: var(--brand); }
+  .hello h1 { margin: 0 0 4px; }
+  .meta { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; color: var(--ink); }
+  .sep { width: 1px; height: 16px; background: var(--line); }
+  .stars { color: #111; letter-spacing: 1px; }
+  h2 { margin-top: 8px; }
+  .tasks { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px; }
+  .task { all: unset; box-sizing: border-box; cursor: pointer; display: grid; gap: 6px; align-content: start; padding: 20px 22px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); }
+  .task:hover { box-shadow: 0 6px 20px rgba(17, 17, 17, .08); }
+  .task:focus-visible { outline: 3px solid var(--blue); }
+  .task b { font-size: 18px; font-weight: 600; }
+  .task span { color: var(--soft); }
+  .task span.hot { color: var(--ink); font-weight: 600; }
+  .head2 { display: flex; justify-content: space-between; align-items: end; gap: 16px; margin-top: 36px; }
+  .per { display: flex; align-items: center; gap: 8px; font-weight: 600; }
+  .per select { width: auto; }
+  .stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border: 1px solid var(--line); border-radius: 12px; padding: 22px 0; margin-top: 8px; }
+  .stats div { display: grid; gap: 6px; padding: 0 24px; border-left: 1px solid var(--line); }
+  .stats div:first-child { border-left: 0; }
+  .stats span { font-weight: 600; }
+  .stats b { font-size: 34px; font-weight: 600; letter-spacing: -.02em; }
+  .stats small { font-size: 16px; color: var(--soft); }
+  @media (max-width: 760px) { .stats { grid-template-columns: repeat(2, 1fr); row-gap: 20px; } .stats div:nth-child(3) { border-left: 0; } }
+  .cols { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 40px; margin-top: 36px; }
+  @media (max-width: 960px) { .cols { grid-template-columns: 1fr; } }
+  .act { display: flex; gap: 14px; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--line); }
+  .th { width: 56px; flex: none; border-radius: 8px; overflow: hidden; }
+  .grow { flex: 1; display: grid; }
+  .amt { display: grid; justify-items: end; font-weight: 600; white-space: nowrap; }
+  .amt span { color: var(--soft); font-weight: 500; }
+  .amt span.ok { color: #2f7d5b; }
+  .tip { display: flex; gap: 16px; justify-content: space-between; align-items: start; padding: 14px 0; border-bottom: 1px solid var(--line); }
+  .tip p { margin: 4px 0 0; color: var(--soft); }
+  .tip .ghost { flex: none; }
+</style>

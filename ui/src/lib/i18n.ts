@@ -40,6 +40,20 @@ const en = {
   shipFile: "Shipped by post", paidShip: "Paid: ready to ship", carrier: "Carrier", tracking: "Tracking number", note: "Note to buyer (optional)",
   markShipped: "Mark as shipped", shipped: "Shipped", shipTo: "Ship to", waitingShip: "Waiting for the seller to ship", trackingInfo: "Tracking",
   noFileNeeded: "Shipped by you: no file needed.",
+  manager: "Shop Manager", dashboard: "Dashboard", listings: "Listings", ordersShipping: "Orders & shipping", purchases: "Purchases",
+  viewWindow: "Shop window", hello: "Hello {n}!", salesN: "{n} sales", activeN: "{n} active listings", noRating: "No reviews yet",
+  topTasks: "Top tasks", toCheck: "{n} orders waiting for a payment check", toShip: "{n} orders to ship", soldOutN: "{n} items sold out",
+  needFile: "{n} digital listings without a file", lowStock: "{n} items with 2 or fewer left", allClear: "Nothing waiting. Nice work.",
+  tasksNote: "Tasks show work from your whole shop history.", stats: "Statistics", period: "Period", d7: "Last 7 days", d30: "Last 30 days", d365: "Last 12 months",
+  statOrders: "Orders", statRevenue: "Revenue", statItems: "Items sold", statBuyers: "Buyers", recent: "Recent activity", noActivity: "No orders yet.",
+  advisor: "Shop advisor", tipWallet: "Add a payout wallet", tipWalletP: "Buyers can only pay you once your shop has a wallet address.",
+  tipLogo: "Add a shop logo", tipLogoP: "Shops with a logo look more trustworthy in the shop window.",
+  tipFirst: "List your first product", tipFirstP: "Add something handmade or digital. It shows up for buyers right away.",
+  tipImport: "Bring your listings from Etsy", tipImportP: "Upload the CSV file Etsy gives you and your products come across in one go.",
+  tipShip: "Say where you ship", tipShipP: "Leave countries empty to ship worldwide, or list the countries you send to.",
+  tipReview: "Ask happy buyers for a review", tipReviewP: "Reviews help new buyers trust your shop.", go: "Open", paidOrders: "paid",
+  openShopFirst: "Open your shop to see your dashboard.", toShipShort: "To ship",
+
 };
 type Dict = typeof en;
 const tr: Dict = {
@@ -82,6 +96,20 @@ const tr: Dict = {
   shipFile: "Kargoyla gönderilir", paidShip: "Ödendi: kargoya hazır", carrier: "Kargo firması", tracking: "Takip numarası", note: "Alıcıya not (isteğe bağlı)",
   markShipped: "Kargoya verildi olarak işaretle", shipped: "Kargoda", shipTo: "Gönderim adresi", waitingShip: "Satıcının kargolaması bekleniyor", trackingInfo: "Kargo takibi",
   noFileNeeded: "Sen kargolayacaksın: dosya gerekmez.",
+  manager: "Mağaza yöneticisi", dashboard: "Kontrol paneli", listings: "Ürünler", ordersShipping: "Siparişler ve kargo", purchases: "Satın aldıklarım",
+  viewWindow: "Vitrin", hello: "Merhaba {n}!", salesN: "{n} satış", activeN: "{n} aktif ürün", noRating: "Henüz yorum yok",
+  topTasks: "Önemli işler", toCheck: "{n} siparişin ödemesi kontrol bekliyor", toShip: "{n} sipariş kargolanacak", soldOutN: "{n} ürün tükendi",
+  needFile: "{n} dijital üründe dosya yok", lowStock: "{n} üründe 2 veya daha az kaldı", allClear: "Bekleyen iş yok. Harika.",
+  tasksNote: "İşler mağazanın tüm geçmişinden gösterilir.", stats: "İstatistikler", period: "Dönem", d7: "Son 7 gün", d30: "Son 30 gün", d365: "Son 12 ay",
+  statOrders: "Sipariş", statRevenue: "Gelir", statItems: "Satılan ürün", statBuyers: "Alıcı", recent: "Son hareketler", noActivity: "Henüz sipariş yok.",
+  advisor: "Mağaza danışmanı", tipWallet: "Ödeme cüzdanı ekle", tipWalletP: "Mağazanda cüzdan adresi olmadan alıcılar sana ödeme yapamaz.",
+  tipLogo: "Mağaza logosu ekle", tipLogoP: "Logosu olan mağazalar vitrinde daha güvenilir görünür.",
+  tipFirst: "İlk ürününü ekle", tipFirstP: "El yapımı ya da dijital bir şey ekle. Hemen alıcılara görünür.",
+  tipImport: "Etsy'deki ürünlerini getir", tipImportP: "Etsy'nin verdiği CSV dosyasını yükle, ürünlerin tek seferde aktarılsın.",
+  tipShip: "Nereye kargoladığını yaz", tipShipP: "Tüm dünyaya göndermek için ülkeleri boş bırak, ya da gönderdiğin ülkeleri yaz.",
+  tipReview: "Memnun alıcılardan yorum iste", tipReviewP: "Yorumlar yeni alıcıların mağazana güvenmesini sağlar.", go: "Aç", paidOrders: "ödendi",
+  openShopFirst: "Kontrol panelini görmek için önce mağazanı aç.", toShipShort: "Kargolanacak",
+
 };
 
 const start = (() => {

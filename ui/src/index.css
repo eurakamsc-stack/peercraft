@@ -1,14 +1,14 @@
 :root {
-  color-scheme: light dark;
-  --bg: light-dark(#ffffff, #121417); --ink: light-dark(#222222, #f2f2f2); --soft: light-dark(#595959, #b9b9b9);
-  --line: light-dark(#e1e1e1, #2e3238); --card: light-dark(#f6f6f4, #1b1e22);
-  --brand: light-dark(#d9480f, #ff8a4c); --blue: light-dark(#1f3fbf, #8ea6ff);
-  font: 16px/1.55 system-ui, "Segoe UI", sans-serif;
+  color-scheme: light;
+  --bg: #ffffff; --ink: #111111; --soft: #6b6b6b;
+  --line: #e6e6e3; --card: #f2f1ee;
+  --brand: #ff5b1f; --blue: #1f3fbf;
+  font: 16px/1.55 "Inter Tight", system-ui, "Segoe UI", sans-serif;
 }
 * { box-sizing: border-box; min-width: 0; }
 body { margin: 0; background: var(--bg); color: var(--ink); }
-.w { max-width: 1240px; margin: 0 auto; padding-inline: max(16px, 3vw); }
-h1, h2 { font-family: Georgia, serif; font-weight: 500; line-height: 1.1; }
+.w { max-width: none; margin: 0; padding-inline: max(16px, 2.4vw); }
+h1, h2 { font-family: inherit; font-weight: 600; letter-spacing: -.03em; line-height: 1.1; }
 h1 { font-size: clamp(28px, 3.4vw, 40px); margin: 0 0 8px; } h2 { font-size: 24px; margin: 0 0 12px; }
 a { color: var(--blue); }
 label { display: grid; gap: 4px; font-weight: 500; }
