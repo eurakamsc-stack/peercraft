@@ -132,6 +132,7 @@
         {/if}
         {#if method === "hot"}
         <p>{$t("payStep1")}</p>
+          <p class="small warn">⚠ {$t("protHot")}</p>
           <div class="row"><code>{total} HOT</code>{#if physical}<span class="muted small">{$t("total")}: {qty} × {product.value.price_hot} + {shippingHot}</span>{/if}</div>
           <div class="row"><code class="addr">{store.value.wallet_address}</code>
             <button class="ghost" onclick={() => copy(store!.value.wallet_address, "a")}>{copied === "a" ? $t("copied") : $t("copy")}</button></div>
@@ -148,6 +149,7 @@
           <div class="row"><span>{$t("amountDue")}:</span><code>{fiat} {cur}</code>
             {#if physical}<span class="muted small">{qty} × {product.value.price_fiat} + {shippingFiat}</span>{/if}</div>
           <p>{method === "card" ? $t("cardStep") : $t("paypalStep")}</p>
+          <p class="small warn">🛡 {method === "card" ? $t("protCard") : $t("protPaypal")}</p>
           <a class="btn" href={method === "card" ? store.value.card_link : paypalUrl} target="_blank" rel="noreferrer">{method === "card" ? $t("openCard") : $t("openPaypal")} ↗</a>
           <label>{$t("payNote")}<input bind:value={payNote} maxlength="300" /></label>
           <p class="muted small">{$t("fiatWait")}</p>
@@ -169,6 +171,7 @@
 </section>
 
 <style>
+  .warn { background: var(--card); border-radius: 10px; padding: 8px 10px; }
   .slink { all: unset; cursor: pointer; font-weight: 700; text-decoration: underline; }
   .wrap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 32px; margin: 12px 0 32px; }
   @media (max-width: 760px) { .wrap { grid-template-columns: 1fr; } }

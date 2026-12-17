@@ -55,6 +55,7 @@ const en = {
   openShopFirst: "Open your shop to see your dashboard.", toShipShort: "To ship",
 
   payWith: "How do you want to pay?", mCard: "Card", mPaypal: "PayPal", mHot: "HOT (crypto)",
+  protHot: "HOT payments cannot be reversed. Buy only from shops you trust.", protPaypal: "In PayPal, choose “goods and services”: that payment has PayPal Buyer Protection if the item never arrives.", protCard: "If the item never arrives, your card issuer can help you get your money back.",
   cardStep: "Pay the seller on their card payment page, then come back and place the order.", openCard: "Open card payment page",
   paypalStep: "Pay the seller with PayPal, then come back and place the order.", openPaypal: "Pay with PayPal",
   amountDue: "Amount to pay", payNote: "Name or receipt number on your payment (helps the seller find it)", iPaid: "I paid, place order",
@@ -120,6 +121,7 @@ const tr: Dict = {
   openShopFirst: "Kontrol panelini görmek için önce mağazanı aç.", toShipShort: "Kargolanacak",
 
   payWith: "Nasıl ödemek istersin?", mCard: "Kart", mPaypal: "PayPal", mHot: "HOT (kripto)",
+  protHot: "HOT ödemeleri geri alınamaz. Sadece güvendiğin mağazalardan al.", protPaypal: "PayPal'da “mal ve hizmet” seçeneğini seç: ürün gelmezse bu ödeme PayPal Alıcı Koruması kapsamındadır.", protCard: "Ürün gelmezse kartını veren banka paranı geri almana yardımcı olabilir.",
   cardStep: "Satıcının kart ödeme sayfasında öde, sonra buraya dönüp siparişi ver.", openCard: "Kart ödeme sayfasını aç",
   paypalStep: "Satıcıya PayPal ile öde, sonra buraya dönüp siparişi ver.", openPaypal: "PayPal ile öde",
   amountDue: "Ödenecek tutar", payNote: "Ödemedeki isim veya makbuz numarası (satıcının ödemeyi bulmasını sağlar)", iPaid: "Ödedim, siparişi ver",
