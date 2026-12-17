@@ -106,11 +106,16 @@ footer .big{font-weight:800;font-size:clamp(60px,17.5vw,300px);letter-spacing:-.
 @media (prefers-reduced-motion:reduce){.menu{transition:none}}
 
 body{background:#111;color:#ececec}
-.head{--hb:#123a32;--ht:#1c4a40;background:var(--hb);padding-bottom:40px}
+.head{--hb:#ffffff;--ht:#f1f0ec;background:var(--hb);color:#111;padding-bottom:40px}
 .head .empty{background:var(--ht)}
-.head .nav a,.head .logo small,.head .where,.head .hero2 p{color:rgba(255,255,255,.62)}
-.head .nav a:first-child{color:#fff}
-.head .btn.o{border-color:rgba(255,255,255,.35)}
+.head .logo b,.head .hero2 h1,.head .top .menu-btn{color:#111}
+.head .nav a,.head .logo small,.head .where,.head .hero2 p{color:#6b6b6b}
+.head .nav a:first-child{color:#111;border-bottom-color:#111}
+.head .nav a:hover{color:#111}
+.head .card{background:#111;color:#fff}
+.head .card .live i{box-shadow:0 0 0 3px #1f4d33}
+.head .btn.w{background:#111;color:#fff}
+.head .btn.o{border-color:#cfcfcf;color:#111}
 :root{--grey:#7a7a7a;--line:#2a2a2a}
 .top{display:flex;align-items:center;justify-content:space-between;padding:26px 3.4vw;gap:20px}
 .logo{display:flex;align-items:baseline;gap:14px;text-decoration:none}
