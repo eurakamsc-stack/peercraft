@@ -4,7 +4,7 @@ Anyone can browse PeerCraft products in a normal browser, without installing
 anything. Buying still happens in the desktop app.
 
 ```
-browser ──> Caddy (HTTPS) ──> /shop/        static page (web/shop)
+browser ──> Caddy (HTTPS) ──> /shop/        static page (web/public/shop)
                           ──> /gw/...        Holochain HTTP Gateway (GET only)
                                                └─> always-on Holochain node (PeerCraft hApp)
 ```
@@ -17,9 +17,9 @@ browser ──> Caddy (HTTPS) ──> /shop/        static page (web/shop)
 
 ## Run on a server (Docker)
 
-1. Copy this folder to the server, put the built `peercraft.happ` in `happ/`
-   and the site in `site/` (promo page as `site/index.html`, shop window as
-   `site/shop/index.html`).
+1. Copy the `web/` folder to the server and put the built `peercraft.happ` in
+   `web/deploy/happ/`. The site (promo page + `/shop/`) is served from
+   `web/public/`.
 2. `cp .env.example .env` and edit it (domain, passphrase).
 3. Point the domain's DNS A record at the server.
 4. `docker compose up -d --build` (the first build compiles Holochain: ~20 min).

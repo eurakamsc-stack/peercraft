@@ -23,7 +23,7 @@ services:
       - SITE_DOMAIN=${SITE_DOMAIN:-localhost}
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
-      - ./site:/srv:ro
+      - ../public:/srv:ro
       - node-public:/node/public:ro
       - caddy-data:/data
 volumes:
