@@ -1,8 +1,12 @@
 //! Selling and delivering digital files.
 //!
 //! The seller keeps each product's file as a private entry on their own source chain.
-//! When an order is paid, the seller encrypts the file for the buyer's agent key and
-//! publishes it as a `Delivery`; only that buyer can decrypt it.
+//! When an order is paid, the seller encrypts the file in the zome with a fresh one-use
+//! key (XChaCha20-Poly1305) and boxes that 32-byte key for the buyer's agent key, then
+//! publishes both as a `Delivery`; only that buyer can open it.
+//! Only the small key goes through the keystore, whose requests are capped near 8 KiB.
+use chacha20poly1305::aead::{Aead, KeyInit};
+use chacha20poly1305::{Key, XChaCha20Poly1305, XNonce};
 use hdk::prelude::*;
 use marketplace_integrity::*;
 
@@ -165,13 +169,19 @@ pub fn deliver_order(order_hash: ActionHash) -> ExternResult<Record> {
         .next()
         .ok_or(guest("Attach a file to this product before delivering"))?;
     let buyer = order_record.action().author().clone();
-    let ciphertext =
-        ed_25519_x_salsa20_poly1305_encrypt(seller, buyer.clone(), file.data.into())?;
+    let key = random_bytes(32)?.into_vec();
+    let nonce = random_bytes(24)?.into_vec();
+    let ciphertext = XChaCha20Poly1305::new(Key::from_slice(&key))
+        .encrypt(XNonce::from_slice(&nonce), file.data.as_ref())
+        .map_err(|_| guest("Could not encrypt the file"))?;
+    let wrapped_key = ed_25519_x_salsa20_poly1305_encrypt(seller, buyer.clone(), key.into())?;
     let delivery_hash = create_entry(&EntryTypes::Delivery(Delivery {
         order_hash: order_hash.clone(),
         buyer,
         file_name: file.file_name,
         mime: file.mime,
+        wrapped_key,
+        nonce,
         ciphertext,
     }))?;
     create_link(
@@ -225,10 +235,16 @@ pub fn open_delivery(order_hash: ActionHash) -> ExternResult<Option<OpenedFile>>
         return Err(guest("This delivery is for another buyer"));
     }
     let seller = record.action().author().clone();
-    let data = ed_25519_x_salsa20_poly1305_decrypt(buyer, seller, delivery.ciphertext)?;
+    let key = ed_25519_x_salsa20_poly1305_decrypt(buyer, seller, delivery.wrapped_key)?;
+    if key.as_ref().len() != 32 || delivery.nonce.len() != 24 {
+        return Err(guest("Delivery is malformed"));
+    }
+    let data = XChaCha20Poly1305::new(Key::from_slice(key.as_ref()))
+        .decrypt(XNonce::from_slice(&delivery.nonce), delivery.ciphertext.as_ref())
+        .map_err(|_| guest("Could not decrypt the file"))?;
     Ok(Some(OpenedFile {
         file_name: delivery.file_name,
         mime: delivery.mime,
-        data: data.as_ref().to_vec(),
+        data,
     }))
 }

@@ -8,7 +8,14 @@ pub struct Delivery {
     pub buyer: AgentPubKey,
     pub file_name: String,
     pub mime: String,
-    pub ciphertext: XSalsa20Poly1305EncryptedData,
+    /// One-use file key, boxed for the buyer's agent key (small enough for the keystore).
+    pub wrapped_key: XSalsa20Poly1305EncryptedData,
+    /// XChaCha20-Poly1305 nonce for the file.
+    #[serde(with = "serde_bytes")]
+    pub nonce: Vec<u8>,
+    /// The file, encrypted in the zome with the one-use key.
+    #[serde(with = "serde_bytes")]
+    pub ciphertext: Vec<u8>,
 }
 
 pub fn validate_create_delivery(
@@ -21,6 +28,9 @@ pub fn validate_create_delivery(
     }
     if order_record.action().author() != &delivery.buyer {
         return invalid("Delivery must go to the buyer of the order");
+    }
+    if delivery.nonce.len() != 24 || delivery.ciphertext.len() > MAX_FILE_BYTES + 16 {
+        return invalid("Delivery is malformed or too large");
     }
     Ok(ValidateCallbackResult::Valid)
 }

@@ -11,6 +11,7 @@ name = "marketplace"
 hdk = { workspace = true }
 serde = { workspace = true }
 serde_bytes = "0.11"
+chacha20poly1305 = { version = "0.10", default-features = false, features = ["alloc"] }
 holochain_serialized_bytes = { workspace = true }
 
 marketplace_integrity = { workspace = true }

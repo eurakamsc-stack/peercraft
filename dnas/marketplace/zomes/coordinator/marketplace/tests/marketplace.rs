@@ -60,7 +60,8 @@ async fn buy_deliver_and_review() {
         .call(&alice, "create_product", product(store_hash.clone()))
         .await;
     let product_hash = product_rec.action_address().clone();
-    let file_bytes = b"%PDF-1.4 planner bytes".to_vec();
+    // ~2 MB, well above keystore message limits.
+    let file_bytes: Vec<u8> = (0..2_000_000u32).map(|i| (i % 251) as u8).collect();
     let info: FileInfo = alice_c
         .call(
             &alice,
