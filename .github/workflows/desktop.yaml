@@ -71,7 +71,7 @@ jobs:
           yarn setup
           yarn build
           # --publish never: only build the installer, do not upload a GitHub release
-          npx electron-builder ${{ matrix.target }} --publish never
+          yarn electron-builder ${{ matrix.target }} --publish never
       - uses: actions/upload-artifact@v4
         with:
           name: PeerCraft-${{ matrix.os }}
