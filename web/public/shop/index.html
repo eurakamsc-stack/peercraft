@@ -32,12 +32,18 @@ header{position:sticky;top:0;z-index:9;background:var(--bg);border-bottom:1px so
 .catpanel button:hover,.catpanel button:focus-visible,.catpanel button[aria-current=true]{background:var(--card)}
 header{position:sticky}.top{position:relative}
 .langsel{flex:none;font:inherit;font-size:14px;border:1px solid #d6d6d6;border-radius:99px;padding:9px 30px 9px 14px;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%23111' fill='none' stroke-width='1.5'/%3E%3C/svg%3E") no-repeat right 12px center;color:#111;appearance:none;cursor:pointer;min-height:44px}
+.ico{position:relative;flex:none;display:grid;place-items:center;width:44px;height:44px;border-radius:999px;color:#111;text-decoration:none}
+.ico:hover,.ico[aria-current=page]{background:var(--card)}
+.dot{position:absolute;top:7px;right:7px;width:9px;height:9px;border-radius:50%;background:var(--brand);border:2px solid #fff}
+.fav{position:absolute;top:10px;right:10px;width:38px;height:38px;border-radius:50%;border:0;background:#fff;display:grid;place-items:center;cursor:pointer;box-shadow:0 2px 8px rgba(17,17,17,.12);color:#111}
+.fav[aria-pressed=true]{color:var(--brand)}
+.im{position:relative}
 .cats{display:flex;gap:4px;overflow-x:auto;padding-bottom:8px;scrollbar-width:none}
 .cats button{flex:none;border:0;background:transparent;padding:8px 12px;border-radius:999px;cursor:pointer;color:var(--soft);font-weight:500;min-height:40px}
 .cats button:hover,.cats button[aria-pressed=true]{background:var(--card);color:var(--ink)}
 @media(max-width:480px){.get{display:none}.catbtn span{display:none}}
 @media(max-width:720px){.top{flex-wrap:wrap}.search{order:3;flex-basis:100%}.get{margin-left:auto;padding:8px 12px;font-size:14px}.logo small{font-size:9px}}
-@media(max-width:480px){.top{gap:8px}.catbtn{padding:10px}.langsel{margin-left:auto;max-width:108px;padding:8px 26px 8px 10px;font-size:13px;min-height:40px}}
+@media(max-width:480px){.ico[href='/#sellers']{display:none}.top{gap:8px}.catbtn{padding:10px}.langsel{order:4;max-width:96px;padding:8px 24px 8px 10px;font-size:13px;min-height:44px}.search{flex-basis:calc(100% - 104px)}.ico#favBtn{margin-left:auto}}
 .notice{background:var(--tint2);border-radius:10px;padding:12px 16px;margin-top:18px;font-size:14px}
 .intro{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;padding-block:24px 8px}
 .intro p{color:var(--soft);margin:0;max-width:60ch}
@@ -87,6 +93,8 @@ footer{border-top:1px solid var(--line);padding-block:24px;font-size:14px;color:
       <button aria-label="Search"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg></button>
     </form>
     <select id="langSel" class="langsel" aria-label="Language"></select>
+    <a class="ico" id="favBtn" href="#/favorites" data-tt="favs"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-4.4-7.5-10.1A4.4 4.4 0 0 1 12 7.6a4.4 4.4 0 0 1 7.5 2.8c0 5.7-7.5 10.1-7.5 10.1z" fill="currentColor"/></svg><span class="dot" id="favDot" hidden></span></a>
+    <a class="ico" href="/#sellers" data-tt="sell"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 9.5 5.5 4h13L20 9.5M4 9.5h16M4 9.5a2.7 2.7 0 0 0 5.3 0 2.7 2.7 0 0 0 5.4 0 2.7 2.7 0 0 0 5.3 0M5.5 12.5V20h13v-7.5M10 20v-4.5h4V20"/></svg></a>
     <a class="get" id="getApp" data-t="getApp" href="/#download">Get the app</a>
   </div>
   <nav class="w cats" id="cats" aria-label="Categories"></nav>
@@ -98,7 +106,7 @@ footer{border-top:1px solid var(--line);padding-block:24px;font-size:14px;color:
 
 <script>
 // Where the "Get the app" buttons point. The promo site's download section.
-const DOWNLOAD_URL = 'https://peer-craft.com/#join';
+const DOWNLOAD_URL = '/#sellers';
 // Read-only gateway: the web server forwards /gw/ to the Holochain HTTP Gateway.
 // Full path: /gw/<dna hash>/peercraft/marketplace/<function>
 let API = null;
@@ -210,6 +218,8 @@ by:'',back:'← すべての商品',buy:'PeerCraftアプリで購入',howTitle:'
 reviews:'レビュー',noReviews:'まだレビューはありません。',notFound:'この商品は現在販売されていません。',sample:'サンプル',footer:'PeerCraftはHolochain上のP2Pマーケットプレイスです。このページはショップが公開した情報のみを表示し、注文やファイルは見えません。'}
 });
 
+for (const [k, v] of Object.entries({"en": ["Favorites", "Sell on PeerCraft", "Your favorites", "Tap the heart on any item to save it here. Favorites stay on this device.", "Save to favorites"], "tr": ["Favoriler", "PeerCraft'ta sat", "Favorilerin", "Bir ürünü buraya kaydetmek için kalbe dokun. Favoriler bu cihazda saklanır.", "Favorilere ekle"], "de": ["Favoriten", "Auf PeerCraft verkaufen", "Deine Favoriten", "Tippe bei einem Artikel auf das Herz, um ihn hier zu speichern. Favoriten bleiben auf diesem Gerät.", "Zu Favoriten"], "fr": ["Favoris", "Vendre sur PeerCraft", "Vos favoris", "Touchez le cœur d'un article pour l'enregistrer ici. Les favoris restent sur cet appareil.", "Ajouter aux favoris"], "es": ["Favoritos", "Vende en PeerCraft", "Tus favoritos", "Toca el corazón de un artículo para guardarlo aquí. Los favoritos se quedan en este dispositivo.", "Guardar en favoritos"], "it": ["Preferiti", "Vendi su PeerCraft", "I tuoi preferiti", "Tocca il cuore su un articolo per salvarlo qui. I preferiti restano su questo dispositivo.", "Aggiungi ai preferiti"], "pt": ["Favoritos", "Venda no PeerCraft", "Seus favoritos", "Toque no coração de um item para salvá-lo aqui. Os favoritos ficam neste dispositivo.", "Salvar nos favoritos"], "nl": ["Favorieten", "Verkoop op PeerCraft", "Je favorieten", "Tik op het hartje bij een artikel om het hier te bewaren. Favorieten blijven op dit apparaat.", "Bewaar als favoriet"], "pl": ["Ulubione", "Sprzedawaj na PeerCraft", "Twoje ulubione", "Dotknij serca przy produkcie, aby zapisać go tutaj. Ulubione zostają na tym urządzeniu.", "Dodaj do ulubionych"], "ja": ["お気に入り", "PeerCraftで販売", "お気に入り", "商品のハートをタップするとここに保存されます。お気に入りはこの端末に保存されます。", "お気に入りに追加"]})) Object.assign(T[k], {favs: v[0], sell: v[1], favTitle: v[2], favEmpty: v[3], favAdd: v[4]});
+
 // Etsy-style top-level groups; each lists the app categories it shows.
 const GROUPS = {
   accessories:['accessories'], art:['handmade_art','art'], bags:['bags'], bath:['bath'], books:['ebooks','music'],
@@ -226,7 +236,7 @@ const manual = () => { try { return localStorage.getItem('pc-lang-manual') === '
 function fromBrowser() { for (const l of (navigator.languages || [navigator.language || ''])) { const k = (l || '').slice(0, 2).toLowerCase(); if (T[k]) return k; } return null; }
 let lang = (() => { let s = null; try { s = localStorage.getItem('pc-lang'); } catch {} return (s && T[s]) ? s : (fromBrowser() || 'en'); })();
 if (!manual()) fetch('/cc').then(r => r.json()).then(d => { const k = CC[d.c]; if (k && k !== lang && !manual()) { lang = k; applyLang(); } }).catch(() => {});
-let state = {products: null, demo: false, error: false, cat: '', q: ''};
+let state = {products: null, demo: false, error: false, cat: '', q: '', fav: false};
 const t = () => Object.assign({}, T.en, T[lang]);
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -280,10 +290,14 @@ function stars(avg, n) {
   const full = Math.round(avg);
   return `<div class="stars" aria-label="${avg.toFixed(1)} / 5">${'★'.repeat(full)}${'☆'.repeat(5 - full)}<small>(${n})</small></div>`;
 }
+let favs = new Set((() => { try { return JSON.parse(localStorage.getItem('pc-favs') || '[]'); } catch { return []; } })());
+function saveFavs() { try { localStorage.setItem('pc-favs', JSON.stringify([...favs])); } catch {} $('#favDot').hidden = !favs.size; }
+function favBtn(p) { const on = favs.has(p.id); return `<button class="fav" data-fav="${esc(p.id)}" aria-pressed="${on}" aria-label="${esc(t().favAdd)}"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-4.4-7.5-10.1A4.4 4.4 0 0 1 12 7.6a4.4 4.4 0 0 1 7.5 2.8c0 5.7-7.5 10.1-7.5 10.1z" fill="${on ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2"/></svg></button>`; }
 function price(p) { return `${Number(p.price_hot).toLocaleString(lang)} HOT`; }
 function visible() {
   const q = state.q.trim().toLowerCase();
   return (state.products || []).filter(p =>
+    (!state.fav || favs.has(p.id)) &&
     (!state.cat || (GROUPS[state.cat] || [state.cat]).includes(p.category)) &&
     (!q || (p.title + ' ' + p.description + ' ' + p.store.name).toLowerCase().includes(q)));
 }
@@ -297,7 +311,7 @@ function renderCats() {
 function card(p) {
   const art = p._img ? sampleArt(p) : `<img alt="" data-img="${esc(p.id)}" loading="lazy" hidden>`;
   const link = p._img ? '#/' : '#/p/' + encodeURIComponent(p.id);
-  return `<a class="item" href="${link}"><div class="im">${art}</div><h3>${esc(p.title)}</h3>` +
+  return `<a class="item" href="${link}"><div class="im">${art}${favBtn(p)}</div><h3>${esc(p.title)}</h3>` +
     `<div class="shop">${esc(t().by)} ${esc(p.store.name)}${p._img ? ' · ' + t().sample : ''}</div>${stars(p.rating_avg, p.rating_count)}<div class="price">${price(p)}</div></a>`;
 }
 function fillImages(root) {
@@ -316,7 +330,7 @@ function renderList() {
     return;
   }
   const list = visible();
-  main.innerHTML = note + `<div class="intro"><div><h1>${t().title}</h1><p>${t().lead}</p></div><span class="count">${t().count(list.length)}</span></div>` +
+  main.innerHTML = note + `<div class="intro"><div><h1>${state.fav ? t().favTitle : t().title}</h1><p>${state.fav ? t().favEmpty : t().lead}</p></div><span class="count">${t().count(list.length)}</span></div>` +
     `<div class="grid">${list.length ? list.map(card).join('') : `<div class="empty">${t().none}</div>`}</div>`;
   fillImages(main);
 }
@@ -347,12 +361,15 @@ async function renderProduct(id) {
     </div></div>`;
 }
 function route() {
+  state.fav = location.hash === '#/favorites';
+  $('#favBtn').setAttribute('aria-current', state.fav ? 'page' : 'false');
   const m = location.hash.match(/^#\/p\/(.+)$/);
   if (m && !state.demo && API) renderProduct(decodeURIComponent(m[1])); else renderList();
 }
 function applyLang() {
   document.documentElement.lang = lang;
   $('#langSel').value = lang;
+  document.querySelectorAll('[data-tt]').forEach(el => { el.title = t()[el.dataset.tt]; el.setAttribute('aria-label', t()[el.dataset.tt]); });
   document.querySelectorAll('[data-t]').forEach(el => el.textContent = t()[el.dataset.t]);
   $('#q').placeholder = t().search;
   $('#getApp').href = DOWNLOAD_URL;
@@ -366,7 +383,7 @@ $('#langSel').addEventListener('change', e => {
 });
 function pickCat(c) {
   state.cat = c; renderCats(); closePanel();
-  if (location.hash.startsWith('#/p/')) location.hash = '#/'; else renderList();
+  if (location.hash.length > 2) location.hash = '#/'; else renderList();
 }
 function closePanel() { $('#catPanel').hidden = true; $('#catBtn').setAttribute('aria-expanded', 'false'); }
 $('#catBtn').addEventListener('click', e => {
@@ -379,17 +396,23 @@ $('#catBtn').addEventListener('click', e => {
 $('#catPanel').addEventListener('click', e => { const b = e.target.closest('[data-cat]'); if (b) pickCat(b.dataset.cat); });
 document.addEventListener('click', e => { if (!e.target.closest('#catPanel')) closePanel(); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#catPanel').hidden) { closePanel(); $('#catBtn').focus(); } });
+$('#main').addEventListener('click', e => {
+  const b = e.target.closest('[data-fav]'); if (!b) return;
+  e.preventDefault(); e.stopPropagation();
+  const id = b.dataset.fav; favs.has(id) ? favs.delete(id) : favs.add(id); saveFavs();
+  if (state.fav) renderList(); else b.outerHTML = favBtn((state.products || []).find(p => p.id === id) || {id});
+});
 $('#cats').addEventListener('click', e => {
   const b = e.target.closest('[data-cat]'); if (!b) return;
   state.cat = b.dataset.cat; renderCats();
-  if (location.hash.startsWith('#/p/')) location.hash = '#/'; else renderList();
+  if (location.hash.length > 2) location.hash = '#/'; else renderList();
 });
-$('#searchForm').addEventListener('submit', e => { e.preventDefault(); if (location.hash.startsWith('#/p/')) location.hash = '#/'; else renderList(); });
+$('#searchForm').addEventListener('submit', e => { e.preventDefault(); if (location.hash.length > 2) location.hash = '#/'; else renderList(); });
 $('#q').addEventListener('input', e => { state.q = e.target.value; if (!location.hash.startsWith('#/p/')) renderList(); });
 addEventListener('hashchange', () => { route(); $('#main').focus({preventScroll: true}); scrollTo(0, 0); });
 
 // ---- start -----------------------------------------------------------------
-applyLang();
+applyLang(); saveFavs();
 (async () => {
   const forceDemo = new URLSearchParams(location.search).has('demo');
   try {
