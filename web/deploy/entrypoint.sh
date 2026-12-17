@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 # Starts the conductor, installs PeerCraft once, then runs the HTTP gateway
-# with only the read-only web_* functions allowed.
+# with only the web_* functions allowed (catalogue, browser checkout).
 set -euo pipefail
 
 : "${BOOTSTRAP_URL:=https://dev-test-bootstrap2.holochain.org}"
 : "${RELAY_URL:=$BOOTSTRAP_URL}"
 : "${NETWORK_SEED:=PeerCraft-0.1.x}"
 : "${HAPP_PATH:=/happ/peercraft.happ}"
-: "${CONDUCTOR_PASSPHRASE:?Set CONDUCTOR_PASSPHRASE (keeps this node's keys encrypted)}"
+: "${CONDUCTOR_PASSPHRASE:?Set CONDUCTOR_PASSPHRASE (keeps the keys of this node encrypted)}"
 APP_ID=peercraft
 ADMIN=4444
 
@@ -31,10 +31,11 @@ hc client call -p $ADMIN enable-app "$APP_ID" >/dev/null || true
 
 export HC_GW_ADMIN_WS_URL="ws://127.0.0.1:$ADMIN"
 export HC_GW_ALLOWED_APP_IDS="$APP_ID"
-export HC_GW_ALLOWED_FNS_peercraft="marketplace/web_list_products,marketplace/web_get_product,marketplace/web_product_image"
+export HC_GW_ALLOWED_FNS_peercraft="marketplace/web_list_products,marketplace/web_get_product,marketplace/web_product_image,marketplace/web_place_order,marketplace/web_order_status,marketplace/web_download"
 export HC_GW_ADDRESS="${HC_GW_ADDRESS:-0.0.0.0}"
 export HC_GW_PORT="${HC_GW_PORT:-8090}"
-hc-http-gw &
+# Warnings only: request logs would include the buyer details carried in order URLs.
+RUST_LOG="${GW_LOG:-warn}" hc-http-gw &
 GATEWAY=$!
 
 # The web server needs the DNA hash to build gateway URLs.

@@ -72,6 +72,27 @@ header{position:sticky}.top{position:relative}
 .pp .im{aspect-ratio:1;border-radius:12px}
 .pp .price{font-size:28px;margin:4px 0 10px}
 .buy{display:flex;width:100%;align-items:center;justify-content:center;min-height:52px;border-radius:999px;background:var(--ink);color:var(--bg);font-weight:700;text-decoration:none;border:0;cursor:pointer;font-size:17px}
+[hidden]{display:none!important}
+.co{margin-top:14px;display:grid;gap:12px}
+.co fieldset{border:0;padding:0;margin:0;display:flex;gap:8px;flex-wrap:wrap}
+.co legend,.co label>span{font-size:13px;font-weight:600;color:var(--soft);margin-bottom:4px;display:block}
+.co .opt{border:1px solid var(--line);border-radius:999px;padding:8px 14px;cursor:pointer;font-weight:600}
+.co .opt:has(input:checked){border-color:var(--ink);background:var(--card)}
+.co .opt input{accent-color:var(--ink)}
+.co input[type=email],.co input[type=text],.co input[type=number],.co textarea{width:100%;box-sizing:border-box;font:inherit;border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:#fff}
+.co input:focus-visible,.co textarea:focus-visible,.co .opt:focus-within{outline:2px solid var(--brand);outline-offset:1px}
+.co .step{background:var(--card);border-radius:14px;padding:14px 16px;display:grid;gap:10px}
+.co .step h3{margin:0;font-size:15px}.co .step p{margin:0;font-size:14px;color:var(--soft)}
+.co .paylink{display:inline-flex;justify-content:center;align-items:center;min-height:44px;border-radius:999px;border:1.5px solid var(--ink);color:var(--ink);font-weight:700;text-decoration:none;padding:0 18px}
+.co .sum{display:flex;justify-content:space-between;font-size:15px}.co .sum b{font-size:17px}
+.co .msg{color:#b3261e;font-size:14px;margin:0}
+.buy[disabled]{opacity:.5;cursor:default}
+.order{max-width:640px;margin:0 auto 48px;display:grid;gap:14px}
+.order .stat{font-size:20px;font-weight:700}.order .stat.ok{color:#1d7a3a}
+.order dl{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;margin:0}.order dt{color:var(--soft)}.order dd{margin:0;font-weight:600;overflow-wrap:anywhere}
+.order .keep{background:var(--tint);border-radius:12px;padding:12px 14px;font-size:14px}
+.olist{display:grid;gap:8px;max-width:640px;margin:0 auto 48px}.olist a{display:flex;justify-content:space-between;gap:12px;border:1px solid var(--line);border-radius:12px;padding:14px 16px;color:var(--ink);text-decoration:none}.olist a:hover{background:var(--card)}
+.flink{color:inherit;margin-left:12px}
 .how{background:var(--card);border-radius:16px;padding:16px 18px;margin-top:14px;font-size:14px}
 .how ol{margin:6px 0 0;padding-left:20px}.how li{margin:4px 0}
 .desc{white-space:pre-line;margin-top:18px}
@@ -102,7 +123,7 @@ footer{border-top:1px solid var(--line);padding-block:24px;font-size:14px;color:
 
 <main class="w" id="main" tabindex="-1"></main>
 
-<footer><div class="w" data-t="footer"></div></footer>
+<footer><div class="w"><span data-t="footer"></span><a class="flink" href="#/orders" data-t="myOrders"></a></div></footer>
 
 <script>
 // Where the "Get the app" buttons point. The promo site's download section.
@@ -221,6 +242,8 @@ reviews:'レビュー',noReviews:'まだレビューはありません。',notFo
 for (const [k, v] of Object.entries({"en": ["Favorites", "Sell on PeerCraft", "Your favorites", "Tap the heart on any item to save it here. Favorites stay on this device.", "Save to favorites"], "tr": ["Favoriler", "PeerCraft'ta sat", "Favorilerin", "Bir ürünü buraya kaydetmek için kalbe dokun. Favoriler bu cihazda saklanır.", "Favorilere ekle"], "de": ["Favoriten", "Auf PeerCraft verkaufen", "Deine Favoriten", "Tippe bei einem Artikel auf das Herz, um ihn hier zu speichern. Favoriten bleiben auf diesem Gerät.", "Zu Favoriten"], "fr": ["Favoris", "Vendre sur PeerCraft", "Vos favoris", "Touchez le cœur d'un article pour l'enregistrer ici. Les favoris restent sur cet appareil.", "Ajouter aux favoris"], "es": ["Favoritos", "Vende en PeerCraft", "Tus favoritos", "Toca el corazón de un artículo para guardarlo aquí. Los favoritos se quedan en este dispositivo.", "Guardar en favoritos"], "it": ["Preferiti", "Vendi su PeerCraft", "I tuoi preferiti", "Tocca il cuore su un articolo per salvarlo qui. I preferiti restano su questo dispositivo.", "Aggiungi ai preferiti"], "pt": ["Favoritos", "Venda no PeerCraft", "Seus favoritos", "Toque no coração de um item para salvá-lo aqui. Os favoritos ficam neste dispositivo.", "Salvar nos favoritos"], "nl": ["Favorieten", "Verkoop op PeerCraft", "Je favorieten", "Tik op het hartje bij een artikel om het hier te bewaren. Favorieten blijven op dit apparaat.", "Bewaar als favoriet"], "pl": ["Ulubione", "Sprzedawaj na PeerCraft", "Twoje ulubione", "Dotknij serca przy produkcie, aby zapisać go tutaj. Ulubione zostają na tym urządzeniu.", "Dodaj do ulubionych"], "ja": ["お気に入り", "PeerCraftで販売", "お気に入り", "商品のハートをタップするとここに保存されます。お気に入りはこの端末に保存されます。", "お気に入りに追加"]})) Object.assign(T[k], {favs: v[0], sell: v[1], favTitle: v[2], favEmpty: v[3], favAdd: v[4]});
 
 for (const [k, v] of Object.entries({"en": ["Every shop here belongs to its maker. No middleman holds the data, and you pay the seller directly by card, PayPal or HOT.", "Pay the seller by card, PayPal or HOT. Handmade items are shipped to you with tracking; digital files arrive in your app, encrypted just for you."], "tr": ["Buradaki her mağaza sahibine ait. Verileri tutan bir aracı yok; satıcıya doğrudan kartla, PayPal ile ya da HOT ile ödersin.", "Satıcıya kartla, PayPal ile ya da HOT ile öde. El yapımı ürünler kargo takibiyle sana gönderilir; dijital dosyalar sadece senin açabileceğin şekilde uygulamana gelir."], "de": ["Jeder Shop hier gehört seinem Macher. Kein Mittelsmann hält die Daten, und du bezahlst den Verkäufer direkt per Karte, PayPal oder HOT.", "Bezahle den Verkäufer per Karte, PayPal oder HOT. Handgemachtes wird mit Sendungsverfolgung verschickt, digitale Dateien kommen nur für dich verschlüsselt in deiner App an."], "fr": ["Chaque boutique ici appartient à son créateur. Aucun intermédiaire ne détient les données, et vous payez le vendeur directement par carte, PayPal ou HOT.", "Payez le vendeur par carte, PayPal ou HOT. Les articles faits main sont expédiés avec suivi ; les fichiers numériques arrivent dans votre app, chiffrés pour vous seul."], "es": ["Cada tienda aquí pertenece a quien la creó. Ningún intermediario guarda los datos y pagas al vendedor directamente con tarjeta, PayPal o HOT.", "Paga al vendedor con tarjeta, PayPal o HOT. Lo hecho a mano se envía con seguimiento; los archivos digitales llegan a tu app cifrados solo para ti."], "it": ["Ogni negozio qui appartiene a chi lo crea. Nessun intermediario conserva i dati e paghi il venditore direttamente con carta, PayPal o HOT.", "Paga il venditore con carta, PayPal o HOT. Gli articoli fatti a mano vengono spediti con tracciamento; i file digitali arrivano nell'app cifrati solo per te."], "pt": ["Cada loja aqui pertence a quem a criou. Nenhum intermediário guarda os dados, e você paga o vendedor diretamente com cartão, PayPal ou HOT.", "Pague o vendedor com cartão, PayPal ou HOT. Itens feitos à mão são enviados com rastreamento; arquivos digitais chegam ao seu app, criptografados só para você."], "nl": ["Elke winkel hier is van de maker. Geen tussenpersoon bewaart de gegevens, en je betaalt de verkoper rechtstreeks met kaart, PayPal of HOT.", "Betaal de verkoper met kaart, PayPal of HOT. Handgemaakte artikelen worden met track & trace verstuurd; digitale bestanden komen versleuteld, alleen voor jou, in je app."], "pl": ["Każdy sklep tutaj należy do twórcy. Żaden pośrednik nie trzyma danych, a sprzedawcy płacisz bezpośrednio kartą, przez PayPal lub w HOT.", "Zapłać sprzedawcy kartą, przez PayPal lub w HOT. Rękodzieło jest wysyłane z numerem śledzenia; pliki cyfrowe trafiają do aplikacji zaszyfrowane tylko dla ciebie."], "ja": ["ここにあるショップはすべて作り手のものです。データを預かる仲介者はおらず、代金はカード、PayPal、HOTで販売者に直接支払います。", "カード、PayPal、HOTで販売者に支払います。ハンドメイド品は追跡番号付きで発送され、デジタルファイルはあなた専用に暗号化されてアプリに届きます。"]})) { T[k].lead = v[0]; T[k].how = [T[k].how[0], T[k].how[1], v[1]]; }
+for (const [k, v] of Object.entries({"en": {"buyNow": "Buy now", "qty": "Quantity", "payBy": "Pay with", "card": "Card", "paypal": "PayPal", "total": "Total", "shipping": "Shipping", "step1": "1. Pay the seller", "openCard": "Open card payment", "openPaypal": "Open PayPal", "step1note": "The payment goes straight to the seller. Come back to this page afterwards.", "step2": "2. Your details", "email": "E-mail (only the seller sees it)", "address": "Name and delivery address", "payNote": "Name or receipt number on your payment", "place": "I paid, place order", "placing": "Placing your order…", "err": "The order could not be placed. Check your details and try again.", "hotOnly": "This item is paid with HOT in the PeerCraft app.", "soldOut": "Sold out", "orderTitle": "Your order", "keepLink": "Keep this page's link. It is the only key to your order.", "st_placed": "Waiting for the seller to confirm your payment", "st_shipped": "Shipped", "st_delivered": "Your file is ready", "carrier": "Carrier", "tracking": "Tracking number", "download": "Download file", "orderNotFound": "No order found for this link yet. The network may still be syncing; try again in a minute.", "myOrders": "Your orders", "noOrders": "Orders you place in this browser appear here.", "placed": "Placed", "shipsTo": "Ships to", "worldwide": "worldwide"}, "tr": {"buyNow": "Hemen satın al", "qty": "Adet", "payBy": "Ödeme yöntemi", "card": "Kart", "paypal": "PayPal", "total": "Toplam", "shipping": "Kargo", "step1": "1. Satıcıya öde", "openCard": "Kartla ödemeyi aç", "openPaypal": "PayPal'ı aç", "step1note": "Ödeme doğrudan satıcıya gider. Ödedikten sonra bu sayfaya geri dön.", "step2": "2. Bilgilerin", "email": "E-posta (yalnızca satıcı görür)", "address": "Ad soyad ve teslimat adresi", "payNote": "Ödemedeki ad veya makbuz numarası", "place": "Ödedim, siparişi ver", "placing": "Siparişin veriliyor…", "err": "Sipariş verilemedi. Bilgilerini kontrol edip tekrar dene.", "hotOnly": "Bu ürün PeerCraft uygulamasında HOT ile ödenir.", "soldOut": "Tükendi", "orderTitle": "Siparişin", "keepLink": "Bu sayfanın bağlantısını sakla. Siparişinin tek anahtarı bu.", "st_placed": "Satıcının ödemeni onaylaması bekleniyor", "st_shipped": "Kargoya verildi", "st_delivered": "Dosyan hazır", "carrier": "Kargo firması", "tracking": "Takip numarası", "download": "Dosyayı indir", "orderNotFound": "Bu bağlantıyla henüz sipariş bulunamadı. Ağ hâlâ eşitleniyor olabilir; bir dakika sonra tekrar dene.", "myOrders": "Siparişlerin", "noOrders": "Bu tarayıcıda verdiğin siparişler burada görünür.", "placed": "Sipariş tarihi", "shipsTo": "Gönderim", "worldwide": "tüm dünya"}, "de": {"buyNow": "Jetzt kaufen", "qty": "Menge", "payBy": "Zahlen mit", "card": "Karte", "paypal": "PayPal", "total": "Gesamt", "shipping": "Versand", "step1": "1. Verkäufer bezahlen", "openCard": "Kartenzahlung öffnen", "openPaypal": "PayPal öffnen", "step1note": "Die Zahlung geht direkt an den Verkäufer. Komm danach auf diese Seite zurück.", "step2": "2. Deine Angaben", "email": "E-Mail (nur der Verkäufer sieht sie)", "address": "Name und Lieferadresse", "payNote": "Name oder Belegnummer deiner Zahlung", "place": "Ich habe bezahlt, Bestellung aufgeben", "placing": "Bestellung wird aufgegeben…", "err": "Die Bestellung konnte nicht aufgegeben werden. Prüfe deine Angaben und versuche es erneut.", "hotOnly": "Dieser Artikel wird in der PeerCraft-App mit HOT bezahlt.", "soldOut": "Ausverkauft", "orderTitle": "Deine Bestellung", "keepLink": "Bewahre den Link dieser Seite auf. Er ist der einzige Schlüssel zu deiner Bestellung.", "st_placed": "Wartet darauf, dass der Verkäufer deine Zahlung bestätigt", "st_shipped": "Versendet", "st_delivered": "Deine Datei ist bereit", "carrier": "Versanddienst", "tracking": "Sendungsnummer", "download": "Datei herunterladen", "orderNotFound": "Zu diesem Link wurde noch keine Bestellung gefunden. Das Netzwerk synchronisiert vielleicht noch; versuche es in einer Minute erneut.", "myOrders": "Deine Bestellungen", "noOrders": "Bestellungen aus diesem Browser erscheinen hier.", "placed": "Bestellt am", "shipsTo": "Versand nach", "worldwide": "weltweit"}, "fr": {"buyNow": "Acheter", "qty": "Quantité", "payBy": "Payer par", "card": "Carte", "paypal": "PayPal", "total": "Total", "shipping": "Livraison", "step1": "1. Payez le vendeur", "openCard": "Ouvrir le paiement par carte", "openPaypal": "Ouvrir PayPal", "step1note": "Le paiement va directement au vendeur. Revenez ensuite sur cette page.", "step2": "2. Vos coordonnées", "email": "E-mail (seul le vendeur le voit)", "address": "Nom et adresse de livraison", "payNote": "Nom ou numéro de reçu de votre paiement", "place": "J'ai payé, passer la commande", "placing": "Commande en cours…", "err": "La commande n'a pas pu être passée. Vérifiez vos informations et réessayez.", "hotOnly": "Cet article se paie en HOT dans l'app PeerCraft.", "soldOut": "Épuisé", "orderTitle": "Votre commande", "keepLink": "Gardez le lien de cette page. C'est la seule clé de votre commande.", "st_placed": "En attente de la confirmation de votre paiement par le vendeur", "st_shipped": "Expédiée", "st_delivered": "Votre fichier est prêt", "carrier": "Transporteur", "tracking": "Numéro de suivi", "download": "Télécharger le fichier", "orderNotFound": "Aucune commande trouvée pour ce lien pour l'instant. Le réseau se synchronise peut-être ; réessayez dans une minute.", "myOrders": "Vos commandes", "noOrders": "Les commandes passées dans ce navigateur apparaissent ici.", "placed": "Passée le", "shipsTo": "Livraison vers", "worldwide": "monde entier"}, "es": {"buyNow": "Comprar ahora", "qty": "Cantidad", "payBy": "Pagar con", "card": "Tarjeta", "paypal": "PayPal", "total": "Total", "shipping": "Envío", "step1": "1. Paga al vendedor", "openCard": "Abrir pago con tarjeta", "openPaypal": "Abrir PayPal", "step1note": "El pago va directo al vendedor. Después vuelve a esta página.", "step2": "2. Tus datos", "email": "Correo (solo lo ve el vendedor)", "address": "Nombre y dirección de envío", "payNote": "Nombre o número de recibo de tu pago", "place": "He pagado, hacer el pedido", "placing": "Haciendo tu pedido…", "err": "No se pudo hacer el pedido. Revisa tus datos e inténtalo de nuevo.", "hotOnly": "Este artículo se paga con HOT en la app de PeerCraft.", "soldOut": "Agotado", "orderTitle": "Tu pedido", "keepLink": "Guarda el enlace de esta página. Es la única llave de tu pedido.", "st_placed": "Esperando a que el vendedor confirme tu pago", "st_shipped": "Enviado", "st_delivered": "Tu archivo está listo", "carrier": "Empresa de envío", "tracking": "Número de seguimiento", "download": "Descargar archivo", "orderNotFound": "Aún no hay ningún pedido para este enlace. La red puede estar sincronizando; inténtalo en un minuto.", "myOrders": "Tus pedidos", "noOrders": "Los pedidos hechos en este navegador aparecen aquí.", "placed": "Pedido el", "shipsTo": "Envía a", "worldwide": "todo el mundo"}, "it": {"buyNow": "Acquista ora", "qty": "Quantità", "payBy": "Paga con", "card": "Carta", "paypal": "PayPal", "total": "Totale", "shipping": "Spedizione", "step1": "1. Paga il venditore", "openCard": "Apri pagamento con carta", "openPaypal": "Apri PayPal", "step1note": "Il pagamento va direttamente al venditore. Poi torna su questa pagina.", "step2": "2. I tuoi dati", "email": "E-mail (la vede solo il venditore)", "address": "Nome e indirizzo di consegna", "payNote": "Nome o numero di ricevuta del pagamento", "place": "Ho pagato, invia l'ordine", "placing": "Invio dell'ordine…", "err": "Non è stato possibile inviare l'ordine. Controlla i dati e riprova.", "hotOnly": "Questo articolo si paga in HOT nell'app PeerCraft.", "soldOut": "Esaurito", "orderTitle": "Il tuo ordine", "keepLink": "Conserva il link di questa pagina. È l'unica chiave del tuo ordine.", "st_placed": "In attesa che il venditore confermi il pagamento", "st_shipped": "Spedito", "st_delivered": "Il tuo file è pronto", "carrier": "Corriere", "tracking": "Numero di tracciamento", "download": "Scarica il file", "orderNotFound": "Nessun ordine trovato per questo link per ora. La rete potrebbe essere in sincronizzazione; riprova tra un minuto.", "myOrders": "I tuoi ordini", "noOrders": "Gli ordini fatti in questo browser compaiono qui.", "placed": "Ordinato il", "shipsTo": "Spedisce in", "worldwide": "tutto il mondo"}, "pt": {"buyNow": "Comprar agora", "qty": "Quantidade", "payBy": "Pagar com", "card": "Cartão", "paypal": "PayPal", "total": "Total", "shipping": "Frete", "step1": "1. Pague o vendedor", "openCard": "Abrir pagamento com cartão", "openPaypal": "Abrir PayPal", "step1note": "O pagamento vai direto para o vendedor. Depois volte para esta página.", "step2": "2. Seus dados", "email": "E-mail (só o vendedor vê)", "address": "Nome e endereço de entrega", "payNote": "Nome ou número do recibo do pagamento", "place": "Já paguei, fazer pedido", "placing": "Fazendo seu pedido…", "err": "Não foi possível fazer o pedido. Confira seus dados e tente de novo.", "hotOnly": "Este item é pago com HOT no app PeerCraft.", "soldOut": "Esgotado", "orderTitle": "Seu pedido", "keepLink": "Guarde o link desta página. Ele é a única chave do seu pedido.", "st_placed": "Aguardando o vendedor confirmar seu pagamento", "st_shipped": "Enviado", "st_delivered": "Seu arquivo está pronto", "carrier": "Transportadora", "tracking": "Código de rastreio", "download": "Baixar arquivo", "orderNotFound": "Ainda não há pedido para este link. A rede pode estar sincronizando; tente de novo em um minuto.", "myOrders": "Seus pedidos", "noOrders": "Os pedidos feitos neste navegador aparecem aqui.", "placed": "Pedido em", "shipsTo": "Envia para", "worldwide": "o mundo todo"}, "nl": {"buyNow": "Nu kopen", "qty": "Aantal", "payBy": "Betalen met", "card": "Kaart", "paypal": "PayPal", "total": "Totaal", "shipping": "Verzending", "step1": "1. Betaal de verkoper", "openCard": "Kaartbetaling openen", "openPaypal": "PayPal openen", "step1note": "De betaling gaat rechtstreeks naar de verkoper. Kom daarna terug naar deze pagina.", "step2": "2. Jouw gegevens", "email": "E-mail (alleen de verkoper ziet het)", "address": "Naam en bezorgadres", "payNote": "Naam of bonnummer van je betaling", "place": "Ik heb betaald, bestelling plaatsen", "placing": "Bestelling wordt geplaatst…", "err": "De bestelling kon niet worden geplaatst. Controleer je gegevens en probeer opnieuw.", "hotOnly": "Dit artikel betaal je met HOT in de PeerCraft-app.", "soldOut": "Uitverkocht", "orderTitle": "Je bestelling", "keepLink": "Bewaar de link van deze pagina. Het is de enige sleutel tot je bestelling.", "st_placed": "Wacht tot de verkoper je betaling bevestigt", "st_shipped": "Verzonden", "st_delivered": "Je bestand staat klaar", "carrier": "Vervoerder", "tracking": "Trackingnummer", "download": "Bestand downloaden", "orderNotFound": "Nog geen bestelling gevonden voor deze link. Het netwerk is misschien nog aan het synchroniseren; probeer het over een minuut opnieuw.", "myOrders": "Je bestellingen", "noOrders": "Bestellingen uit deze browser verschijnen hier.", "placed": "Besteld op", "shipsTo": "Verzendt naar", "worldwide": "wereldwijd"}, "pl": {"buyNow": "Kup teraz", "qty": "Ilość", "payBy": "Zapłać", "card": "Karta", "paypal": "PayPal", "total": "Razem", "shipping": "Wysyłka", "step1": "1. Zapłać sprzedawcy", "openCard": "Otwórz płatność kartą", "openPaypal": "Otwórz PayPal", "step1note": "Płatność trafia bezpośrednio do sprzedawcy. Potem wróć na tę stronę.", "step2": "2. Twoje dane", "email": "E-mail (widzi go tylko sprzedawca)", "address": "Imię, nazwisko i adres dostawy", "payNote": "Nazwisko lub numer potwierdzenia płatności", "place": "Zapłaciłem, złóż zamówienie", "placing": "Składanie zamówienia…", "err": "Nie udało się złożyć zamówienia. Sprawdź dane i spróbuj ponownie.", "hotOnly": "Za ten produkt płaci się w HOT w aplikacji PeerCraft.", "soldOut": "Wyprzedane", "orderTitle": "Twoje zamówienie", "keepLink": "Zachowaj link do tej strony. To jedyny klucz do twojego zamówienia.", "st_placed": "Czeka na potwierdzenie płatności przez sprzedawcę", "st_shipped": "Wysłane", "st_delivered": "Twój plik jest gotowy", "carrier": "Przewoźnik", "tracking": "Numer śledzenia", "download": "Pobierz plik", "orderNotFound": "Nie znaleziono jeszcze zamówienia dla tego linku. Sieć może się synchronizować; spróbuj za minutę.", "myOrders": "Twoje zamówienia", "noOrders": "Tu pojawią się zamówienia złożone w tej przeglądarce.", "placed": "Złożone", "shipsTo": "Wysyłka do", "worldwide": "cały świat"}, "ja": {"buyNow": "今すぐ購入", "qty": "数量", "payBy": "支払い方法", "card": "カード", "paypal": "PayPal", "total": "合計", "shipping": "送料", "step1": "1. 販売者に支払う", "openCard": "カード決済を開く", "openPaypal": "PayPalを開く", "step1note": "代金は販売者に直接支払われます。支払い後、このページに戻ってください。", "step2": "2. お客様情報", "email": "メールアドレス（販売者のみ閲覧）", "address": "氏名と配送先住所", "payNote": "支払いの名義または領収番号", "place": "支払いました。注文する", "placing": "注文しています…", "err": "注文できませんでした。入力内容を確認して、もう一度お試しください。", "hotOnly": "この商品はPeerCraftアプリでHOTで支払います。", "soldOut": "売り切れ", "orderTitle": "ご注文", "keepLink": "このページのリンクを保存してください。注文を確認する唯一の鍵です。", "st_placed": "販売者による支払い確認を待っています", "st_shipped": "発送済み", "st_delivered": "ファイルの準備ができました", "carrier": "配送業者", "tracking": "追跡番号", "download": "ファイルをダウンロード", "orderNotFound": "このリンクの注文はまだ見つかりません。ネットワークが同期中の可能性があります。1分後にもう一度お試しください。", "myOrders": "ご注文履歴", "noOrders": "このブラウザでの注文がここに表示されます。", "placed": "注文日", "shipsTo": "配送先", "worldwide": "全世界"}})) Object.assign(T[k], v);
+for (const [k, v] of Object.entries({"en": "PeerCraft is a peer-to-peer marketplace on Holochain. Orders placed here go straight to the seller; your address and e-mail are encrypted so only the seller can read them.", "tr": "PeerCraft, Holochain üzerinde eşten eşe bir pazar yeridir. Burada verilen siparişler doğrudan satıcıya gider; adresin ve e-postan yalnızca satıcının okuyabileceği şekilde şifrelenir.", "de": "PeerCraft ist ein Peer-to-Peer-Marktplatz auf Holochain. Bestellungen von hier gehen direkt an den Verkäufer; Adresse und E-Mail werden so verschlüsselt, dass nur der Verkäufer sie lesen kann.", "fr": "PeerCraft est une place de marché pair à pair sur Holochain. Les commandes passées ici vont directement au vendeur ; votre adresse et votre e-mail sont chiffrés pour lui seul.", "es": "PeerCraft es un mercado entre pares sobre Holochain. Los pedidos hechos aquí van directo al vendedor; tu dirección y tu correo se cifran para que solo él los lea.", "it": "PeerCraft è un marketplace peer-to-peer su Holochain. Gli ordini fatti qui vanno direttamente al venditore; indirizzo ed e-mail sono cifrati e solo lui può leggerli.", "pt": "PeerCraft é um marketplace ponto a ponto no Holochain. Os pedidos feitos aqui vão direto para o vendedor; seu endereço e e-mail são criptografados para que só ele os leia.", "nl": "PeerCraft is een peer-to-peer-marktplaats op Holochain. Bestellingen van hier gaan rechtstreeks naar de verkoper; je adres en e-mail worden versleuteld zodat alleen de verkoper ze kan lezen.", "pl": "PeerCraft to rynek peer-to-peer na Holochain. Zamówienia złożone tutaj trafiają prosto do sprzedawcy; adres i e-mail są szyfrowane tak, by mógł je odczytać tylko sprzedawca.", "ja": "PeerCraftはHolochain上のピアツーピア型マーケットプレイスです。ここでの注文は販売者に直接届き、住所とメールは販売者だけが読めるよう暗号化されます。"})) T[k].footer = v;
 
 // Etsy-style top-level groups; each lists the app categories it shows.
 const GROUPS = {
@@ -365,13 +388,121 @@ async function renderProduct(id) {
       <h1 style="margin-top:10px">${esc(p.title)}</h1>
       <div class="shop">${esc(t().by)} ${esc(p.store.name)}</div>${stars(p.rating_avg, p.rating_count)}
       <div class="price">${price(p)}</div>
-      <a class="buy" href="${DOWNLOAD_URL}">${t().buy}</a>
-      <div class="how"><strong>${t().howTitle}</strong><ol>${t().how.map(s => `<li>${esc(s)}</li>`).join('')}</ol></div>
+      ${buyArea(p)}
+      <div class="how" ${webMethods(p).length && p.price_fiat && p.store.currency ? 'hidden' : ''}><strong>${t().howTitle}</strong><ol>${t().how.map(s => `<li>${esc(s)}</li>`).join('')}</ol></div>
     </div></div>`;
+  wireCheckout(p);
+}
+
+// ---- buying in the browser (card / PayPal) -----------------------------------
+const fiatTotal = (price, qty, ship) => { const c = v => Math.round(Number(v || '0') * 100); return ((c(price) * qty + c(ship)) / 100).toFixed(2); };
+const money = (v, cur) => { try { return Number(v).toLocaleString(lang, {style: 'currency', currency: cur}); } catch { return `${v} ${cur}`; } };
+const webMethods = p => (p.store.methods || []).filter(m => (m === 'card' && p.store.card_link) || (m === 'paypal' && p.store.paypal_me));
+function buyArea(p) {
+  if (!p.in_stock) return `<button class="buy" disabled>${t().soldOut}</button>`;
+  const ms = p.price_fiat && p.store.currency ? webMethods(p) : [];
+  if (!ms.length) return `<a class="buy" href="${DOWNLOAD_URL}">${t().buy}</a><p class="shop" style="margin-top:8px">${t().hotOnly}</p>`;
+  const phys = p.kind === 'physical';
+  const ships = phys ? `<p class="shop" style="margin:0">${t().shipsTo}: ${p.ships_to.length ? esc(p.ships_to.join(', ')) : t().worldwide}</p>` : '';
+  return `<button class="buy" id="buyNow" aria-expanded="false" aria-controls="co">${t().buyNow}</button>
+  <form class="co" id="co" hidden novalidate>
+    ${ships}
+    <fieldset><legend>${t().payBy}</legend>${ms.map((m, i) => `<label class="opt"><input type="radio" name="m" value="${m}" ${i ? '' : 'checked'}> ${t()[m]}</label>`).join('')}</fieldset>
+    ${phys ? `<label><span>${t().qty}</span><input type="number" name="qty" min="1" max="99" value="1" inputmode="numeric" style="max-width:110px"></label>` : ''}
+    <div class="sum"><span>${t().total}${phys && Number(p.shipping_fiat) ? ` (${t().shipping} ${money(p.shipping_fiat, p.store.currency)})` : ''}</span><b id="coTotal"></b></div>
+    <div class="step"><h3>${t().step1}</h3><a class="paylink" id="payLink" target="_blank" rel="noopener noreferrer"></a><p>${t().step1note}</p></div>
+    <div class="step"><h3>${t().step2}</h3>
+      <label><span>${t().email}</span><input type="email" name="email" autocomplete="email" required maxlength="200"></label>
+      ${phys ? `<label><span>${t().address}</span><textarea name="address" rows="4" autocomplete="shipping street-address" required maxlength="1000"></textarea></label>` : ''}
+      <label><span>${t().payNote}</span><input type="text" name="note" maxlength="300" required></label>
+    </div>
+    <p class="msg" id="coMsg" role="alert" hidden></p>
+    <button class="buy" type="submit" id="coPlace">${t().place}</button>
+  </form>`;
+}
+function wireCheckout(p) {
+  const f = $('#co'); if (!f) return;
+  const cur = p.store.currency, phys = p.kind === 'physical';
+  const update = () => {
+    const qty = phys ? Math.min(99, Math.max(1, parseInt(f.qty.value) || 1)) : 1;
+    const total = fiatTotal(p.price_fiat, qty, phys ? p.shipping_fiat : '');
+    $('#coTotal').textContent = money(total, cur);
+    const m = f.m.value || (f.querySelector('[name=m]:checked') || {}).value;
+    const a = $('#payLink');
+    if (m === 'paypal') { a.href = `https://paypal.me/${encodeURIComponent(p.store.paypal_me)}/${total}${cur}`; a.textContent = t().openPaypal; }
+    else { a.href = p.store.card_link; a.textContent = t().openCard; }
+    return qty;
+  };
+  update();
+  f.addEventListener('input', update);
+  $('#buyNow').addEventListener('click', () => { f.hidden = false; $('#buyNow').hidden = true; f.querySelector('input').focus(); });
+  f.addEventListener('submit', async e => {
+    e.preventDefault();
+    const msg = $('#coMsg'); msg.hidden = true;
+    const bad = [...f.querySelectorAll('[required]')].find(el => !el.value.trim() || !el.checkValidity());
+    if (bad) { msg.textContent = t().err; msg.hidden = false; bad.focus(); return; }
+    const qty = update();
+    const code = [...crypto.getRandomValues(new Uint8Array(24))].map(b => b.toString(16).padStart(2, '0')).join('');
+    const btn = $('#coPlace'); btn.disabled = true; btn.textContent = t().placing;
+    try {
+      await call('web_place_order', {product_id: p.id, method: f.querySelector('[name=m]:checked').value, quantity: qty,
+        pay_note: f.note.value.trim(), address: phys ? f.address.value.trim() : '', email: f.email.value.trim(), code});
+      saveOrder({code, title: p.title, at: Date.now()});
+      location.hash = '#/order/' + code;
+    } catch (err) {
+      msg.textContent = t().err; msg.hidden = false; btn.disabled = false; btn.textContent = t().place;
+    }
+  });
+}
+function myOrders() { try { return JSON.parse(localStorage.getItem('pc-orders') || '[]'); } catch { return []; } }
+function saveOrder(o) { try { localStorage.setItem('pc-orders', JSON.stringify([o, ...myOrders()].slice(0, 50))); } catch {} }
+async function renderOrder(code) {
+  const main = $('#main');
+  document.title = t().orderTitle + ' · PeerCraft';
+  main.innerHTML = `<a class="back" href="#/orders">${t().myOrders}</a><div class="order"><div class="skel" style="height:160px"></div></div>`;
+  let o = null;
+  try { o = await call('web_order_status', code); } catch { o = null; }
+  const box = main.querySelector('.order');
+  if (!o) { box.innerHTML = `<div class="empty">${t().orderNotFound}</div>`; return; }
+  const stat = {placed: t().st_placed, shipped: t().st_shipped, delivered: t().st_delivered}[o.status] || o.status;
+  let ship = {}; try { ship = o.shipment ? JSON.parse(o.shipment) : {}; } catch {}
+  const total = fiatTotal(o.price_fiat, o.kind === 'physical' ? o.quantity : 1, o.shipping_fiat);
+  box.innerHTML = `<h1>${t().orderTitle}</h1>
+    <div class="stat ${o.status === 'placed' ? '' : 'ok'}">${esc(stat)}</div>
+    <dl><dt></dt><dd><a href="#/p/${encodeURIComponent(o.product_id)}">${esc(o.title)}</a></dd>
+      ${o.kind === 'physical' ? `<dt>${t().qty}</dt><dd>${o.quantity}</dd>` : ''}
+      <dt>${t().total}</dt><dd>${money(total, o.currency)} · ${t()[o.method] || esc(o.method)}</dd>
+      <dt>${t().placed}</dt><dd>${new Date(o.placed_at / 1000).toLocaleString(lang)}</dd>
+      ${ship.carrier ? `<dt>${t().carrier}</dt><dd>${esc(ship.carrier)}</dd>` : ''}
+      ${ship.tracking ? `<dt>${t().tracking}</dt><dd>${esc(ship.tracking)}</dd>` : ''}
+      ${ship.note ? `<dt></dt><dd>${esc(ship.note)}</dd>` : ''}</dl>
+    ${o.status === 'delivered' ? `<button class="buy" id="dl">${t().download}</button>` : ''}
+    <p class="keep">${t().keepLink}</p>`;
+  const dl = $('#dl');
+  if (dl) dl.addEventListener('click', async () => {
+    dl.disabled = true;
+    try {
+      const f = await call('web_download', code);
+      const bin = atob(f.data_base64), bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([bytes], {type: f.mime || 'application/octet-stream'}));
+      a.download = f.file_name || 'download'; document.body.append(a); a.click(); a.remove();
+    } catch {} dl.disabled = false;
+  });
+}
+function renderOrders() {
+  const list = myOrders();
+  document.title = t().myOrders + ' · PeerCraft';
+  $('#main').innerHTML = `<a class="back" href="#/">${t().back}</a><div class="olist"><h1>${t().myOrders}</h1>` +
+    (list.length ? list.map(o => `<a href="#/order/${esc(o.code)}"><span>${esc(o.title)}</span><span class="shop">${new Date(o.at).toLocaleDateString(lang)}</span></a>`).join('') : `<div class="empty">${t().noOrders}</div>`) + '</div>';
 }
 function route() {
   state.fav = location.hash === '#/favorites';
   $('#favBtn').setAttribute('aria-current', state.fav ? 'page' : 'false');
+  const o = location.hash.match(/^#\/order\/([0-9a-f]{32,128})$/);
+  if (o && API) return renderOrder(o[1]);
+  if (location.hash === '#/orders') return renderOrders();
   const m = location.hash.match(/^#\/p\/(.+)$/);
   if (m && !state.demo && API) renderProduct(decodeURIComponent(m[1])); else renderList();
 }

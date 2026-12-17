@@ -10,7 +10,7 @@
 
   type Row = {
     order: Item<Order>; title: string; delivered: boolean; status: string; busy: boolean;
-    physical: boolean; paid: boolean; address: string; carrier: string; tracking: string; note: string;
+    physical: boolean; paid: boolean; address: string; contact: string; carrier: string; tracking: string; note: string;
   };
   let rows: Row[] = $state([]);
   let loaded = $state(false);
@@ -36,6 +36,7 @@
         physical: isPhysical(product) || !!order.value.ship_to,
         paid: old?.paid ?? false,
         address: old?.address ?? "",
+        contact: old?.contact ?? (order.value.contact ? (await api.readContact(order.hash).catch(() => null)) ?? "" : ""),
         carrier: old?.carrier ?? "",
         tracking: old?.tracking ?? "",
         note: old?.note ?? "",
@@ -130,7 +131,9 @@
             <td><code>{short(r.order.value.buyer_wallet)}</code></td>
             <td>HOT · <a href={net.explorer + r.order.value.tx_hash} target="_blank" rel="noreferrer"><code>{short(r.order.value.tx_hash)}</code></a></td>
           {:else}
-            <td class="small">{r.order.value.pay_note || "—"}</td>
+            <td class="small">{r.order.value.pay_note || "—"}
+              {#if r.contact}<div><a href={"mailto:" + r.contact}>{r.contact}</a></div>{/if}
+              {#if r.order.value.web_ref}<div class="muted">{$t("webOrder")}</div>{/if}</td>
             <td>{r.order.value.method === "card" ? $t("mCard") : $t("mPaypal")}</td>
           {/if}
           <td>

@@ -148,7 +148,7 @@ pub fn get_my_sales() -> ExternResult<Vec<Link>> {
     )
 }
 
-fn delivery_for_order(order_hash: &ActionHash) -> ExternResult<Option<Record>> {
+pub(crate) fn delivery_for_order(order_hash: &ActionHash) -> ExternResult<Option<Record>> {
     let links = get_links(
         LinkQuery::try_new(order_hash.clone(), LinkTypes::OrderToDeliveries)?,
         GetStrategy::default(),

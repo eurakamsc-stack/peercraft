@@ -1,7 +1,8 @@
 # PeerCraft web shop window
 
-Anyone can browse PeerCraft products in a normal browser, without installing
-anything. Buying still happens in the desktop app.
+Anyone can browse and buy PeerCraft products in a normal browser, without
+installing anything. In the browser, buyers pay by card or PayPal (the seller's
+own payment link); HOT payments stay in the desktop app.
 
 ```
 browser ──> Caddy (HTTPS) ──> /shop/        static page (web/public/shop)
@@ -11,9 +12,16 @@ browser ──> Caddy (HTTPS) ──> /shop/        static page (web/public/shop
 
 * The node is a normal PeerCraft peer that never sleeps: it keeps public
   catalogue data online when sellers' computers are off.
-* The gateway only allows `web_list_products`, `web_get_product` and
-  `web_product_image`. These read public catalogue data; files, orders and
-  deliveries are never reachable. Write calls are refused (tested).
+* The gateway only allows the `web_*` functions: `web_list_products`,
+  `web_get_product`, `web_product_image` (public catalogue) and
+  `web_place_order`, `web_order_status`, `web_download` (browser checkout).
+* Browser checkout: the node places the order for the buyer. The buyer's
+  address and e-mail are encrypted for the seller. The buyer keeps a secret
+  order code (link `/shop/#/order/<code>`); the order only stores its hash.
+  With the code the buyer sees status and tracking, or downloads the file
+  (deliveries are encrypted for the node, which opens them only for the code).
+  At most 30 browser orders per 10 minutes are accepted.
+* Keep access logging off: order requests carry the buyer's details in the URL.
 
 ## Run on a server (Docker)
 

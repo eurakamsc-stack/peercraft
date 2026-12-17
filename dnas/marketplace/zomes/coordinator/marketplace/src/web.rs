@@ -24,6 +24,10 @@ pub struct WebStore {
     pub currency: String,
     /// Payment methods the shop takes: "hot", "card", "paypal".
     pub methods: Vec<String>,
+    /// The seller's own card payment link (https), or "".
+    pub card_link: String,
+    /// The seller's PayPal.me name, or "".
+    pub paypal_me: String,
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone)]
@@ -86,6 +90,8 @@ fn web_store(store_hash: &ActionHash) -> ExternResult<Option<WebStore>> {
         description: store.description,
         methods,
         currency: store.currency,
+        card_link: store.card_link,
+        paypal_me: store.paypal_me,
         logo: store.logo,
     }))
 }

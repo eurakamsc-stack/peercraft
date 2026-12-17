@@ -84,6 +84,11 @@ pub fn is_fiat_price(s: &str) -> bool {
     is_price(s) && s.split('.').nth(1).map_or(true, |f| f.len() <= 2)
 }
 
+/// 64 lowercase hex characters (a 32-byte hash).
+pub fn is_web_ref(s: &str) -> bool {
+    s.len() == 64 && s.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
+}
+
 pub const METHOD_HOT: &str = "hot";
 pub const METHOD_CARD: &str = "card";
 pub const METHOD_PAYPAL: &str = "paypal";

@@ -31,6 +31,13 @@ pub struct Order {
     /// What the buyer tells the seller to find the payment (name or receipt number).
     #[serde(default)]
     pub pay_note: String,
+    /// How to reach the buyer (e-mail), boxed so only the buyer and seller can read it.
+    #[serde(default)]
+    pub contact: Option<XSalsa20Poly1305EncryptedData>,
+    /// Orders placed in a web browser through the always-on node: the hex
+    /// BLAKE2b-256 hash of the buyer's secret order code. Empty for app orders.
+    #[serde(default)]
+    pub web_ref: String,
 }
 
 impl Order {
@@ -87,6 +94,9 @@ pub fn validate_create_order(
         if char_len(&order.pay_note) > 300 {
             return invalid("Payment note is too long");
         }
+    }
+    if !order.web_ref.is_empty() && !is_web_ref(&order.web_ref) {
+        return invalid("Web order reference is not valid");
     }
     if product.is_physical() {
         if order.units() > MAX_QUANTITY {

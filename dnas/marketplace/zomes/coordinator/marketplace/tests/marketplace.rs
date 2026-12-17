@@ -4,6 +4,7 @@ use holochain::sweettest::*;
 use marketplace::sales::*;
 use marketplace::order::PlaceOrderInput;
 use marketplace::web::*;
+use marketplace::web_checkout::*;
 use marketplace_integrity::*;
 use std::path::Path;
 
@@ -119,6 +120,8 @@ async fn buy_deliver_and_review() {
         shipping_fiat: String::new(),
         currency: String::new(),
         pay_note: String::new(),
+        contact: None,
+        web_ref: String::new(),
     };
     let res: Result<Record, _> = bob_c.call_fallible(&bob, "create_order", bad.clone()).await;
     assert!(res.is_err(), "order price must match");
@@ -298,6 +301,8 @@ async fn buy_after_price_change() {
                 shipping_fiat: String::new(),
                 currency: String::new(),
                 pay_note: String::new(),
+                contact: None,
+                web_ref: String::new(),
             },
         )
         .await;
@@ -377,6 +382,8 @@ async fn physical_order_ship_and_track() {
         shipping_fiat: String::new(),
         currency: String::new(),
         pay_note: String::new(),
+        contact: None,
+        web_ref: String::new(),
     };
 
     // No address, wrong shipping or too many items: rejected.
@@ -483,6 +490,8 @@ async fn card_order_for_handmade_item() {
         shipping_fiat: "5".into(),
         currency: currency.into(),
         pay_note: "Paid as Bob B.".into(),
+        contact: None,
+        web_ref: String::new(),
     };
     let place = |o: Order| PlaceOrderInput { order: o, address: Some("Bob, 1 Main St, Toronto".into()) };
 
@@ -513,4 +522,121 @@ async fn card_order_for_handmade_item() {
             },
         )
         .await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn web_order_in_browser() {
+    let (conductors, cells) = setup().await;
+    let (alice_c, node_c) = (conductors.get(0).unwrap(), conductors.get(1).unwrap());
+    let alice = cells[0].zome("marketplace");
+    // Bob plays the always-on node that places orders for web buyers.
+    let node = cells[1].zome("marketplace");
+
+    let mut s = store();
+    s.wallet_address = String::new();
+    s.card_link = "https://buy.stripe.com/test_123".into();
+    s.paypal_me = "QuietDesk".into();
+    s.currency = "EUR".into();
+    let store_rec: Record = alice_c.call(&alice, "create_store", s).await;
+    let sh = store_rec.action_address().clone();
+
+    let mut ring = product(sh.clone());
+    ring.title = "Silver ring".into();
+    ring.kind = "physical".into();
+    ring.category = "jewelry".into();
+    ring.price_hot = String::new();
+    ring.price_fiat = "40".into();
+    ring.shipping_fiat = "6.50".into();
+    let ring_rec: Record = alice_c.call(&alice, "create_product", ring).await;
+
+    let mut planner = product(sh);
+    planner.price_hot = String::new();
+    planner.price_fiat = "9".into();
+    let planner_rec: Record = alice_c.call(&alice, "create_product", planner).await;
+    let _: FileInfo = alice_c
+        .call(
+            &alice,
+            "set_product_file",
+            SetProductFileInput {
+                product_hash: planner_rec.action_address().clone(),
+                file_name: "planner.pdf".into(),
+                mime: "application/pdf".into(),
+                data: b"%PDF planner".to_vec(),
+            },
+        )
+        .await;
+    await_consistency(&cells).await.unwrap();
+
+    let code_a = "a".repeat(40);
+    let code_b = "b".repeat(40);
+    let input = |id: &ActionHash, method: &str, code: &str, address: &str| WebOrderInput {
+        product_id: id.to_string(),
+        method: method.into(),
+        quantity: 2,
+        pay_note: "Paid as Jane".into(),
+        address: address.into(),
+        email: "jane@example.com".into(),
+        code: code.into(),
+    };
+    let ring_id = ring_rec.action_address();
+    let planner_id = planner_rec.action_address();
+
+    let res: Result<WebOrderPlaced, _> = node_c.call_fallible(&node, "web_place_order", input(ring_id, "hot", &code_a, "Jane, Paris")).await;
+    assert!(res.is_err(), "HOT is app-only");
+    let res: Result<WebOrderPlaced, _> = node_c.call_fallible(&node, "web_place_order", input(ring_id, "card", "short", "Jane, Paris")).await;
+    assert!(res.is_err(), "code too short");
+    let res: Result<WebOrderPlaced, _> = node_c.call_fallible(&node, "web_place_order", input(ring_id, "card", &code_a, "")).await;
+    assert!(res.is_err(), "physical needs an address");
+    let res: Result<WebOrderPlaced, _> = node_c
+        .call_fallible(&node, "web_place_order", WebOrderInput { email: "nope".into(), ..input(ring_id, "card", &code_a, "Jane, Paris") })
+        .await;
+    assert!(res.is_err(), "needs an e-mail");
+
+    let ring_order: WebOrderPlaced = node_c.call(&node, "web_place_order", input(ring_id, "card", &code_a, "Jane Doe, 1 Rue X, Paris")).await;
+    let res: Result<WebOrderPlaced, _> = node_c.call_fallible(&node, "web_place_order", input(ring_id, "card", &code_a, "Jane, Paris")).await;
+    assert!(res.is_err(), "a code is used once");
+    let planner_order: WebOrderPlaced = node_c.call(&node, "web_place_order", input(planner_id, "paypal", &code_b, "")).await;
+    await_consistency(&cells).await.unwrap();
+
+    // Status before the seller acts.
+    let st: Option<WebOrderStatus> = node_c.call(&node, "web_order_status", code_a.clone()).await;
+    let st = st.expect("order found");
+    assert_eq!((st.status.as_str(), st.title.as_str(), st.quantity), ("placed", "Silver ring", 2));
+    assert_eq!((st.price_fiat.as_str(), st.shipping_fiat.as_str(), st.currency.as_str()), ("40", "6.50", "EUR"));
+    let none: Option<WebOrderStatus> = node_c.call(&node, "web_order_status", "c".repeat(40)).await;
+    assert!(none.is_none(), "unknown code finds nothing");
+
+    // The seller sees the address and e-mail, then ships.
+    let ring_hash = ActionHash::try_from(ring_order.order_id.clone()).unwrap();
+    let addr: Option<String> = alice_c.call(&alice, "read_ship_to", ring_hash.clone()).await;
+    assert_eq!(addr.as_deref(), Some("Jane Doe, 1 Rue X, Paris"));
+    let mail: Option<String> = alice_c.call(&alice, "read_contact", ring_hash.clone()).await;
+    assert_eq!(mail.as_deref(), Some("jane@example.com"));
+    let _: Record = alice_c
+        .call(
+            &alice,
+            "ship_order",
+            ShipOrderInput {
+                order_hash: ring_hash,
+                shipment: Shipment { carrier: "La Poste".into(), tracking: "LP42".into(), note: String::new() },
+            },
+        )
+        .await;
+
+    // The seller delivers the digital file.
+    let planner_hash = ActionHash::try_from(planner_order.order_id.clone()).unwrap();
+    let _: Record = alice_c.call(&alice, "deliver_order", planner_hash).await;
+    await_consistency(&cells).await.unwrap();
+
+    let st: Option<WebOrderStatus> = node_c.call(&node, "web_order_status", code_a).await;
+    let st = st.unwrap();
+    assert_eq!(st.status, "shipped");
+    assert!(st.shipment.contains("LP42"), "{}", st.shipment);
+
+    let st: Option<WebOrderStatus> = node_c.call(&node, "web_order_status", code_b.clone()).await;
+    assert_eq!(st.unwrap().status, "delivered");
+    let file: Option<WebFile> = node_c.call(&node, "web_download", code_b).await;
+    let file = file.expect("file ready");
+    assert_eq!(file.file_name, "planner.pdf");
+    assert_eq!(file.data_base64, "JVBERiBwbGFubmVy");
 }

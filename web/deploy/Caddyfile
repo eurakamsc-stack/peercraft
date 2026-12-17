@@ -1,9 +1,10 @@
-# peer-craft.com: promo site at /, shop window at /shop/, read-only gateway at /gw/.
+# peer-craft.com: promo site at /, shop window at /shop/, gateway at /gw/.
 {$SITE_DOMAIN:localhost} {
 	encode gzip
 
 	# Only GET requests reach the gateway, and the gateway itself only allows
-	# the three read-only web_* functions.
+	# the web_* functions. Order requests carry the buyer's details in the URL,
+	# so this server keeps no access log (Caddy logs no requests by default).
 	handle /gw/* {
 		@notget not method GET
 		respond @notget 405

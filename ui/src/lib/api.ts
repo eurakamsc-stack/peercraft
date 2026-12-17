@@ -35,6 +35,8 @@ export type Order = {
   shipping_fiat?: string;
   currency?: string;
   pay_note?: string;
+  contact?: unknown;
+  web_ref?: string;
 };
 export type Method = "hot" | "card" | "paypal";
 export const isHotOrder = (o: Order) => !o.method || o.method === "hot";
@@ -124,6 +126,7 @@ export function api(client: AppClient) {
       call<Record>("place_order", { order, address }).then(r => item<Order>(r)),
     shipOrder: (order_hash: ActionHash, shipment: Shipment) => call<Record>("ship_order", { order_hash, shipment }),
     readShipTo: (h: ActionHash) => call<string | null>("read_ship_to", h),
+    readContact: (h: ActionHash) => call<string | null>("read_contact", h),
     shipment: async (h: ActionHash): Promise<Shipment | null> => {
       const f = await call<OpenedFile | null>("open_delivery", h);
       if (!f || f.mime !== SHIPMENT_MIME) return null;
