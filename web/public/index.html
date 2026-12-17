@@ -3,240 +3,337 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>PeerCraft marketplace</title>
-<meta name="claude:search" content="Storefront-style landing page for PeerCraft, a peer-to-peer marketplace for digital products built on Holochain, laid out like a handmade-goods shopping site with a search bar, category circles and a grid of example products priced in HOT. Visitors browse and filter the sample products, read how the marketplace works and how to become a founding seller, in English or Turkish.">
+<title>PeerCraft</title>
+<meta name="claude:search" content="Launch page for PeerCraft, a peer-to-peer marketplace app for digital goods built on Holochain, where creators own their shop and buyers pay them directly in HOT. A bold orange hero shows the desktop app with a shop grid and a paid order, followed by a fee comparison with a typical marketplace, four steps, founding-seller call to action and questions, in English and Turkish.">
+<meta name="description" content="PeerCraft is a marketplace app for digital goods where every shop belongs to its maker. Buyers pay creators directly in HOT. No middleman, no listing fees.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23ff5b1f'/%3E%3Cpath d='M7 15 16 8l9 7v9H7z' fill='%23fff'/%3E%3Crect x='13.5' y='17' width='5' height='7' rx='1' fill='%23ff5b1f'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Figtree:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&display=swap">
 <style>
 :root{color-scheme:light dark;
---bg:light-dark(#ffffff,#121417);--ink:light-dark(#222222,#f2f2f2);--soft:light-dark(#595959,#b9b9b9);
---line:light-dark(#e1e1e1,#2e3238);--tint:light-dark(#fdebd2,#2a2218);--tint2:light-dark(#e3ecff,#18213a);
---brand:light-dark(#d9480f,#ff8a4c);--blue:light-dark(#1f3fbf,#8ea6ff);--deep:#1b2b6b;--card:light-dark(#f6f6f4,#1b1e22)}
+--bg:light-dark(#ffffff,#121212);--ink:light-dark(#151515,#f3f1ee);--soft:light-dark(#555,#b5b0aa);--line:light-dark(#e6e2dc,#2c2a27);
+--card:light-dark(#f6f3ef,#1c1b19);--hot:#ff5b1f;--hot2:#ff7a45;--deep:#1d1a17;--blue:light-dark(#2346ff,#8c9dff)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-html{scroll-padding-top:120px}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Figtree,system-ui,sans-serif;overflow-x:clip}
-h1,h2,h3{font-family:Fraunces,Georgia,serif;font-weight:500;line-height:1.08;margin:0 0 .4em}
-h1{font-size:clamp(32px,4.4vw,48px)}h2{font-size:clamp(26px,3vw,34px)}h3{font-size:20px}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Instrument Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.05;margin:0 0 .45em;letter-spacing:-.02em;font-weight:700}
+h1{font-size:clamp(40px,6vw,76px)}h2{font-size:clamp(30px,4vw,48px)}h3{font-size:20px;letter-spacing:-.01em}
 p{margin:0 0 1em}a{color:inherit}
-.w{max-width:1240px;margin:0 auto;padding-inline:max(16px,3vw)}
-button,input{font:inherit;color:inherit}
-:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
-/* header */
-header{position:sticky;top:0;z-index:9;background:var(--bg);border-bottom:1px solid var(--line)}
-.top{display:flex;align-items:center;gap:14px;padding-block:12px}
-.logo{font:600 28px Fraunces,serif;color:var(--brand);text-decoration:none;letter-spacing:-.5px;flex:none}
-.search{flex:1;display:flex;border:2px solid var(--ink);border-radius:999px;overflow:hidden;min-height:46px}
-.search input{flex:1;border:0;background:transparent;padding:0 18px;font-size:16px;outline:0}
-.search button{border:0;background:var(--brand);color:#fff;width:52px;cursor:pointer;border-radius:999px;margin:3px}
-.lang{display:flex;border:1px solid var(--line);border-radius:999px;overflow:hidden;flex:none}
-.lang button{border:0;background:transparent;padding:0 12px;min-height:40px;font-weight:600;cursor:pointer}
-.lang button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
-.join-btn{flex:none;font-weight:600;text-decoration:none;padding:10px 16px;border-radius:999px}
-.join-btn:hover{background:var(--card)}
-.cats{display:flex;gap:4px;overflow-x:auto;padding-bottom:8px;scrollbar-width:none}
-.cats button{flex:none;border:0;background:transparent;padding:8px 12px;border-radius:999px;cursor:pointer;color:var(--soft);font-weight:500;min-height:40px}
-.cats button:hover,.cats button.on{background:var(--card);color:var(--ink)}
-@media(max-width:720px){.top{flex-wrap:wrap}.search{order:3;flex-basis:100%}.join-btn{margin-left:auto}.join-btn+.join-btn{margin-left:0}}
+button{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
+.in{max-width:1240px;margin:0 auto}
+.band{padding-block:clamp(48px,7vw,104px);padding-inline:max(5vw,16px)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:50px;padding:0 24px;border-radius:999px;font-weight:600;text-decoration:none;border:2px solid currentColor}
+.btn.solid{background:var(--deep);color:#fff;border-color:var(--deep)}
+.btn.solid:hover{background:#000}
+.btn.line:hover{background:#ffffff22}
+/* nav */
+nav{position:sticky;top:0;z-index:9;background:var(--hot);color:#160b05}
+nav .in{display:flex;align-items:center;gap:20px;min-height:68px;padding-inline:max(5vw,16px);max-width:none}
+.logo{display:flex;align-items:center;gap:10px;font-weight:700;font-size:22px;text-decoration:none;letter-spacing:-.02em;margin-right:auto}
+.logo svg{width:34px;height:34px}
+nav .links{display:flex;gap:22px}
+nav .links a{text-decoration:none;font-weight:500}
+nav .links a:hover{text-decoration:underline}
+.lang{display:flex;border:2px solid #160b05;border-radius:999px;overflow:hidden}
+.lang button{border:0;background:transparent;min-width:44px;min-height:36px;font-weight:700;cursor:pointer;color:#160b05}
+.lang button[aria-pressed=true]{background:#160b05;color:#fff}
+@media(max-width:900px){nav .links{display:none}}
 /* hero */
-.hero{padding-block:24px 8px}
-.hgrid{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:16px}
-.banner{background:var(--tint);border-radius:22px;padding:clamp(22px,3.5vw,44px);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:center;overflow:hidden}
-.banner p{color:var(--soft);font-size:17px}
-.btn{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:0 22px;border-radius:999px;font-weight:600;text-decoration:none;border:2px solid var(--ink);background:var(--ink);color:var(--bg);cursor:pointer}
-.btn.ghost{background:transparent;color:var(--ink)}
-.collage{display:grid;grid-template-columns:1fr 1fr;gap:10px;transform:rotate(-3deg)}
-.collage svg{width:100%;height:auto;border-radius:12px;display:block;box-shadow:0 8px 18px #0002}
-.side{background:var(--deep);color:#fff;border-radius:22px;padding:28px;display:flex;flex-direction:column;justify-content:space-between;gap:16px}
-.side p{color:#d6ddff}.side .btn{background:#fff;color:var(--deep);border-color:#fff;align-self:flex-start}
-@media(max-width:900px){.hgrid{grid-template-columns:1fr}}
-@media(max-width:560px){.banner{grid-template-columns:1fr}.collage{max-width:300px}}
-/* circles */
-.circles{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:14px;padding-block:28px}
-.circles button{border:0;background:none;cursor:pointer;text-align:center;font-weight:600;padding:0}
-.circles span{display:grid;place-items:center;aspect-ratio:1;border-radius:50%;margin-bottom:8px;transition:transform .15s}
-.circles button:hover span{transform:scale(1.04)}
-.circles svg{width:46%;height:auto}
-@media(max-width:720px){.circles{grid-template-columns:repeat(3,minmax(0,1fr))}}
-@media(prefers-reduced-motion:reduce){.circles span{transition:none}}
-/* grid */
-.head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap}
-.note{font-size:13px;color:var(--soft)}
-.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:22px 16px;padding-block:8px 36px}
-.item{display:flex;flex-direction:column;gap:4px}
-.item .im{position:relative;border-radius:14px;overflow:hidden;background:var(--card)}
-.item svg{display:block;width:100%;height:auto}
-.fav{position:absolute;top:8px;right:8px;width:40px;height:40px;border-radius:50%;border:0;background:#fff;color:#222;display:grid;place-items:center;cursor:pointer;box-shadow:0 2px 6px #0002}
-.fav[aria-pressed=true] path{fill:#d9480f;stroke:#d9480f}
-.item h3{font:500 15px/1.35 Figtree,sans-serif;margin:6px 0 0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.shop{font-size:13px;color:var(--soft)}
-.price{font-weight:700;font-size:17px}
-.tag{font-size:13px;color:var(--blue);font-weight:600}
-.empty{grid-column:1/-1;padding:40px;text-align:center;color:var(--soft);background:var(--card);border-radius:14px}
-@media(max-width:960px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
-@media(max-width:620px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
-/* what is */
-.what{background:var(--tint2);padding-block:clamp(36px,5vw,64px)}
-.what .w>h2,.what .w>p{text-align:center;max-width:640px;margin-inline:auto}
-.what .w>p{color:var(--soft);margin-bottom:28px}
-.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px}
-.three p{color:var(--soft);margin:0}
-.three svg{width:48px;height:48px;margin-bottom:10px}
-@media(max-width:760px){.three{grid-template-columns:1fr}}
-.how{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:34px;counter-reset:s}
-.how div{background:var(--bg);border-radius:16px;padding:18px}
-.how b{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--brand);color:#fff;margin-bottom:8px}
-.how p{margin:0;color:var(--soft);font-size:15px}
-@media(max-width:860px){.how{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:480px){.how{grid-template-columns:1fr}}
-/* join */
-.join{padding-block:clamp(36px,5vw,64px)}
-.jg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
-.jg>div{border:1px solid var(--line);border-radius:22px;padding:28px}
-.jg p{color:var(--soft)}
-.wallet{display:block;font:500 14px ui-monospace,monospace;background:var(--card);padding:10px 12px;border-radius:10px}
-@media(max-width:760px){.jg{grid-template-columns:1fr}}
-.faq{padding-bottom:48px}
-.faq details{border-bottom:1px solid var(--line);padding:14px 0}
-.faq summary{cursor:pointer;font-weight:600;font-size:17px}
-.faq details p{color:var(--soft);margin:10px 0 0}
-footer{background:var(--deep);color:#fff;padding-block:30px}
-footer .w{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
-footer p{margin:0;color:#d6ddff}
+.hero{background:var(--hot);color:#160b05;padding-top:clamp(28px,4vw,56px);overflow:hidden}
+.hero .in{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:clamp(28px,4vw,64px);align-items:center}
+.hero p.lead{font-size:clamp(18px,1.6vw,21px);max-width:34ch;color:#2b1306}
+.hero .cta{display:flex;flex-wrap:wrap;gap:12px;margin:28px 0 22px}
+.facts{display:flex;flex-wrap:wrap;gap:8px 18px;font-weight:600;font-size:15px;padding:0;margin:0;list-style:none}
+.facts li{display:flex;align-items:center;gap:7px}
+.facts svg{width:18px;height:18px}
+@media(max-width:860px){.hero .in{grid-template-columns:1fr}}
+/* app mock-up */
+.stage{position:relative;padding:10px 0 34px}
+.win{background:#fbfaf8;color:#151515;border-radius:16px;box-shadow:0 30px 60px -20px #5a1d0066,0 2px 0 #fff8 inset;overflow:hidden;transform:rotate(-1.5deg)}
+.bar{display:flex;align-items:center;gap:7px;padding:11px 14px;background:#efebe6;border-bottom:1px solid #e2ddd6}
+.bar i{width:11px;height:11px;border-radius:50%;background:#d9d3cb}
+.bar i:first-child{background:#ff6b57}.bar i:nth-child(2){background:#ffbd2e}.bar i:nth-child(3){background:#28c840}
+.bar b{margin-left:10px;font-size:13px;font-weight:600;color:#6b645c}
+.app{display:grid;grid-template-columns:120px minmax(0,1fr);min-height:340px}
+.side{background:#f3efea;padding:14px 10px;font-size:13px;display:flex;flex-direction:column;gap:4px}
+.side span{padding:7px 10px;border-radius:8px;color:#5c554d;font-weight:500}
+.side span.on{background:#fff;color:#151515;box-shadow:0 1px 2px #0001}
+.main{padding:16px}
+.main .top{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;gap:10px}
+.main .top strong{font-size:16px}
+.main .top em{font-style:normal;font-size:12px;background:#151515;color:#fff;padding:5px 10px;border-radius:999px;white-space:nowrap}
+.tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.tile{font-size:12px;line-height:1.3}
+.tile svg{display:block;width:100%;height:auto;border-radius:10px;margin-bottom:6px}
+.tile b{display:block;font-weight:600}.tile small{color:#6b645c;font-size:11.5px}
+.toast{position:absolute;right:-6px;bottom:4px;background:var(--deep);color:#fff;border-radius:14px;padding:14px 16px;display:flex;gap:12px;align-items:center;box-shadow:0 18px 40px -12px #0007;max-width:290px;transform:rotate(1.5deg)}
+.toast .ok{flex:none;width:34px;height:34px;border-radius:50%;background:#28c76f;display:grid;place-items:center}
+.toast b{display:block;font-size:14px}.toast small{color:#cfc9c2;font-size:13px}
+@media(max-width:520px){.app{grid-template-columns:1fr}.side{display:none}.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.tile:nth-child(n+5){display:none}.toast{position:relative;right:auto;margin:-18px 12px 0 auto}}
+/* fees */
+.fees .in{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:clamp(28px,5vw,80px);align-items:center}
+.fees p{color:var(--soft);font-size:17px;max-width:46ch}
+.rows{display:grid;gap:22px}
+.row .lbl{display:flex;justify-content:space-between;gap:12px;font-weight:600;margin-bottom:8px}
+.row .lbl span:last-child{font-size:28px;letter-spacing:-.02em}
+.track{height:22px;border-radius:999px;background:var(--card);overflow:hidden;display:flex}
+.track i{display:block;height:100%}
+.keep{background:var(--hot)}.keep.other{background:light-dark(#b9b2aa,#5a554f)}.cut{background:repeating-linear-gradient(45deg,light-dark(#e6e1da,#2c2a27) 0 6px,transparent 6px 12px)}
+.note{font-size:13px;color:var(--soft);margin-top:4px}
+@media(max-width:860px){.fees .in{grid-template-columns:1fr}}
+/* steps */
+.how{background:var(--card)}
+.steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px;margin-top:36px;counter-reset:s;list-style:none;padding:0}
+.steps li{background:var(--bg);border-radius:20px;padding:24px 22px 26px;position:relative}
+.steps li::before{counter-increment:s;content:counter(s);display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:var(--hot);color:#160b05;font-weight:700;font-size:18px;margin-bottom:18px}
+.steps p{color:var(--soft);margin:0}
+@media(max-width:960px){.steps{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:540px){.steps{grid-template-columns:1fr}}
+/* promises */
+.trio{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(20px,3vw,44px);margin-top:36px}
+.trio svg{width:52px;height:52px;margin-bottom:14px}
+.trio p{color:var(--soft)}
+@media(max-width:860px){.trio{grid-template-columns:1fr}}
+/* founding */
+.found{background:var(--deep);color:#f3f1ee}
+.found .in{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:32px;align-items:center}
+.found p{color:#cfc9c2;font-size:18px;max-width:48ch}
+.found .btn.solid{background:var(--hot);border-color:var(--hot);color:#160b05}
+.found .btn.solid:hover{background:var(--hot2)}
+.found ul{list-style:none;padding:0;margin:0;display:grid;gap:14px;font-size:17px}
+.found li{display:flex;gap:12px;align-items:flex-start}
+.found li svg{flex:none;width:24px;height:24px;margin-top:1px}
+@media(max-width:860px){.found .in{grid-template-columns:1fr}}
+/* faq */
+.faq .in{max-width:860px}
+details{border-bottom:1px solid var(--line);padding:18px 0}
+summary{cursor:pointer;font-weight:600;font-size:19px;list-style:none;display:flex;justify-content:space-between;gap:16px;min-height:28px}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"+";font-size:26px;line-height:1;color:var(--hot)}
+details[open] summary::after{content:"–"}
+details p{color:var(--soft);margin:12px 0 0;max-width:65ch}
+footer{background:var(--hot);color:#160b05;padding-block:28px}
+footer .in{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;padding-inline:max(5vw,16px);max-width:none;font-weight:500}
 </style>
 </head>
 <body>
-<header>
-  <div class="w top">
-    <a class="logo" href="#top">PeerCraft</a>
-    <form class="search" id="sf" role="search"><input id="q" type="search" placeholder="Search for templates, e-books, music…" data-kp="sp" aria-label="Search"><button aria-label="Search"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg></button></form>
-    <a class="join-btn" href="/shop/" data-k="shp">Shop</a>
-    <a class="join-btn" href="#join" data-k="jn">Start selling</a>
-    <div class="lang" role="group" aria-label="Language"><button id="l-en" aria-pressed="true">EN</button><button id="l-tr" aria-pressed="false">TR</button></div>
+
+<nav aria-label="Main">
+  <div class="in">
+    <a class="logo" href="#top" aria-label="PeerCraft home">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#160b05"/><path d="M7 15 16 8l9 7v9H7z" fill="#ff5b1f"/><rect x="13.5" y="17" width="5" height="7" rx="1" fill="#160b05"/></svg>
+      PeerCraft
+    </a>
+    <div class="links">
+      <a href="#how" data-k="nHow">How it works</a>
+      <a href="#sellers" data-k="nSell">For sellers</a>
+      <a href="/shop/" data-k="nShop">Browse the shop</a>
+      <a href="#faq" data-k="nFaq">Questions</a>
+    </div>
+    <div class="lang" role="group" aria-label="Language">
+      <button type="button" data-lang="en" aria-pressed="true">EN</button><button type="button" data-lang="tr" aria-pressed="false">TR</button>
+    </div>
   </div>
-  <nav class="w cats" id="cats" aria-label="Categories"></nav>
+</nav>
+
+<header class="hero band" id="top">
+  <div class="in">
+    <div>
+      <h1 data-k="h1">Your shop. Your customers. No middleman.</h1>
+      <p class="lead" data-k="lead">PeerCraft is a marketplace app for digital goods where every shop belongs to its maker. Buyers pay you directly in HOT, and your store lives on your own computer, not on a company's server.</p>
+      <div class="cta">
+        <a class="btn solid" href="#sellers" data-k="cta1">Become a founding seller</a>
+        <a class="btn line" href="/shop/" data-k="cta2">Browse the shop</a>
+      </div>
+      <ul class="facts">
+        <li><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="9" fill="#160b05"/><path d="m6 10 3 3 5-6" stroke="#ff5b1f" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-k="f1">No listing fees</span></li>
+        <li><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="9" fill="#160b05"/><path d="m6 10 3 3 5-6" stroke="#ff5b1f" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-k="f2">Paid straight to your wallet</span></li>
+        <li><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="9" fill="#160b05"/><path d="m6 10 3 3 5-6" stroke="#ff5b1f" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-k="f3">Built on Holochain</span></li>
+      </ul>
+    </div>
+
+    <div class="stage" aria-label="The PeerCraft desktop app showing a shop and a paid order" role="img">
+      <div class="win">
+        <div class="bar"><i></i><i></i><i></i><b>PeerCraft</b></div>
+        <div class="app">
+          <div class="side"><span class="on" data-k="mDisc">Discover</span><span data-k="mShop">My shop</span><span data-k="mSales">Sales</span><span data-k="mOrd">Orders</span></div>
+          <div class="main">
+            <div class="top"><strong>QuietDesk</strong><em data-k="mSeller">Your shop</em></div>
+            <div class="tiles" id="tiles"></div>
+          </div>
+        </div>
+      </div>
+      <div class="toast" role="presentation">
+        <span class="ok"><svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><path d="m5 10 3.5 3.5L15 7" stroke="#fff" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+        <span><b data-k="tTitle">Paid · 120 HOT</b><small data-k="tSub">Weekly planner, delivered to the buyer</small></span>
+      </div>
+    </div>
+  </div>
 </header>
 
-<main id="top">
-<section class="w hero">
-  <div class="hgrid">
-    <div class="banner">
-      <div>
-        <h1 data-k="h1">Digital goods from independent creators</h1>
-        <p data-k="h1p">Templates, e-books and music sold peer to peer on Holochain. Every shop lives with its seller, and you pay the creator directly in HOT.</p>
-        <a class="btn" href="#shop" data-k="h1b">Browse the shelves</a>
-      </div>
-      <div class="collage" id="collage" aria-hidden="true"></div>
+<section class="band fees" aria-labelledby="feesT">
+  <div class="in">
+    <div>
+      <h2 id="feesT" data-k="feesH">Keep what you earn</h2>
+      <p data-k="feesP">On a typical marketplace, fees come off every sale. On PeerCraft the buyer pays you directly, so the full price reaches your wallet. The buyer covers the small network fee.</p>
     </div>
-    <div class="side" id="join-side">
-      <div><h2 data-k="sd">Founding sellers wanted</h2><p data-k="sdp">Be one of the first shops on PeerCraft. No listing fees, no platform cut in the first version, and your customer list stays yours.</p></div>
-      <a class="btn" href="#join" data-k="sdb">Open a shop</a>
-    </div>
+    <div class="rows" id="feeRows"></div>
   </div>
 </section>
 
-<section class="w"><div class="circles" id="circles"></div></section>
-
-<section class="w" id="shop">
-  <div class="head"><h2 id="gt" data-k="gt">Fresh from creators</h2><span class="note" data-k="nt">Example listings to show how the shop will look</span></div>
-  <div class="grid" id="grid"></div>
-</section>
-
-<section class="what">
-  <div class="w">
-    <h2 data-k="wh">What is PeerCraft?</h2>
-    <p data-k="whp">A marketplace with no company in the middle. Built on Holochain, run by the people who use it.</p>
-    <div class="three">
-      <div><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M6 20 24 7l18 13v21H6z" fill="#d9480f33"/><path d="M18 41V28h12v13"/></svg><h3 data-k="a1">Shops owned by their makers</h3><p data-k="a1p">Your store, products and sales history are kept on your own device and signed with your own key. No one can lock you out of it.</p></div>
-      <div><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="24" cy="24" r="16" fill="#1f3fbf22"/><path d="M24 14v20M30 18h-8a4 4 0 0 0 0 8h4a4 4 0 0 1 0 8h-8"/></svg><h3 data-k="a2">Pay the creator directly</h3><p data-k="a2p">Buyers pay in HOT from their wallet straight to the seller's wallet. No payout delays and no money held by a platform.</p></div>
-      <div><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="10" y="20" width="28" height="20" rx="3" fill="#ffd24a55"/><path d="M16 20v-6a8 8 0 0 1 16 0v6"/></svg><h3 data-k="a3">Private by design</h3><p data-k="a3p">Orders are shared only between buyer and seller. Purchased files are encrypted for the buyer alone.</p></div>
-    </div>
-    <div class="how">
-      <div><b>1</b><h3 data-k="s1">Open your shop</h3><p data-k="s1p">Install the app and name your store.</p></div>
-      <div><b>2</b><h3 data-k="s2">List a product</h3><p data-k="s2p">Add a cover, a price in HOT and the file.</p></div>
-      <div><b>3</b><h3 data-k="s3">Buyer pays in HOT</h3><p data-k="s3p">From MetaMask, straight to your wallet.</p></div>
-      <div><b>4</b><h3 data-k="s4">File unlocks</h3><p data-k="s4p">Delivered encrypted, only for that buyer.</p></div>
-    </div>
+<section class="band how" id="how" aria-labelledby="howT">
+  <div class="in">
+    <h2 id="howT" data-k="howH">How it works</h2>
+    <ol class="steps" id="steps"></ol>
   </div>
 </section>
 
-<section class="w join" id="join">
-  <div class="jg">
-    <div><h2 data-k="j1">Become a founding seller</h2><p data-k="j1p">We are looking for creators who sell digital work and want to try the first version. Tell us what you make on the Holochain community forum and we will reach out.</p><a class="btn" href="https://forum.holochain.org/" data-k="j1b">Say hello on the forum</a></div>
-    <div><h2 data-k="j2">Support the build</h2><p data-k="j2p">PeerCraft is an independent, community-made project. The best help right now is sharing it with a creator you know. A HOT donation address will be added here soon.</p><span class="wallet" data-k="j2w">Donation address: coming soon</span></div>
+<section class="band" aria-labelledby="whyT">
+  <div class="in">
+    <h2 id="whyT" data-k="whyH">Built for creators, not for a platform</h2>
+    <div class="trio" id="trio"></div>
   </div>
 </section>
 
-<section class="w faq">
-  <h2 data-k="fq">Questions</h2>
-  <details><summary data-k="q1">Do I need to know about Holochain or crypto?</summary><p data-k="q1a">No. You install one app. To get paid you need a wallet that holds HOT, such as MetaMask, and we will publish a short guide for it.</p></details>
-  <details><summary data-k="q2">Does PeerCraft take a cut of sales?</summary><p data-k="q2a">Not in the first version. Payments go directly from the buyer's wallet to the seller's wallet.</p></details>
-  <details><summary data-k="q3">Is there a PeerCraft token?</summary><p data-k="q3a">No. PeerCraft uses HOT, the existing token of the Holo ecosystem. We are not selling any token.</p></details>
-  <details><summary data-k="q4">When can I use it?</summary><p data-k="q4a">The first version is being built now and will be tested with a small group of founding sellers before a public desktop app for Windows and Mac.</p></details>
+<section class="band found" id="sellers" aria-labelledby="foundT">
+  <div class="in">
+    <div>
+      <h2 id="foundT" data-k="foundH">Be one of the first shops</h2>
+      <p data-k="foundP">We are looking for creators who sell templates, e-books, music, fonts, art or courses to open the first PeerCraft shops. Tell us what you make and we will get you set up.</p>
+      <a class="btn solid" href="https://forum.holochain.org/" rel="noopener" data-k="foundB">Say hello on the Holochain forum</a>
+    </div>
+    <ul id="perks"></ul>
+  </div>
 </section>
-</main>
 
-<footer><div class="w"><p>PeerCraft</p><p data-k="ft">Built on Holochain. Early project, not yet released.</p></div></footer>
+<section class="band faq" id="faq" aria-labelledby="faqT">
+  <div class="in">
+    <h2 id="faqT" data-k="faqH">Questions</h2>
+    <div id="qa"></div>
+  </div>
+</section>
+
+<footer>
+  <div class="in"><span>PeerCraft</span><span data-k="foot">Built on Holochain. Early project, first version in testing.</span></div>
+</footer>
 
 <script>
 {
-const C={all:["All","Tümü"],tpl:["Templates","Şablonlar"],book:["E-books","E-kitaplar"],music:["Music","Müzik"],font:["Fonts","Fontlar"],art:["Printable art","Basılabilir sanat"],course:["Courses","Kurslar"]};
-const P=[
-{c:"tpl",t:["Minimal weekly planner for Notion","Notion için sade haftalık planlayıcı"],s:"QuietDesk",p:"1,200",col:["#ffd24a","#1b2b6b"]},
-{c:"book",t:["Mediterranean home cooking, 60 recipes","Akdeniz ev yemekleri, 60 tarif"],s:"OliveLeaf Kitchen",p:"3,500",col:["#d9480f","#fff4e6"]},
-{c:"music",t:["Lo-fi study beats, 12 tracks","Ders çalışmak için lo-fi, 12 parça"],s:"Nightbus Audio",p:"2,000",col:["#1f3fbf","#ffd24a"]},
-{c:"font",t:["Hand-lettered display font","El yazısı başlık fontu"],s:"InkTrail Type",p:"4,000",col:["#222222","#ffb3c1"]},
-{c:"art",t:["Botanical wall art set, 6 prints","Botanik duvar posteri seti, 6 baskı"],s:"Fern & Paper",p:"1,800",col:["#2f7d5b","#fdebd2"]},
-{c:"course",t:["Watercolor basics video course","Suluboya temelleri video kursu"],s:"Studio Brushwork",p:"6,500",col:["#6d3fb8","#e3ecff"]},
-{c:"tpl",t:["Small business budget spreadsheet","Küçük işletme bütçe tablosu"],s:"Ledgerly",p:"900",col:["#0f766e","#ffffff"]},
-{c:"music",t:["Ambient field recordings pack","Doğa sesleri kayıt paketi"],s:"Open Air Sounds",p:"1,500",col:["#0b3d2e","#bfe3d0"]},
-{c:"book",t:["Beginner's guide to Holochain","Yeni başlayanlar için Holochain rehberi"],s:"PeerPress",p:"2,500",col:["#ff8a4c","#1b2b6b"]},
-{c:"art",t:["Retro travel poster, printable","Retro seyahat posteri, basılabilir"],s:"Wanderprint",p:"1,100",col:["#e85d75","#ffe8a3"]},
-{c:"font",t:["Rounded sans font family","Yuvarlak hatlı yazı tipi ailesi"],s:"Softline Fonts",p:"3,000",col:["#ffd24a","#222222"]},
-{c:"tpl",t:["Wedding invitation template kit","Düğün davetiyesi şablon seti"],s:"Paper Swan",p:"1,400",col:["#fdebd2","#b5543a"]}];
-const T={en:{},tr:{shp:"Mağaza",sp:"Şablon, e-kitap, müzik ara…",jn:"Satış yap",h1:"Bağımsız üreticilerden dijital ürünler",h1p:"Şablon, e-kitap ve müzik, Holochain üzerinde aracısız satılıyor. Her mağaza kendi satıcısında durur, ödemeyi doğrudan üreticiye HOT ile yaparsın.",h1b:"Rafları gez",
-sd:"Kurucu satıcılar aranıyor",sdp:"PeerCraft'taki ilk mağazalardan biri ol. İlan ücreti yok, ilk sürümde satıştan pay alınmıyor ve müşteri listen sende kalıyor.",sdb:"Mağaza aç",
-gt:"Üreticilerden yeni gelenler",nt:"Mağazanın nasıl görüneceğini gösteren örnek ürünler",wh:"PeerCraft nedir?",whp:"Ortada şirket olmayan bir pazar yeri. Holochain üzerinde kurulu, onu kullananlar tarafından işletiliyor.",
-a1:"Mağazalar sahiplerine ait",a1p:"Mağazan, ürünlerin ve satış geçmişin kendi cihazında durur ve kendi anahtarınla imzalanır. Kimse seni dışarıda bırakamaz.",
-a2:"Doğrudan üreticiye öde",a2p:"Alıcı HOT ile kendi cüzdanından doğrudan satıcının cüzdanına öder. Ödeme beklemesi yok, parayı tutan bir platform yok.",
-a3:"Gizlilik temelden",a3p:"Siparişler sadece alıcı ve satıcı arasında paylaşılır. Satın alınan dosya sadece o alıcı için şifrelenir.",
-s1:"Mağazanı aç",s1p:"Uygulamayı kur, mağazana ad ver.",s2:"Ürün ekle",s2p:"Kapak, HOT fiyatı ve dosyayı ekle.",s3:"Alıcı HOT ile öder",s3p:"MetaMask'tan doğrudan senin cüzdanına.",s4:"Dosya açılır",s4p:"Sadece o alıcı için şifreli teslim edilir.",
-j1:"Kurucu satıcı ol",j1p:"İlk sürümü denemek isteyen, dijital ürün satan üreticiler arıyoruz. Holochain topluluk forumunda ne ürettiğini anlat, sana ulaşalım.",j1b:"Forumda merhaba de",
-j2:"Projeye destek ol",j2p:"PeerCraft bağımsız, topluluk tarafından yapılan bir proje. Şu an en büyük destek, onu tanıdığın bir üreticiyle paylaşmak. HOT bağış adresi yakında burada olacak.",j2w:"Bağış adresi: yakında",
-fq:"Sorular",q1:"Holochain'i ya da kriptoyu bilmem gerekiyor mu?",q1a:"Hayır. Tek bir uygulama kuruyorsun. Ödeme almak için HOT tutan bir cüzdan, örneğin MetaMask gerekiyor; bunun için kısa bir rehber yayınlayacağız.",
-q2:"PeerCraft satışlardan pay alıyor mu?",q2a:"İlk sürümde hayır. Ödeme doğrudan alıcının cüzdanından satıcının cüzdanına gider.",q3:"PeerCraft'ın bir tokenı var mı?",q3a:"Hayır. PeerCraft, Holo ekosisteminin mevcut tokenı HOT'u kullanır. Herhangi bir token satmıyoruz.",
-q4:"Ne zaman kullanabilirim?",q4a:"İlk sürüm şu an yapılıyor. Windows ve Mac için herkese açık masaüstü uygulamasından önce küçük bir kurucu satıcı grubuyla denenecek.",ft:"Holochain üzerinde. Erken aşama proje, henüz yayında değil."}};
-const els=[...document.querySelectorAll('[data-k]')];els.forEach(e=>T.en[e.dataset.k]=e.textContent);
-const q=document.getElementById('q');T.en.sp=q.placeholder;
-let L=0,cat='all',favs=new Set();
-const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
-function cover(x,i,big){const [a,b]=x.col,k=x.c;let g='';
- if(k==='book')g=`<rect x="70" y="40" width="160" height="220" rx="6" fill="${a}"/><rect x="70" y="40" width="16" height="220" fill="#0003"/><rect x="100" y="80" width="110" height="10" rx="5" fill="${b}"/><rect x="100" y="100" width="80" height="10" rx="5" fill="${b}" opacity=".7"/><circle cx="155" cy="180" r="38" fill="${b}" opacity=".9"/>`;
- else if(k==='music')g=`<circle cx="150" cy="150" r="110" fill="#111"/><circle cx="150" cy="150" r="96" fill="none" stroke="#333" stroke-width="3"/><circle cx="150" cy="150" r="76" fill="none" stroke="#333" stroke-width="3"/><circle cx="150" cy="150" r="42" fill="${a}"/><circle cx="150" cy="150" r="6" fill="${b}"/>`;
- else if(k==='font')g=`<text x="150" y="190" text-anchor="middle" font-family="Fraunces,serif" font-size="140" fill="${b}">Aa</text><rect x="60" y="225" width="180" height="8" rx="4" fill="${b}" opacity=".5"/>`;
- else if(k==='art')g=`<rect x="70" y="40" width="160" height="220" fill="${b}" stroke="#0002" stroke-width="10"/><circle cx="190" cy="100" r="24" fill="${a}" opacity=".7"/><path d="M150 240c0-60 0-100 0-130M150 160c-30-10-45-35-40-60 25 5 40 30 40 60zM150 190c25-10 45-30 45-55-25 3-45 25-45 55z" fill="${a}" stroke="${a}" stroke-width="4"/>`;
- else if(k==='course')g=`<rect x="40" y="60" width="220" height="140" rx="12" fill="${b}"/><path d="M135 105v50l42-25z" fill="${a}"/><rect x="40" y="220" width="220" height="10" rx="5" fill="${b}" opacity=".6"/><rect x="40" y="220" width="90" height="10" rx="5" fill="${b}"/>`;
- else g=`<rect x="50" y="50" width="200" height="200" rx="10" fill="${b}"/><rect x="70" y="72" width="70" height="12" rx="6" fill="${a}"/>${[0,1,2,3,4].map(r=>`<rect x="70" y="${104+r*26}" width="160" height="16" rx="4" fill="${a}" opacity="${.25+r*.1}"/>`).join('')}`;
- return `<svg viewBox="0 0 300 300" role="img" aria-label="${esc(x.t[L])}"><rect width="300" height="300" fill="${a}"/><rect width="300" height="300" fill="${k==='music'||k==='font'?a:'#fff'}" opacity="${k==='music'||k==='font'?1:.35}"/>${g}</svg>`}
-function renderCats(){document.getElementById('cats').innerHTML=Object.entries(C).map(([k,v])=>`<button class="${k===cat?'on':''}" data-c="${k}">${v[L]}</button>`).join('');
- const ic={tpl:'<rect x="6" y="6" width="36" height="36" rx="4" fill="#fff"/><path d="M12 16h16M12 24h24M12 32h20" stroke="#1b2b6b" stroke-width="3"/>',book:'<path d="M24 12c-6-4-12-4-18-2v28c6-2 12-2 18 2 6-4 12-4 18-2V10c-6-2-12-2-18 2z" fill="#fff" stroke="#222" stroke-width="2.5"/><path d="M24 12v28" stroke="#222" stroke-width="2.5"/>',music:'<path d="M18 34V12l20-4v22" fill="none" stroke="#fff" stroke-width="3.5"/><circle cx="13" cy="34" r="6" fill="#fff"/><circle cx="33" cy="30" r="6" fill="#fff"/>',font:'<text x="24" y="36" text-anchor="middle" font-family="Fraunces,serif" font-size="30" fill="#222">Aa</text>',art:'<rect x="8" y="6" width="32" height="36" fill="#fff" stroke="#222" stroke-width="2.5"/><path d="M24 36V20m0 6c-6-2-8-6-7-11 5 1 7 5 7 11zm0 4c5-2 8-5 8-10-5 1-8 5-8 10z" fill="#2f7d5b" stroke="#2f7d5b"/>',course:'<rect x="5" y="10" width="38" height="26" rx="4" fill="#fff"/><path d="M21 17v12l10-6z" fill="#6d3fb8"/>'};
- const bg={tpl:'#ffd24a',book:'#fdebd2',music:'#1f3fbf',font:'#ffb3c1',art:'#cfe8d9',course:'#e3dcff'};
- document.getElementById('circles').innerHTML=Object.keys(ic).map(k=>`<button data-c="${k}"><span style="background:${bg[k]}"><svg viewBox="0 0 48 48">${ic[k]}</svg></span>${C[k][L]}</button>`).join('')}
-function renderGrid(){const s=q.value.trim().toLowerCase();const list=P.filter(x=>(cat==='all'||x.c===cat)&&(!s||(x.t[0]+' '+x.t[1]+' '+x.s+' '+C[x.c][0]+' '+C[x.c][1]).toLowerCase().includes(s)));
- document.getElementById('gt').textContent=cat==='all'?T[L?'tr':'en'].gt:C[cat][L];
- document.getElementById('grid').innerHTML=list.length?list.map(x=>{const i=P.indexOf(x);return `<article class="item"><div class="im">${cover(x,i)}<button class="fav" data-f="${i}" aria-pressed="${favs.has(i)}" aria-label="${L?'Favorilere ekle':'Save to favourites'}"><svg width="20" height="20" viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" fill="none" stroke="currentColor" stroke-width="2"/></svg></button></div><h3>${esc(x.t[L])}</h3><span class="shop">${esc(x.s)}</span><span class="price">${x.p} HOT</span><span class="tag">${L?'Anında indirme':'Instant download'}</span></article>`}).join(''):`<div class="empty">${L?'Bu aramaya uygun ürün yok.':'No listings match that search.'}</div>`}
-function setLang(l){L=l==='tr'?1:0;const d=T[l];els.forEach(e=>{const v=d[e.dataset.k]??T.en[e.dataset.k];e.textContent=v});q.placeholder=d.sp||T.en.sp;document.documentElement.lang=l;
- document.getElementById('l-en').setAttribute('aria-pressed',!L);document.getElementById('l-tr').setAttribute('aria-pressed',!!L);renderCats();renderGrid();try{localStorage.setItem('pc-lang',l)}catch(_){}}
-document.getElementById('collage').innerHTML=[1,2,4,5].map(i=>cover(P[i],i)).join('');
-document.getElementById('cats').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b)return;cat=b.dataset.c;renderCats();renderGrid()});
-document.getElementById('circles').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b)return;cat=b.dataset.c;renderCats();renderGrid();document.getElementById('shop').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})});
-document.getElementById('grid').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(!b)return;const i=+b.dataset.f;favs.has(i)?favs.delete(i):favs.add(i);b.setAttribute('aria-pressed',favs.has(i))});
-document.getElementById('sf').addEventListener('submit',e=>{e.preventDefault();cat='all';renderCats();renderGrid();document.getElementById('shop').scrollIntoView()});
-q.addEventListener('input',renderGrid);
-document.getElementById('l-en').addEventListener('click',()=>setLang('en'));
-document.getElementById('l-tr').addEventListener('click',()=>setLang('tr'));
-let l='en';try{l=localStorage.getItem('pc-lang')||((navigator.language||'').startsWith('tr')?'tr':'en')}catch(_){}
-setLang(l);
+const T = {
+  en: {
+    nHow:'How it works', nSell:'For sellers', nShop:'Browse the shop', nFaq:'Questions',
+    h1:'Your shop. Your customers. No middleman.',
+    lead:"PeerCraft is a marketplace app for digital goods where every shop belongs to its maker. Buyers pay you directly in HOT, and your store lives on your own computer, not on a company's server.",
+    cta1:'Become a founding seller', cta2:'Browse the shop',
+    f1:'No listing fees', f2:'Paid straight to your wallet', f3:'Built on Holochain',
+    mDisc:'Discover', mShop:'My shop', mSales:'Sales', mOrd:'Orders', mSeller:'Your shop',
+    tTitle:'Paid · 120 HOT', tSub:'Weekly planner, delivered to the buyer',
+    feesH:'Keep what you earn',
+    feesP:'On a typical marketplace, fees come off every sale. On PeerCraft the buyer pays you directly, so the full price reaches your wallet. The buyer covers the small network fee.',
+    fee:[['PeerCraft','$10.00',100,'keep'],['Typical marketplace','about $8.60',86,'keep other']],
+    feeNote:'You keep from a $10 sale. Marketplace example uses common US fees: $0.20 listing, 6.5% transaction, 3% + $0.25 payment processing, before any ads.',
+    howH:'How it works',
+    steps:[['Open your shop','Install the free PeerCraft app and give your shop a name and your HOT wallet address.'],
+           ['Add your products','List templates, e-books, music and more, or bring your listings over from Etsy, Shopify or Amazon with a CSV file.'],
+           ['Get paid directly','A buyer pays the price in HOT from their wallet straight to yours. No payout waits.'],
+           ['The file is delivered','Your app checks the payment and sends the file, encrypted so only that buyer can open it.']],
+    whyH:'Built for creators, not for a platform',
+    trio:[['Your data stays yours','Your shop, products and sales history are kept on your own device and signed with your own key. Nobody can shut your shop or lock you out.'],
+          ['One click to move in','Already selling elsewhere? Export your listings and import them into PeerCraft in one go: titles, prices, descriptions and photos.'],
+          ['Private by design','Orders are shared only between buyer and seller. Files travel encrypted for the buyer alone, never through a company server.']],
+    foundH:'Be one of the first shops',
+    foundP:'We are looking for creators who sell templates, e-books, music, fonts, art or courses to open the first PeerCraft shops. Tell us what you make and we will get you set up.',
+    foundB:'Say hello on the Holochain forum',
+    perks:['Personal help moving your listings','No fees in the first version','A real say in what gets built next'],
+    faqH:'Questions',
+    qa:[['Do I need to know about Holochain or crypto?','No. You install one app. To get paid you need a wallet that holds HOT, such as MetaMask, and we will publish a short guide for it.'],
+        ['Can people browse without installing anything?','Yes. Anyone can look through the shop in their browser. Buying happens in the free PeerCraft app, which you install once.'],
+        ['Does PeerCraft take a cut of sales?','Not in the first version. Payments go directly from the buyer\'s wallet to the seller\'s wallet.'],
+        ['Is there a PeerCraft token?','No. PeerCraft uses HOT, the existing token of the Holo ecosystem. We are not selling any token.'],
+        ['When can I use it?','The first version is being tested now with a small group of founding sellers, before a public desktop app for Windows, Mac and Linux.']],
+    foot:'Built on Holochain. Early project, first version in testing.'
+  },
+  tr: {
+    nHow:'Nasıl çalışır', nSell:'Satıcılar için', nShop:'Mağazayı gez', nFaq:'Sorular',
+    h1:'Senin mağazan. Senin müşterilerin. Aracı yok.',
+    lead:'PeerCraft, her mağazanın kendi üreticisine ait olduğu bir dijital ürün pazarı uygulaması. Alıcılar sana doğrudan HOT ile öder, mağazan bir şirketin sunucusunda değil kendi bilgisayarında durur.',
+    cta1:'Kurucu satıcı ol', cta2:'Mağazayı gez',
+    f1:'Listeleme ücreti yok', f2:'Ödeme doğrudan cüzdanına', f3:'Holochain üzerinde',
+    mDisc:'Keşfet', mShop:'Mağazam', mSales:'Satışlar', mOrd:'Siparişler', mSeller:'Senin mağazan',
+    tTitle:'Ödendi · 120 HOT', tSub:'Haftalık planlayıcı alıcıya teslim edildi',
+    feesH:'Kazandığın sende kalsın',
+    feesP:'Tipik bir pazar yerinde her satıştan ücret kesilir. PeerCraft\'ta alıcı sana doğrudan öder, fiyatın tamamı cüzdanına gelir. Küçük ağ ücretini alıcı karşılar.',
+    fee:[['PeerCraft','10,00 $',100,'keep'],['Tipik pazar yeri','yaklaşık 8,60 $',86,'keep other']],
+    feeNote:'10 dolarlık bir satıştan sana kalan. Pazar yeri örneği ABD\'deki yaygın ücretlere göre: 0,20 $ listeleme, %6,5 işlem, %3 + 0,25 $ ödeme işleme, reklamlar hariç.',
+    howH:'Nasıl çalışır',
+    steps:[['Mağazanı aç','Ücretsiz PeerCraft uygulamasını kur, mağazana bir isim ver ve HOT cüzdan adresini ekle.'],
+           ['Ürünlerini ekle','Şablon, e-kitap, müzik ve daha fazlasını listele ya da Etsy, Shopify veya Amazon\'daki ürünlerini bir CSV dosyasıyla taşı.'],
+           ['Ödemeyi doğrudan al','Alıcı fiyatı kendi cüzdanından doğrudan seninkine HOT ile öder. Ödeme beklemek yok.'],
+           ['Dosya teslim edilir','Uygulaman ödemeyi kontrol eder ve dosyayı, sadece o alıcının açabileceği şekilde şifreleyip gönderir.']],
+    whyH:'Platform için değil, üreticiler için',
+    trio:[['Verin sende kalır','Mağazan, ürünlerin ve satış geçmişin kendi cihazında durur ve kendi anahtarınla imzalanır. Kimse mağazanı kapatamaz.'],
+          ['Tek tıkla taşın','Başka bir yerde mi satıyorsun? Ürünlerini dışa aktar ve tek seferde PeerCraft\'a al: başlıklar, fiyatlar, açıklamalar ve fotoğraflar.'],
+          ['Gizlilik baştan tasarımda','Siparişler sadece alıcı ve satıcı arasında paylaşılır. Dosyalar sadece alıcı için şifrelenir, hiçbir şirket sunucusundan geçmez.']],
+    foundH:'İlk mağazalardan biri ol',
+    foundP:'Şablon, e-kitap, müzik, yazı tipi, sanat veya kurs satan üreticileri ilk PeerCraft mağazalarını açmaya davet ediyoruz. Ne ürettiğini anlat, kurulumda yardımcı olalım.',
+    foundB:'Holochain forumunda merhaba de',
+    perks:['Ürünlerini taşımada birebir yardım','İlk sürümde hiçbir ücret yok','Bundan sonra ne yapılacağına gerçekten söz hakkı'],
+    faqH:'Sorular',
+    qa:[['Holochain veya kripto bilmem gerekiyor mu?','Hayır. Tek bir uygulama kurarsın. Ödeme almak için HOT tutan bir cüzdan (örneğin MetaMask) gerekir, bunun için kısa bir rehber yayınlayacağız.'],
+        ['İnsanlar hiçbir şey kurmadan gezebilir mi?','Evet. Herkes mağazayı tarayıcıdan gezebilir. Satın alma, bir kere kurulan ücretsiz PeerCraft uygulamasında yapılır.'],
+        ['PeerCraft satışlardan pay alıyor mu?','İlk sürümde hayır. Ödemeler doğrudan alıcının cüzdanından satıcının cüzdanına gider.'],
+        ['PeerCraft\'ın bir tokenı var mı?','Hayır. PeerCraft, Holo ekosisteminin mevcut tokenı HOT\'u kullanır. Herhangi bir token satmıyoruz.'],
+        ['Ne zaman kullanabilirim?','İlk sürüm şu an küçük bir kurucu satıcı grubuyla test ediliyor. Ardından Windows, Mac ve Linux için herkese açık masaüstü uygulaması gelecek.']],
+    foot:'Holochain üzerinde. Erken aşamada bir proje, ilk sürüm test ediliyor.'
+  }
+};
+
+const ART = [
+  ['#ffd25e','#1f2a6b','doc'],['#2346ff','#ffd25e','disc'],['#f1e3d0','#c2410c','book'],
+  ['#163d2e','#ffb3a7','font'],['#ffb3a7','#163d2e','plant'],['#e5dcff','#4b2bd1','play']
+];
+function art([bg, fg, kind]) {
+  const s = {
+    doc: `<rect x="34" y="22" width="52" height="56" rx="5" fill="${fg}"/><rect x="42" y="32" width="26" height="5" rx="2.5" fill="${bg}"/><rect x="42" y="44" width="36" height="4" rx="2" fill="${bg}" opacity=".6"/><rect x="42" y="54" width="30" height="4" rx="2" fill="${bg}" opacity=".6"/><rect x="42" y="64" width="34" height="4" rx="2" fill="${bg}" opacity=".6"/>`,
+    disc: `<circle cx="60" cy="50" r="30" fill="#111"/><circle cx="60" cy="50" r="20" fill="none" stroke="#333" stroke-width="2"/><circle cx="60" cy="50" r="9" fill="${fg}"/>`,
+    book: `<rect x="38" y="20" width="44" height="60" rx="4" fill="${fg}"/><rect x="38" y="20" width="7" height="60" fill="#0002"/><circle cx="64" cy="56" r="10" fill="${bg}"/><rect x="52" y="30" width="22" height="4" rx="2" fill="${bg}"/>`,
+    font: `<text x="60" y="64" text-anchor="middle" font-family="Georgia,serif" font-size="44" fill="${fg}">Aa</text><rect x="38" y="72" width="44" height="3" rx="1.5" fill="${fg}" opacity=".6"/>`,
+    plant: `<rect x="36" y="18" width="48" height="64" rx="3" fill="#fff6ee" stroke="${fg}" stroke-width="3"/><path d="M60 72V44" stroke="${fg}" stroke-width="3"/><path d="M60 54c-10-2-14-10-12-16 8 0 13 6 12 16zM60 50c8-1 12-8 10-14-7 1-11 6-10 14z" fill="${fg}"/>`,
+    play: `<rect x="28" y="26" width="64" height="44" rx="6" fill="#fff"/><path d="M54 38v20l16-10z" fill="${fg}"/><rect x="34" y="62" width="30" height="3" rx="1.5" fill="${fg}"/>`
+  }[kind];
+  return `<svg viewBox="0 0 120 100" aria-hidden="true"><rect width="120" height="100" fill="${bg}"/>${s}</svg>`;
+}
+const TILES = [['Weekly planner','120 HOT'],['Lo-fi beats vol. 2','300 HOT'],['Home baking e-book','180 HOT'],['Display font','450 HOT'],['Botanical prints','250 HOT'],['Watercolor course','900 HOT']];
+document.getElementById('tiles').innerHTML = TILES.map((t, i) => `<div class="tile">${art(ART[i])}<b>${t[0]}</b><small>${t[1]}</small></div>`).join('');
+
+const icons = [
+  '<svg viewBox="0 0 52 52" aria-hidden="true"><rect width="52" height="52" rx="16" fill="#ff5b1f"/><path d="M14 25 26 15l12 10v13H14z" fill="#160b05"/><rect x="23" y="29" width="6" height="9" rx="1" fill="#ff5b1f"/></svg>',
+  '<svg viewBox="0 0 52 52" aria-hidden="true"><rect width="52" height="52" rx="16" fill="#ff5b1f"/><path d="M14 26h20m-7-8 8 8-8 8" stroke="#160b05" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/><rect x="36" y="15" width="4" height="22" rx="2" fill="#160b05"/></svg>',
+  '<svg viewBox="0 0 52 52" aria-hidden="true"><rect width="52" height="52" rx="16" fill="#ff5b1f"/><rect x="16" y="24" width="20" height="15" rx="3" fill="#160b05"/><path d="M20 24v-4a6 6 0 0 1 12 0v4" stroke="#160b05" stroke-width="3.5" fill="none"/></svg>'
+];
+const check = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#ff5b1f"/><path d="m7 12 3.5 3.5L17 9" stroke="#160b05" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
+let lang = (localStorage.getItem('pc-lang') || (navigator.language || '').slice(0, 2)) === 'tr' ? 'tr' : 'en';
+function render() {
+  const t = T[lang];
+  document.documentElement.lang = lang;
+  document.querySelectorAll('[data-k]').forEach(el => { if (typeof t[el.dataset.k] === 'string') el.textContent = t[el.dataset.k]; });
+  document.querySelectorAll('[data-lang]').forEach(b => b.setAttribute('aria-pressed', b.dataset.lang === lang));
+  document.getElementById('feeRows').innerHTML = t.fee.map(([name, amt, pct, cls]) =>
+    `<div class="row"><div class="lbl"><span>${name}</span><span>${amt}</span></div><div class="track"><i class="${cls}" style="width:${pct}%"></i><i class="cut" style="width:${100 - pct}%"></i></div></div>`).join('') +
+    `<p class="note">${t.feeNote}</p>`;
+  document.getElementById('steps').innerHTML = t.steps.map(([h, p]) => `<li><h3>${h}</h3><p>${p}</p></li>`).join('');
+  document.getElementById('trio').innerHTML = t.trio.map(([h, p], i) => `<div>${icons[i]}<h3>${h}</h3><p>${p}</p></div>`).join('');
+  document.getElementById('perks').innerHTML = t.perks.map(p => `<li>${check}<span>${p}</span></li>`).join('');
+  document.getElementById('qa').innerHTML = t.qa.map(([q, a]) => `<details><summary>${q}</summary><p>${a}</p></details>`).join('');
+}
+document.querySelector('.lang').addEventListener('click', e => {
+  const b = e.target.closest('[data-lang]'); if (!b) return;
+  lang = b.dataset.lang; localStorage.setItem('pc-lang', lang); render();
+});
+render();
 }
 </script>
 </body>
