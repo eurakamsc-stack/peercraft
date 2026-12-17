@@ -1,0 +1,45 @@
+use hdk::prelude::*;
+use marketplace_integrity::*;
+
+#[hdk_extern]
+pub fn create_order(order: Order) -> ExternResult<Record> {
+    let order_hash = create_entry(&EntryTypes::Order(order.clone()))?;
+    create_link(
+        order.product_hash.clone(),
+        order_hash.clone(),
+        LinkTypes::ProductToOrders,
+        (),
+    )?;
+    let record = get(order_hash.clone(), GetOptions::default())?.ok_or(wasm_error!(
+        WasmErrorInner::Guest("Could not find the newly created Order".to_string())
+    ))?;
+    let my_agent_pub_key = agent_info()?.agent_initial_pubkey;
+    create_link(
+        my_agent_pub_key,
+        order_hash.clone(),
+        LinkTypes::MyOrders,
+        (),
+    )?;
+    Ok(record)
+}
+
+#[hdk_extern]
+pub fn get_order(order_hash: ActionHash) -> ExternResult<Option<Record>> {
+    let Some(details) = get_details(order_hash, GetOptions::default())? else {
+        return Ok(None);
+    };
+    match details {
+        Details::Record(details) => Ok(Some(details.record)),
+        _ => Err(wasm_error!(WasmErrorInner::Guest(
+            "Malformed get details response".to_string()
+        ))),
+    }
+}
+
+#[hdk_extern]
+pub fn get_orders_for_product(product_hash: ActionHash) -> ExternResult<Vec<Link>> {
+    get_links(
+        LinkQuery::try_new(product_hash, LinkTypes::ProductToOrders)?,
+        GetStrategy::default(),
+    )
+}

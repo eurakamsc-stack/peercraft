@@ -1,0 +1,17 @@
+manifest_version: '0'
+name: marketplace
+integrity:
+  network_seed: null
+  properties: null
+  zomes:
+  - name: marketplace_integrity
+    hash: null
+    path: ../../../target/wasm32-unknown-unknown/release/marketplace_integrity.wasm
+    dependencies: null
+coordinator:
+  zomes:
+  - name: marketplace
+    hash: null
+    path: ../../../target/wasm32-unknown-unknown/release/marketplace.wasm
+    dependencies:
+    - name: marketplace_integrity
