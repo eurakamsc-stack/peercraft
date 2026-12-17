@@ -73,6 +73,9 @@ header{position:sticky}.top{position:relative}
 .pp .price{font-size:28px;margin:4px 0 10px}
 .buy{display:flex;width:100%;align-items:center;justify-content:center;min-height:52px;border-radius:999px;background:var(--ink);color:var(--bg);font-weight:700;text-decoration:none;border:0;cursor:pointer;font-size:17px}
 [hidden]{display:none!important}
+.slink{color:inherit;font-weight:600}
+.shead{display:flex;gap:20px;align-items:center;margin:8px 0 28px}.shead h1{margin:0 0 4px}.shead p{margin:0 0 6px;color:var(--soft);max-width:70ch}
+.slogo{width:88px;height:88px;flex:none;border-radius:50%;overflow:hidden;background:var(--tint);display:grid;place-items:center;font-size:36px;font-weight:700}.slogo img{width:100%;height:100%;object-fit:cover}
 .co{margin-top:14px;display:grid;gap:12px}
 .co fieldset{border:0;padding:0;margin:0;display:flex;gap:8px;flex-wrap:wrap}
 .co legend,.co label>span{font-size:13px;font-weight:600;color:var(--soft);margin-bottom:4px;display:block}
@@ -261,7 +264,7 @@ const manual = () => { try { return localStorage.getItem('pc-lang-manual') === '
 function fromBrowser() { for (const l of (navigator.languages || [navigator.language || ''])) { const k = (l || '').slice(0, 2).toLowerCase(); if (T[k]) return k; } return null; }
 let lang = (() => { let s = null; try { s = localStorage.getItem('pc-lang'); } catch {} return (s && T[s]) ? s : (fromBrowser() || 'en'); })();
 if (!manual()) fetch('/cc').then(r => r.json()).then(d => { const k = CC[d.c]; if (k && k !== lang && !manual()) { lang = k; applyLang(); } }).catch(() => {});
-let state = {products: null, demo: false, error: false, cat: '', q: '', fav: false};
+let state = {products: null, demo: false, error: false, cat: '', q: '', fav: false, store: ''};
 const t = () => Object.assign({}, T.en, T[lang]);
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -306,7 +309,7 @@ const SAMPLES = [
   ['Woven storage basket','home','Rush & Reed','610',4.9,7,'play']
 ].map(([title, category, store, price, avg, n, img], i) => ({
   id: 'sample-' + i, title, category, price_hot: price, price_fiat: FIAT[title], rating_avg: avg, rating_count: n,
-  store: {name: store, currency: 'USD'}, description: '', _img: '/img/' + img + '.jpg', updated_at: 0
+  store: {id: 'sample-' + store.toLowerCase().replace(/[^a-z0-9]+/g, '-'), name: store, currency: 'USD', description: '', logo: ''}, description: '', _img: '/img/' + img + '.jpg', updated_at: 0
 }));
 function sampleArt(p) { return `<img src="${p._img}" alt="${esc(p.title)}" loading="lazy">`; }
 
@@ -330,8 +333,19 @@ function visible() {
   const q = state.q.trim().toLowerCase();
   return (state.products || []).filter(p =>
     (!state.fav || favs.has(p.id)) &&
+    (!state.store || p.store.id === state.store) &&
     (!state.cat || (GROUPS[state.cat] || [state.cat]).includes(p.category)) &&
     (!q || (p.title + ' ' + p.description + ' ' + p.store.name).toLowerCase().includes(q)));
+}
+function shopHead(list) {
+  const st = (list[0] || {}).store || {name: '…'};
+  const rated = list.filter(p => p.rating_count);
+  const n = rated.reduce((a, p) => a + p.rating_count, 0);
+  const avg = n ? rated.reduce((a, p) => a + p.rating_avg * p.rating_count, 0) / n : 0;
+  const logo = st.logo && st.logo.startsWith('data:image/') ? `<img src="${esc(st.logo)}" alt="">` : `<span>${esc((st.name || '?').trim().charAt(0).toUpperCase())}</span>`;
+  document.title = st.name + ' · PeerCraft';
+  return `<a class="back" href="#/">${t().back}</a><div class="shead"><div class="slogo">${logo}</div><div><h1>${esc(st.name)}</h1>` +
+    `${st.description ? `<p>${esc(st.description)}</p>` : ''}${stars(avg, n)}<span class="count">${t().count(list.length)}</span></div></div>`;
 }
 function renderCats() {
   $('#cats').innerHTML = ['', ...BAR].map(c =>
@@ -342,7 +356,7 @@ function renderCats() {
 }
 function card(p) {
   const art = p._img ? sampleArt(p) : `<img alt="" data-img="${esc(p.id)}" loading="lazy" hidden>`;
-  const link = p._img ? '#/' : '#/p/' + encodeURIComponent(p.id);
+  const link = p._img ? '#/s/' + encodeURIComponent(p.store.id) : '#/p/' + encodeURIComponent(p.id);
   return `<a class="item" href="${link}"><div class="im">${art}${favBtn(p)}</div><h3>${esc(p.title)}</h3>` +
     `<div class="shop">${esc(t().by)} ${esc(p.store.name)}${p._img ? ' · ' + t().sample : ''}</div>${stars(p.rating_avg, p.rating_count)}<div class="price">${price(p)}</div></a>`;
 }
@@ -362,6 +376,7 @@ function renderList() {
     return;
   }
   const list = visible();
+  if (state.store) { main.innerHTML = note + shopHead(list) + `<div class="grid">${list.map(card).join('')}</div>`; fillImages(main); return; }
   main.innerHTML = note + `<div class="intro"><div><h1>${state.fav ? t().favTitle : t().title}</h1><p>${state.fav ? t().favEmpty : t().lead}</p></div><span class="count">${t().count(list.length)}</span></div>` +
     `<div class="grid">${list.length ? list.map(card).join('') : `<div class="empty">${t().none}</div>`}</div>`;
   fillImages(main);
@@ -386,7 +401,7 @@ async function renderProduct(id) {
       <div class="reviews"><h2>${t().reviews}</h2>${revs}</div></div>
     <div><span class="pill">${esc(t().cat[p.category] || p.category)}</span>
       <h1 style="margin-top:10px">${esc(p.title)}</h1>
-      <div class="shop">${esc(t().by)} ${esc(p.store.name)}</div>${stars(p.rating_avg, p.rating_count)}
+      <div class="shop">${esc(t().by)} <a class="slink" href="#/s/${encodeURIComponent(p.store.id)}">${esc(p.store.name)}</a></div>${stars(p.rating_avg, p.rating_count)}
       <div class="price">${price(p)}</div>
       ${buyArea(p)}
       <div class="how" ${webMethods(p).length && p.price_fiat && p.store.currency ? 'hidden' : ''}><strong>${t().howTitle}</strong><ol>${t().how.map(s => `<li>${esc(s)}</li>`).join('')}</ol></div>
@@ -503,6 +518,9 @@ function route() {
   const o = location.hash.match(/^#\/order\/([0-9a-f]{32,128})$/);
   if (o && API) return renderOrder(o[1]);
   if (location.hash === '#/orders') return renderOrders();
+  const sm = location.hash.match(/^#\/s\/(.+)$/);
+  state.store = sm ? decodeURIComponent(sm[1]) : '';
+  if (state.store) return renderList();
   const m = location.hash.match(/^#\/p\/(.+)$/);
   if (m && !state.demo && API) renderProduct(decodeURIComponent(m[1])); else renderList();
 }
