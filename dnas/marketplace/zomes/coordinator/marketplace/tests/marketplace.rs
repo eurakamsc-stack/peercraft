@@ -2,6 +2,7 @@
 use holochain::prelude::*;
 use holochain::sweettest::*;
 use marketplace::sales::*;
+use marketplace::order::PlaceOrderInput;
 use marketplace::web::*;
 use marketplace_integrity::*;
 use std::path::Path;
@@ -43,6 +44,11 @@ fn product(store_hash: ActionHash) -> Product {
         price_hot: "1200".into(),
         category: "templates".into(),
         cover_image: String::new(),
+        kind: String::new(),
+        shipping_hot: String::new(),
+        stock: None,
+        ships_to: vec![],
+        processing_days: 0,
     }
 }
 
@@ -100,6 +106,9 @@ async fn buy_deliver_and_review() {
         price_hot: "1".into(),
         buyer_wallet: BUYER_WALLET.into(),
         tx_hash: tx(1),
+        quantity: 0,
+        shipping_hot: String::new(),
+        ship_to: None,
     };
     let res: Result<Record, _> = bob_c.call_fallible(&bob, "create_order", bad.clone()).await;
     assert!(res.is_err(), "order price must match");
@@ -271,6 +280,9 @@ async fn buy_after_price_change() {
                 price_hot: "800".into(),
                 buyer_wallet: BUYER_WALLET.into(),
                 tx_hash: tx(7),
+                quantity: 0,
+                shipping_hot: String::new(),
+                ship_to: None,
             },
         )
         .await;
@@ -299,4 +311,105 @@ async fn buy_after_price_change() {
             },
         )
         .await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn physical_order_ship_and_track() {
+    let (conductors, cells) = setup().await;
+    let (alice_c, bob_c) = (conductors.get(0).unwrap(), conductors.get(1).unwrap());
+    let alice = cells[0].zome("marketplace");
+    let bob = cells[1].zome("marketplace");
+    let alice_key = cells[0].agent_pubkey().clone();
+
+    let store_rec: Record = alice_c.call(&alice, "create_store", store()).await;
+    let mut ring = product(store_rec.action_address().clone());
+    ring.title = "Silver ring".into();
+    ring.category = "jewelry".into();
+    ring.price_hot = "500".into();
+    ring.kind = "physical".into();
+    ring.shipping_hot = "50".into();
+    ring.stock = Some(3);
+    ring.ships_to = vec!["TR".into(), "DE".into()];
+    ring.processing_days = 2;
+
+    // Bad shipping data is rejected.
+    let mut bad = ring.clone();
+    bad.ships_to = vec!["turkey".into()];
+    let res: Result<Record, _> = alice_c.call_fallible(&alice, "create_product", bad).await;
+    assert!(res.is_err(), "country codes must be two letters");
+
+    // A physical product is listed right away, without a file.
+    let product_rec: Record = alice_c.call(&alice, "create_product", ring.clone()).await;
+    let product_hash = product_rec.action_address().clone();
+    await_consistency(&cells).await.unwrap();
+    let listed: Vec<WebProduct> = bob_c.call(&bob, "web_list_products", ()).await;
+    assert_eq!(listed.len(), 1);
+    assert_eq!(listed[0].kind, "physical");
+    assert_eq!(listed[0].shipping_hot, "50");
+    assert!(listed[0].in_stock);
+
+    let order = |qty: u32, shipping: &str, n: u8| Order {
+        product_hash: product_hash.clone(),
+        seller: alice_key.clone(),
+        price_hot: "500".into(),
+        buyer_wallet: BUYER_WALLET.into(),
+        tx_hash: tx(n),
+        quantity: qty,
+        shipping_hot: shipping.into(),
+        ship_to: None,
+    };
+
+    // No address, wrong shipping or too many items: rejected.
+    let res: Result<Record, _> = bob_c.call_fallible(&bob, "create_order", order(1, "50", 1)).await;
+    assert!(res.is_err(), "physical order needs an address");
+    let res: Result<Record, _> = bob_c
+        .call_fallible(&bob, "place_order", PlaceOrderInput { order: order(1, "0", 2), address: Some("x".into()) })
+        .await;
+    assert!(res.is_err(), "shipping must match");
+    let res: Result<Record, _> = bob_c
+        .call_fallible(&bob, "place_order", PlaceOrderInput { order: order(4, "50", 3), address: Some("x".into()) })
+        .await;
+    assert!(res.is_err(), "cannot order more than the stock");
+
+    // Bob orders two rings with his address.
+    let address = "Bob Builder\nAtaturk Cd. 1\n34000 Istanbul\nTR";
+    let order_rec: Record = bob_c
+        .call(&bob, "place_order", PlaceOrderInput { order: order(2, "50", 4), address: Some(address.into()) })
+        .await;
+    let order_hash = order_rec.action_address().clone();
+    await_consistency(&cells).await.unwrap();
+
+    // Only buyer and seller can read the address; it is not in the public entry.
+    let seen: Option<String> = alice_c.call(&alice, "read_ship_to", order_hash.clone()).await;
+    assert_eq!(seen.as_deref(), Some(address));
+    let mine: Option<String> = bob_c.call(&bob, "read_ship_to", order_hash.clone()).await;
+    assert_eq!(mine.as_deref(), Some(address));
+    let stored: Order = order_rec.entry().to_app_option().unwrap().unwrap();
+    let raw = format!("{:?}", stored);
+    assert!(!raw.contains("Istanbul"), "address must be encrypted");
+
+    // A physical order cannot be "delivered" as a file; it is shipped.
+    let res: Result<Record, _> = alice_c.call_fallible(&alice, "deliver_order", order_hash.clone()).await;
+    assert!(res.is_err());
+    let shipment = Shipment { carrier: "PTT Kargo".into(), tracking: "TR123\"456".into(), note: "Thanks!".into() };
+    let res: Result<Record, _> = bob_c
+        .call_fallible(&bob, "ship_order", ShipOrderInput { order_hash: order_hash.clone(), shipment: shipment.clone() })
+        .await;
+    assert!(res.is_err(), "buyer cannot ship");
+    let _: Record = alice_c
+        .call(&alice, "ship_order", ShipOrderInput { order_hash: order_hash.clone(), shipment })
+        .await;
+    await_consistency(&cells).await.unwrap();
+
+    // Bob sees the tracking info.
+    let opened: Option<OpenedFile> = bob_c.call(&bob, "open_delivery", order_hash.clone()).await;
+    let opened = opened.expect("shipment notice");
+    assert_eq!(opened.mime, SHIPMENT_MIME);
+    let text = String::from_utf8(opened.data).unwrap();
+    assert!(text.contains("PTT Kargo") && text.contains("TR123\\\"456"), "{text}");
+
+    // Stock went from 3 to 1.
+    let latest: Option<Record> = bob_c.call(&bob, "get_latest_product", product_hash.clone()).await;
+    let p: Product = latest.unwrap().entry().to_app_option().unwrap().unwrap();
+    assert_eq!(p.stock, Some(1));
 }

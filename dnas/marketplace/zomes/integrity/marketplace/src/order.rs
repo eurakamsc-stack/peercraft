@@ -9,6 +9,21 @@ pub struct Order {
     pub price_hot: String,
     pub buyer_wallet: String,
     pub tx_hash: String,
+    /// How many items (physical products only; 0 is read as 1).
+    #[serde(default)]
+    pub quantity: u32,
+    /// Shipping price copied from the product (physical products only).
+    #[serde(default)]
+    pub shipping_hot: String,
+    /// Delivery address, boxed so only the buyer and seller can read it.
+    #[serde(default)]
+    pub ship_to: Option<XSalsa20Poly1305EncryptedData>,
+}
+
+impl Order {
+    pub fn units(&self) -> u32 {
+        self.quantity.max(1)
+    }
 }
 
 pub fn validate_create_order(
@@ -31,6 +46,22 @@ pub fn validate_create_order(
     }
     if !is_tx_hash(&order.tx_hash) {
         return invalid("Payment transaction hash is not valid");
+    }
+    if product.is_physical() {
+        if order.units() > MAX_QUANTITY {
+            return invalid("You can order at most 99 items at once");
+        }
+        if product.stock.map_or(false, |left| order.units() > left) {
+            return invalid("Not enough items in stock");
+        }
+        if normalize_amount(&order.shipping_hot) != normalize_amount(&product.shipping_hot) {
+            return invalid("Order shipping must match the product shipping price");
+        }
+        if order.ship_to.is_none() {
+            return invalid("Physical orders need a delivery address");
+        }
+    } else if order.quantity > 1 || !order.shipping_hot.is_empty() || order.ship_to.is_some() {
+        return invalid("Digital orders have no quantity, shipping or address");
     }
     Ok(ValidateCallbackResult::Valid)
 }

@@ -2,7 +2,7 @@ import { derived, writable } from "svelte/store";
 
 const en = {
   discover: "Discover", myShop: "My shop", orders: "My orders", sales: "Sales", settings: "Payment settings",
-  search: "Search for templates, e-books, music…", all: "All",
+  search: "Search for jewelry, ceramics, templates, music…", all: "All",
   templates: "Templates", ebooks: "E-books", music: "Music", fonts: "Fonts", art: "Printable art", courses: "Courses",
   emptyShelves: "No products yet. Open a shop and list the first one.", noMatch: "Nothing matches that search.",
   by: "by", instant: "Instant download", reviews: "Reviews", noReviews: "No reviews yet.",
@@ -32,11 +32,19 @@ const en = {
   impRate: "How many HOT for one unit of your current currency? You can change each price later.",
   impGo: "Import {n} products", impDone: "Imported {n} products. Now attach a file to each one.", impNoImg: "{n} photos could not be copied; add covers by hand.",
   needShop: "Open your shop first.", saving: "Saving…", errors: "Something went wrong",
+  jewelry: "Jewelry", ceramics: "Ceramics", candles: "Candles", textiles: "Knitwear & textiles", accessories: "Bags & accessories", home: "Home & living", handmade_art: "Handmade art", other: "Other handmade",
+  kindDigital: "Digital file", kindPhysical: "Handmade item (shipped)", shipping: "Shipping in HOT (0 = free)", stock: "Items in stock (empty = no limit)",
+  shipsTo: "Ships to (country codes like TR, DE, US; empty = worldwide)", processing: "Days to prepare before shipping",
+  freeShipping: "Free shipping", plusShipping: "+ {n} HOT shipping", soldOut: "Sold out", left: "{n} left", worldwide: "Ships worldwide", shipsOnly: "Ships to: {n}", readyIn: "Ships in {n} days",
+  quantity: "Quantity", total: "Total", address: "Delivery address (name, street, city, postcode, country)", addressNote: "Encrypted: only the seller can read it.",
+  shipFile: "Shipped by post", paidShip: "Paid: ready to ship", carrier: "Carrier", tracking: "Tracking number", note: "Note to buyer (optional)",
+  markShipped: "Mark as shipped", shipped: "Shipped", shipTo: "Ship to", waitingShip: "Waiting for the seller to ship", trackingInfo: "Tracking",
+  noFileNeeded: "Shipped by you: no file needed.",
 };
 type Dict = typeof en;
 const tr: Dict = {
   discover: "Keşfet", myShop: "Mağazam", orders: "Siparişlerim", sales: "Satışlarım", settings: "Ödeme ayarları",
-  search: "Şablon, e-kitap, müzik ara…", all: "Tümü",
+  search: "Takı, seramik, şablon, müzik ara…", all: "Tümü",
   templates: "Şablonlar", ebooks: "E-kitaplar", music: "Müzik", fonts: "Fontlar", art: "Basılabilir sanat", courses: "Kurslar",
   emptyShelves: "Henüz ürün yok. Bir mağaza açıp ilk ürünü ekle.", noMatch: "Bu aramaya uygun ürün yok.",
   by: "satıcı:", instant: "Anında indirme", reviews: "Yorumlar", noReviews: "Henüz yorum yok.",
@@ -66,6 +74,14 @@ const tr: Dict = {
   impRate: "Şu anki para biriminin 1 birimi kaç HOT olsun? Her fiyatı sonra değiştirebilirsin.",
   impGo: "{n} ürünü aktar", impDone: "{n} ürün aktarıldı. Şimdi her birine dosyasını ekle.", impNoImg: "{n} fotoğraf kopyalanamadı, kapakları elle ekle.",
   needShop: "Önce mağazanı aç.", saving: "Kaydediliyor…", errors: "Bir şeyler ters gitti",
+  jewelry: "Takı", ceramics: "Seramik", candles: "Mumlar", textiles: "Örgü ve tekstil", accessories: "Çanta ve aksesuar", home: "Ev ve yaşam", handmade_art: "El yapımı sanat", other: "Diğer el yapımı",
+  kindDigital: "Dijital dosya", kindPhysical: "El yapımı ürün (kargoyla)", shipping: "HOT cinsinden kargo (0 = ücretsiz)", stock: "Stok adedi (boş = sınırsız)",
+  shipsTo: "Gönderilen ülkeler (TR, DE, US gibi kodlar; boş = tüm dünya)", processing: "Kargoya vermeden önce hazırlık günü",
+  freeShipping: "Ücretsiz kargo", plusShipping: "+ {n} HOT kargo", soldOut: "Tükendi", left: "{n} adet kaldı", worldwide: "Tüm dünyaya gönderim", shipsOnly: "Gönderim: {n}", readyIn: "{n} günde kargoda",
+  quantity: "Adet", total: "Toplam", address: "Teslimat adresi (ad, sokak, şehir, posta kodu, ülke)", addressNote: "Şifrelenir: yalnızca satıcı okuyabilir.",
+  shipFile: "Kargoyla gönderilir", paidShip: "Ödendi: kargoya hazır", carrier: "Kargo firması", tracking: "Takip numarası", note: "Alıcıya not (isteğe bağlı)",
+  markShipped: "Kargoya verildi olarak işaretle", shipped: "Kargoda", shipTo: "Gönderim adresi", waitingShip: "Satıcının kargolaması bekleniyor", trackingInfo: "Kargo takibi",
+  noFileNeeded: "Sen kargolayacaksın: dosya gerekmez.",
 };
 
 const start = (() => {
@@ -80,3 +96,6 @@ lang.subscribe(l => {
   try { localStorage.setItem("peercraft.lang", l); } catch {}
 });
 export const t = derived(lang, l => (k: keyof Dict) => (l === "tr" ? tr : en)[k]);
+
+/** Fill "{n}" in a translated text. */
+export const fill = (text: string, n: string | number) => text.replace("{n}", String(n));

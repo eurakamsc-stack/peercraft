@@ -1,8 +1,8 @@
 <script lang="ts">
   import type { Api, Item, Product, Review, Store } from "../lib/api";
-  import { sameHash } from "../lib/api";
-  import { checkPayment, connectWallet, injected, isAddress, isTxHash, payWithWallet } from "../lib/eth";
-  import { t } from "../lib/i18n";
+  import { isPhysical, sameHash } from "../lib/api";
+  import { checkPayment, connectWallet, injected, isAddress, isTxHash, orderTotal, payWithWallet } from "../lib/eth";
+  import { fill, t } from "../lib/i18n";
   import type { NetSettings } from "../lib/settings";
   import Cover from "./Cover.svelte";
 
@@ -20,6 +20,15 @@
   let copied = $state("");
 
   let mine = $derived(sameHash(product.author, api.me()));
+  let physical = $derived(isPhysical(product.value));
+  let qty = $state(1);
+  let address = $state("");
+  let stockLeft = $derived(product.value.stock ?? null);
+  let soldOut = $derived(physical && stockLeft !== null && stockLeft <= 0);
+  let maxQty = $derived(Math.min(99, stockLeft ?? 99));
+  let shippingHot = $derived(physical ? product.value.shipping_hot || "0" : "");
+  let total = $derived(orderTotal(product.value.price_hot, physical ? qty : 1, shippingHot));
+  let canOrder = $derived(isAddress(wallet) && isTxHash(tx) && (!physical || (address.trim().length > 5 && qty >= 1 && qty <= maxQty)));
   let avg = $derived(reviews.length ? reviews.reduce((s, r) => s + r.value.rating, 0) / reviews.length : 0);
 
   $effect(() => {
@@ -35,26 +44,28 @@
     msg = ""; busy = true;
     try {
       wallet = await connectWallet();
-      tx = await payWithWallet(net, wallet, store!.value.wallet_address, product.value.price_hot);
+      tx = await payWithWallet(net, wallet, store!.value.wallet_address, total);
     } catch (e: any) { msg = e?.message ?? String(e); }
     busy = false;
   }
 
   async function placeOrder() {
     msg = "";
-    if (!isAddress(wallet) || !isTxHash(tx)) { msg = $t("errors"); return; }
+    if (!canOrder) { msg = $t("errors"); return; }
     busy = true;
     try {
       // Use the latest revision so the price matches what the buyer sees.
       const latest = await api.latestProduct(product.hash);
       const revision = latest!.signed_action.hashed.hash;
-      const check = await checkPayment(net, tx.trim(), wallet.trim(), store!.value.wallet_address, product.value.price_hot)
+      const check = await checkPayment(net, tx.trim(), wallet.trim(), store!.value.wallet_address, total)
         .catch(() => ({ ok: false, pending: true, reason: "" }) as const);
       if (!check.ok && !check.pending) { msg = check.reason; busy = false; return; }
-      await api.createOrder({
+      const order = {
         product_hash: revision, seller: product.author, price_hot: product.value.price_hot,
         buyer_wallet: wallet.trim(), tx_hash: tx.trim(),
-      });
+      };
+      if (physical) await api.placeOrder({ ...order, quantity: qty, shipping_hot: product.value.shipping_hot ?? "" }, address.trim());
+      else await api.createOrder(order);
       ordered();
     } catch (e: any) { msg = e?.message ?? String(e); }
     busy = false;
@@ -69,18 +80,31 @@
     <h1>{product.value.title}</h1>
     {#if store}<p>{$t("by")} <b>{store.value.name}</b></p>{/if}
     <p class="big">{product.value.price_hot} HOT</p>
+    {#if physical}
+      <p class="ship">
+        {shippingHot === "0" ? $t("freeShipping") : fill($t("plusShipping"), shippingHot)}
+        · {product.value.ships_to?.length ? fill($t("shipsOnly"), product.value.ships_to.join(", ")) : $t("worldwide")}
+        {#if product.value.processing_days}· {fill($t("readyIn"), product.value.processing_days)}{/if}
+        {#if stockLeft !== null}· <b class:err={soldOut}>{soldOut ? $t("soldOut") : fill($t("left"), stockLeft)}</b>{/if}
+      </p>
+    {:else}<p class="ship">{$t("instant")}</p>{/if}
     {#if reviews.length}<p>{"★".repeat(Math.round(avg))}{"☆".repeat(5 - Math.round(avg))} <span class="muted">({reviews.length})</span></p>{/if}
     <p class="desc">{product.value.description}</p>
 
     {#if mine}
       <p class="note">{$t("yourProduct")}</p>
     {:else if !buying}
-      <button class="btn" onclick={() => (buying = true)} disabled={!store}>{$t("buy")}</button>
+      <button class="btn" onclick={() => (buying = true)} disabled={!store || soldOut}>{soldOut ? $t("soldOut") : $t("buy")}</button>
     {:else if store}
       <div class="pay">
         <h2>{$t("payTitle")}</h2>
+        {#if physical}
+          <label>{$t("quantity")}<input type="number" min="1" max={maxQty} bind:value={qty} /></label>
+          <label>{$t("address")}<textarea rows="4" bind:value={address} maxlength="1500"></textarea></label>
+          <p class="muted small">🔒 {$t("addressNote")}</p>
+        {/if}
         <p>{$t("payStep1")}</p>
-        <div class="row"><code>{product.value.price_hot} HOT</code></div>
+        <div class="row"><code>{total} HOT</code>{#if physical}<span class="muted small">{$t("total")}: {qty} × {product.value.price_hot} + {shippingHot}</span>{/if}</div>
         <div class="row"><code class="addr">{store.value.wallet_address}</code>
           <button class="ghost" onclick={() => copy(store!.value.wallet_address, "a")}>{copied === "a" ? $t("copied") : $t("copy")}</button></div>
         <p class="muted small">{net.label}</p>
@@ -92,7 +116,7 @@
         <p>{$t("payStep2")}</p>
         <label>{$t("yourWallet")}<input bind:value={wallet} placeholder="0x…" spellcheck="false" /></label>
         <label>{$t("txId")}<input bind:value={tx} placeholder="0x…" spellcheck="false" /></label>
-        <button class="btn" onclick={placeOrder} disabled={busy || !isAddress(wallet) || !isTxHash(tx)}>{busy ? $t("saving") : $t("placeOrder")}</button>
+        <button class="btn" onclick={placeOrder} disabled={busy || !canOrder}>{busy ? $t("saving") : $t("placeOrder")}</button>
         {#if msg}<p class="err">{msg}</p>{/if}
       </div>
     {/if}
@@ -114,6 +138,8 @@
   .im { border-radius: 18px; overflow: hidden; background: var(--card); }
   .big { font-size: 28px; font-weight: 700; margin: 4px 0; }
   .desc { white-space: pre-wrap; }
+  .ship { color: var(--muted, #666); margin: 0 0 8px; }
+  textarea, input[type=number] { width: 100%; }
   .pay { border: 1px solid var(--line); border-radius: 16px; padding: 18px; display: grid; gap: 10px; }
   .pay h2 { margin: 0; }
   .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }

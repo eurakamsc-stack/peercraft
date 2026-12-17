@@ -1,7 +1,18 @@
 use hdi::prelude::*;
 
 /// Product categories the marketplace understands.
-pub const CATEGORIES: [&str; 6] = ["templates", "ebooks", "music", "fonts", "art", "courses"];
+/// The first six are digital; the rest are for handmade, physical goods.
+pub const CATEGORIES: [&str; 14] = [
+    "templates", "ebooks", "music", "fonts", "art", "courses",
+    "jewelry", "ceramics", "candles", "textiles", "accessories", "home", "handmade_art", "other",
+];
+
+/// What a product is: a file delivered in the app, or an item shipped by post.
+pub const KIND_DIGITAL: &str = "digital";
+pub const KIND_PHYSICAL: &str = "physical";
+
+pub const MAX_QUANTITY: u32 = 99;
+pub const MAX_ADDRESS_BYTES: usize = 4_000;
 
 pub const MAX_FILE_BYTES: usize = 3_000_000;
 pub const MAX_IMAGE_CHARS: usize = 400_000;
@@ -41,6 +52,21 @@ pub fn is_price(s: &str) -> bool {
         }
     }
     s.chars().any(|c| ('1'..='9').contains(&c))
+}
+
+/// A price that may also be zero (for free shipping). Empty counts as zero.
+pub fn is_amount(s: &str) -> bool {
+    s.is_empty() || s == "0" || is_price(s)
+}
+
+/// Empty shipping means free shipping.
+pub fn normalize_amount(s: &str) -> &str {
+    if s.is_empty() { "0" } else { s }
+}
+
+/// Two uppercase letters, like "TR" or "US".
+pub fn is_country(s: &str) -> bool {
+    s.len() == 2 && s.chars().all(|c| c.is_ascii_uppercase())
 }
 
 pub fn char_len(s: &str) -> usize {
@@ -90,6 +116,12 @@ mod tests {
         assert!(!is_price("1."));
         assert!(!is_price("1.2.3"));
         assert!(!is_price(""));
+        assert!(is_amount("0"));
+        assert!(is_amount(""));
+        assert!(is_amount("12.5"));
+        assert!(!is_amount("-1"));
+        assert!(is_country("TR"));
+        assert!(!is_country("tr"));
     }
     #[test]
     fn addresses() {

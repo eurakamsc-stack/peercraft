@@ -13,6 +13,19 @@ export function toUnits(amount: string, decimals: number): bigint {
   return BigInt(w) * 10n ** BigInt(decimals) + BigInt((f + "0".repeat(decimals)).slice(0, decimals) || "0");
 }
 
+/** 1200500000000000000000n -> "1200.5" (for 18 decimals). */
+export function fromUnits(v: bigint, decimals: number): string {
+  const base = 10n ** BigInt(decimals);
+  const w = v / base, f = (v % base).toString().padStart(decimals, "0").replace(/0+$/, "");
+  return f ? `${w}.${f}` : `${w}`;
+}
+
+/** What the buyer pays: price × quantity + shipping (all in HOT). */
+export function orderTotal(price: string, quantity = 1, shipping = "", decimals = 18): string {
+  const units = toUnits(price || "0", decimals) * BigInt(Math.max(1, quantity)) + toUnits(shipping || "0", decimals);
+  return fromUnits(units, decimals);
+}
+
 const pad = (hex: string) => hex.replace(/^0x/, "").toLowerCase().padStart(64, "0");
 
 async function rpc(url: string, method: string, params: unknown[]) {

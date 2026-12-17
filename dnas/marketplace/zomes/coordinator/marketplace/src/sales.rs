@@ -107,7 +107,7 @@ pub fn set_product_file(input: SetProductFileInput) -> ExternResult<FileInfo> {
     })
 }
 
-fn list_in_catalogue(product_hash: &ActionHash) -> ExternResult<()> {
+pub(crate) fn list_in_catalogue(product_hash: &ActionHash) -> ExternResult<()> {
     let path = Path::from("all_products");
     let listed = get_links(
         LinkQuery::try_new(path.path_entry_hash()?, LinkTypes::AllProducts)?,
@@ -163,43 +163,46 @@ fn delivery_for_order(order_hash: &ActionHash) -> ExternResult<Option<Record>> {
     Ok(None)
 }
 
-/// Seller: encrypt the product's file for the buyer and publish the delivery.
-/// Call this only after the payment has been checked on Ethereum.
-/// Delivering twice returns the existing delivery.
-#[hdk_extern]
-pub fn deliver_order(order_hash: ActionHash) -> ExternResult<Record> {
-    let order_record = get(order_hash.clone(), GetOptions::default())?
+fn read_order(order_hash: &ActionHash) -> ExternResult<(Record, Order)> {
+    let record = get(order_hash.clone(), GetOptions::default())?
         .ok_or(guest("Order not found"))?;
-    let order: Order = order_record
+    let order: Order = record
         .entry()
         .to_app_option()
         .map_err(|e| wasm_error!(e))?
         .ok_or(guest("Order has no entry"))?;
+    Ok((record, order))
+}
+
+fn read_product(product_hash: &ActionHash) -> ExternResult<Product> {
+    get(product_hash.clone(), GetOptions::default())?
+        .ok_or(guest("Product not found"))?
+        .entry()
+        .to_app_option()
+        .map_err(|e| wasm_error!(e))?
+        .ok_or(guest("Product has no entry"))
+}
+
+/// Encrypt `data` for the order's buyer and publish it as the order's delivery.
+fn publish_delivery(
+    order_hash: ActionHash,
+    buyer: AgentPubKey,
+    file_name: String,
+    mime: String,
+    data: &[u8],
+) -> ExternResult<Record> {
     let seller = me()?;
-    if order.seller != seller {
-        return Err(guest("Only the seller can deliver this order"));
-    }
-    if let Some(existing) = delivery_for_order(&order_hash)? {
-        return Ok(existing);
-    }
-    // The order may point at an older revision of the product: files hang off the original.
-    let original = original_product_hash(&order.product_hash)?;
-    let (_, file) = my_product_files(&original)?
-        .into_iter()
-        .next()
-        .ok_or(guest("Attach a file to this product before delivering"))?;
-    let buyer = order_record.action().author().clone();
     let key = random_bytes(32)?.into_vec();
     let nonce = random_bytes(24)?.into_vec();
     let ciphertext = XChaCha20Poly1305::new(Key::from_slice(&key))
-        .encrypt(XNonce::from_slice(&nonce), file.data.as_ref())
-        .map_err(|_| guest("Could not encrypt the file"))?;
+        .encrypt(XNonce::from_slice(&nonce), data)
+        .map_err(|_| guest("Could not encrypt the delivery"))?;
     let wrapped_key = ed_25519_x_salsa20_poly1305_encrypt(seller, buyer.clone(), key.into())?;
     let delivery_hash = create_entry(&EntryTypes::Delivery(Delivery {
         order_hash: order_hash.clone(),
         buyer,
-        file_name: file.file_name,
-        mime: file.mime,
+        file_name,
+        mime,
         wrapped_key,
         nonce,
         ciphertext,
@@ -211,6 +214,150 @@ pub fn deliver_order(order_hash: ActionHash) -> ExternResult<Record> {
         (),
     )?;
     get(delivery_hash, GetOptions::default())?.ok_or(guest("Could not read the new delivery"))
+}
+
+/// Seller: encrypt the product's file for the buyer and publish the delivery.
+/// Call this only after the payment has been checked on Ethereum.
+/// Delivering twice returns the existing delivery.
+#[hdk_extern]
+pub fn deliver_order(order_hash: ActionHash) -> ExternResult<Record> {
+    let (order_record, order) = read_order(&order_hash)?;
+    if order.seller != me()? {
+        return Err(guest("Only the seller can deliver this order"));
+    }
+    if let Some(existing) = delivery_for_order(&order_hash)? {
+        return Ok(existing);
+    }
+    if read_product(&order.product_hash)?.is_physical() {
+        return Err(guest("This is a physical product: mark it as shipped instead"));
+    }
+    // The order may point at an older revision of the product: files hang off the original.
+    let original = original_product_hash(&order.product_hash)?;
+    let (_, file) = my_product_files(&original)?
+        .into_iter()
+        .next()
+        .ok_or(guest("Attach a file to this product before delivering"))?;
+    let buyer = order_record.action().author().clone();
+    publish_delivery(order_hash, buyer, file.file_name, file.mime, &file.data)
+}
+
+/// The mime type of a shipping notice, so the buyer's app shows tracking instead of a file.
+pub const SHIPMENT_MIME: &str = "application/vnd.peercraft.shipment+json";
+
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
+pub struct Shipment {
+    pub carrier: String,
+    pub tracking: String,
+    pub note: String,
+}
+
+#[derive(Serialize, Deserialize, Debug)]
+pub struct ShipOrderInput {
+    pub order_hash: ActionHash,
+    pub shipment: Shipment,
+}
+
+/// Seller: mark a paid physical order as shipped. The carrier and tracking number
+/// are encrypted for the buyer. If the product tracks stock, it goes down.
+/// Shipping twice returns the existing notice.
+#[hdk_extern]
+pub fn ship_order(input: ShipOrderInput) -> ExternResult<Record> {
+    let (order_record, order) = read_order(&input.order_hash)?;
+    if order.seller != me()? {
+        return Err(guest("Only the seller can ship this order"));
+    }
+    if let Some(existing) = delivery_for_order(&input.order_hash)? {
+        return Ok(existing);
+    }
+    if !read_product(&order.product_hash)?.is_physical() {
+        return Err(guest("This is a digital product: deliver the file instead"));
+    }
+    let s = &input.shipment;
+    if s.carrier.chars().count() > 80 || s.tracking.chars().count() > 120 || s.note.chars().count() > 1000 {
+        return Err(guest("Carrier, tracking number or note is too long"));
+    }
+    let data = serde_json_bytes(s)?;
+    let buyer = order_record.action().author().clone();
+    let record = publish_delivery(
+        input.order_hash,
+        buyer,
+        "shipment.json".into(),
+        SHIPMENT_MIME.into(),
+        &data,
+    )?;
+    reduce_stock(&order.product_hash, order.units())?;
+    Ok(record)
+}
+
+fn serde_json_bytes(s: &Shipment) -> ExternResult<Vec<u8>> {
+    // A tiny hand-written JSON so the zome needs no JSON library.
+    fn esc(v: &str) -> String {
+        let mut o = String::with_capacity(v.len() + 2);
+        for c in v.chars() {
+            match c {
+                '"' => o.push_str("\\\""),
+                '\\' => o.push_str("\\\\"),
+                '\n' => o.push_str("\\n"),
+                '\r' => o.push_str("\\r"),
+                '\t' => o.push_str("\\t"),
+                c if (c as u32) < 0x20 => o.push_str(&format!("\\u{:04x}", c as u32)),
+                c => o.push(c),
+            }
+        }
+        o
+    }
+    Ok(format!(
+        "{{\"carrier\":\"{}\",\"tracking\":\"{}\",\"note\":\"{}\"}}",
+        esc(&s.carrier),
+        esc(&s.tracking),
+        esc(&s.note)
+    )
+    .into_bytes())
+}
+
+fn reduce_stock(product_hash: &ActionHash, units: u32) -> ExternResult<()> {
+    let original = original_product_hash(product_hash)?;
+    let Some(latest) = crate::product::get_latest_product(original.clone())? else {
+        return Ok(());
+    };
+    let product: Product = latest
+        .entry()
+        .to_app_option()
+        .map_err(|e| wasm_error!(e))?
+        .ok_or(guest("Product has no entry"))?;
+    let Some(left) = product.stock else {
+        return Ok(());
+    };
+    let mut updated = product;
+    updated.stock = Some(left.saturating_sub(units));
+    crate::product::update_product(crate::product::UpdateProductInput {
+        original_product_hash: original,
+        previous_product_hash: latest.action_address().clone(),
+        updated_product: updated,
+    })?;
+    Ok(())
+}
+
+/// Buyer or seller: read the delivery address of a physical order.
+#[hdk_extern]
+pub fn read_ship_to(order_hash: ActionHash) -> ExternResult<Option<String>> {
+    let (order_record, order) = read_order(&order_hash)?;
+    let Some(boxed) = order.ship_to else {
+        return Ok(None);
+    };
+    let me = me()?;
+    let buyer = order_record.action().author().clone();
+    let other = if me == order.seller {
+        buyer
+    } else if me == buyer {
+        order.seller
+    } else {
+        return Err(guest("Only the buyer and seller can read this address"));
+    };
+    let bytes = ed_25519_x_salsa20_poly1305_decrypt(me, other, boxed)?;
+    String::from_utf8(bytes.as_ref().to_vec())
+        .map(Some)
+        .map_err(|_| guest("Address is not valid text"))
 }
 
 /// The first version of a product, given any of its revisions.

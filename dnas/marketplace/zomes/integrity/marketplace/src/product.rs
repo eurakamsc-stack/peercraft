@@ -10,6 +10,27 @@ pub struct Product {
     pub price_hot: String,
     pub category: String,
     pub cover_image: String,
+    /// "digital" (default when empty) or "physical".
+    #[serde(default)]
+    pub kind: String,
+    /// Shipping price in HOT for physical products; empty or "0" means free shipping.
+    #[serde(default)]
+    pub shipping_hot: String,
+    /// Items left; `None` means the seller doesn't track stock.
+    #[serde(default)]
+    pub stock: Option<u32>,
+    /// Countries the seller ships to (ISO codes like "TR"); empty means worldwide.
+    #[serde(default)]
+    pub ships_to: Vec<String>,
+    /// Days the seller needs before shipping.
+    #[serde(default)]
+    pub processing_days: u8,
+}
+
+impl Product {
+    pub fn is_physical(&self) -> bool {
+        self.kind == KIND_PHYSICAL
+    }
 }
 
 pub fn validate_create_product(
@@ -36,6 +57,31 @@ pub fn validate_create_product(
     if product.cover_image.len() > MAX_IMAGE_CHARS {
         return invalid("Cover image is too large");
     }
+    validate_product_shipping(&product)
+}
+
+fn validate_product_shipping(product: &Product) -> ExternResult<ValidateCallbackResult> {
+    if !(product.kind.is_empty() || product.kind == KIND_DIGITAL || product.kind == KIND_PHYSICAL) {
+        return invalid("Product kind must be digital or physical");
+    }
+    if !product.is_physical() {
+        if !product.shipping_hot.is_empty() || !product.ships_to.is_empty() {
+            return invalid("Only physical products have shipping");
+        }
+        return Ok(ValidateCallbackResult::Valid);
+    }
+    if !is_amount(&product.shipping_hot) {
+        return invalid("Shipping price must be zero or a positive number of HOT");
+    }
+    if product.ships_to.len() > 250 || !product.ships_to.iter().all(|c| is_country(c)) {
+        return invalid("Ship-to countries must be two-letter codes like TR or US");
+    }
+    if product.processing_days > 90 {
+        return invalid("Processing time can be at most 90 days");
+    }
+    if product.stock.map_or(false, |n| n > 1_000_000) {
+        return invalid("Stock is too large");
+    }
     Ok(ValidateCallbackResult::Valid)
 }
 
@@ -50,6 +96,9 @@ pub fn validate_update_product(
     }
     if product.store_hash != original_product.store_hash {
         return invalid("A product cannot move to another store");
+    }
+    if product.is_physical() != original_product.is_physical() {
+        return invalid("A product cannot switch between digital and physical");
     }
     Ok(ValidateCallbackResult::Valid)
 }

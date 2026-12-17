@@ -13,8 +13,12 @@ pub fn create_product(product: Product) -> ExternResult<Record> {
     let record = get(product_hash.clone(), GetOptions::default())?.ok_or(wasm_error!(
         WasmErrorInner::Guest("Could not find the newly created Product".to_string())
     ))?;
-    // The product shows up in the shared catalogue once its file is attached
+    // A digital product shows up in the shared catalogue once its file is attached
     // (see `sales::set_product_file`), so buyers never pay for something undeliverable.
+    // A physical product is shipped by the seller, so it is listed right away.
+    if product.is_physical() {
+        crate::sales::list_in_catalogue(&product_hash)?;
+    }
     Ok(record)
 }
 

@@ -35,6 +35,14 @@ pub struct WebProduct {
     pub updated_at: i64,
     pub rating_avg: f32,
     pub rating_count: u32,
+    /// "physical" or "digital".
+    pub kind: String,
+    /// Shipping price in HOT ("0" when free; empty for digital products).
+    pub shipping_hot: String,
+    /// False when the seller tracks stock and none is left.
+    pub in_stock: bool,
+    /// Countries the seller ships to; empty means worldwide.
+    pub ships_to: Vec<String>,
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone)]
@@ -111,6 +119,15 @@ fn web_product(original: &ActionHash) -> ExternResult<Option<(WebProduct, String
     } else {
         reviews.iter().map(|r| r.rating as f32).sum::<f32>() / rating_count as f32
     };
+    let physical = product.is_physical();
+    let kind = if physical { "physical" } else { "digital" }.to_string();
+    let shipping_hot = match (physical, product.shipping_hot.is_empty()) {
+        (false, _) => String::new(),
+        (true, true) => "0".to_string(),
+        (true, false) => product.shipping_hot.clone(),
+    };
+    let in_stock = product.stock.map_or(true, |n| n > 0);
+    let ships_to = product.ships_to.clone();
     Ok(Some((
         WebProduct {
             id: original.to_string(),
@@ -122,6 +139,10 @@ fn web_product(original: &ActionHash) -> ExternResult<Option<(WebProduct, String
             updated_at: record.action().timestamp().as_micros(),
             rating_avg,
             rating_count,
+            kind,
+            shipping_hot,
+            in_stock,
+            ships_to,
         },
         product.cover_image,
         reviews,

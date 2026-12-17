@@ -10,6 +10,12 @@ export type Product = {
   price_hot: string;
   category: string;
   cover_image: string;
+  /** "digital" (or empty) / "physical" */
+  kind?: string;
+  shipping_hot?: string;
+  stock?: number | null;
+  ships_to?: string[];
+  processing_days?: number;
 };
 export type Order = {
   product_hash: ActionHash;
@@ -17,12 +23,20 @@ export type Order = {
   price_hot: string;
   buyer_wallet: string;
   tx_hash: string;
+  quantity?: number;
+  shipping_hot?: string;
+  ship_to?: unknown;
 };
+export type Shipment = { carrier: string; tracking: string; note: string };
+export const SHIPMENT_MIME = "application/vnd.peercraft.shipment+json";
+export const isPhysical = (p?: Product | null) => p?.kind === "physical";
 export type Review = { product_hash: ActionHash; order_hash: ActionHash; rating: number; comment: string };
 export type FileInfo = { file_name: string; mime: string; size: number };
 export type OpenedFile = { file_name: string; mime: string; data: Uint8Array };
 
-export const CATEGORIES = ["templates", "ebooks", "music", "fonts", "art", "courses"] as const;
+export const DIGITAL_CATEGORIES = ["templates", "ebooks", "music", "fonts", "art", "courses"] as const;
+export const PHYSICAL_CATEGORIES = ["jewelry", "ceramics", "candles", "textiles", "accessories", "home", "handmade_art", "other"] as const;
+export const CATEGORIES = [...DIGITAL_CATEGORIES, ...PHYSICAL_CATEGORIES] as const;
 
 /** An entry together with the hashes that identify it. */
 export type Item<T> = { hash: ActionHash; key: string; author: AgentPubKey; time: number; value: T };
@@ -80,6 +94,15 @@ export function api(client: AppClient) {
     fileInfo: (h: ActionHash) => call<FileInfo | null>("get_my_product_file_info", h),
     // orders
     createOrder: (o: Order) => call<Record>("create_order", o).then(r => item<Order>(r)),
+    placeOrder: (order: Order, address: string | null) =>
+      call<Record>("place_order", { order, address }).then(r => item<Order>(r)),
+    shipOrder: (order_hash: ActionHash, shipment: Shipment) => call<Record>("ship_order", { order_hash, shipment }),
+    readShipTo: (h: ActionHash) => call<string | null>("read_ship_to", h),
+    shipment: async (h: ActionHash): Promise<Shipment | null> => {
+      const f = await call<OpenedFile | null>("open_delivery", h);
+      if (!f || f.mime !== SHIPMENT_MIME) return null;
+      return JSON.parse(new TextDecoder().decode(f.data));
+    },
     myOrders: async () => many<Order>(targets(await call<Link[]>("get_my_orders", client.myPubKey)), "get_order"),
     mySales: async () => many<Order>(targets(await call<Link[]>("get_my_sales")), "get_order"),
     deliver: (h: ActionHash) => call<Record>("deliver_order", h),

@@ -1,8 +1,8 @@
 <script lang="ts">
-  import { CATEGORIES, sameHash, type Api, type FileInfo, type Item, type Product, type Store } from "../lib/api";
+  import { DIGITAL_CATEGORIES, PHYSICAL_CATEGORIES, isPhysical, sameHash, type Api, type FileInfo, type Item, type Product, type Store } from "../lib/api";
   import { connectWallet, injected, isAddress } from "../lib/eth";
   import { fmtSize, imageToDataUrl, readFile } from "../lib/files";
-  import { t } from "../lib/i18n";
+  import { fill, t } from "../lib/i18n";
   import Cover from "./Cover.svelte";
   import ImportProducts from "./ImportProducts.svelte";
 
@@ -15,6 +15,10 @@
   let editing = $state(false);
   let s = $state({ name: "", description: "", wallet_address: "", logo: "" });
   let p = $state({ title: "", description: "", price_hot: "", category: "templates", cover_image: "" });
+  let kind: "digital" | "physical" = $state("digital");
+  let ship = $state({ shipping_hot: "0", stock: "", ships_to: "", processing_days: "3" });
+  let cats = $derived(kind === "physical" ? PHYSICAL_CATEGORIES : DIGITAL_CATEGORIES);
+  $effect(() => { if (!(cats as readonly string[]).includes(p.category)) p.category = cats[0]; });
   let pFile: File | null = $state(null);
   let busy = $state(false);
   let msg = $state("");
@@ -68,8 +72,17 @@
   async function addProduct() {
     msg = ""; busy = true;
     try {
-      const created = await api.createProduct({ ...p, store_hash: store!.hash });
-      if (pFile) await api.setFile(created.hash, await readFile(pFile));
+      const extra = kind === "physical"
+        ? {
+            kind: "physical",
+            shipping_hot: ship.shipping_hot.trim() === "" ? "0" : ship.shipping_hot.trim(),
+            stock: ship.stock.trim() === "" ? null : Number(ship.stock),
+            ships_to: ship.ships_to.toUpperCase().split(/[^A-Z]+/).filter(c => c.length === 2),
+            processing_days: Math.min(90, Math.max(0, Number(ship.processing_days) || 0)),
+          }
+        : { kind: "digital", shipping_hot: "", stock: null, ships_to: [], processing_days: 0 };
+      const created = await api.createProduct({ ...p, ...extra, store_hash: store!.hash });
+      if (kind === "digital" && pFile) await api.setFile(created.hash, await readFile(pFile));
       p = { title: "", description: "", price_hot: "", category: p.category, cover_image: "" };
       pFile = null;
       await load();
@@ -88,7 +101,13 @@
   }
 
   let storeValid = $derived(s.name.trim().length > 0 && isAddress(s.wallet_address));
-  let productValid = $derived(p.title.trim().length > 0 && /^\d+(\.\d+)?$/.test(p.price_hot) && Number(p.price_hot) > 0 && !!pFile);
+  const amountOk = (v: string) => /^\d+(\.\d+)?$/.test(v.trim());
+  let shipValid = $derived(
+    amountOk(ship.shipping_hot || "0") && (ship.stock.trim() === "" || /^\d+$/.test(ship.stock.trim())) && /^\d*$/.test(ship.processing_days.trim()),
+  );
+  let productValid = $derived(
+    p.title.trim().length > 0 && amountOk(p.price_hot) && Number(p.price_hot) > 0 && (kind === "digital" ? !!pFile : shipValid),
+  );
 </script>
 
 {#if !loaded}
@@ -119,14 +138,27 @@
   <div class="cols">
     <div class="panel">
       <h2>{$t("addProduct")}</h2>
+      <div class="kind" role="radiogroup">
+        <label><input type="radio" bind:group={kind} value="physical" /> {$t("kindPhysical")}</label>
+        <label><input type="radio" bind:group={kind} value="digital" /> {$t("kindDigital")}</label>
+      </div>
       <label>{$t("title")}<input bind:value={p.title} maxlength="120" /></label>
       <label>{$t("description")}<textarea bind:value={p.description} rows="4" maxlength="5000"></textarea></label>
       <div class="two">
         <label>{$t("price")}<input bind:value={p.price_hot} inputmode="decimal" placeholder="1200" /></label>
-        <label>{$t("category")}<select bind:value={p.category}>{#each CATEGORIES as c}<option value={c}>{$t(c)}</option>{/each}</select></label>
+        <label>{$t("category")}<select bind:value={p.category}>{#each cats as c}<option value={c}>{$t(c)}</option>{/each}</select></label>
       </div>
       <label>{$t("cover")}<input type="file" accept="image/*" onchange={onCover} /></label>
-      <label>{$t("file")}<input type="file" onchange={e => (pFile = (e.target as HTMLInputElement).files?.[0] ?? null)} /></label>
+      {#if kind === "digital"}
+        <label>{$t("file")}<input type="file" onchange={e => (pFile = (e.target as HTMLInputElement).files?.[0] ?? null)} /></label>
+      {:else}
+        <div class="two">
+          <label>{$t("shipping")}<input bind:value={ship.shipping_hot} inputmode="decimal" placeholder="0" /></label>
+          <label>{$t("stock")}<input bind:value={ship.stock} inputmode="numeric" placeholder="10" /></label>
+        </div>
+        <label>{$t("shipsTo")}<input bind:value={ship.ships_to} placeholder="TR, DE, US" /></label>
+        <label>{$t("processing")}<input bind:value={ship.processing_days} inputmode="numeric" placeholder="3" /></label>
+      {/if}
       <button class="btn" onclick={addProduct} disabled={busy || !productValid}>{busy ? $t("saving") : $t("publish")}</button>
       {#if msg}<p class="err">{msg}</p>{/if}
     </div>
@@ -138,10 +170,12 @@
           <div class="thumb"><Cover src={pr.value.cover_image} category={pr.value.category} title={pr.value.title} /></div>
           <div class="grow">
             <b>{pr.value.title}</b><div>{pr.value.price_hot} HOT</div>
-            {#if files[pr.key]}<div class="small ok">{$t("fileAttached")}: {files[pr.key]!.file_name} ({fmtSize(files[pr.key]!.size)})</div>
+            {#if isPhysical(pr.value)}
+              <div class="small muted">{$t("shipFile")}{#if pr.value.stock != null} · {pr.value.stock === 0 ? $t("soldOut") : fill($t("left"), pr.value.stock)}{/if}</div>
+            {:else if files[pr.key]}<div class="small ok">{$t("fileAttached")}: {files[pr.key]!.file_name} ({fmtSize(files[pr.key]!.size)})</div>
             {:else}<div class="small err">{$t("noFile")}</div>{/if}
             <div class="row small">
-              <label class="filebtn">{$t("replaceFile")}<input type="file" onchange={e => replaceFile(pr, e)} /></label>
+              {#if !isPhysical(pr.value)}<label class="filebtn">{$t("replaceFile")}<input type="file" onchange={e => replaceFile(pr, e)} /></label>{/if}
               <button class="link danger" onclick={() => remove(pr)}>{$t("delete")}</button>
             </div>
           </div>
@@ -159,6 +193,8 @@
   .logo { width: 84px; height: 84px; border-radius: 50%; object-fit: cover; }
   .cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 28px; }
   @media (max-width: 860px) { .cols { grid-template-columns: 1fr; } }
+  .kind { display: flex; gap: 18px; flex-wrap: wrap; }
+  .kind label { display: flex; gap: 6px; align-items: center; font-weight: 600; }
   .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
   .item { display: flex; gap: 14px; padding: 12px 0; border-bottom: 1px solid var(--line); }
   .thumb { width: 76px; flex: none; border-radius: 10px; overflow: hidden; }

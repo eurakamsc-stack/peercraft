@@ -50,3 +50,35 @@ pub fn get_orders_for_product(product_hash: ActionHash) -> ExternResult<Vec<Link
         GetStrategy::default(),
     )
 }
+
+#[derive(Serialize, Deserialize, Debug)]
+pub struct PlaceOrderInput {
+    pub order: Order,
+    /// Delivery address for physical products, as plain text. It is boxed here
+    /// so that only the buyer and the seller can ever read it.
+    pub address: Option<String>,
+}
+
+/// Buyer: place an order. For physical products the address is encrypted for the seller.
+#[hdk_extern]
+pub fn place_order(input: PlaceOrderInput) -> ExternResult<Record> {
+    let mut order = input.order;
+    order.ship_to = match input.address {
+        Some(address) => {
+            let address = address.trim().to_string();
+            if address.is_empty() || address.len() > marketplace_integrity::rules::MAX_ADDRESS_BYTES {
+                return Err(wasm_error!(WasmErrorInner::Guest(
+                    "Delivery address must be 1 to 4000 characters".to_string()
+                )));
+            }
+            let me = agent_info()?.agent_initial_pubkey;
+            Some(ed_25519_x_salsa20_poly1305_encrypt(
+                me,
+                order.seller.clone(),
+                address.into_bytes().into(),
+            )?)
+        }
+        None => None,
+    };
+    create_order(order)
+}
