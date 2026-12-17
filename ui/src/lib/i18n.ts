@@ -91,6 +91,15 @@ const en = {
   currency: "Currency", cardLink: "Card payment link (your Stripe Payment Link, set to let customers choose the amount)", paypalMe: "PayPal.me name",
   priceFiat: "Price for card & PayPal", shippingFiat: "Shipping for card & PayPal", priceHotOpt: "Price in HOT (optional)", needPrice: "Set at least one price.",
 
+  listingTools: "Tools for your listing", linkCopied: "Link copied", shareLink: "Copy link", homePage: "Home", prevPhoto: "Previous photo", nextPhoto: "Next photo",
+  shipsFrom: "Ships from: {n}", shippingCost: "Shipping", seePolicies: "Returns and exchanges: see the shop's policies below",
+  itemDetails: "Item details", madeBy: "Handmade by {n}", digitalBy: "Digital item by {n}", showLess: "Show less", learnMore: "Learn more about this item",
+  shipReturns: "Shipping and return policies", meetSeller: "Meet the seller", firstReview: "No reviews yet for this shop",
+  firstReviewP: "Bought something here? You can leave the first review from My orders.", thisItem: "this item", moreFrom: "More from {n}",
+  seeMore: "See more", mayAlsoLike: "You may also like", relatedSearches: "Explore related searches", listedOn: "Listed on {n}",
+  slogan: "Our mission is to keep commerce between people.", sloganSub: "PeerCraft runs on Holochain: no company in the middle, no central server. Each shop lives on its owner's own computer, and your data stays with you.",
+  fShop: "Shop", fSell: "Sell", fAbout: "About", fWebShop: "PeerCraft on the web", fImport: "Import from Etsy", fHow: "How it works", fCode: "Open source code",
+  payAccepted: "Payment", fHelpCenter: "Help center", fFaq: "Questions", fForum: "Community forum", fNav: "Footer", fNoMiddle: "No middleman. No central server. No cut.",
 };
 type Dict = typeof en;
 const tr: Dict = {
@@ -184,6 +193,15 @@ const tr: Dict = {
   currency: "Para birimi", cardLink: "Kart ödeme linki (Stripe Payment Link; müşterinin tutarı girmesine izin ver)", paypalMe: "PayPal.me adı",
   priceFiat: "Kart ve PayPal fiyatı", shippingFiat: "Kart ve PayPal kargo ücreti", priceHotOpt: "HOT fiyatı (isteğe bağlı)", needPrice: "En az bir fiyat gir.",
 
+  listingTools: "İlan araçların", linkCopied: "Link kopyalandı", shareLink: "Linki kopyala", homePage: "Ana sayfa", prevPhoto: "Önceki fotoğraf", nextPhoto: "Sonraki fotoğraf",
+  shipsFrom: "Gönderildiği yer: {n}", shippingCost: "Kargo", seePolicies: "İade ve değişim: aşağıda dükkânın koşullarına bak",
+  itemDetails: "Ürün detayları", madeBy: "{n} tarafından el yapımı", digitalBy: "{n} dijital ürünü", showLess: "Daha az göster", learnMore: "Bu ürün hakkında daha fazla",
+  shipReturns: "Kargo ve iade koşulları", meetSeller: "Satıcıyla tanış", firstReview: "Bu dükkânın henüz yorumu yok",
+  firstReviewP: "Buradan bir şey aldın mı? İlk yorumu Siparişlerim'den bırakabilirsin.", thisItem: "bu ürün", moreFrom: "{n} dükkânından daha fazlası",
+  seeMore: "Daha fazla gör", mayAlsoLike: "Bunları da beğenebilirsin", relatedSearches: "İlgili aramalar", listedOn: "{n} tarihinde listelendi",
+  slogan: "Misyonumuz alışverişi insanlar arasında tutmak.", sloganSub: "PeerCraft Holochain üzerinde çalışır: arada şirket yok, merkezi sunucu yok. Her dükkân sahibinin kendi bilgisayarında durur, verilerin sende kalır.",
+  fShop: "Alışveriş", fSell: "Satış", fAbout: "Hakkında", fWebShop: "PeerCraft web'de", fImport: "Etsy'den aktar", fHow: "Nasıl çalışır", fCode: "Açık kaynak kod",
+  payAccepted: "Ödeme", fHelpCenter: "Yardım merkezi", fFaq: "Sorular", fForum: "Topluluk forumu", fNav: "Alt menü", fNoMiddle: "Aracı yok. Merkezi sunucu yok. Komisyon yok.",
 };
 
 const start = (() => {

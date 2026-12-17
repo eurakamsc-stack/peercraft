@@ -1,13 +1,14 @@
 <script lang="ts">
   import type { Api, Item, Method, Product, Review, Store } from "../lib/api";
-  import { fiatTotal, isPhysical, methodsFor, sameHash } from "../lib/api";
+  import { b64, fiatTotal, isPhysical, methodsFor, sameHash } from "../lib/api";
   import { checkPayment, connectWallet, injected, isAddress, isTxHash, orderTotal, payWithWallet } from "../lib/eth";
   import { fill, t } from "../lib/i18n";
   import type { NetSettings } from "../lib/settings";
   import Cover from "./Cover.svelte";
 
-  let { api, net, product, back, ordered, openShop = () => {} }: {
+  let { api, net, product, back, ordered, openShop = () => {}, open = () => {}, search = () => {}, edit = () => {}, stats = () => {} }: {
     api: Api; net: NetSettings; product: Item<Product>; back: () => void; ordered: () => void; openShop?: (key: string) => void;
+    open?: (p: Item<Product>) => void; search?: (q: string) => void; edit?: () => void; stats?: () => void;
   } = $props();
 
   let store = $state<Item<Store> | null>(null);
@@ -53,10 +54,42 @@
   let paypalUrl = $derived(store?.value.paypal_me ? `https://paypal.me/${store.value.paypal_me}/${fiat}${cur}` : "");
   let avg = $derived(reviews.length ? reviews.reduce((s, r) => s + r.value.rating, 0) / reviews.length : 0);
 
+  // Etsy-style extras: more from this shop, similar items, all shop reviews.
+  let shopItems: Item<Product>[] = $state([]);
+  let similar: Item<Product>[] = $state([]);
+  let shopReviews: Item<Review>[] = $state([]);
+  let curOf: Record<string, string> = $state({});
+  let descOpen = $state(false);
+  let shared = $state(false);
   $effect(() => {
-    api.getStore(product.value.store_hash).then(s => (store = s));
-    api.reviewsForProduct(product.hash).then(r => (reviews = r));
+    const p = product;
+    shown = 0; choices = []; buying = false; asking = false; sent = false; msg = ""; descOpen = false; qty = 1;
+    store = null; reviews = []; shopItems = []; similar = []; shopReviews = [];
+    if (typeof window !== "undefined") window.scrollTo?.({ top: 0 });
+    api.getStore(p.value.store_hash).then(s => (store = s));
+    api.reviewsForProduct(p.hash).then(r => (reviews = r));
+    api.productsForStore(p.value.store_hash).then(async list => {
+      shopItems = list.filter(x => !sameHash(x.hash, p.hash)).sort((a, b) => Number(!!b.value.featured) - Number(!!a.value.featured) || b.time - a.time);
+      shopReviews = (await Promise.all(list.map(x => api.reviewsForProduct(x.hash).catch(() => [])))).flat().sort((a, b) => b.time - a.time);
+    }).catch(() => {});
+    Promise.all([api.allProducts(), api.allStores().catch(() => [])]).then(([all, stores]) => {
+      curOf = Object.fromEntries(stores.map(st => [b64(st.hash), st.value.currency ?? ""]));
+      similar = all.filter(x => !sameHash(x.hash, p.hash) && !sameHash(x.value.store_hash, p.value.store_hash) && x.value.category === p.value.category).slice(0, 12);
+    }).catch(() => {});
   });
+  let shopAvg = $derived(shopReviews.length ? shopReviews.reduce((s, r) => s + r.value.rating, 0) / shopReviews.length : 0);
+  let webLink = $derived(`https://peer-craft.com/shop/#/p/${encodeURIComponent(b64(product.hash))}`);
+  let listed = $derived(new Date(product.time).toLocaleDateString(undefined, { day: "numeric", month: "long", year: "numeric" }));
+  let longDesc = $derived(product.value.description.length > 420);
+  let related = $derived([...new Set([product.value.section, ...shopItems.map(x => x.value.section), ...similar.map(x => x.value.section)]
+    .filter((x): x is string => !!x && x.length > 1))].slice(0, 10));
+  function money(p: Product, c = store?.value.currency ?? "") {
+    if (p.price_fiat && c) { try { return Number(p.price_fiat).toLocaleString(undefined, { style: "currency", currency: c }); } catch { return `${p.price_fiat} ${c}`; } }
+    return p.price_hot ? `${p.price_hot} HOT` : "";
+  }
+  function step(d: number) { shown = (shown + d + photos.length) % photos.length; }
+  async function share() { await copy(webLink, "w"); shared = true; setTimeout(() => (shared = false), 1800); }
+  const stars = (n: number) => "★".repeat(Math.round(n)) + "☆".repeat(5 - Math.round(n));
 
   async function copy(text: string, which: string) {
     try { await navigator.clipboard.writeText(text); copied = which; setTimeout(() => (copied = ""), 1500); } catch {}
@@ -104,10 +137,29 @@
   }
 </script>
 
-<button class="link" onclick={back}>← {$t("back")}</button>
+{#if mine}
+  <div class="tools">
+    <b>{$t("listingTools")}</b>
+    <div class="trow">
+      <button class="tl" onclick={edit}>{$t("edit")}</button>
+      <button class="tl" onclick={stats}>{$t("stats")}</button>
+      <button class="tl" onclick={share}>{shared ? $t("linkCopied") : $t("shareLink")}</button>
+      <a class="tl" href={`https://x.com/intent/post?text=${encodeURIComponent(product.value.title)}&url=${encodeURIComponent(webLink)}`} target="_blank" rel="noreferrer">X</a>
+      <a class="tl" href={`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(webLink)}`} target="_blank" rel="noreferrer">Facebook</a>
+      <a class="tl" href={`https://pinterest.com/pin/create/button/?url=${encodeURIComponent(webLink)}&description=${encodeURIComponent(product.value.title)}`} target="_blank" rel="noreferrer">Pinterest</a>
+    </div>
+  </div>
+{/if}
+
+<nav class="crumbs" aria-label="Breadcrumb">
+  <button onclick={back}>{$t("homePage")}</button><span aria-hidden="true">›</span>
+  <button onclick={() => search($t(product.value.category as any))}>{$t(product.value.category as any)}</button>
+  {#if product.value.section}<span aria-hidden="true">›</span>
+    <button onclick={() => store && openShop(store.key)}>{product.value.section}</button>{/if}
+</nav>
+
 <div class="wrap">
-  <div class="gal">
-    <div class="im"><Cover src={photos[shown] ?? product.value.cover_image} category={product.value.category} title={product.value.title} /></div>
+  <div class="gal" class:one={photos.length < 2}>
     {#if photos.length > 1}
       <div class="thumbs">
         {#each photos as ph, i}
@@ -115,38 +167,42 @@
         {/each}
       </div>
     {/if}
+    <div class="stage">
+      {#if photos.length > 1}<button class="arrow l" onclick={() => step(-1)} aria-label={$t("prevPhoto")}><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4"/></svg></button>{/if}
+      <div class="im"><Cover src={photos[shown] ?? product.value.cover_image} category={product.value.category} title={product.value.title} /></div>
+      {#if photos.length > 1}<button class="arrow r" onclick={() => step(1)} aria-label={$t("nextPhoto")}><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.4"/></svg></button>{/if}
+    </div>
   </div>
-  <div>
-    <p class="muted">{$t(product.value.category as any)}</p>
-    <h1>{product.value.title}</h1>
-    {#if store}<p>{$t("by")} <button class="slink" onclick={() => openShop(store!.key)}>{store.value.name}</button></p>{/if}
-    <p class="big">{#if product.value.price_fiat}{product.value.price_fiat} {cur}{/if}{#if product.value.price_fiat && product.value.price_hot}<span class="or"> · </span>{/if}{#if product.value.price_hot}{product.value.price_hot} HOT{/if}</p>
-    {#if physical}
-      <p class="ship">
-        {#if product.value.price_fiat}{shippingFiat === "0" ? $t("freeShipping") : `+ ${shippingFiat} ${cur}`}{:else}{shippingHot === "0" ? $t("freeShipping") : fill($t("plusShipping"), shippingHot)}{/if}
-        · {product.value.ships_to?.length ? fill($t("shipsOnly"), product.value.ships_to.join(", ")) : $t("worldwide")}
-        {#if product.value.processing_days}· {fill($t("readyIn"), product.value.processing_days)}{/if}
-        {#if stockLeft !== null}· <b class:err={soldOut}>{soldOut ? $t("soldOut") : fill($t("left"), stockLeft)}</b>{/if}
-      </p>
-    {:else}<p class="ship">{$t("instant")}</p>{/if}
-    {#if reviews.length}<p>{"★".repeat(Math.round(avg))}{"☆".repeat(5 - Math.round(avg))} <span class="muted">({reviews.length})</span></p>{/if}
-    <p class="desc">{product.value.description}</p>
 
-    {#if options.length && !mine}
-      <div class="optsel">
-        {#each options as o, i}
-          <label>{o.name}<select bind:value={choices[i]}><option value={undefined}>{$t("choose")}</option>{#each o.values as v}<option value={v}>{v}</option>{/each}</select></label>
-        {/each}
-      </div>
+  <div class="buy">
+    <h1>{product.value.title}</h1>
+    <p class="big">{#if product.value.price_fiat}{money({ ...product.value, price_hot: "" })}{/if}{#if product.value.price_fiat && product.value.price_hot}<span class="or"> · </span>{/if}{#if product.value.price_hot}{product.value.price_hot} HOT{/if}</p>
+    {#if store}
+      <p class="seller"><button class="slink" onclick={() => openShop(store!.key)}>{store.value.name}</button>
+        {#if shopReviews.length}<span class="stars" aria-label={`${shopAvg.toFixed(1)} / 5`}>{stars(shopAvg)}</span>{/if}</p>
     {/if}
+    <ul class="facts">
+      {#if physical}
+        {#if store?.value.location}<li><span class="ic" aria-hidden="true">●</span>{fill($t("shipsFrom"), store.value.location)}</li>{/if}
+        <li><span class="ic ok" aria-hidden="true">✓</span>{#if product.value.price_fiat}{shippingFiat === "0" ? $t("freeShipping") : `${$t("shippingCost")}: ${shippingFiat} ${cur}`}{:else}{shippingHot === "0" ? $t("freeShipping") : fill($t("plusShipping"), shippingHot)}{/if}</li>
+        {#if stockLeft !== null && stockLeft <= 5}<li><span class="ic" aria-hidden="true">●</span><b class:err={soldOut}>{soldOut ? $t("soldOut") : fill($t("left"), stockLeft)}</b></li>{/if}
+      {:else}<li><span class="ic ok" aria-hidden="true">✓</span>{$t("instant")}</li>{/if}
+      {#if store?.value.policies}<li><span class="ic ok" aria-hidden="true">✓</span>{$t("seePolicies")}</li>{/if}
+    </ul>
+
     {#if mine}
       <p class="note">{$t("yourProduct")}</p>
     {:else if !buying}
-      <div class="row">
-        <button class="btn" onclick={() => (buying = true)} disabled={!store || soldOut || !methods.length || !choicesOk}>{soldOut ? $t("soldOut") : $t("buy")}</button>
-        <button class="ghost" onclick={() => (asking = !asking)}>{$t("askSeller")}</button>
-      </div>
+      {#each options as o, i}
+        <label class="field">{o.name}<select bind:value={choices[i]}><option value={undefined}>{$t("choose")}</option>{#each o.values as v}<option value={v}>{v}</option>{/each}</select></label>
+      {/each}
+      {#if physical && !soldOut}
+        <label class="field">{$t("quantity")}<select bind:value={qty}>{#each Array.from({ length: maxQty }, (_, i) => i + 1) as n}<option value={n}>{n}</option>{/each}</select></label>
+      {/if}
+      {#if methods.length}<p class="muted small">{$t("payAccepted")}: {methods.map(m => m === "card" ? $t("mCard") : m === "paypal" ? $t("mPaypal") : $t("mHot")).join(", ")}</p>{/if}
+      <button class="btn cta" onclick={() => (buying = true)} disabled={!store || soldOut || !methods.length || !choicesOk}>{soldOut ? $t("soldOut") : $t("buy")}</button>
       {#if options.length && !choicesOk}<p class="muted small">{$t("pickOptions")}</p>{/if}
+      <button class="ghost wide" onclick={() => (asking = !asking)}>{$t("askSeller")}</button>
       {#if asking}
         <div class="askbox">
           <textarea rows="3" bind:value={question} maxlength="2000" placeholder={$t("askPh")}></textarea>
@@ -157,9 +213,10 @@
       {#if msg}<p class="err">{msg}</p>{/if}
     {:else if store}
       <div class="pay">
-        <h2>{$t("payTitle")}</h2>
+        <div class="ph"><h2>{$t("payTitle")}</h2><button class="link" onclick={() => (buying = false)}>{$t("back")}</button></div>
+        {#if options.length}<p class="muted small">{options.map((o, i) => `${o.name}: ${choices[i]}`).join(" · ")}</p>{/if}
         {#if physical}
-          <label>{$t("quantity")}<input type="number" min="1" max={maxQty} bind:value={qty} /></label>
+          <p class="muted small">{$t("quantity")}: {qty}</p>
           <label>{$t("address")}<textarea rows="4" bind:value={address} maxlength="1500"></textarea></label>
           <p class="muted small">🔒 {$t("addressNote")}</p>
         {/if}
@@ -172,7 +229,7 @@
           </div>
         {/if}
         {#if method === "hot"}
-        <p>{$t("payStep1")}</p>
+          <p>{$t("payStep1")}</p>
           <p class="small warn">⚠ {$t("protHot")}</p>
           <div class="row"><code>{total} HOT</code>{#if physical}<span class="muted small">{$t("total")}: {qty} × {product.value.price_hot} + {shippingHot}</span>{/if}</div>
           <div class="row"><code class="addr">{store.value.wallet_address}</code>
@@ -199,48 +256,182 @@
         {#if msg}<p class="err">{msg}</p>{/if}
       </div>
     {/if}
+
+    <details open>
+      <summary>{$t("itemDetails")}</summary>
+      <ul class="facts">
+        <li><span class="ic" aria-hidden="true">✋</span>{physical ? fill($t("madeBy"), store?.value.name ?? "…") : fill($t("digitalBy"), store?.value.name ?? "…")}</li>
+        {#if physical && product.value.processing_days}<li><span class="ic" aria-hidden="true">◷</span>{fill($t("readyIn"), product.value.processing_days)}</li>{/if}
+      </ul>
+      <p class="desc" class:clip={longDesc && !descOpen}>{product.value.description}</p>
+      {#if longDesc}<button class="more" onclick={() => (descOpen = !descOpen)}>{descOpen ? $t("showLess") : $t("learnMore")}</button>{/if}
+    </details>
+    {#if physical || store?.value.policies}
+      <details open>
+        <summary>{$t("shipReturns")}</summary>
+        {#if physical}
+          <ul class="facts">
+            {#if product.value.processing_days}<li>{fill($t("readyIn"), product.value.processing_days)}</li>{/if}
+            {#if store?.value.location}<li>{fill($t("shipsFrom"), store.value.location)}</li>{/if}
+            <li>{product.value.ships_to?.length ? fill($t("shipsOnly"), product.value.ships_to.join(", ")) : $t("worldwide")}</li>
+          </ul>
+        {/if}
+        {#if store?.value.policies}<p class="desc pol">{store.value.policies}</p>{/if}
+      </details>
+    {/if}
+
+    {#if store}
+      <div class="meet">
+        <h2>{$t("meetSeller")}</h2>
+        <div class="mrow">
+          <button class="mlogo" onclick={() => openShop(store!.key)} aria-label={store.value.name}>{#if store.value.logo?.startsWith("data:image/")}<img src={store.value.logo} alt="" />{:else}{store.value.name.charAt(0).toUpperCase()}{/if}</button>
+          <div>
+            <button class="slink" onclick={() => openShop(store!.key)}>{store.value.name}</button>
+            {#if store.value.tagline}<p class="muted small">{store.value.tagline}</p>{/if}
+            {#if store.value.location}<p class="muted small">{store.value.location}</p>{/if}
+          </div>
+        </div>
+        <p class="small">{#if shopReviews.length}<b>★ {shopAvg.toFixed(1)}</b> ({shopReviews.length}) · {/if}{fill($t("nItems"), shopItems.length + 1)}</p>
+        {#if !mine}<button class="ghost wide" onclick={() => { asking = true; buying = false; window.scrollTo?.({ top: 0, behavior: "smooth" }); }}>{$t("askSeller")}</button>{/if}
+      </div>
+    {/if}
   </div>
 </div>
 
-<section>
-  <h2>{$t("reviews")}</h2>
-  {#if !reviews.length}<p class="muted">{$t("noReviews")}</p>{/if}
-  {#each reviews as r (r.key)}
-    <div class="rev"><b>{"★".repeat(r.value.rating)}{"☆".repeat(5 - r.value.rating)}</b><p>{r.value.comment}</p>
-      <span class="muted small">{new Date(r.time).toLocaleDateString()}</span></div>
+<section class="revs">
+  <h2>{$t("reviews")} {#if shopReviews.length}<span class="stars">{stars(shopAvg)}</span> <span class="muted">({shopReviews.length})</span>{/if}</h2>
+  {#if !shopReviews.length}
+    <div class="first"><b>{$t("firstReview")}</b><p class="muted">{$t("firstReviewP")}</p></div>
+  {/if}
+  {#each shopReviews.slice(0, 6) as r (r.key)}
+    <div class="rev"><b class="stars">{stars(r.value.rating)}</b><p>{r.value.comment}</p>
+      <span class="muted small">{new Date(r.time).toLocaleDateString()}{#if sameHash(r.value.product_hash, product.hash)} · {$t("thisItem")}{/if}</span></div>
   {/each}
 </section>
 
+{#if shopItems.length}
+  <section>
+    <div class="sh"><h2>{fill($t("moreFrom"), store?.value.name ?? "")}</h2>{#if store}<button class="ghost" onclick={() => openShop(store!.key)}>{$t("seeMore")}</button>{/if}</div>
+    <div class="grid">
+      {#each shopItems.slice(0, 6) as p (p.key)}
+        <button class="card" onclick={() => open(p)}><div class="ci"><Cover src={p.value.cover_image} category={p.value.category} title={p.value.title} /></div>
+          <span class="ct">{p.value.title}</span><b>{money(p.value)}</b></button>
+      {/each}
+    </div>
+  </section>
+{/if}
+
+{#if similar.length}
+  <section>
+    <div class="sh"><h2>{$t("mayAlsoLike")}</h2><button class="ghost" onclick={() => search($t(product.value.category as any))}>{$t("seeMore")}</button></div>
+    <div class="grid">
+      {#each similar as p (p.key)}
+        <button class="card" onclick={() => open(p)}><div class="ci"><Cover src={p.value.cover_image} category={p.value.category} title={p.value.title} /></div>
+          <span class="ct">{p.value.title}</span><b>{money(p.value, curOf[b64(p.value.store_hash)] ?? "")}</b></button>
+      {/each}
+    </div>
+  </section>
+{/if}
+
+{#if related.length}
+  <section>
+    <h2>{$t("relatedSearches")}</h2>
+    <div class="chips">{#each related as r}<button onclick={() => search(r)}>{r}</button>{/each}</div>
+  </section>
+{/if}
+
+<p class="muted small listed">{fill($t("listedOn"), listed)}</p>
+
 <style>
-  .warn { background: var(--card); border-radius: 10px; padding: 8px 10px; }
-  .slink { all: unset; cursor: pointer; font-weight: 700; text-decoration: underline; }
-  .wrap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 32px; margin: 12px 0 32px; }
-  @media (max-width: 760px) { .wrap { grid-template-columns: 1fr; } }
-  .gal { display: grid; gap: 10px; align-content: start; }
-  .thumbs { display: flex; gap: 8px; flex-wrap: wrap; }
-  .thumbs button { all: unset; cursor: pointer; border-radius: 10px; overflow: hidden; outline: 2px solid transparent; outline-offset: 2px; }
-  .thumbs button.on { outline-color: var(--ink); }
+  .tools { background: #f2f1ee; margin: -28px calc(-1 * max(16px, 2.4vw)) 18px; padding: 14px max(16px, 2.4vw); display: grid; gap: 6px; }
+  .trow { display: flex; flex-wrap: wrap; gap: 6px 20px; }
+  .tl { all: unset; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; color: #222; }
+  .tl:focus-visible { outline: 3px solid var(--blue); }
+  .crumbs { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; align-items: center; margin: 6px 0 24px; font-size: 15px; }
+  .crumbs button { all: unset; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+  .crumbs button:focus-visible { outline: 3px solid var(--blue); }
+  .wrap { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(320px, 1fr); gap: clamp(24px, 4vw, 64px); max-width: 1400px; margin: 0 auto 48px; align-items: start; }
+  @media (max-width: 900px) { .wrap { grid-template-columns: 1fr; } }
+  .gal { display: grid; grid-template-columns: 76px minmax(0, 1fr); gap: 18px; align-items: start; position: sticky; top: 90px; }
+  .gal.one { grid-template-columns: 1fr; }
+  @media (max-width: 900px) { .gal { position: static; grid-template-columns: 1fr; } .thumbs { order: 2; flex-direction: row !important; } }
+  .thumbs { display: flex; flex-direction: column; gap: 10px; }
+  .thumbs button { all: unset; cursor: pointer; border-radius: 8px; overflow: hidden; outline: 2px solid transparent; outline-offset: 2px; opacity: .8; }
+  .thumbs button.on { outline-color: var(--ink); opacity: 1; }
   .thumbs button:focus-visible { outline-color: var(--blue); }
-  .thumbs img { width: 64px; height: 64px; object-fit: cover; display: block; }
-  .optsel { display: grid; gap: 10px; margin: 0 0 14px; max-width: 360px; }
-  .askbox { display: grid; gap: 8px; margin-top: 10px; max-width: 480px; }
+  .thumbs img { width: 76px; height: 76px; object-fit: cover; display: block; }
+  .stage { position: relative; display: grid; grid-template-columns: 56px minmax(0, 1fr) 56px; align-items: center; gap: 8px; }
+  .gal.one .stage, .stage:not(:has(.arrow)) { grid-template-columns: 1fr; }
+  .arrow { width: 48px; height: 48px; border-radius: 50%; border: 0; background: #fff; box-shadow: 0 2px 10px rgba(0,0,0,.15); cursor: pointer; display: grid; place-items: center; color: #111; }
+  .arrow:hover { box-shadow: 0 3px 14px rgba(0,0,0,.25); }
+  .im { border-radius: 14px; overflow: hidden; background: var(--card); aspect-ratio: 1 / 1; display: grid; }
+  .im :global(img), .im :global(svg) { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .buy { display: grid; gap: 12px; }
+  .buy h1 { font-family: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif; font-weight: 400; font-size: clamp(24px, 2.2vw, 32px); letter-spacing: -.01em; line-height: 1.2; margin: 0; }
+  .big { font-size: 28px; font-weight: 700; margin: 0; }
+  .or { color: var(--soft); font-weight: 500; }
+  .seller { margin: 0; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .slink { all: unset; cursor: pointer; font-weight: 700; }
+  .slink:hover { text-decoration: underline; }
+  .slink:focus-visible { outline: 3px solid var(--blue); }
+  .stars { color: #222; letter-spacing: 1px; font-size: 15px; }
+  .facts { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; }
+  .facts li { display: flex; gap: 10px; align-items: baseline; }
+  .ic { width: 16px; flex: none; text-align: center; color: #1f5fd1; font-size: 12px; }
+  .ic.ok { color: #1f5fd1; font-size: 15px; font-weight: 700; }
+  .field { display: grid; gap: 6px; font-weight: 600; }
+  .field select { min-height: 54px; font-weight: 400; border: 1.5px solid #bbb; }
+  .cta { width: 100%; min-height: 58px; font-size: 17px; }
+  .wide { width: 100%; min-height: 50px; }
+  .askbox { display: grid; gap: 8px; }
   .ok { color: #2f7d5b; font-weight: 600; }
-  .im { border-radius: 18px; overflow: hidden; background: var(--card); }
-  .big { font-size: 28px; font-weight: 700; margin: 4px 0; }
-  .desc { white-space: pre-wrap; }
-  .ship { color: var(--muted, #666); margin: 0 0 8px; }
-  textarea, input[type=number] { width: 100%; }
+  .note { background: var(--card); padding: 12px; border-radius: 10px; margin: 0; }
+  details { border-top: 1px solid var(--line); padding: 14px 0 4px; }
+  summary { cursor: pointer; font-weight: 700; font-size: 18px; list-style: none; display: flex; justify-content: space-between; }
+  summary::after { content: "⌄"; font-size: 20px; line-height: 1; }
+  details[open] summary::after { content: "⌃"; }
+  details > :not(summary) { margin-top: 12px; }
+  .desc { white-space: pre-wrap; line-height: 1.55; }
+  .desc.clip { max-height: 9.3em; overflow: hidden; -webkit-mask-image: linear-gradient(#000 60%, transparent); mask-image: linear-gradient(#000 60%, transparent); }
+  .pol { font-size: 15px; }
+  .more { all: unset; cursor: pointer; font-weight: 700; text-decoration: underline; }
+  .meet { border-top: 1px solid var(--line); padding-top: 16px; display: grid; gap: 10px; }
+  .meet h2 { font-size: 20px; margin: 0; }
+  .mrow { display: flex; gap: 14px; align-items: center; }
+  .mrow p { margin: 2px 0 0; }
+  .mlogo { all: unset; cursor: pointer; width: 64px; height: 64px; border-radius: 10px; overflow: hidden; background: var(--card); display: grid; place-items: center; font-weight: 700; font-size: 24px; flex: none; }
+  .mlogo img { width: 100%; height: 100%; object-fit: cover; }
   .pay { border: 1px solid var(--line); border-radius: 16px; padding: 18px; display: grid; gap: 10px; }
-  .pay h2 { margin: 0; }
+  .pay h2 { margin: 0; font-size: 20px; }
+  .ph { display: flex; justify-content: space-between; align-items: center; }
+  .warn { background: var(--card); border-radius: 10px; padding: 8px 10px; }
+  textarea { width: 100%; }
   .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
   code { background: var(--card); padding: 8px 10px; border-radius: 8px; font-size: 15px; }
   .addr { overflow-wrap: anywhere; }
-  .rev { border-bottom: 1px solid var(--line); padding: 12px 0; }
-  .rev p { margin: 4px 0; }
   .methods { display: flex; gap: 8px; flex-wrap: wrap; }
   .methods button { border: 1.5px solid var(--line); background: var(--bg); border-radius: 999px; padding: 10px 18px; font-weight: 600; cursor: pointer; min-height: 44px; }
   .methods button.on { border-color: var(--ink); background: var(--ink); color: var(--bg); }
-  .or { color: var(--soft); font-weight: 500; }
   a.btn { text-decoration: none; justify-self: start; }
-  .note { background: var(--card); padding: 12px; border-radius: 10px; }
+  section { max-width: 1400px; margin: 0 auto 40px; }
+  section h2 { font-family: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif; font-weight: 400; font-size: 28px; letter-spacing: -.01em; }
+  .sh { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+  .revs { max-width: 900px; margin-left: max(0px, calc((100% - 1400px) / 2)); }
+  .first { background: var(--card); border-radius: 14px; padding: 16px 18px; }
+  .first p { margin: 4px 0 0; }
+  .rev { border-bottom: 1px solid var(--line); padding: 14px 0; }
+  .rev p { margin: 6px 0; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 22px 16px; }
+  .card { all: unset; cursor: pointer; display: grid; gap: 6px; align-content: start; }
+  .card:focus-visible { outline: 3px solid var(--blue); outline-offset: 4px; border-radius: 12px; }
+  .ci { border-radius: 12px; overflow: hidden; aspect-ratio: 1 / 1; background: var(--card); display: grid; }
+  .ci :global(img), .ci :global(svg) { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .25s; }
+  .card:hover .ci :global(img) { transform: scale(1.03); }
+  .ct { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .card b { font-size: 17px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 10px; }
+  .chips button { border: 0; background: #efeeea; border-radius: 999px; padding: 14px 22px; font-weight: 600; font-size: 15px; cursor: pointer; }
+  .chips button:hover { background: #e4e2dc; }
+  .listed { max-width: 1400px; margin: 0 auto; }
+  @media (prefers-reduced-motion: reduce) { .ci :global(img) { transition: none; } }
 </style>

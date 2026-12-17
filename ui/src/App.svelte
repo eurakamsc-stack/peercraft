@@ -12,6 +12,7 @@
   import MyShop from "./views/MyShop.svelte";
   import Orders from "./views/Orders.svelte";
   import ProductPage from "./views/ProductPage.svelte";
+  import Footer from "./views/Footer.svelte";
   import Sales from "./views/Sales.svelte";
   import Settings from "./views/Settings.svelte";
 
@@ -117,7 +118,10 @@
       {#if product}
         <ProductPage {api} {net} {product} back={() => (product = null)}
           ordered={() => { product = null; view = "orders"; flash = $t("ordered"); }}
-          openShop={k => { shopFilter = k; product = null; view = "discover"; }} />
+          openShop={k => { shopFilter = k; product = null; view = "discover"; }}
+          open={p => (product = p)}
+          search={q => { query = q; shopFilter = ""; product = null; view = "discover"; }}
+          edit={() => go("shop")} stats={() => go("stats")} />
       {:else if view === "discover"}
         {#if shopFilter}
           <ShopPage {api} shopKey={shopFilter} open={p => (product = p)} back={() => (shopFilter = "")} edit={() => { shopFilter = ""; go("shop"); }} />
@@ -142,6 +146,7 @@
     {/if}
   </main>
 </div>
+{#if !inManager}<Footer go={(v: View) => { shopFilter = ""; go(v); }} />{/if}
 
 <style>
   header { position: sticky; top: 0; z-index: 5; background: var(--bg); border-bottom: 1px solid var(--line); }
