@@ -123,7 +123,7 @@ body{background:#111;color:#ececec}
 .head .btn.o{border-color:#cfcfcf;color:#111}
 :root{--grey:#7a7a7a;--line:#2a2a2a}
 .top{display:flex;align-items:center;justify-content:space-between;padding:26px 3.4vw;gap:20px}
-.logo{display:flex;align-items:baseline;gap:14px;text-decoration:none}
+.logo{display:flex;flex-direction:column;align-items:flex-start;gap:3px;text-decoration:none;line-height:1}
 .logo b{font-weight:600;font-size:24px;letter-spacing:-.04em;color:#fff}
 .logo .lp{color:#111}.logo .lc{color:#ff5b1f}
 .logo small,.where{font-family:ui-monospace,"SF Mono",Menlo,monospace;font-size:12px;letter-spacing:.12em;color:#8a8a8a;text-transform:uppercase}
@@ -166,7 +166,7 @@ footer .big{color:#fff}
 @media (max-width:1000px){
  .grid{grid-template-columns:repeat(4,1fr);gap:10px}.grid .gap{display:none}.grid .empty:nth-of-type(3n){display:none}
  .hero2{flex-direction:column;align-items:flex-start}}
-@media (max-width:560px){.logo small{display:none}.card{padding:9px 10px}.card .live{font-size:10px}.card .until{display:none}}
+@media (max-width:560px){.logo small{font-size:10px;letter-spacing:.08em}.card{padding:9px 10px}.card .live{font-size:10px}.card .until{display:none}}
 @media (prefers-reduced-motion:reduce){.tile{animation:none;opacity:1;transform:none}}
 </style></head><body>
 <div class="menu" id="menu" role="dialog" aria-modal="true" aria-label="Menu" hidden>
