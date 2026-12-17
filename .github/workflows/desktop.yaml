@@ -1,0 +1,78 @@
+# Builds the PeerCraft desktop app (Windows installer, plus macOS and Linux)
+# by wrapping the .webhapp with Holochain's Kangaroo Electron template.
+# Run it from the Actions tab ("Run workflow"); installers appear under the run's Artifacts.
+name: desktop
+on:
+  workflow_dispatch:
+
+jobs:
+  webhapp:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/bin
+            ~/.cargo/registry
+            target
+          key: cargo-${{ hashFiles('Cargo.lock') }}
+      - run: command -v hc || cargo install holochain_cli@0.7.2 --locked
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npm run package
+      - uses: actions/upload-artifact@v4
+        with:
+          name: webhapp
+          path: workdir/peercraft.webhapp
+
+  installer:
+    needs: webhapp
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            build: build:windows
+          - os: macos-latest
+            build: build:mac-arm64
+          - os: ubuntu-22.04
+            build: build:linux
+    runs-on: ${{ matrix.os }}
+    steps:
+      - name: Get Kangaroo (Holochain 0.7 line)
+        run: git clone --depth 1 --branch main https://github.com/holochain/kangaroo-electron.git kangaroo
+      - uses: actions/download-artifact@v4
+        with:
+          name: webhapp
+          path: kangaroo/pouch
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Name the app PeerCraft
+        shell: bash
+        working-directory: kangaroo
+        run: |
+          sed -i.bak "s/org.holochain.kangaroo-electron/com.peercraft.app/; s/Holochain Kangaroo Electron/PeerCraft/" kangaroo.config.ts
+          grep -nE "appId|productName" kangaroo.config.ts
+      - name: Build
+        shell: bash
+        working-directory: kangaroo
+        run: |
+          corepack enable
+          yarn setup
+          yarn ${{ matrix.build }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PeerCraft-${{ matrix.os }}
+          path: |
+            kangaroo/dist/*.exe
+            kangaroo/dist/*.dmg
+            kangaroo/dist/*.AppImage
+            kangaroo/dist/*.deb
+          if-no-files-found: warn
