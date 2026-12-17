@@ -220,7 +220,7 @@
       {/each}
     </div>
   </div>
-  <ImportProducts {api} storeHash={store.hash} done={load} />
+  <ImportProducts {api} {store} done={load} />
 {/if}
 
 <style>

@@ -29,7 +29,7 @@ export function parseCsv(text: string): string[][] {
   return rows;
 }
 
-export type Field = "title" | "description" | "price" | "currency" | "image" | "tags";
+export type Field = "title" | "description" | "price" | "currency" | "quantity" | "image" | "tags";
 
 // Header names used by common exports, most specific first.
 const NAMES: Record<Field, string[]> = {
@@ -37,6 +37,7 @@ const NAMES: Record<Field, string[]> = {
   description: ["description", "body (html)", "body_html", "product_description", "product description", "long description", "short description", "summary"],
   price: ["price", "variant price", "regular price", "standard_price", "standard price", "sale price", "your price", "list price"],
   currency: ["currency_code", "currency code", "currency"],
+  quantity: ["quantity", "variant inventory qty", "stock", "stock quantity", "inventory", "qty"],
   image: ["image1", "image src", "image_src", "images", "main_image_url", "main image url", "image", "image url", "thumbnail", "cover image"],
   tags: ["tags", "tag", "keywords", "generic_keywords", "categories", "category", "type", "product type"],
 };
@@ -81,9 +82,19 @@ const CATEGORY_WORDS: [string, RegExp][] = [
   ["templates", /\b(template|planner|notion|canva|spreadsheet|excel|invitation|resume|kit|checklist)\b/i],
 ];
 
-export function guessCategory(text: string, fallback = "templates"): string {
-  for (const [c, re] of CATEGORY_WORDS) if (re.test(text)) return c;
-  return fallback;
+const PHYSICAL_WORDS: [string, RegExp][] = [
+  ["jewelry", /\b(necklace|bracelet|earrings?|ring|pendant|anklet|jewel(le)?ry|choker|brooch|charm|beads?)\b/i],
+  ["ceramics", /\b(ceramic|pottery|mug|bowl|vase|plate|stoneware|porcelain|clay)\b/i],
+  ["candles", /\b(candle|wax melt|soap|incense)\b/i],
+  ["textiles", /\b(knit|crochet|yarn|scarf|blanket|quilt|embroider(y|ed)|macrame|tote|cotton|linen|wool)\b/i],
+  ["accessories", /\b(bag|wallet|keychain|hair clip|scrunchie|hat|belt|purse|pouch)\b/i],
+  ["home", /\b(decor|pillow|cushion|coaster|planter|wall hanging|ornament|frame|basket)\b/i],
+  ["handmade_art", /\b(painting|original art|canvas|watercolou?r|sculpture|drawing)\b/i],
+];
+
+export function guessCategory(text: string, fallback = "templates", kind: "digital" | "physical" = "digital"): string {
+  for (const [c, re] of kind === "physical" ? PHYSICAL_WORDS : CATEGORY_WORDS) if (re.test(text)) return c;
+  return kind === "physical" ? "other" : fallback;
 }
 
 export type Draft = {
@@ -92,11 +103,12 @@ export type Draft = {
   description: string;
   price: number; // in source currency
   currency: string;
+  quantity: number | null; // items in stock, when the export has them
   image: string; // URL
   category: string;
 };
 
-export function toDrafts(rows: string[][], cols: Record<Field, number>): Draft[] {
+export function toDrafts(rows: string[][], cols: Record<Field, number>, kind: "digital" | "physical" = "digital"): Draft[] {
   const get = (r: string[], f: Field) => (cols[f] >= 0 ? (r[cols[f]] ?? "").trim() : "");
   const seen = new Set<string>();
   const out: Draft[] = [];
@@ -112,8 +124,9 @@ export function toDrafts(rows: string[][], cols: Record<Field, number>): Draft[]
       description,
       price: parseMoney(get(r, "price")),
       currency: get(r, "currency").toUpperCase() || "USD",
+      quantity: /^\d+$/.test(get(r, "quantity")) ? Number(get(r, "quantity")) : null,
       image,
-      category: guessCategory(title + " " + get(r, "tags") + " " + description.slice(0, 300)),
+      category: guessCategory(title + " " + get(r, "tags") + " " + description.slice(0, 300), "templates", kind),
     });
   }
   return out;
@@ -124,4 +137,11 @@ export function toHot(price: number, rate: number): string {
   const v = price * rate;
   if (!(v > 0)) return "";
   return v >= 10 ? String(Math.round(v)) : String(Math.round(v * 100) / 100);
+}
+
+/** Price with at most 2 decimals, as the card/PayPal price field wants it. */
+export function toFiat(price: number, rate = 1): string {
+  const v = price * rate;
+  if (!(v > 0)) return "";
+  return (Math.round(v * 100) / 100).toFixed(2).replace(/\.00$/, "");
 }

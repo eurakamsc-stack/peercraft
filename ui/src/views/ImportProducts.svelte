@@ -1,23 +1,26 @@
 <script lang="ts">
-  import type { ActionHash } from "@holochain/client";
-  import { CATEGORIES, type Api } from "../lib/api";
+  import { DIGITAL_CATEGORIES, PHYSICAL_CATEGORIES, type Api, type Item, type Store } from "../lib/api";
   import { imageToDataUrl } from "../lib/files";
   import { t } from "../lib/i18n";
-  import { detectColumns, parseCsv, toDrafts, toHot, type Draft, type Field } from "../lib/importer";
+  import { detectColumns, parseCsv, toDrafts, toFiat, toHot, type Draft, type Field } from "../lib/importer";
 
-  let { api, storeHash, done }: { api: Api; storeHash: ActionHash; done: () => void } = $props();
+  let { api, store, done }: { api: Api; store: Item<Store>; done: () => void } = $props();
 
   let header: string[] = $state([]);
   let rows: string[][] = $state([]);
   let cols = $state({} as Record<Field, number>);
   let drafts: Draft[] = $state([]);
-  let rate = $state("");
+  let kind: "physical" | "digital" = $state("physical");
+  let conv = $state("");      // 1 CSV currency = ? shop currency (only when they differ)
+  let rate = $state("");      // optional: 1 CSV currency = ? HOT
+  let shipping = $state("0");
+  let days = $state("3");
   let busy = $state(false);
   let progress = $state(0);
   let msg = $state("");
   let report = $state("");
 
-  const FIELDS: Field[] = ["title", "description", "price", "currency", "image", "tags"];
+  const FIELDS: Field[] = ["title", "description", "price", "currency", "quantity", "image", "tags"];
 
   async function onFile(e: Event) {
     const f = (e.target as HTMLInputElement).files?.[0];
@@ -32,12 +35,18 @@
   }
 
   function rebuild() {
-    drafts = toDrafts(rows, cols);
+    drafts = toDrafts(rows, cols, kind);
   }
 
   let currency = $derived(drafts[0]?.currency ?? "USD");
+  let shopCur = $derived((store.value.currency || currency).toUpperCase());
+  let same = $derived(shopCur === currency);
+  let convNum = $derived(same ? 1 : Number(conv.replace(",", ".")));
   let rateNum = $derived(Number(rate.replace(",", ".")));
-  let chosen = $derived(drafts.filter(d => d.include && toHot(d.price, rateNum)));
+  let fiat = (d: Draft) => (convNum > 0 ? toFiat(d.price, convNum) : "");
+  let hot = (d: Draft) => (rate.trim() ? toHot(d.price, rateNum) : "");
+  let shipOk = $derived(/^\d+([.,]\d{1,2})?$/.test(shipping.trim() || "0"));
+  let chosen = $derived(drafts.filter(d => d.include && (fiat(d) || hot(d))));
 
   /** Try to bring the listing photo along; some shops' image servers refuse, then we skip it. */
   async function cover(url: string) {
@@ -53,20 +62,26 @@
   async function run() {
     busy = true; progress = 0; msg = "";
     let ok = 0, noImage = 0;
+    const ship = (shipping.trim() || "0").replace(",", ".");
     for (const d of chosen) {
       try {
         const img = await cover(d.image);
         if (d.image && !img) noImage++;
+        const price_fiat = fiat(d), price_hot = hot(d);
         await api.createProduct({
-          store_hash: storeHash, title: d.title, description: d.description,
-          price_hot: toHot(d.price, rateNum), category: d.category, cover_image: img,
+          store_hash: store.hash, title: d.title, description: d.description,
+          price_hot, price_fiat, category: d.category, cover_image: img,
+          ...(kind === "physical"
+            ? { kind: "physical", stock: d.quantity, ships_to: [], processing_days: Math.min(90, Math.max(0, Number(days) || 0)),
+                shipping_fiat: price_fiat ? ship : "", shipping_hot: price_hot ? "0" : "" }
+            : { kind: "digital", stock: null, ships_to: [], processing_days: 0, shipping_fiat: "", shipping_hot: "" }),
         });
         ok++;
       } catch (e: any) { msg = e?.message ?? String(e); }
       progress++;
     }
     busy = false;
-    report = $t("impDone").replace("{n}", String(ok)) + (noImage ? " " + $t("impNoImg").replace("{n}", String(noImage)) : "");
+    report = $t(kind === "physical" ? "impDonePhys" : "impDone").replace("{n}", String(ok)) + (noImage ? " " + $t("impNoImg").replace("{n}", String(noImage)) : "");
     done();
   }
 </script>
@@ -91,25 +106,45 @@
       </div>
     </details>
 
-    <label class="rate">1 {currency} = <input bind:value={rate} inputmode="decimal" placeholder="?" /> HOT</label>
-    <p class="small muted">{$t("impRate")}</p>
+    <div class="kinds" role="radiogroup" aria-label={$t("impKind")}>
+      <label><input type="radio" bind:group={kind} value="physical" onchange={rebuild} /> {$t("impPhys")}</label>
+      <label><input type="radio" bind:group={kind} value="digital" onchange={rebuild} /> {$t("impDig")}</label>
+    </div>
+    {#if !same}
+      <label class="rate">1 {currency} = <input bind:value={conv} inputmode="decimal" placeholder="?" /> {shopCur}</label>
+      <p class="small muted">{$t("impConv").replace("{a}", currency).replace("{b}", shopCur)}</p>
+    {/if}
+    {#if kind === "physical"}
+      <div class="row2">
+        <label>{$t("shippingFiat")} ({shopCur})<input bind:value={shipping} inputmode="decimal" placeholder="0" /></label>
+        <label>{$t("processing")}<input bind:value={days} inputmode="numeric" placeholder="3" /></label>
+      </div>
+      <p class="small muted">{$t("impShipHelp")}</p>
+    {/if}
+    <details>
+      <summary>{$t("impHotOpt")}</summary>
+      <label class="rate">1 {currency} = <input bind:value={rate} inputmode="decimal" placeholder="?" /> HOT</label>
+      <p class="small muted">{$t("impRate")}</p>
+    </details>
 
     <div class="scroll"><table>
-      <thead><tr><th></th><th>{$t("title")}</th><th>{$t("category")}</th><th>{currency}</th><th>HOT</th></tr></thead>
+      <thead><tr><th></th><th>{$t("title")}</th><th>{$t("category")}</th><th>{currency}</th><th>{shopCur}</th>{#if kind === "physical"}<th>{$t("stockCol")}</th>{/if}{#if rate.trim()}<th>HOT</th>{/if}</tr></thead>
       <tbody>
         {#each drafts as d}
           <tr class:off={!d.include}>
             <td><input type="checkbox" bind:checked={d.include} aria-label={d.title} /></td>
             <td>{d.title}</td>
-            <td><select bind:value={d.category}>{#each CATEGORIES as c}<option value={c}>{$t(c)}</option>{/each}</select></td>
+            <td><select bind:value={d.category}>{#each kind === "physical" ? PHYSICAL_CATEGORIES : DIGITAL_CATEGORIES as c}<option value={c}>{$t(c)}</option>{/each}</select></td>
             <td>{Number.isFinite(d.price) ? d.price : "?"}</td>
-            <td>{toHot(d.price, rateNum) || "—"}</td>
+            <td>{fiat(d) || "—"}</td>
+            {#if kind === "physical"}<td>{d.quantity ?? "—"}</td>{/if}
+            {#if rate.trim()}<td>{hot(d) || "—"}</td>{/if}
           </tr>
         {/each}
       </tbody>
     </table></div>
 
-    <button class="btn" onclick={run} disabled={busy || !chosen.length}>
+    <button class="btn" onclick={run} disabled={busy || !chosen.length || !shipOk}>
       {busy ? `${progress} / ${chosen.length}` : $t("impGo").replace("{n}", String(chosen.length))}
     </button>
   {/if}
@@ -122,6 +157,9 @@
   .map { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 10px; margin-top: 10px; }
   .rate { display: flex; align-items: center; gap: 8px; font-weight: 600; }
   .rate input { width: 120px; }
+  .kinds { display: flex; gap: 22px; flex-wrap: wrap; font-weight: 600; }
+  .kinds label { display: flex; align-items: center; gap: 8px; }
+  .row2 { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; }
   .scroll { overflow-x: auto; max-height: 420px; overflow-y: auto; }
   table { width: 100%; border-collapse: collapse; }
   th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); }
