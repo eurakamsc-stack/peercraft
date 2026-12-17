@@ -144,6 +144,8 @@ body{background:#111;color:#ececec}
 .btn{display:inline-block;border-radius:99px;padding:13px 22px;font-weight:600;font-size:15px;text-decoration:none}
 .btn.w{background:#fff;color:#111}.btn.o{border:1px solid #444;color:#fff}
 .statement span{color:#6a6a6a}
+.statement .w{color:#3f3f3f;transition:color .25s}
+.statement .w.on{color:#fff}
 .lead,.step p,.faq p{color:#a5a5a5}
 .fee.grey strong{color:#333}
 .founders{background:#ecebe6;color:#111}
@@ -380,5 +382,14 @@ document.getElementById('closeBtn').onclick=()=>openMenu(false);
 menu.querySelectorAll('nav a').forEach(a=>a.addEventListener('click',()=>openMenu(false)));
 addEventListener('keydown',e=>{if(e.key==='Escape'&&!menu.hidden)openMenu(false)});
 
+
+// scroll-lit statement
+const st=document.querySelector('.statement');
+function wrapSt(){const t=st.textContent.trim().split(/\s+/);st.innerHTML=t.map(w=>'<span class="w">'+w.replace(/</g,'&lt;')+'</span>').join(' ');litSt();}
+function litSt(){const ws=st.querySelectorAll('.w');if(matchMedia('(prefers-reduced-motion: reduce)').matches){ws.forEach(w=>w.classList.add('on'));return;}
+ const r=st.getBoundingClientRect(),vh=innerHeight;let p=(vh*.85-r.top)/(r.height+vh*.4);p=Math.max(0,Math.min(1,p));const n=Math.round(p*ws.length);
+ ws.forEach((w,i)=>w.classList.toggle('on',i<n));}
+const _setLang=setLang; setLang=function(l){_setLang(l);wrapSt();};
+wrapSt(); addEventListener('scroll',litSt,{passive:true}); addEventListener('resize',litSt);
 </script>
 </body></html>
