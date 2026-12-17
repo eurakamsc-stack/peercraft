@@ -2,6 +2,7 @@ pub mod all_products;
 pub mod all_stores;
 pub mod delivery;
 pub mod my_orders;
+pub mod message;
 pub mod order;
 pub mod product;
 pub mod report;

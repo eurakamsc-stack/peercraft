@@ -38,6 +38,9 @@ pub struct Order {
     /// BLAKE2b-256 hash of the buyer's secret order code. Empty for app orders.
     #[serde(default)]
     pub web_ref: String,
+    /// The buyer's choice for each product option, in the product's option order.
+    #[serde(default)]
+    pub choices: Vec<String>,
 }
 
 impl Order {
@@ -97,6 +100,11 @@ pub fn validate_create_order(
     }
     if !order.web_ref.is_empty() && !is_web_ref(&order.web_ref) {
         return invalid("Web order reference is not valid");
+    }
+    if order.choices.len() != product.options.len()
+        || !product.options.iter().zip(&order.choices).all(|(o, c)| o.values.contains(c))
+    {
+        return invalid("Choose one of the offered options for each product option");
     }
     if product.is_physical() {
         if order.units() > MAX_QUANTITY {

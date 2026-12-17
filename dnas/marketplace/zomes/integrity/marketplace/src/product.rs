@@ -31,6 +31,24 @@ pub struct Product {
     /// Shipping in the store's currency (physical products); empty or "0" is free.
     #[serde(default)]
     pub shipping_fiat: String,
+    /// More photos after the cover (JPEG data URLs).
+    #[serde(default)]
+    pub images: Vec<String>,
+    /// Choices the buyer makes, e.g. Size: S, M, L. Same price for every choice.
+    #[serde(default)]
+    pub options: Vec<ProductOption>,
+    /// One of the store's sections, or "".
+    #[serde(default)]
+    pub section: String,
+    /// Shown under "Featured" on the shop page.
+    #[serde(default)]
+    pub featured: bool,
+}
+
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
+pub struct ProductOption {
+    pub name: String,
+    pub values: Vec<String>,
 }
 
 impl Product {
@@ -43,10 +61,18 @@ pub fn validate_create_product(
     action: TypedAction<EntryCreationData>,
     product: Product,
 ) -> ExternResult<ValidateCallbackResult> {
-    let (store_record, _store): (Record, crate::Store) = get_entry(product.store_hash.clone())?;
+    let (store_record, store): (Record, crate::Store) = get_entry(product.store_hash.clone())?;
     if store_record.action().author() != action.author() {
         return invalid("Products can only be added to your own store");
     }
+    if !product.section.is_empty() && !store.sections.contains(&product.section) {
+        return invalid("Pick one of your shop's sections");
+    }
+    validate_product_fields(&product)
+}
+
+/// Checks shared by create and update.
+fn validate_product_fields(product: &Product) -> ExternResult<ValidateCallbackResult> {
     let n = char_len(product.title.trim());
     if n == 0 || n > 120 {
         return invalid("Product title must be 1 to 120 characters");
@@ -54,7 +80,7 @@ pub fn validate_create_product(
     if char_len(&product.description) > 5000 {
         return invalid("Product description is too long");
     }
-    if let r @ ValidateCallbackResult::Invalid(_) = validate_product_price(&product)? {
+    if let r @ ValidateCallbackResult::Invalid(_) = validate_product_price(product)? {
         return Ok(r);
     }
     if !CATEGORIES.contains(&product.category.as_str()) {
@@ -63,7 +89,46 @@ pub fn validate_create_product(
     if product.cover_image.len() > MAX_IMAGE_CHARS {
         return invalid("Cover image is too large");
     }
-    validate_product_shipping(&product)
+    if char_len(&product.section) > 40 {
+        return invalid("Section names must be 1 to 40 characters");
+    }
+    if product.images.len() > MAX_EXTRA_IMAGES {
+        return invalid("A product can have at most 5 photos");
+    }
+    if product.images.iter().any(|i| i.len() > MAX_IMAGE_CHARS || !i.starts_with("data:image/")) {
+        return invalid("Each photo must be an image of at most 400 KB");
+    }
+    if let r @ ValidateCallbackResult::Invalid(_) = validate_options(&product.options)? {
+        return Ok(r);
+    }
+    validate_product_shipping(product)
+}
+
+fn validate_options(options: &[ProductOption]) -> ExternResult<ValidateCallbackResult> {
+    if options.len() > MAX_OPTIONS {
+        return invalid("A product can have at most 2 options");
+    }
+    let ok_text = |s: &str| { let n = char_len(s.trim()); n > 0 && n <= MAX_OPTION_CHARS && s.trim() == s };
+    for (i, o) in options.iter().enumerate() {
+        if !ok_text(&o.name) {
+            return invalid("Option names must be 1 to 40 characters");
+        }
+        if options[..i].iter().any(|p| p.name.to_lowercase() == o.name.to_lowercase()) {
+            return invalid("Option names must be different");
+        }
+        if o.values.is_empty() || o.values.len() > MAX_OPTION_VALUES {
+            return invalid("Each option needs 1 to 30 choices");
+        }
+        for (j, v) in o.values.iter().enumerate() {
+            if !ok_text(v) {
+                return invalid("Option choices must be 1 to 40 characters");
+            }
+            if o.values[..j].contains(v) {
+                return invalid("Option choices must be different");
+            }
+        }
+    }
+    Ok(ValidateCallbackResult::Valid)
 }
 
 fn validate_product_price(product: &Product) -> ExternResult<ValidateCallbackResult> {
@@ -122,10 +187,7 @@ pub fn validate_update_product(
     if product.is_physical() != original_product.is_physical() {
         return invalid("A product cannot switch between digital and physical");
     }
-    if let r @ ValidateCallbackResult::Invalid(_) = validate_product_price(&product)? {
-        return Ok(r);
-    }
-    validate_product_shipping(&product)
+    validate_product_fields(&product)
 }
 
 pub fn validate_delete_product(

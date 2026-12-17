@@ -17,6 +17,24 @@ pub struct Store {
     /// The seller's PayPal.me name.
     #[serde(default)]
     pub paypal_me: String,
+    /// Wide cover photo at the top of the shop page.
+    #[serde(default)]
+    pub banner: String,
+    /// Short line under the shop name, like "Handmade beaded jewellery".
+    #[serde(default)]
+    pub tagline: String,
+    /// Where the shop is, like "Montreal, Canada".
+    #[serde(default)]
+    pub location: String,
+    /// Shop announcement shown on the shop page (sales, holidays).
+    #[serde(default)]
+    pub announcement: String,
+    /// Shop policies: shipping, returns and exchanges.
+    #[serde(default)]
+    pub policies: String,
+    /// The seller's own sections, like "Custom necklaces" (products pick one).
+    #[serde(default)]
+    pub sections: Vec<String>,
 }
 
 impl Store {
@@ -52,6 +70,10 @@ pub fn validate_create_store(
     _action: TypedAction<EntryCreationData>,
     store: Store,
 ) -> ExternResult<ValidateCallbackResult> {
+    validate_store_fields(&store)
+}
+
+fn validate_store_fields(store: &Store) -> ExternResult<ValidateCallbackResult> {
     let n = char_len(store.name.trim());
     if n == 0 || n > 80 {
         return invalid("Store name must be 1 to 80 characters");
@@ -62,7 +84,28 @@ pub fn validate_create_store(
     if store.logo.len() > MAX_IMAGE_CHARS {
         return invalid("Store logo is too large");
     }
-    validate_store_payment(&store)
+    if store.banner.len() > MAX_IMAGE_CHARS {
+        return invalid("Shop cover photo is too large");
+    }
+    if char_len(&store.tagline) > 120 || char_len(&store.location) > 80 {
+        return invalid("Shop tagline or location is too long");
+    }
+    if char_len(&store.announcement) > 2000 || char_len(&store.policies) > 5000 {
+        return invalid("Shop announcement or policies are too long");
+    }
+    if store.sections.len() > 20 {
+        return invalid("A shop can have at most 20 sections");
+    }
+    for (i, sec) in store.sections.iter().enumerate() {
+        let n = char_len(sec.trim());
+        if n == 0 || n > 40 || sec.trim() != sec {
+            return invalid("Section names must be 1 to 40 characters");
+        }
+        if store.sections[..i].contains(sec) {
+            return invalid("Section names must be different");
+        }
+    }
+    validate_store_payment(store)
 }
 
 pub fn validate_update_store(
@@ -74,7 +117,7 @@ pub fn validate_update_store(
     if action.author() != original_action.author() {
         return invalid("Only the store owner can update a store");
     }
-    validate_store_payment(&store)
+    validate_store_fields(&store)
 }
 
 pub fn validate_delete_store(

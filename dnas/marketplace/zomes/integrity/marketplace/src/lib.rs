@@ -13,6 +13,8 @@ pub use product::*;
 pub mod store;
 pub mod report;
 pub use report::*;
+pub mod message;
+pub use message::*;
 pub mod rules;
 use hdi::prelude::*;
 
@@ -31,6 +33,7 @@ pub enum EntryTypes {
     ProductFile(ProductFile),
     Delivery(Delivery),
     Report(Report),
+    Message(Message),
 }
 
 #[derive(Serialize, Deserialize)]
@@ -51,6 +54,7 @@ pub enum LinkTypes {
     AgentToReports,
     AllReports,
     HiddenStores,
+    AgentToMessages,
 }
 
 // Validation you perform during the genesis process. Nobody else on the network performs it, only you.
@@ -99,6 +103,7 @@ pub fn validate(op: Op) -> ExternResult<ValidateCallbackResult> {
                     EntryTypes::Order(order) => validate_create_order(create_action, order),
                     EntryTypes::Review(review) => validate_create_review(create_action, review),
                     EntryTypes::Report(report) => validate_create_report(create_action, report),
+                    EntryTypes::Message(message) => validate_create_message(create_action, message),
                     EntryTypes::ProductFile(product_file) => {
                         validate_create_product_file(create_action, product_file)
                     }
@@ -117,6 +122,7 @@ pub fn validate(op: Op) -> ExternResult<ValidateCallbackResult> {
                     EntryTypes::Order(order) => validate_create_order(create_action, order),
                     EntryTypes::Review(review) => validate_create_review(create_action, review),
                     EntryTypes::Report(report) => validate_create_report(create_action, report),
+                    EntryTypes::Message(message) => validate_create_message(create_action, message),
                     EntryTypes::ProductFile(product_file) => {
                         validate_create_product_file(create_action, product_file)
                     }
@@ -168,6 +174,7 @@ pub fn validate(op: Op) -> ExternResult<ValidateCallbackResult> {
                         )
                     }
                     EntryTypes::Report(_) => Ok(ValidateCallbackResult::Invalid("Reports cannot be updated".to_string())),
+                    EntryTypes::Message(_) => Ok(ValidateCallbackResult::Invalid("Messages cannot be updated".to_string())),
                     EntryTypes::Review(review) => {
                         let original_review = match Review::try_from(original_record) {
                             Ok(entry) => entry,
@@ -256,6 +263,7 @@ pub fn validate(op: Op) -> ExternResult<ValidateCallbackResult> {
                     validate_delete_product_file(action, original_action, original_product_file)
                 }
                 EntryTypes::Report(_) => Ok(ValidateCallbackResult::Invalid("Reports cannot be deleted".to_string())),
+                EntryTypes::Message(_) => Ok(ValidateCallbackResult::Invalid("Messages cannot be deleted".to_string())),
                 EntryTypes::Review(original_review) => {
                     validate_delete_review(action, original_action, original_review)
                 }
@@ -283,6 +291,7 @@ pub fn validate(op: Op) -> ExternResult<ValidateCallbackResult> {
             LinkTypes::OrderToDeliveries => validate_create_link_order_to_deliveries(action),
             LinkTypes::AgentToOrders => validate_create_link_agent_to_orders(action),
             LinkTypes::OrderToReports | LinkTypes::AgentToReports | LinkTypes::AllReports | LinkTypes::HiddenStores => validate_create_link_reports(action),
+            LinkTypes::AgentToMessages => validate_create_link_message(action),
         },
         FlatOp::Link(OpLink::DeleteLink {
             link_type,
@@ -314,7 +323,7 @@ pub fn validate(op: Op) -> ExternResult<ValidateCallbackResult> {
             LinkTypes::AgentToOrders => {
                 validate_delete_link_agent_to_orders(action, original_action)
             }
-            LinkTypes::OrderToReports | LinkTypes::AgentToReports | LinkTypes::AllReports | LinkTypes::HiddenStores => validate_delete_link_own(action, original_action),
+            LinkTypes::OrderToReports | LinkTypes::AgentToReports | LinkTypes::AllReports | LinkTypes::HiddenStores | LinkTypes::AgentToMessages => validate_delete_link_own(action, original_action),
         },
         FlatOp::CreateRecord(store_record) => {
             match store_record {
@@ -329,6 +338,7 @@ pub fn validate(op: Op) -> ExternResult<ValidateCallbackResult> {
                         EntryTypes::Order(order) => validate_create_order(action, order),
                         EntryTypes::Review(review) => validate_create_review(action, review),
                         EntryTypes::Report(report) => validate_create_report(action, report),
+                        EntryTypes::Message(message) => validate_create_message(action, message),
                         EntryTypes::ProductFile(product_file) => {
                             validate_create_product_file(action, product_file)
                         }
@@ -435,6 +445,7 @@ pub fn validate(op: Op) -> ExternResult<ValidateCallbackResult> {
                             }
                         }
                         EntryTypes::Report(_) => Ok(ValidateCallbackResult::Invalid("Reports cannot be updated".to_string())),
+                    EntryTypes::Message(_) => Ok(ValidateCallbackResult::Invalid("Messages cannot be updated".to_string())),
                         EntryTypes::Review(review) => {
                             let result = validate_create_review(creation_action, review.clone())?;
                             if let ValidateCallbackResult::Valid = result {
@@ -573,6 +584,7 @@ pub fn validate(op: Op) -> ExternResult<ValidateCallbackResult> {
                             validate_delete_order(action, original_action, original_order)
                         }
                         EntryTypes::Report(_) => Ok(ValidateCallbackResult::Invalid("Reports cannot be deleted".to_string())),
+                EntryTypes::Message(_) => Ok(ValidateCallbackResult::Invalid("Messages cannot be deleted".to_string())),
                         EntryTypes::Review(original_review) => {
                             validate_delete_review(action, original_action, original_review)
                         }
@@ -606,6 +618,7 @@ pub fn validate(op: Op) -> ExternResult<ValidateCallbackResult> {
                     }
                     LinkTypes::AgentToOrders => validate_create_link_agent_to_orders(action),
                     LinkTypes::OrderToReports | LinkTypes::AgentToReports | LinkTypes::AllReports | LinkTypes::HiddenStores => validate_create_link_reports(action),
+            LinkTypes::AgentToMessages => validate_create_link_message(action),
                 },
                 // Complementary validation to the `Link(OpLink::DeleteLink { .. })` Op, in which the record itself is validated
                 // If you want to optimize performance, you can remove the validation for a link type here and keep it in `Link`
@@ -655,7 +668,7 @@ pub fn validate(op: Op) -> ExternResult<ValidateCallbackResult> {
                         LinkTypes::AgentToOrders => {
                             validate_delete_link_agent_to_orders(action, create_link)
                         }
-                        LinkTypes::OrderToReports | LinkTypes::AgentToReports | LinkTypes::AllReports | LinkTypes::HiddenStores => validate_delete_link_own(action, create_link),
+                        LinkTypes::OrderToReports | LinkTypes::AgentToReports | LinkTypes::AllReports | LinkTypes::HiddenStores | LinkTypes::AgentToMessages => validate_delete_link_own(action, create_link),
                     }
                 }
                 OpRecord::CreatePrivateEntry { .. } => Ok(ValidateCallbackResult::Valid),

@@ -1,0 +1,193 @@
+<script lang="ts">
+  // A seller's shop page, laid out the same way for every shop (like Etsy):
+  // banner, shop header, tabs, the seller's own sections and featured items.
+  import type { Api, Item, Product, Review, Store } from "../lib/api";
+  import { b64, isPhysical, sameHash } from "../lib/api";
+  import { fill, t } from "../lib/i18n";
+  import Cover from "./Cover.svelte";
+
+  let { api, shopKey, open, back, edit = () => {} }: {
+    api: Api; shopKey: string; open: (p: Item<Product>) => void; back: () => void; edit?: () => void;
+  } = $props();
+
+  let store = $state<Item<Store> | null>(null);
+  let products: Item<Product>[] = $state([]);
+  let reviews: Item<Review>[] = $state([]);
+  let loaded = $state(false);
+  let tab = $state<"items" | "reviews" | "about" | "policies">("items");
+  let section = $state("");
+  let q = $state("");
+  let asking = $state(false);
+  let question = $state("");
+  let sent = $state(false);
+  let msg = $state("");
+
+  async function load() {
+    const found = (await api.allStores()).find(s => s.key === shopKey) ?? null;
+    store = found ? (await api.getStore(found.hash)) ?? found : null;
+    if (store) {
+      products = (await api.productsForStore(store.hash)).sort((a, b) => b.time - a.time);
+      reviews = (await Promise.all(products.map(p => api.reviewsForProduct(p.hash).catch(() => [])))).flat().sort((a, b) => b.time - a.time);
+    }
+    loaded = true;
+  }
+  $effect(() => { shopKey; loaded = false; section = ""; tab = "items"; load(); });
+
+  let mine = $derived(!!store && sameHash(store.author, api.me()));
+  let sections = $derived((store?.value.sections ?? []).map(name => ({ name, n: products.filter(p => p.value.section === name).length })).filter(s => s.n > 0));
+  let filtered = $derived(products.filter(p =>
+    (!section || p.value.section === section) &&
+    (!q.trim() || (p.value.title + " " + p.value.description).toLowerCase().includes(q.trim().toLowerCase()))));
+  let featured = $derived(!section && !q.trim() ? products.filter(p => p.value.featured).slice(0, 4) : []);
+  let avg = $derived(reviews.length ? reviews.reduce((s, r) => s + r.value.rating, 0) / reviews.length : 0);
+  let since = $derived(store ? new Date(store.time).toLocaleDateString(undefined, { month: "long", year: "numeric" }) : "");
+
+  function price(p: Product) {
+    const cur = store?.value.currency;
+    if (p.price_fiat && cur) { try { return Number(p.price_fiat).toLocaleString(undefined, { style: "currency", currency: cur }); } catch { return `${p.price_fiat} ${cur}`; } }
+    return `${p.price_hot} HOT`;
+  }
+
+  async function ask() {
+    msg = "";
+    try { await api.sendMessage(store!.author, question.trim(), store!.hash); sent = true; question = ""; asking = false; }
+    catch (e: any) { msg = e?.message ?? String(e); }
+  }
+</script>
+
+<button class="link" onclick={back}>← {$t("back")}</button>
+{#if !loaded}<p class="muted">…</p>
+{:else if !store}<div class="empty">{$t("noMatch")}</div>
+{:else}
+  {#if store.value.banner?.startsWith("data:image/")}
+    <div class="banner"><img src={store.value.banner} alt="" />{#if mine}<button class="editb" onclick={edit}>✎ {$t("editShop")}</button>{/if}</div>
+  {/if}
+
+  <header class="shead">
+    <div class="slogo">{#if store.value.logo?.startsWith("data:image/")}<img src={store.value.logo} alt="" />{:else}{store.value.name.charAt(0).toUpperCase()}{/if}</div>
+    <div class="who">
+      <h1>{store.value.name}</h1>
+      {#if store.value.tagline}<p class="tag">{store.value.tagline}</p>{/if}
+      {#if store.value.location}<p class="muted">{store.value.location}</p>{/if}
+      <p class="stats">
+        {#if reviews.length}<span><b>★ {avg.toFixed(1)}</b> ({reviews.length})</span>{:else}<span class="muted">{$t("noReviewsYet")}</span>{/if}
+        <span>{fill($t("nItems"), products.length)}</span>
+        <span>{fill($t("onPeerCraftSince"), since)}</span>
+      </p>
+    </div>
+    <div class="acts">
+      {#if mine}{#if !store.value.banner}<button class="ghost" onclick={edit}>✎ {$t("editShop")}</button>{/if}
+      {:else}<button class="ghost" onclick={() => (asking = !asking)}>💬 {$t("contact")}</button>{/if}
+    </div>
+  </header>
+  {#if asking}
+    <div class="askbox">
+      <textarea rows="3" bind:value={question} maxlength="2000" placeholder={$t("askPh")}></textarea>
+      <button class="btn" onclick={ask} disabled={!question.trim()}>{$t("send")}</button>
+    </div>
+  {/if}
+  {#if sent}<p class="ok">{$t("msgSent")}</p>{/if}
+  {#if msg}<p class="err">{msg}</p>{/if}
+  {#if store.value.announcement}<div class="announce">{store.value.announcement}</div>{/if}
+
+  <div class="tabs" role="tablist">
+    {#each [["items", "items"], ["reviews", "reviews"], ["about", "aboutTab"], ["policies", "policiesTab"]] as [k, label]}
+      <button role="tab" aria-selected={tab === k} class:on={tab === k} onclick={() => (tab = k as typeof tab)}>{$t(label as any)}</button>
+    {/each}
+    {#if tab === "items"}
+      <input class="ssearch" type="search" bind:value={q} placeholder={fill($t("searchShopN"), products.length)} aria-label={$t("search")} />
+    {/if}
+  </div>
+
+  {#if tab === "items"}
+    <div class="body">
+      <aside>
+        <ul class="secs">
+          <li><button class:on={!section} onclick={() => (section = "")}><span>{$t("all")}</span><span>{products.length}</span></button></li>
+          {#each sections as s}
+            <li><button class:on={section === s.name} onclick={() => (section = s.name)}><span>{s.name}</span><span>{s.n}</span></button></li>
+          {/each}
+        </ul>
+        {#if !mine}<button class="ghost wide" onclick={() => (asking = true)}>💬 {$t("contactSeller")}</button>{/if}
+      </aside>
+      <div>
+        {#if featured.length}
+          <h2>{$t("featured")}</h2>
+          <div class="grid">
+            {#each featured as p (p.key)}
+              <button class="card" onclick={() => open(p)}>
+                <div class="im"><Cover src={p.value.cover_image} category={p.value.category} title={p.value.title} /></div>
+                <span class="title">{p.value.title}</span><span class="price">{price(p.value)}</span>
+              </button>
+            {/each}
+          </div>
+        {/if}
+        <h2>{section || $t("allItems")}</h2>
+        {#if !filtered.length}<p class="muted">{$t("noMatch")}</p>{/if}
+        <div class="grid">
+          {#each filtered as p (p.key)}
+            <button class="card" onclick={() => open(p)}>
+              <div class="im"><Cover src={p.value.cover_image} category={p.value.category} title={p.value.title} /></div>
+              <span class="title">{p.value.title}</span><span class="price">{price(p.value)}</span>
+              {#if !isPhysical(p.value)}<span class="dtag">{$t("instant")}</span>{/if}
+            </button>
+          {/each}
+        </div>
+      </div>
+    </div>
+  {:else if tab === "reviews"}
+    {#if !reviews.length}<p class="muted">{$t("noReviews")}</p>{/if}
+    {#each reviews as r (r.key)}
+      <div class="rev"><b>{"★".repeat(r.value.rating)}{"☆".repeat(5 - r.value.rating)}</b><p>{r.value.comment}</p>
+        <span class="muted small">{new Date(r.time).toLocaleDateString()}</span></div>
+    {/each}
+  {:else if tab === "about"}
+    <p class="pre">{store.value.description || "—"}</p>
+  {:else}
+    <p class="pre">{store.value.policies || $t("noPolicies")}</p>
+  {/if}
+{/if}
+
+<style>
+  .empty { border: 1px dashed var(--line); border-radius: 16px; padding: 28px; color: var(--soft); }
+  .banner { position: relative; margin: 10px 0 0; border-radius: 16px; overflow: hidden; background: var(--card); }
+  .banner img { width: 100%; aspect-ratio: 4 / 1; object-fit: cover; display: block; }
+  .editb { position: absolute; left: 16px; bottom: 16px; border: 0; border-radius: 999px; background: #222; color: #fff; padding: 10px 18px; font-weight: 700; cursor: pointer; }
+  .shead { display: flex; gap: 18px; align-items: center; flex-wrap: wrap; margin: 20px 0 10px; }
+  .slogo { width: 96px; height: 96px; flex: none; border-radius: 10px; overflow: hidden; background: var(--card); display: grid; place-items: center; font-size: 40px; font-weight: 700; }
+  .slogo img { width: 100%; height: 100%; object-fit: cover; }
+  .who { flex: 1; min-width: 220px; }
+  .who h1 { margin: 0; font-size: 30px; }
+  .who p { margin: 2px 0; }
+  .tag { font-size: 17px; }
+  .stats { display: flex; gap: 18px; flex-wrap: wrap; font-size: 16px; }
+  .acts { display: flex; gap: 10px; }
+  .askbox { display: grid; gap: 8px; max-width: 520px; margin: 6px 0 12px; }
+  .announce { background: var(--card); border-radius: 12px; padding: 12px 16px; margin: 8px 0 4px; white-space: pre-wrap; }
+  .tabs { display: flex; gap: 26px; align-items: center; flex-wrap: wrap; border-bottom: 1px solid var(--line); margin: 18px 0 22px; }
+  .tabs button { all: unset; cursor: pointer; padding: 12px 0; font-size: 17px; border-bottom: 2px solid transparent; }
+  .tabs button.on { border-bottom-color: var(--ink); font-weight: 600; }
+  .tabs button:focus-visible { outline: 3px solid var(--blue); }
+  .ssearch { margin-left: auto; max-width: 340px; border-radius: 999px; background: #f0efea; border: 0; padding: 10px 18px; }
+  .body { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 32px; }
+  @media (max-width: 760px) { .body { grid-template-columns: 1fr; } .ssearch { margin-left: 0; max-width: none; width: 100%; } }
+  .secs { list-style: none; margin: 0 0 18px; padding: 0 12px 0 0; border-right: 2px solid var(--line); display: grid; gap: 2px; }
+  .secs button { all: unset; box-sizing: border-box; cursor: pointer; display: flex; justify-content: space-between; gap: 10px; width: 100%; padding: 10px 8px; border-radius: 8px; }
+  .secs button:hover { background: #f0efea; }
+  .secs button.on { font-weight: 700; }
+  .secs button:focus-visible { outline: 3px solid var(--blue); }
+  .wide { width: 100%; }
+  h2 { margin: 0 0 14px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 22px 16px; margin-bottom: 30px; }
+  .card { all: unset; cursor: pointer; display: flex; flex-direction: column; gap: 3px; }
+  .card:focus-visible { outline: 3px solid var(--blue); outline-offset: 4px; border-radius: 14px; }
+  .im { border-radius: 12px; overflow: hidden; background: var(--card); margin-bottom: 6px; }
+  .card:hover .im { box-shadow: 0 6px 18px #0002; }
+  .title { line-height: 1.35; display: -webkit-box; -webkit-line-clamp: 1; line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
+  .price { font-weight: 700; }
+  .dtag { color: var(--blue); font-size: 13px; font-weight: 600; }
+  .rev { border-bottom: 1px solid var(--line); padding: 12px 0; }
+  .rev p { margin: 4px 0; }
+  .pre { white-space: pre-wrap; max-width: 760px; }
+  .ok { color: #2f7d5b; font-weight: 600; }
+</style>

@@ -19,6 +19,19 @@
   let msg = $state("");
   let copied = $state("");
 
+  let photos = $derived([product.value.cover_image, ...(product.value.images ?? [])].filter(x => x?.startsWith("data:image/")));
+  let shown = $state(0);
+  let options = $derived(product.value.options ?? []);
+  let choices: string[] = $state([]);
+  let choicesOk = $derived(options.every((o, i) => o.values.includes(choices[i] ?? "")));
+  let asking = $state(false);
+  let question = $state("");
+  let sent = $state(false);
+  async function ask() {
+    msg = "";
+    try { await api.sendMessage(product.author, question.trim(), product.hash); sent = true; question = ""; asking = false; }
+    catch (e: any) { msg = e?.message ?? String(e); }
+  }
   let mine = $derived(sameHash(product.author, api.me()));
   let physical = $derived(isPhysical(product.value));
   let qty = $state(1);
@@ -36,7 +49,7 @@
   let cur = $derived(store?.value.currency ?? "");
   let payNote = $state("");
   let shipOk = $derived(!physical || (address.trim().length > 5 && qty >= 1 && qty <= maxQty));
-  let canOrder = $derived(shipOk && (method === "hot" ? isAddress(wallet) && isTxHash(tx) : method !== ""));
+  let canOrder = $derived(shipOk && choicesOk && (method === "hot" ? isAddress(wallet) && isTxHash(tx) : method !== ""));
   let paypalUrl = $derived(store?.value.paypal_me ? `https://paypal.me/${store.value.paypal_me}/${fiat}${cur}` : "");
   let avg = $derived(reviews.length ? reviews.reduce((s, r) => s + r.value.rating, 0) / reviews.length : 0);
 
@@ -70,7 +83,7 @@
         const o = {
           product_hash: revision, seller: product.author, price_hot: "", buyer_wallet: "", tx_hash: "",
           method, price_fiat: product.value.price_fiat ?? "", currency: cur, pay_note: payNote.trim().slice(0, 300),
-          shipping_fiat: physical ? product.value.shipping_fiat ?? "" : "",
+          shipping_fiat: physical ? product.value.shipping_fiat ?? "" : "", choices: options.map((_, i) => choices[i]),
         };
         if (physical) await api.placeOrder({ ...o, quantity: qty }, address.trim());
         else await api.createOrder(o);
@@ -81,7 +94,7 @@
       if (!check.ok && !check.pending) { msg = check.reason; busy = false; return; }
       const order = {
         product_hash: revision, seller: product.author, price_hot: product.value.price_hot,
-        buyer_wallet: wallet.trim(), tx_hash: tx.trim(),
+        buyer_wallet: wallet.trim(), tx_hash: tx.trim(), choices: options.map((_, i) => choices[i]),
       };
       if (physical) await api.placeOrder({ ...order, quantity: qty, shipping_hot: product.value.shipping_hot ?? "" }, address.trim());
       else await api.createOrder(order);
@@ -93,7 +106,16 @@
 
 <button class="link" onclick={back}>← {$t("back")}</button>
 <div class="wrap">
-  <div class="im"><Cover src={product.value.cover_image} category={product.value.category} title={product.value.title} /></div>
+  <div class="gal">
+    <div class="im"><Cover src={photos[shown] ?? product.value.cover_image} category={product.value.category} title={product.value.title} /></div>
+    {#if photos.length > 1}
+      <div class="thumbs">
+        {#each photos as ph, i}
+          <button class:on={shown === i} onclick={() => (shown = i)} aria-label={`${i + 1} / ${photos.length}`}><img src={ph} alt="" /></button>
+        {/each}
+      </div>
+    {/if}
+  </div>
   <div>
     <p class="muted">{$t(product.value.category as any)}</p>
     <h1>{product.value.title}</h1>
@@ -110,10 +132,29 @@
     {#if reviews.length}<p>{"★".repeat(Math.round(avg))}{"☆".repeat(5 - Math.round(avg))} <span class="muted">({reviews.length})</span></p>{/if}
     <p class="desc">{product.value.description}</p>
 
+    {#if options.length && !mine}
+      <div class="optsel">
+        {#each options as o, i}
+          <label>{o.name}<select bind:value={choices[i]}><option value={undefined}>{$t("choose")}</option>{#each o.values as v}<option value={v}>{v}</option>{/each}</select></label>
+        {/each}
+      </div>
+    {/if}
     {#if mine}
       <p class="note">{$t("yourProduct")}</p>
     {:else if !buying}
-      <button class="btn" onclick={() => (buying = true)} disabled={!store || soldOut || !methods.length}>{soldOut ? $t("soldOut") : $t("buy")}</button>
+      <div class="row">
+        <button class="btn" onclick={() => (buying = true)} disabled={!store || soldOut || !methods.length || !choicesOk}>{soldOut ? $t("soldOut") : $t("buy")}</button>
+        <button class="ghost" onclick={() => (asking = !asking)}>{$t("askSeller")}</button>
+      </div>
+      {#if options.length && !choicesOk}<p class="muted small">{$t("pickOptions")}</p>{/if}
+      {#if asking}
+        <div class="askbox">
+          <textarea rows="3" bind:value={question} maxlength="2000" placeholder={$t("askPh")}></textarea>
+          <button class="btn" onclick={ask} disabled={!question.trim()}>{$t("send")}</button>
+        </div>
+      {/if}
+      {#if sent}<p class="ok">{$t("msgSent")}</p>{/if}
+      {#if msg}<p class="err">{msg}</p>{/if}
     {:else if store}
       <div class="pay">
         <h2>{$t("payTitle")}</h2>
@@ -175,6 +216,15 @@
   .slink { all: unset; cursor: pointer; font-weight: 700; text-decoration: underline; }
   .wrap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 32px; margin: 12px 0 32px; }
   @media (max-width: 760px) { .wrap { grid-template-columns: 1fr; } }
+  .gal { display: grid; gap: 10px; align-content: start; }
+  .thumbs { display: flex; gap: 8px; flex-wrap: wrap; }
+  .thumbs button { all: unset; cursor: pointer; border-radius: 10px; overflow: hidden; outline: 2px solid transparent; outline-offset: 2px; }
+  .thumbs button.on { outline-color: var(--ink); }
+  .thumbs button:focus-visible { outline-color: var(--blue); }
+  .thumbs img { width: 64px; height: 64px; object-fit: cover; display: block; }
+  .optsel { display: grid; gap: 10px; margin: 0 0 14px; max-width: 360px; }
+  .askbox { display: grid; gap: 8px; margin-top: 10px; max-width: 480px; }
+  .ok { color: #2f7d5b; font-weight: 600; }
   .im { border-radius: 18px; overflow: hidden; background: var(--card); }
   .big { font-size: 28px; font-weight: 700; margin: 4px 0; }
   .desc { white-space: pre-wrap; }

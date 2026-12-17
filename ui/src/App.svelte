@@ -2,6 +2,7 @@
   import { onMount } from "svelte";
   import { api as makeApi, sameHash, type Item, type Product } from "./lib/api";
   import Extra from "./views/Extra.svelte";
+  import ShopPage from "./views/ShopPage.svelte";
   import { lang, t } from "./lib/i18n";
   import { loadNet } from "./lib/settings";
   import { CLIENT_CONTEXT_KEY, createClientStore } from "./contexts";
@@ -67,6 +68,9 @@
     <select class="langsel" aria-label="Language" value={$lang} onchange={e => lang.set((e.target as HTMLSelectElement).value as "en" | "tr")}>
       <option value="en">English</option><option value="tr">Türkçe</option>
     </select>
+    <button class="ico" class:on={view === "msgs" && !product} title={$t("messages")} aria-label={$t("messages")} onclick={() => go("msgs")}>
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg>
+    </button>
     <button class="ico" class:on={view === "orders" && !product} title={$t("purchases")} aria-label={$t("purchases")} onclick={() => go("orders")}>
       <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8h12l-1 12H7zM9 8V6.5a3 3 0 0 1 6 0V8" fill="none" stroke="currentColor" stroke-width="2"/></svg>
     </button>
@@ -115,7 +119,11 @@
           ordered={() => { product = null; view = "orders"; flash = $t("ordered"); }}
           openShop={k => { shopFilter = k; product = null; view = "discover"; }} />
       {:else if view === "discover"}
-        <Discover {api} {query} open={p => (product = p)} shop={shopFilter} setShop={s => (shopFilter = s)} />
+        {#if shopFilter}
+          <ShopPage {api} shopKey={shopFilter} open={p => (product = p)} back={() => (shopFilter = "")} edit={() => { shopFilter = ""; go("shop"); }} />
+        {:else}
+          <Discover {api} {query} open={p => (product = p)} />
+        {/if}
       {:else if view === "dash"}
         <Dashboard {api} {go} />
       {:else if view === "shop" || view === "finances"}

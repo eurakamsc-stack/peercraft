@@ -81,7 +81,7 @@
       <div class="thumb"><Cover src={r.product?.cover_image} category={r.product?.category} title={r.product?.title} /></div>
       <div class="grow">
         <b>{r.product?.title ?? "…"}</b>
-        <span>{#if !isHotOrder(r.order.value)}{fiatTotal(r.order.value.price_fiat ?? "", r.order.value.quantity || 1, r.order.value.shipping_fiat ?? "")} {r.order.value.currency} · {r.order.value.method === "card" ? $t("mCard") : $t("mPaypal")}{:else}{r.physical ? orderTotal(r.order.value.price_hot, r.order.value.quantity ?? 1, r.order.value.shipping_hot ?? "") : r.order.value.price_hot} HOT{/if}{#if r.physical} · × {r.order.value.quantity ?? 1}{/if} · <span class="muted small">{new Date(r.order.time).toLocaleString()}</span></span>
+        <span>{#if !isHotOrder(r.order.value)}{fiatTotal(r.order.value.price_fiat ?? "", r.order.value.quantity || 1, r.order.value.shipping_fiat ?? "")} {r.order.value.currency} · {r.order.value.method === "card" ? $t("mCard") : $t("mPaypal")}{:else}{r.physical ? orderTotal(r.order.value.price_hot, r.order.value.quantity ?? 1, r.order.value.shipping_hot ?? "") : r.order.value.price_hot} HOT{/if}{#if r.physical} · × {r.order.value.quantity ?? 1}{/if}{#if r.order.value.choices?.length} · <b>{r.order.value.choices.join(" · ")}</b>{/if} · <span class="muted small">{new Date(r.order.time).toLocaleString()}</span></span>
         {#if r.physical && r.address}
           <details><summary class="small">{$t("shipTo")}</summary><pre class="small">{r.address}</pre></details>
         {/if}

@@ -129,7 +129,8 @@
           <td>{r.title}<div class="muted small">{new Date(r.order.time).toLocaleString()}</div>
             {#each r.reports as rep}<div class="small err">⚑ {$t(("r_" + rep.reason) as any)}: {rep.message}</div>{/each}</td>
           <td>{amount(r.order.value)}
-            {#if r.physical}<div class="muted small">× {r.order.value.quantity ?? 1}</div>{/if}</td>
+            {#if r.physical}<div class="muted small">× {r.order.value.quantity ?? 1}</div>{/if}
+            {#if r.order.value.choices?.length}<div class="choice">{r.order.value.choices.join(" · ")}</div>{/if}</td>
           {#if isHotOrder(r.order.value)}
             <td><code>{short(r.order.value.buyer_wallet)}</code></td>
             <td>HOT · <a href={net.explorer + r.order.value.tx_hash} target="_blank" rel="noreferrer"><code>{short(r.order.value.tx_hash)}</code></a></td>
@@ -170,4 +171,5 @@
   .scroll { overflow-x: auto; }
   .ship { display: grid; gap: 6px; min-width: 220px; }
   .ship pre { margin: 4px 0 0; white-space: pre-wrap; font: inherit; }
+  .choice { font-weight: 700; font-size: 14px; }
 </style>

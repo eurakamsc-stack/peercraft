@@ -28,6 +28,19 @@ pub struct WebStore {
     pub card_link: String,
     /// The seller's PayPal.me name, or "".
     pub paypal_me: String,
+    /// True when the shop has a cover photo (fetch it with web_store_banner).
+    #[serde(default)]
+    pub has_banner: bool,
+    #[serde(default)]
+    pub tagline: String,
+    #[serde(default)]
+    pub location: String,
+    #[serde(default)]
+    pub announcement: String,
+    #[serde(default)]
+    pub policies: String,
+    #[serde(default)]
+    pub sections: Vec<String>,
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone)]
@@ -55,6 +68,16 @@ pub struct WebProduct {
     pub price_fiat: String,
     /// Shipping in the shop currency ("0" when free; empty when not applicable).
     pub shipping_fiat: String,
+    /// Number of photos (cover + extras); fetch photo n with web_product_photo.
+    #[serde(default)]
+    pub photos: u32,
+    /// Choices the buyer makes (e.g. Size), same price for every choice.
+    #[serde(default)]
+    pub options: Vec<ProductOption>,
+    #[serde(default)]
+    pub section: String,
+    #[serde(default)]
+    pub featured: bool,
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone)]
@@ -93,6 +116,12 @@ fn web_store(store_hash: &ActionHash) -> ExternResult<Option<WebStore>> {
         card_link: store.card_link,
         paypal_me: store.paypal_me,
         logo: store.logo,
+        has_banner: !store.banner.is_empty(),
+        tagline: store.tagline,
+        location: store.location,
+        announcement: store.announcement,
+        policies: store.policies,
+        sections: store.sections,
     }))
 }
 
@@ -170,6 +199,10 @@ fn web_product(original: &ActionHash) -> ExternResult<Option<(WebProduct, String
             ships_to,
             price_fiat: product.price_fiat,
             shipping_fiat,
+            photos: (!product.cover_image.is_empty()) as u32 + product.images.len() as u32,
+            options: product.options,
+            section: product.section,
+            featured: product.featured,
         },
         product.cover_image,
         reviews,
@@ -224,6 +257,41 @@ pub fn web_get_product(id: String) -> ExternResult<Option<WebProductPage>> {
         cover_image,
         reviews,
     }))
+}
+
+#[derive(Serialize, Deserialize, Debug)]
+pub struct WebPhotoInput {
+    pub id: String,
+    /// 0 is the cover, 1.. the extra photos.
+    pub n: u32,
+}
+
+/// Photo n (a data: URL) of a listed product; "" when there is none.
+#[hdk_extern]
+pub fn web_product_photo(input: WebPhotoInput) -> ExternResult<String> {
+    let original = parse_hash(&input.id)?;
+    let Some(record) = get_latest_product(original)? else {
+        return Ok(String::new());
+    };
+    let Some(p) = record.entry().to_app_option::<Product>().ok().flatten() else {
+        return Ok(String::new());
+    };
+    let all: Vec<String> = std::iter::once(p.cover_image).filter(|c| !c.is_empty()).chain(p.images).collect();
+    Ok(all.get(input.n as usize).cloned().unwrap_or_default())
+}
+
+/// Shop cover photo (a data: URL); "" when there is none or the shop is hidden.
+#[hdk_extern]
+pub fn web_store_banner(id: String) -> ExternResult<String> {
+    let hash = parse_hash(&id)?;
+    if crate::report::hidden_stores()?.contains(&hash) {
+        return Ok(String::new());
+    }
+    let latest = crate::store::get_latest_store(hash)?;
+    Ok(latest
+        .and_then(|r| r.entry().to_app_option::<Store>().ok().flatten())
+        .map(|s| s.banner)
+        .unwrap_or_default())
 }
 
 /// Cover image (a data: URL) of a listed product, for product cards.

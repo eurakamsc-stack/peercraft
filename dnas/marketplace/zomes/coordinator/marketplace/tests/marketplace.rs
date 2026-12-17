@@ -5,6 +5,7 @@ use marketplace::sales::*;
 use marketplace::order::PlaceOrderInput;
 use marketplace::web::*;
 use marketplace::web_checkout::*;
+use marketplace::message::*;
 use marketplace_integrity::*;
 use std::path::Path;
 
@@ -37,6 +38,12 @@ fn store() -> Store {
         currency: String::new(),
         card_link: String::new(),
         paypal_me: String::new(),
+        banner: String::new(),
+        tagline: String::new(),
+        location: String::new(),
+        announcement: String::new(),
+        policies: String::new(),
+        sections: vec![],
     }
 }
 
@@ -55,6 +62,10 @@ fn product(store_hash: ActionHash) -> Product {
         processing_days: 0,
         price_fiat: String::new(),
         shipping_fiat: String::new(),
+        images: vec![],
+        options: vec![],
+        section: String::new(),
+        featured: false,
     }
 }
 
@@ -122,6 +133,7 @@ async fn buy_deliver_and_review() {
         pay_note: String::new(),
         contact: None,
         web_ref: String::new(),
+        choices: vec![],
     };
     let res: Result<Record, _> = bob_c.call_fallible(&bob, "create_order", bad.clone()).await;
     assert!(res.is_err(), "order price must match");
@@ -303,6 +315,7 @@ async fn buy_after_price_change() {
                 pay_note: String::new(),
                 contact: None,
                 web_ref: String::new(),
+        choices: vec![],
             },
         )
         .await;
@@ -384,6 +397,7 @@ async fn physical_order_ship_and_track() {
         pay_note: String::new(),
         contact: None,
         web_ref: String::new(),
+        choices: vec![],
     };
 
     // No address, wrong shipping or too many items: rejected.
@@ -492,6 +506,7 @@ async fn card_order_for_handmade_item() {
         pay_note: "Paid as Bob B.".into(),
         contact: None,
         web_ref: String::new(),
+        choices: vec![],
     };
     let place = |o: Order| PlaceOrderInput { order: o, address: Some("Bob, 1 Main St, Toronto".into()) };
 
@@ -577,6 +592,7 @@ async fn web_order_in_browser() {
         address: address.into(),
         email: "jane@example.com".into(),
         code: code.into(),
+        choices: vec![],
     };
     let ring_id = ring_rec.action_address();
     let planner_id = planner_rec.action_address();
@@ -667,4 +683,121 @@ async fn web_order_in_browser() {
     let _: () = node_c.call(&node, "unhide_store", store_rec.action_address().clone()).await;
     let listed: Vec<WebProduct> = node_c.call(&node, "web_list_products", ()).await;
     assert!(!listed.is_empty(), "shown again");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn options_photos_shop_page_and_messages() {
+    let (conductors, cells) = setup().await;
+    let (alice_c, bob_c) = (conductors.get(0).unwrap(), conductors.get(1).unwrap());
+    let alice = cells[0].zome("marketplace");
+    let bob = cells[1].zome("marketplace");
+    let alice_key = cells[0].agent_pubkey().clone();
+    let bob_key = cells[1].agent_pubkey().clone();
+
+    // Shop page details: cover photo, tagline, location, policies.
+    let mut s = store();
+    s.card_link = "https://buy.stripe.com/test_123".into();
+    s.currency = "CAD".into();
+    s.banner = "data:image/jpeg;base64,AAAA".into();
+    s.tagline = "Beaded jewellery made by hand".into();
+    s.location = "Montreal, Canada".into();
+    s.policies = "Returns within 14 days.".into();
+    s.sections = vec!["Custom necklaces".into(), "Kids".into()];
+    let bad = Store { tagline: "x".repeat(121), ..s.clone() };
+    let res: Result<Record, _> = alice_c.call_fallible(&alice, "create_store", bad).await;
+    assert!(res.is_err(), "tagline too long");
+    let store_rec: Record = alice_c.call(&alice, "create_store", s).await;
+
+    // A product with two options and two extra photos.
+    let mut p = product(store_rec.action_address().clone());
+    p.kind = "physical".into();
+    p.category = "jewelry".into();
+    p.price_fiat = "30".into();
+    p.shipping_fiat = "0".into();
+    p.images = vec!["data:image/jpeg;base64,BBBB".into(), "data:image/jpeg;base64,CCCC".into()];
+    p.cover_image = "data:image/jpeg;base64,ZZZZ".into();
+    p.featured = true;
+    let res: Result<Record, _> = alice_c.call_fallible(&alice, "create_product", Product { section: "Rings".into(), ..p.clone() }).await;
+    assert!(res.is_err(), "section must be one of the shop's");
+    p.section = "Kids".into();
+    p.options = vec![
+        ProductOption { name: "Size".into(), values: vec!["S".into(), "M".into()] },
+        ProductOption { name: "Colour".into(), values: vec!["Gold".into(), "Silver".into()] },
+    ];
+    let three = vec![p.options[0].clone(), p.options[1].clone(), ProductOption { name: "Extra".into(), values: vec!["A".into()] }];
+    let res: Result<Record, _> = alice_c.call_fallible(&alice, "create_product", Product { options: three, ..p.clone() }).await;
+    assert!(res.is_err(), "at most two options");
+    let dup = vec![ProductOption { name: "Size".into(), values: vec!["S".into(), "S".into()] }];
+    let res: Result<Record, _> = alice_c.call_fallible(&alice, "create_product", Product { options: dup, ..p.clone() }).await;
+    assert!(res.is_err(), "choices must differ");
+    let res: Result<Record, _> = alice_c
+        .call_fallible(&alice, "create_product", Product { images: vec!["not an image".into()], ..p.clone() })
+        .await;
+    assert!(res.is_err(), "extra photos must be images");
+    let prod: Record = alice_c.call(&alice, "create_product", p).await;
+    await_consistency(&cells).await.unwrap();
+
+    let listed: Vec<WebProduct> = bob_c.call(&bob, "web_list_products", ()).await;
+    assert_eq!(listed[0].photos, 3);
+    assert_eq!(listed[0].options.len(), 2);
+    assert!(listed[0].store.has_banner);
+    assert_eq!(listed[0].store.location, "Montreal, Canada");
+    assert_eq!(listed[0].section, "Kids");
+    assert!(listed[0].featured);
+    let photo: String = bob_c
+        .call(&bob, "web_product_photo", WebPhotoInput { id: prod.action_address().to_string(), n: 2 })
+        .await;
+    assert_eq!(photo, "data:image/jpeg;base64,CCCC");
+    let banner: String = bob_c.call(&bob, "web_store_banner", store_rec.action_address().to_string()).await;
+    assert_eq!(banner, "data:image/jpeg;base64,AAAA");
+
+    // Orders must pick one offered choice per option.
+    let order = |choices: Vec<&str>| PlaceOrderInput {
+        order: Order {
+            product_hash: prod.action_address().clone(),
+            seller: alice_key.clone(),
+            price_hot: String::new(),
+            buyer_wallet: String::new(),
+            tx_hash: String::new(),
+            quantity: 1,
+            shipping_hot: String::new(),
+            ship_to: None,
+            method: "card".into(),
+            price_fiat: "30".into(),
+            shipping_fiat: "0".into(),
+            currency: "CAD".into(),
+            pay_note: "Bob".into(),
+            contact: None,
+            web_ref: String::new(),
+            choices: choices.into_iter().map(String::from).collect(),
+        },
+        address: Some("Bob, 1 Main St".into()),
+    };
+    let res: Result<Record, _> = bob_c.call_fallible(&bob, "place_order", order(vec!["M"])).await;
+    assert!(res.is_err(), "every option needs a choice");
+    let res: Result<Record, _> = bob_c.call_fallible(&bob, "place_order", order(vec!["XL", "Gold"])).await;
+    assert!(res.is_err(), "choice must be offered");
+    let rec: Record = bob_c.call(&bob, "place_order", order(vec!["M", "Silver"])).await;
+    let o: Order = rec.entry().to_app_option().unwrap().unwrap();
+    assert_eq!(o.choices, vec!["M".to_string(), "Silver".to_string()]);
+
+    // Bob asks a question; Alice answers. Only they can read it.
+    let res: Result<ActionHash, _> = bob_c
+        .call_fallible(&bob, "send_message", SendMessageInput { to: bob_key.clone(), about: None, text: "hi".into() })
+        .await;
+    assert!(res.is_err(), "no messages to yourself");
+    let _: ActionHash = bob_c
+        .call(&bob, "send_message", SendMessageInput { to: alice_key.clone(), about: Some(rec.action_address().clone()), text: "When will it ship?".into() })
+        .await;
+    await_consistency(&cells).await.unwrap();
+    let inbox: Vec<PlainMessage> = alice_c.call(&alice, "get_my_messages", ()).await;
+    assert_eq!(inbox.len(), 1);
+    assert_eq!(inbox[0].text, "When will it ship?");
+    assert_eq!(inbox[0].from, bob_key);
+    let _: ActionHash = alice_c
+        .call(&alice, "send_message", SendMessageInput { to: bob_key.clone(), about: Some(rec.action_address().clone()), text: "Tomorrow!".into() })
+        .await;
+    await_consistency(&cells).await.unwrap();
+    let thread: Vec<PlainMessage> = bob_c.call(&bob, "get_my_messages", ()).await;
+    assert_eq!(thread.iter().map(|m| m.text.as_str()).collect::<Vec<_>>(), vec!["When will it ship?", "Tomorrow!"]);
 }

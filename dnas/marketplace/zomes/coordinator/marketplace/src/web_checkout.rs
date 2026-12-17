@@ -37,6 +37,9 @@ pub struct WebOrderInput {
     pub email: String,
     /// The secret order code made in the buyer's browser (32 to 128 characters).
     pub code: String,
+    /// One choice per product option, in order.
+    #[serde(default)]
+    pub choices: Vec<String>,
 }
 
 #[derive(Serialize, Deserialize, Debug)]
@@ -178,6 +181,7 @@ pub fn web_place_order(input: WebOrderInput) -> ExternResult<WebOrderPlaced> {
         pay_note: input.pay_note.trim().to_string(),
         contact: Some(boxed(input.email.trim().to_string())?),
         web_ref: reference,
+        choices: input.choices,
     };
     let record = crate::order::create_order(order)?;
     Ok(WebOrderPlaced {

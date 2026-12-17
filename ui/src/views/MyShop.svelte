@@ -14,8 +14,17 @@
   let shown = $derived(filter.trim() ? products.filter(p => (p.value.title + " " + p.value.description).toLowerCase().includes(filter.trim().toLowerCase())) : products);
   let files: Record<string, FileInfo | null> = $state({});
   let editing = $state(false);
-  let s = $state({ name: "", description: "", wallet_address: "", logo: "", currency: "USD", card_link: "", paypal_me: "" });
-  let p = $state({ title: "", description: "", price_hot: "", price_fiat: "", category: "templates", cover_image: "" });
+  const emptyStore = { name: "", description: "", wallet_address: "", logo: "", currency: "USD", card_link: "", paypal_me: "",
+    banner: "", tagline: "", location: "", announcement: "", policies: "", sections: [] as string[] };
+  let s = $state({ ...emptyStore });
+  let sectionsText = $state("");
+  const emptyProduct = () => ({ title: "", description: "", price_hot: "", price_fiat: "", category: "templates", cover_image: "",
+    images: [] as string[], section: "", featured: false });
+  let p = $state(emptyProduct());
+  /** Options as typed: name + comma-separated choices. */
+  let opts = $state([{ name: "", values: "" }, { name: "", values: "" }]);
+  /** The product being edited (original hash), or null when adding. */
+  let editingProduct = $state<Item<Product> | null>(null);
   let kind = $state<"digital" | "physical">("physical");
   let ship = $state({ shipping_hot: "0", shipping_fiat: "0", stock: "", ships_to: "", processing_days: "3" });
   let cats = $derived(kind === "physical" ? PHYSICAL_CATEGORIES : DIGITAL_CATEGORIES);
@@ -38,9 +47,49 @@
   load();
 
   function startEdit() {
-    s = { currency: "USD", card_link: "", paypal_me: "", ...store!.value };
+    s = { ...emptyStore, ...store!.value } as typeof s;
     if (!s.currency) s.currency = "USD";
+    sectionsText = (s.sections ?? []).join("\n");
     editing = true;
+  }
+
+  function cleanOptions() {
+    return opts
+      .map(o => ({ name: o.name.trim().slice(0, 40), values: [...new Set(o.values.split(",").map(v => v.trim().slice(0, 40)).filter(Boolean))].slice(0, 30) }))
+      .filter(o => o.name && o.values.length);
+  }
+
+  function editProduct(pr: Item<Product>) {
+    const v = pr.value;
+    editingProduct = pr;
+    kind = isPhysical(v) ? "physical" : "digital";
+    p = { title: v.title, description: v.description, price_hot: v.price_hot, price_fiat: v.price_fiat ?? "", category: v.category,
+      cover_image: v.cover_image, images: [...(v.images ?? [])], section: v.section ?? "", featured: !!v.featured };
+    ship = { shipping_hot: v.shipping_hot || "0", shipping_fiat: v.shipping_fiat || "0", stock: v.stock == null ? "" : String(v.stock),
+      ships_to: (v.ships_to ?? []).join(", "), processing_days: String(v.processing_days ?? 3) };
+    opts = [0, 1].map(i => ({ name: v.options?.[i]?.name ?? "", values: (v.options?.[i]?.values ?? []).join(", ") }));
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function cancelEdit() {
+    editingProduct = null;
+    p = { ...emptyProduct(), category: p.category };
+    opts = [{ name: "", values: "" }, { name: "", values: "" }];
+  }
+
+  async function onPhotos(e: Event) {
+    const list = [...((e.target as HTMLInputElement).files ?? [])];
+    for (const f of list) {
+      if (p.images.length >= 4) break;
+      const d = await imageToDataUrl(f).catch(err => { msg = err.message; return ""; });
+      if (d) p.images = [...p.images, d];
+    }
+    (e.target as HTMLInputElement).value = "";
+  }
+
+  async function onBanner(e: Event) {
+    const f = (e.target as HTMLInputElement).files?.[0];
+    if (f) s.banner = await imageToDataUrl(f, 1600).catch(err => { msg = err.message; return ""; });
   }
 
   async function useWallet() {
@@ -61,6 +110,8 @@
     try {
       const v = {
         ...s, wallet_address: s.wallet_address.trim(), card_link: s.card_link.trim(),
+        tagline: s.tagline.trim(), location: s.location.trim(),
+        sections: [...new Set(sectionsText.split("\n").map(x => x.trim().slice(0, 40)).filter(Boolean))].slice(0, 20),
         paypal_me: s.paypal_me.trim().replace(/^(https?:\/\/)?(www\.)?paypal\.me\//i, "").replace(/\/.*$/, ""),
       };
       if (!v.card_link && !v.paypal_me) v.currency = "";
@@ -90,11 +141,20 @@
           }
         : { kind: "digital", shipping_hot: "", shipping_fiat: "", stock: null, ships_to: [], processing_days: 0 };
       if (!p.price_hot.trim()) extra.shipping_hot = "";
-      const created = await api.createProduct({
-        ...p, price_hot: p.price_hot.trim(), price_fiat: takesFiat ? p.price_fiat.trim() : "", ...extra, store_hash: store!.hash,
-      });
-      if (kind === "digital" && pFile) await api.setFile(created.hash, await readFile(pFile));
-      p = { title: "", description: "", price_hot: "", price_fiat: "", category: p.category, cover_image: "" };
+      const sections = store!.value.sections ?? [];
+      const value: Product = {
+        ...p, section: sections.includes(p.section) ? p.section : "", options: cleanOptions(),
+        price_hot: p.price_hot.trim(), price_fiat: takesFiat ? p.price_fiat.trim() : "", ...extra, store_hash: store!.hash,
+      };
+      if (editingProduct) {
+        const latest = await api.latestProduct(editingProduct.hash);
+        await api.updateProduct(editingProduct.hash, latest?.signed_action.hashed.hash ?? editingProduct.hash, value);
+        if (kind === "digital" && pFile) await api.setFile(editingProduct.hash, await readFile(pFile));
+      } else {
+        const created = await api.createProduct(value);
+        if (kind === "digital" && pFile) await api.setFile(created.hash, await readFile(pFile));
+      }
+      cancelEdit();
       pFile = null;
       await load();
     } catch (e: any) { msg = e?.message ?? String(e); }
@@ -132,7 +192,7 @@
     (p.price_hot.trim() === "" || (amountOk(p.price_hot) && Number(p.price_hot) > 0)) &&
     (p.price_fiat.trim() === "" || fiatOk(p.price_fiat)) &&
     ((takesHot && p.price_hot.trim() !== "") || (takesFiat && p.price_fiat.trim() !== "")) &&
-    (kind === "digital" ? !!pFile : shipValid),
+    (kind === "digital" ? !!pFile || !!editingProduct : shipValid),
   );
 </script>
 
@@ -152,8 +212,18 @@
     {/if}
     <label>{$t("payoutWallet")}<input bind:value={s.wallet_address} placeholder="0x…" spellcheck="false" /></label>
     {#if injected()}<button class="ghost" onclick={useWallet}>{$t("useWallet")}</button>{/if}
+    <h2 class="sub">{$t("shopPage")}</h2>
     <label>{$t("logo")}<input type="file" accept="image/*" onchange={onLogo} /></label>
     {#if s.logo}<img class="logo" src={s.logo} alt="" />{/if}
+    <label>{$t("banner")}<input type="file" accept="image/*" onchange={onBanner} /></label>
+    <p class="muted small">{$t("bannerHelp")}</p>
+    {#if s.banner}<img class="bannerprev" src={s.banner} alt="" /><button class="link danger" onclick={() => (s.banner = "")}>{$t("delete")}</button>{/if}
+    <label>{$t("tagline")}<input bind:value={s.tagline} maxlength="120" placeholder={$t("taglinePh")} /></label>
+    <label>{$t("location")}<input bind:value={s.location} maxlength="80" placeholder="Terrebonne, Québec" /></label>
+    <label>{$t("sections")}<textarea bind:value={sectionsText} rows="4" placeholder={$t("sectionsPh")}></textarea></label>
+    <p class="muted small">{$t("sectionsHelp")}</p>
+    <label>{$t("announcement")}<textarea bind:value={s.announcement} rows="2" maxlength="2000"></textarea></label>
+    <label>{$t("policies")}<textarea bind:value={s.policies} rows="4" maxlength="5000" placeholder={$t("policiesPh")}></textarea></label>
     <div class="row">
       <button class="btn" onclick={saveStore} disabled={busy || !storeValid}>{busy ? $t("saving") : store ? $t("save") : $t("create")}</button>
       {#if editing}<button class="ghost" onclick={() => (editing = false)}>{$t("back")}</button>{/if}
@@ -172,11 +242,13 @@
 
   <div class="cols">
     <div class="panel">
-      <h2>{$t("addProduct")}</h2>
-      <div class="kind" role="radiogroup">
-        <label><input type="radio" bind:group={kind} value="physical" /> {$t("kindPhysical")}</label>
-        <label><input type="radio" bind:group={kind} value="digital" /> {$t("kindDigital")}</label>
-      </div>
+      <h2>{editingProduct ? $t("editProduct") : $t("addProduct")}</h2>
+      {#if !editingProduct}
+        <div class="kind" role="radiogroup">
+          <label><input type="radio" bind:group={kind} value="physical" /> {$t("kindPhysical")}</label>
+          <label><input type="radio" bind:group={kind} value="digital" /> {$t("kindDigital")}</label>
+        </div>
+      {/if}
       <label>{$t("title")}<input bind:value={p.title} maxlength="120" /></label>
       <label>{$t("description")}<textarea bind:value={p.description} rows="4" maxlength="5000"></textarea></label>
       <div class="two">
@@ -184,7 +256,30 @@
         {#if takesHot}<label>{takesFiat ? $t("priceHotOpt") : $t("price")}<input bind:value={p.price_hot} inputmode="decimal" placeholder="1200" /></label>{/if}
       </div>
       <label>{$t("category")}<select bind:value={p.category}>{#each cats as c}<option value={c}>{$t(c)}</option>{/each}</select></label>
+      {#if store.value.sections?.length}
+        <label>{$t("section")}<select bind:value={p.section}><option value="">—</option>{#each store.value.sections as sec}<option value={sec}>{sec}</option>{/each}</select></label>
+      {/if}
       <label>{$t("cover")}<input type="file" accept="image/*" onchange={onCover} /></label>
+      {#if p.cover_image}<img class="pthumb" src={p.cover_image} alt="" />{/if}
+      <label>{$t("morePhotos")} ({p.images.length}/4)<input type="file" accept="image/*" multiple onchange={onPhotos} disabled={p.images.length >= 4} /></label>
+      {#if p.images.length}
+        <div class="photos">
+          {#each p.images as img, i}
+            <div class="ph"><img src={img} alt="" /><button class="x" aria-label={$t("delete")} onclick={() => (p.images = p.images.filter((_, j) => j !== i))}>×</button></div>
+          {/each}
+        </div>
+      {/if}
+      <fieldset class="opts">
+        <legend>{$t("options")}</legend>
+        <p class="muted small">{$t("optionsHelp")}</p>
+        {#each opts as o, i}
+          <div class="two">
+            <input bind:value={o.name} maxlength="40" placeholder={i === 0 ? $t("optNamePh1") : $t("optNamePh2")} aria-label={$t("optName")} />
+            <input bind:value={o.values} placeholder={i === 0 ? "40 cm, 45 cm, 50 cm" : $t("optValsPh2")} aria-label={$t("optValues")} />
+          </div>
+        {/each}
+      </fieldset>
+      <label class="check"><input type="checkbox" bind:checked={p.featured} /> {$t("featuredLabel")}</label>
       {#if kind === "digital"}
         <label>{$t("file")}<input type="file" onchange={e => (pFile = (e.target as HTMLInputElement).files?.[0] ?? null)} /></label>
       {:else}
@@ -196,7 +291,10 @@
         <label>{$t("shipsTo")}<input bind:value={ship.ships_to} placeholder="TR, DE, US" /></label>
         <label>{$t("processing")}<input bind:value={ship.processing_days} inputmode="numeric" placeholder="3" /></label>
       {/if}
-      <button class="btn" onclick={addProduct} disabled={busy || !productValid}>{busy ? $t("saving") : $t("publish")}</button>
+      <div class="row">
+        <button class="btn" onclick={addProduct} disabled={busy || !productValid}>{busy ? $t("saving") : editingProduct ? $t("save") : $t("publish")}</button>
+        {#if editingProduct}<button class="ghost" onclick={cancelEdit}>{$t("back")}</button>{/if}
+      </div>
       {#if msg}<p class="err">{msg}</p>{/if}
     </div>
     <div>
@@ -206,12 +304,13 @@
         <div class="item">
           <div class="thumb"><Cover src={pr.value.cover_image} category={pr.value.category} title={pr.value.title} /></div>
           <div class="grow">
-            <b>{pr.value.title}</b><div>{[pr.value.price_fiat ? `${pr.value.price_fiat} ${store.value.currency}` : "", pr.value.price_hot ? `${pr.value.price_hot} HOT` : ""].filter(Boolean).join(" · ")}</div>
+            <b>{#if pr.value.featured}★ {/if}{pr.value.title}</b>{#if pr.value.section}<span class="small muted">{pr.value.section}</span>{/if}<div>{[pr.value.price_fiat ? `${pr.value.price_fiat} ${store.value.currency}` : "", pr.value.price_hot ? `${pr.value.price_hot} HOT` : ""].filter(Boolean).join(" · ")}</div>
             {#if isPhysical(pr.value)}
               <div class="small muted">{$t("shipFile")}{#if pr.value.stock != null} · {pr.value.stock === 0 ? $t("soldOut") : fill($t("left"), pr.value.stock)}{/if}</div>
             {:else if files[pr.key]}<div class="small ok">{$t("fileAttached")}: {files[pr.key]!.file_name} ({fmtSize(files[pr.key]!.size)})</div>
             {:else}<div class="small err">{$t("noFile")}</div>{/if}
             <div class="row small">
+              <button class="link" onclick={() => editProduct(pr)}>{$t("edit")}</button>
               {#if !isPhysical(pr.value)}<label class="filebtn">{$t("replaceFile")}<input type="file" onchange={e => replaceFile(pr, e)} /></label>{/if}
               <button class="link danger" onclick={() => remove(pr)}>{$t("delete")}</button>
             </div>
@@ -228,6 +327,15 @@
   .head { display: flex; gap: 18px; align-items: center; flex-wrap: wrap; margin-bottom: 22px; }
   .head > div { flex: 1; }
   .logo { width: 84px; height: 84px; border-radius: 50%; object-fit: cover; }
+  .bannerprev { width: 100%; aspect-ratio: 4 / 1; object-fit: cover; border-radius: 12px; }
+  .pthumb { width: 96px; height: 96px; object-fit: cover; border-radius: 10px; }
+  .photos { display: flex; gap: 8px; flex-wrap: wrap; }
+  .ph { position: relative; }
+  .ph img { width: 72px; height: 72px; object-fit: cover; border-radius: 10px; display: block; }
+  .ph .x { position: absolute; top: -6px; right: -6px; width: 22px; height: 22px; border-radius: 50%; border: 0; background: #111; color: #fff; cursor: pointer; line-height: 1; }
+  .opts { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px 12px; display: grid; gap: 8px; }
+  .opts legend { font-weight: 600; padding: 0 4px; }
+  .check { display: flex; gap: 8px; align-items: center; font-weight: 600; }
   .cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 28px; }
   @media (max-width: 860px) { .cols { grid-template-columns: 1fr; } }
   .kind { display: flex; gap: 18px; flex-wrap: wrap; }

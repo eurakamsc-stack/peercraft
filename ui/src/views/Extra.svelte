@@ -3,6 +3,7 @@
   import type { Api, Item, Product, Report, Store } from "../lib/api";
   import { b64, item, sameHash } from "../lib/api";
   import { t } from "../lib/i18n";
+  import Messages from "./Messages.svelte";
 
   let { api, page }: { api: Api; page: "msgs" | "reports" | "marketing" | "help" } = $props();
 
@@ -31,8 +32,7 @@
 </script>
 
 {#if page === "msgs"}
-  <h1>{$t("messages")}</h1>
-  <div class="empty">{$t("msgsSoon")}</div>
+  <Messages {api} />
 {:else if page === "reports"}
   <h1>{$t("reportsTitle")}</h1>
   <p class="muted">{$t("reportsHelp")}</p>

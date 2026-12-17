@@ -16,6 +16,12 @@ pub const MAX_ADDRESS_BYTES: usize = 4_000;
 
 pub const MAX_FILE_BYTES: usize = 3_000_000;
 pub const MAX_IMAGE_CHARS: usize = 400_000;
+/// Extra photos besides the cover (each at most MAX_IMAGE_CHARS).
+pub const MAX_EXTRA_IMAGES: usize = 4;
+/// Product options such as "Size" or "Colour": at most 2, each with up to 30 choices.
+pub const MAX_OPTIONS: usize = 2;
+pub const MAX_OPTION_VALUES: usize = 30;
+pub const MAX_OPTION_CHARS: usize = 40;
 
 pub fn invalid(msg: &str) -> ExternResult<ValidateCallbackResult> {
     Ok(ValidateCallbackResult::Invalid(msg.to_string()))

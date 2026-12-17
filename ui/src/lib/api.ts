@@ -2,7 +2,15 @@ import type { ActionHash, AgentPubKey, AppClient, Link, Record } from "@holochai
 import { encodeHashToBase64 } from "@holochain/client";
 import { decode } from "@msgpack/msgpack";
 
-export type Store = { name: string; description: string; wallet_address: string; logo: string; currency?: string; card_link?: string; paypal_me?: string };
+export type Store = {
+  name: string; description: string; wallet_address: string; logo: string; currency?: string; card_link?: string; paypal_me?: string;
+  /** Wide cover photo on the shop page. */
+  banner?: string; tagline?: string; location?: string; announcement?: string; policies?: string;
+  /** The seller's own sections; products pick one. */
+  sections?: string[];
+};
+export type ProductOption = { name: string; values: string[] };
+export type ChatMessage = { hash: ActionHash; from: AgentPubKey; to: AgentPubKey; about: ActionHash | null; text: string; time: number };
 export type Product = {
   store_hash: ActionHash;
   title: string;
@@ -19,6 +27,11 @@ export type Product = {
   /** Price in the store's currency for card and PayPal; empty means HOT only. */
   price_fiat?: string;
   shipping_fiat?: string;
+  /** Extra photos after the cover (max 4). */
+  images?: string[];
+  options?: ProductOption[];
+  section?: string;
+  featured?: boolean;
 };
 export type Order = {
   product_hash: ActionHash;
@@ -37,6 +50,8 @@ export type Order = {
   pay_note?: string;
   contact?: unknown;
   web_ref?: string;
+  /** One choice per product option, in order. */
+  choices?: string[];
 };
 export type Method = "hot" | "card" | "paypal";
 export const isHotOrder = (o: Order) => !o.method || o.method === "hot";
@@ -141,6 +156,9 @@ export function api(client: AppClient) {
     readShipTo: (h: ActionHash) => call<string | null>("read_ship_to", h),
     getOrder: async (h: ActionHash) => { const r = await call<Record | null>("get_order", h); return r ? item<Order>(r) : null; },
     readContact: (h: ActionHash) => call<string | null>("read_contact", h),
+    // messages
+    sendMessage: (to: AgentPubKey, text: string, about: ActionHash | null = null) => call<ActionHash>("send_message", { to, about, text }),
+    myMessages: () => call<ChatMessage[]>("get_my_messages", null),
     reportProblem: (order_hash: ActionHash, reason: string, message: string) => call<Record>("report_problem", { order_hash, reason, message }),
     reportsForOrder: async (h: ActionHash) => (await call<Record[]>("get_reports_for_order", h)).map(r => item<Report>(r)),
     reportsAboutMe: async () => (await call<Record[]>("get_reports_about_me", null)).map(r => item<Report>(r)),
