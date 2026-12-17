@@ -1,3 +1,9 @@
+pub mod agent_to_orders;
+pub use agent_to_orders::*;
+pub mod delivery;
+pub use delivery::*;
+pub mod product_file;
+pub use product_file::*;
 pub mod review;
 pub use review::*;
 pub mod order;
@@ -5,6 +11,7 @@ pub use order::*;
 pub mod product;
 pub use product::*;
 pub mod store;
+pub mod rules;
 use hdi::prelude::*;
 
 pub use store::*;
@@ -18,6 +25,9 @@ pub enum EntryTypes {
     Product(Product),
     Order(Order),
     Review(Review),
+    #[entry_type(visibility = "private")]
+    ProductFile(ProductFile),
+    Delivery(Delivery),
 }
 
 #[derive(Serialize, Deserialize)]
@@ -32,6 +42,8 @@ pub enum LinkTypes {
     AllProducts,
     AllStores,
     MyOrders,
+    OrderToDeliveries,
+    AgentToOrders,
 }
 
 // Validation you perform during the genesis process. Nobody else on the network performs it, only you.
@@ -79,6 +91,12 @@ pub fn validate(op: Op) -> ExternResult<ValidateCallbackResult> {
                     EntryTypes::Product(product) => validate_create_product(create_action, product),
                     EntryTypes::Order(order) => validate_create_order(create_action, order),
                     EntryTypes::Review(review) => validate_create_review(create_action, review),
+                    EntryTypes::ProductFile(product_file) => {
+                        validate_create_product_file(create_action, product_file)
+                    }
+                    EntryTypes::Delivery(delivery) => {
+                        validate_create_delivery(create_action, delivery)
+                    }
                 }
             }
             OpEntry::UpdateEntry {
@@ -90,6 +108,12 @@ pub fn validate(op: Op) -> ExternResult<ValidateCallbackResult> {
                     EntryTypes::Product(product) => validate_create_product(create_action, product),
                     EntryTypes::Order(order) => validate_create_order(create_action, order),
                     EntryTypes::Review(review) => validate_create_review(create_action, review),
+                    EntryTypes::ProductFile(product_file) => {
+                        validate_create_product_file(create_action, product_file)
+                    }
+                    EntryTypes::Delivery(delivery) => {
+                        validate_create_delivery(create_action, delivery)
+                    }
                 }
             }
             _ => Ok(ValidateCallbackResult::Valid),
@@ -102,6 +126,38 @@ pub fn validate(op: Op) -> ExternResult<ValidateCallbackResult> {
                     original_record.action().clone(),
                 )?;
                 match app_entry {
+                    EntryTypes::Delivery(delivery) => {
+                        let original_delivery = match Delivery::try_from(original_record) {
+                            Ok(entry) => entry,
+                            Err(e) => {
+                                return Ok(ValidateCallbackResult::Invalid(format!(
+                                    "Expected to get Delivery from Record: {e:?}"
+                                )));
+                            }
+                        };
+                        validate_update_delivery(
+                            action,
+                            delivery,
+                            original_action,
+                            original_delivery,
+                        )
+                    }
+                    EntryTypes::ProductFile(product_file) => {
+                        let original_product_file = match ProductFile::try_from(original_record) {
+                            Ok(entry) => entry,
+                            Err(e) => {
+                                return Ok(ValidateCallbackResult::Invalid(format!(
+                                    "Expected to get ProductFile from Record: {e:?}"
+                                )));
+                            }
+                        };
+                        validate_update_product_file(
+                            action,
+                            product_file,
+                            original_action,
+                            original_product_file,
+                        )
+                    }
                     EntryTypes::Review(review) => {
                         let original_review = match Review::try_from(original_record) {
                             Ok(entry) => entry,
@@ -183,6 +239,12 @@ pub fn validate(op: Op) -> ExternResult<ValidateCallbackResult> {
                 }
             };
             match original_app_entry {
+                EntryTypes::Delivery(original_delivery) => {
+                    validate_delete_delivery(action, original_action, original_delivery)
+                }
+                EntryTypes::ProductFile(original_product_file) => {
+                    validate_delete_product_file(action, original_action, original_product_file)
+                }
                 EntryTypes::Review(original_review) => {
                     validate_delete_review(action, original_action, original_review)
                 }
@@ -207,6 +269,8 @@ pub fn validate(op: Op) -> ExternResult<ValidateCallbackResult> {
             LinkTypes::AllProducts => validate_create_link_all_products(action),
             LinkTypes::AllStores => validate_create_link_all_stores(action),
             LinkTypes::MyOrders => validate_create_link_my_orders(action),
+            LinkTypes::OrderToDeliveries => validate_create_link_order_to_deliveries(action),
+            LinkTypes::AgentToOrders => validate_create_link_agent_to_orders(action),
         },
         FlatOp::Link(OpLink::DeleteLink {
             link_type,
@@ -232,6 +296,12 @@ pub fn validate(op: Op) -> ExternResult<ValidateCallbackResult> {
             LinkTypes::AllProducts => validate_delete_link_all_products(action, original_action),
             LinkTypes::AllStores => validate_delete_link_all_stores(action, original_action),
             LinkTypes::MyOrders => validate_delete_link_my_orders(action, original_action),
+            LinkTypes::OrderToDeliveries => {
+                validate_delete_link_order_to_deliveries(action, original_action)
+            }
+            LinkTypes::AgentToOrders => {
+                validate_delete_link_agent_to_orders(action, original_action)
+            }
         },
         FlatOp::CreateRecord(store_record) => {
             match store_record {
@@ -245,6 +315,12 @@ pub fn validate(op: Op) -> ExternResult<ValidateCallbackResult> {
                         EntryTypes::Product(product) => validate_create_product(action, product),
                         EntryTypes::Order(order) => validate_create_order(action, order),
                         EntryTypes::Review(review) => validate_create_review(action, review),
+                        EntryTypes::ProductFile(product_file) => {
+                            validate_create_product_file(action, product_file)
+                        }
+                        EntryTypes::Delivery(delivery) => {
+                            validate_create_delivery(action, delivery)
+                        }
                     }
                 }
                 // Complementary validation to the `Update` Op, in which the record itself is validated
@@ -372,6 +448,66 @@ pub fn validate(op: Op) -> ExternResult<ValidateCallbackResult> {
                                 Ok(result)
                             }
                         }
+                        EntryTypes::ProductFile(product_file) => {
+                            let result = validate_create_product_file(
+                                creation_action,
+                                product_file.clone(),
+                            )?;
+                            if let ValidateCallbackResult::Valid = result {
+                                let original_product_file: Option<ProductFile> = original_record
+                                    .entry()
+                                    .to_app_option()
+                                    .map_err(|e| wasm_error!(e))?;
+                                let original_product_file = match original_product_file {
+                                    Some(product_file) => product_file,
+                                    None => {
+                                        return Ok(
+                                            ValidateCallbackResult::Invalid(
+                                                "The updated entry type must be the same as the original entry type"
+                                                    .to_string(),
+                                            ),
+                                        );
+                                    }
+                                };
+                                validate_update_product_file(
+                                    action,
+                                    product_file,
+                                    original_action,
+                                    original_product_file,
+                                )
+                            } else {
+                                Ok(result)
+                            }
+                        }
+                        EntryTypes::Delivery(delivery) => {
+                            let result =
+                                validate_create_delivery(creation_action, delivery.clone())?;
+                            if let ValidateCallbackResult::Valid = result {
+                                let original_delivery: Option<Delivery> = original_record
+                                    .entry()
+                                    .to_app_option()
+                                    .map_err(|e| wasm_error!(e))?;
+                                let original_delivery = match original_delivery {
+                                    Some(delivery) => delivery,
+                                    None => {
+                                        return Ok(
+                                            ValidateCallbackResult::Invalid(
+                                                "The updated entry type must be the same as the original entry type"
+                                                    .to_string(),
+                                            ),
+                                        );
+                                    }
+                                };
+                                validate_update_delivery(
+                                    action,
+                                    delivery,
+                                    original_action,
+                                    original_delivery,
+                                )
+                            } else {
+                                Ok(result)
+                            }
+                        }
                     }
                 }
                 // Complementary validation to the `Delete` Op, in which the record itself is validated
@@ -424,6 +560,16 @@ pub fn validate(op: Op) -> ExternResult<ValidateCallbackResult> {
                         EntryTypes::Review(original_review) => {
                             validate_delete_review(action, original_action, original_review)
                         }
+                        EntryTypes::ProductFile(original_product_file) => {
+                            validate_delete_product_file(
+                                action,
+                                original_action,
+                                original_product_file,
+                            )
+                        }
+                        EntryTypes::Delivery(original_delivery) => {
+                            validate_delete_delivery(action, original_action, original_delivery)
+                        }
                     }
                 }
                 // Complementary validation to the `Link(OpLink::CreateLink { .. })` Op, in which the record itself is validated
@@ -439,6 +585,10 @@ pub fn validate(op: Op) -> ExternResult<ValidateCallbackResult> {
                     LinkTypes::AllProducts => validate_create_link_all_products(action),
                     LinkTypes::AllStores => validate_create_link_all_stores(action),
                     LinkTypes::MyOrders => validate_create_link_my_orders(action),
+                    LinkTypes::OrderToDeliveries => {
+                        validate_create_link_order_to_deliveries(action)
+                    }
+                    LinkTypes::AgentToOrders => validate_create_link_agent_to_orders(action),
                 },
                 // Complementary validation to the `Link(OpLink::DeleteLink { .. })` Op, in which the record itself is validated
                 // If you want to optimize performance, you can remove the validation for a link type here and keep it in `Link`
@@ -482,6 +632,12 @@ pub fn validate(op: Op) -> ExternResult<ValidateCallbackResult> {
                             validate_delete_link_all_stores(action, create_link)
                         }
                         LinkTypes::MyOrders => validate_delete_link_my_orders(action, create_link),
+                        LinkTypes::OrderToDeliveries => {
+                            validate_delete_link_order_to_deliveries(action, create_link)
+                        }
+                        LinkTypes::AgentToOrders => {
+                            validate_delete_link_agent_to_orders(action, create_link)
+                        }
                     }
                 }
                 OpRecord::CreatePrivateEntry { .. } => Ok(ValidateCallbackResult::Valid),

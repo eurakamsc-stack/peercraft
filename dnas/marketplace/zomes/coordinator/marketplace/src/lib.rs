@@ -1,9 +1,11 @@
 pub mod all_products;
 pub mod all_stores;
+pub mod delivery;
 pub mod my_orders;
 pub mod order;
 pub mod product;
 pub mod review;
+pub mod sales;
 pub mod store;
 use hdk::prelude::*;
 use marketplace_integrity::*;

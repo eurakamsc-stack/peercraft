@@ -1,4 +1,5 @@
 use hdi::prelude::*;
+use crate::rules::*;
 
 #[derive(Clone, PartialEq)]
 #[hdk_entry_helper]
@@ -11,18 +12,26 @@ pub struct Order {
 }
 
 pub fn validate_create_order(
-    _action: TypedAction<EntryCreationData>,
+    action: TypedAction<EntryCreationData>,
     order: Order,
 ) -> ExternResult<ValidateCallbackResult> {
-    let record = must_get_valid_record(order.product_hash.clone())?;
-    let _product: crate::Product = record
-        .entry()
-        .to_app_option()
-        .map_err(|e| wasm_error!(e))?
-        .ok_or(wasm_error!(WasmErrorInner::Guest(String::from(
-            "Dependant action must be accompanied by an entry"
-        ))))?;
-    // TODO: add the appropriate validation rules
+    let (product_record, product): (Record, crate::Product) =
+        get_entry(order.product_hash.clone())?;
+    if product_record.action().author() != &order.seller {
+        return invalid("Order seller must be the product's seller");
+    }
+    if action.author() == &order.seller {
+        return invalid("You cannot buy your own product");
+    }
+    if order.price_hot != product.price_hot {
+        return invalid("Order price must match the product price");
+    }
+    if !is_eth_address(&order.buyer_wallet) {
+        return invalid("Buyer wallet must look like 0x followed by 40 hex characters");
+    }
+    if !is_tx_hash(&order.tx_hash) {
+        return invalid("Payment transaction hash is not valid");
+    }
     Ok(ValidateCallbackResult::Valid)
 }
 
@@ -50,37 +59,14 @@ pub fn validate_delete_order(
 pub fn validate_create_link_product_to_orders(
     action: TypedAction<CreateLinkData>,
 ) -> ExternResult<ValidateCallbackResult> {
-    let action_hash = action
-        .data
-        .base_address
-        .into_action_hash()
-        .ok_or(wasm_error!(WasmErrorInner::Guest(
-            "No action hash associated with link".to_string()
-        )))?;
-    let record = must_get_valid_record(action_hash)?;
-    let _product: crate::Product = record
-        .entry()
-        .to_app_option()
-        .map_err(|e| wasm_error!(e))?
-        .ok_or(wasm_error!(WasmErrorInner::Guest(
-            "Linked action must reference an entry".to_string()
-        )))?;
-    let action_hash = action
-        .data
-        .target_address
-        .into_action_hash()
-        .ok_or(wasm_error!(WasmErrorInner::Guest(
-            "No action hash associated with link".to_string()
-        )))?;
-    let record = must_get_valid_record(action_hash)?;
-    let _order: crate::Order = record
-        .entry()
-        .to_app_option()
-        .map_err(|e| wasm_error!(e))?
-        .ok_or(wasm_error!(WasmErrorInner::Guest(
-            "Linked action must reference an entry".to_string()
-        )))?;
-    // TODO: add the appropriate validation rules
+    if let Some(e) = link_target_by_link_author(&action)? {
+        return invalid(&e);
+    }
+    let order_hash = action.data.target_address.clone().into_action_hash().unwrap();
+    let (_, order): (Record, crate::Order) = get_entry(order_hash)?;
+    if action.data.base_address.clone().into_action_hash() != Some(order.product_hash) {
+        return invalid("Order is for another product");
+    }
     Ok(ValidateCallbackResult::Valid)
 }
 
@@ -96,22 +82,12 @@ pub fn validate_delete_link_product_to_orders(
 pub fn validate_create_link_my_orders(
     action: TypedAction<CreateLinkData>,
 ) -> ExternResult<ValidateCallbackResult> {
-    let action_hash = action
-        .data
-        .target_address
-        .into_action_hash()
-        .ok_or(wasm_error!(WasmErrorInner::Guest(
-            "No action hash associated with link".to_string()
-        )))?;
-    let record = must_get_valid_record(action_hash)?;
-    let _order: crate::Order = record
-        .entry()
-        .to_app_option()
-        .map_err(|e| wasm_error!(e))?
-        .ok_or(wasm_error!(WasmErrorInner::Guest(
-            "Linked action must reference an entry".to_string()
-        )))?;
-    // TODO: add the appropriate validation rules
+    if let Some(e) = link_target_by_link_author(&action)? {
+        return invalid(&e);
+    }
+    if action.data.base_address.clone().into_agent_pub_key().as_ref() != Some(action.author()) {
+        return invalid("My orders links must start from your own key");
+    }
     Ok(ValidateCallbackResult::Valid)
 }
 
@@ -119,6 +95,5 @@ pub fn validate_delete_link_my_orders(
     _action: TypedAction<DeleteLinkData>,
     _original_action: TypedAction<CreateLinkData>,
 ) -> ExternResult<ValidateCallbackResult> {
-    // TODO: add the appropriate validation rules
-    Ok(ValidateCallbackResult::Valid)
+    invalid("Order history cannot be removed")
 }

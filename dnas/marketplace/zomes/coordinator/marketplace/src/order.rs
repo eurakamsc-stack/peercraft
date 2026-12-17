@@ -20,6 +20,13 @@ pub fn create_order(order: Order) -> ExternResult<Record> {
         LinkTypes::MyOrders,
         (),
     )?;
+    // So the seller can find their sales.
+    create_link(
+        order.seller.clone(),
+        order_hash.clone(),
+        LinkTypes::AgentToOrders,
+        (),
+    )?;
     Ok(record)
 }
 

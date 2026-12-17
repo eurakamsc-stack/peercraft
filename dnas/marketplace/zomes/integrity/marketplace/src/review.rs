@@ -1,4 +1,5 @@
 use hdi::prelude::*;
+use crate::rules::*;
 
 #[derive(Clone, PartialEq)]
 #[hdk_entry_helper]
@@ -10,135 +11,97 @@ pub struct Review {
 }
 
 pub fn validate_create_review(
-    _action: TypedAction<EntryCreationData>,
+    action: TypedAction<EntryCreationData>,
     review: Review,
 ) -> ExternResult<ValidateCallbackResult> {
-    let record = must_get_valid_record(review.product_hash.clone())?;
-    let _product: crate::Product = record
-        .entry()
-        .to_app_option()
-        .map_err(|e| wasm_error!(e))?
-        .ok_or(wasm_error!(WasmErrorInner::Guest(String::from(
-            "Dependant action must be accompanied by an entry"
-        ))))?;
-    let record = must_get_valid_record(review.order_hash.clone())?;
-    let _order: crate::Order = record
-        .entry()
-        .to_app_option()
-        .map_err(|e| wasm_error!(e))?
-        .ok_or(wasm_error!(WasmErrorInner::Guest(String::from(
-            "Dependant action must be accompanied by an entry"
-        ))))?;
-    // TODO: add the appropriate validation rules
+    let (order_record, order): (Record, crate::Order) = get_entry(review.order_hash.clone())?;
+    if order_record.action().author() != action.author() {
+        return invalid("Only the buyer of an order can review it");
+    }
+    if order.product_hash != review.product_hash {
+        return invalid("Review must be for the product that was ordered");
+    }
+    if review.rating < 1 || review.rating > 5 {
+        return invalid("Rating must be between 1 and 5");
+    }
+    if char_len(&review.comment) > 2000 {
+        return invalid("Review is too long");
+    }
     Ok(ValidateCallbackResult::Valid)
 }
 
 pub fn validate_update_review(
-    _action: TypedAction<UpdateData>,
-    _review: Review,
-    _original_action: TypedAction<EntryCreationData>,
-    _original_review: Review,
+    action: TypedAction<UpdateData>,
+    review: Review,
+    original_action: TypedAction<EntryCreationData>,
+    original_review: Review,
 ) -> ExternResult<ValidateCallbackResult> {
-    Ok(ValidateCallbackResult::Invalid(
-        "Reviews cannot be updated".to_string(),
-    ))
+    if action.author() != original_action.author() {
+        return invalid("Only the reviewer can change a review");
+    }
+    if review.order_hash != original_review.order_hash
+        || review.product_hash != original_review.product_hash
+    {
+        return invalid("A review cannot move to another order");
+    }
+    Ok(ValidateCallbackResult::Valid)
 }
 
 pub fn validate_delete_review(
-    _action: TypedAction<DeleteData>,
-    _original_action: TypedAction<EntryCreationData>,
+    action: TypedAction<DeleteData>,
+    original_action: TypedAction<EntryCreationData>,
     _original_review: Review,
 ) -> ExternResult<ValidateCallbackResult> {
-    // TODO: add the appropriate validation rules
+    if action.author() != original_action.author() {
+        return invalid("Only the reviewer can delete a review");
+    }
     Ok(ValidateCallbackResult::Valid)
 }
 
 pub fn validate_create_link_product_to_reviews(
     action: TypedAction<CreateLinkData>,
 ) -> ExternResult<ValidateCallbackResult> {
-    let action_hash = action
-        .data
-        .base_address
-        .into_action_hash()
-        .ok_or(wasm_error!(WasmErrorInner::Guest(
-            "No action hash associated with link".to_string()
-        )))?;
-    let record = must_get_valid_record(action_hash)?;
-    let _product: crate::Product = record
-        .entry()
-        .to_app_option()
-        .map_err(|e| wasm_error!(e))?
-        .ok_or(wasm_error!(WasmErrorInner::Guest(
-            "Linked action must reference an entry".to_string()
-        )))?;
-    let action_hash = action
-        .data
-        .target_address
-        .into_action_hash()
-        .ok_or(wasm_error!(WasmErrorInner::Guest(
-            "No action hash associated with link".to_string()
-        )))?;
-    let record = must_get_valid_record(action_hash)?;
-    let _review: crate::Review = record
-        .entry()
-        .to_app_option()
-        .map_err(|e| wasm_error!(e))?
-        .ok_or(wasm_error!(WasmErrorInner::Guest(
-            "Linked action must reference an entry".to_string()
-        )))?;
-    // TODO: add the appropriate validation rules
+    if let Some(e) = link_target_by_link_author(&action)? {
+        return invalid(&e);
+    }
+    let hash = action.data.target_address.clone().into_action_hash().unwrap();
+    let (_, review): (Record, crate::Review) = get_entry(hash)?;
+    if action.data.base_address.clone().into_action_hash() != Some(review.product_hash) {
+        return invalid("Review is for another product");
+    }
     Ok(ValidateCallbackResult::Valid)
 }
 
 pub fn validate_delete_link_product_to_reviews(
-    _action: TypedAction<DeleteLinkData>,
-    _original_action: TypedAction<CreateLinkData>,
+    action: TypedAction<DeleteLinkData>,
+    original_action: TypedAction<CreateLinkData>,
 ) -> ExternResult<ValidateCallbackResult> {
-    // TODO: add the appropriate validation rules
+    if action.author() != original_action.author() {
+        return Ok(ValidateCallbackResult::Invalid("Only the link's author can remove it".into()));
+    }
     Ok(ValidateCallbackResult::Valid)
 }
 
 pub fn validate_create_link_order_to_reviews(
     action: TypedAction<CreateLinkData>,
 ) -> ExternResult<ValidateCallbackResult> {
-    let action_hash = action
-        .data
-        .base_address
-        .into_action_hash()
-        .ok_or(wasm_error!(WasmErrorInner::Guest(
-            "No action hash associated with link".to_string()
-        )))?;
-    let record = must_get_valid_record(action_hash)?;
-    let _order: crate::Order = record
-        .entry()
-        .to_app_option()
-        .map_err(|e| wasm_error!(e))?
-        .ok_or(wasm_error!(WasmErrorInner::Guest(
-            "Linked action must reference an entry".to_string()
-        )))?;
-    let action_hash = action
-        .data
-        .target_address
-        .into_action_hash()
-        .ok_or(wasm_error!(WasmErrorInner::Guest(
-            "No action hash associated with link".to_string()
-        )))?;
-    let record = must_get_valid_record(action_hash)?;
-    let _review: crate::Review = record
-        .entry()
-        .to_app_option()
-        .map_err(|e| wasm_error!(e))?
-        .ok_or(wasm_error!(WasmErrorInner::Guest(
-            "Linked action must reference an entry".to_string()
-        )))?;
-    // TODO: add the appropriate validation rules
+    if let Some(e) = link_target_by_link_author(&action)? {
+        return invalid(&e);
+    }
+    let hash = action.data.target_address.clone().into_action_hash().unwrap();
+    let (_, review): (Record, crate::Review) = get_entry(hash)?;
+    if action.data.base_address.clone().into_action_hash() != Some(review.order_hash) {
+        return invalid("Review is for another order");
+    }
     Ok(ValidateCallbackResult::Valid)
 }
 
 pub fn validate_delete_link_order_to_reviews(
-    _action: TypedAction<DeleteLinkData>,
-    _original_action: TypedAction<CreateLinkData>,
+    action: TypedAction<DeleteLinkData>,
+    original_action: TypedAction<CreateLinkData>,
 ) -> ExternResult<ValidateCallbackResult> {
-    // TODO: add the appropriate validation rules
+    if action.author() != original_action.author() {
+        return Ok(ValidateCallbackResult::Invalid("Only the link's author can remove it".into()));
+    }
     Ok(ValidateCallbackResult::Valid)
 }

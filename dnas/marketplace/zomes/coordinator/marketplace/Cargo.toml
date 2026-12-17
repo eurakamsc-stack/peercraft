@@ -10,6 +10,7 @@ name = "marketplace"
 [dependencies]
 hdk = { workspace = true }
 serde = { workspace = true }
+serde_bytes = "0.11"
 holochain_serialized_bytes = { workspace = true }
 
 marketplace_integrity = { workspace = true }

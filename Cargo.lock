@@ -4334,6 +4334,7 @@ dependencies = [
  "iroh-relay",
  "marketplace_integrity",
  "serde",
+ "serde_bytes",
  "tokio",
 ]
 
@@ -4344,6 +4345,7 @@ dependencies = [
  "hdi",
  "holochain_serialized_bytes",
  "serde",
+ "serde_bytes",
 ]
 
 [[package]]
