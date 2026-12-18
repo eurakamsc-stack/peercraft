@@ -98,7 +98,7 @@ const en = {
   paypalStep: "Pay the seller with PayPal, then come back and place the order.", openPaypal: "Pay with PayPal",
   amountDue: "Amount to pay", payNote: "Name or receipt number on your payment (helps the seller find it)", iPaid: "I paid, place order",
   fiatWait: "The seller confirms your payment and then ships or sends your file.", markPaid: "Payment received", webOrder: "Ordered on the website", payVia: "Paid by {n}",
-  payTo: "Ways to get paid", payToNote: "Add at least one. Money goes straight to you; PeerCraft never holds it.",
+  payTo: "Ways to get paid", payToNote: "You can add these now or later. Money goes straight to you; PeerCraft never holds it.",
   currency: "Currency", cardLink: "Card payment link (your Stripe Payment Link, set to let customers choose the amount)", paypalMe: "PayPal.me name",
   priceFiat: "Price for card & PayPal", shippingFiat: "Shipping for card & PayPal", priceHotOpt: "Price in HOT (optional)", needPrice: "Set at least one price.",
 
@@ -220,7 +220,7 @@ const tr: Dict = {
   paypalStep: "Satıcıya PayPal ile öde, sonra buraya dönüp siparişi ver.", openPaypal: "PayPal ile öde",
   amountDue: "Ödenecek tutar", payNote: "Ödemedeki isim veya makbuz numarası (satıcının ödemeyi bulmasını sağlar)", iPaid: "Ödedim, siparişi ver",
   fiatWait: "Satıcı ödemeni onaylar, sonra kargolar ya da dosyanı gönderir.", markPaid: "Ödeme geldi", webOrder: "Web sitesinden sipariş", payVia: "{n} ile ödendi",
-  payTo: "Ödeme alma yolları", payToNote: "En az birini ekle. Para doğrudan sana gelir; PeerCraft hiçbir zaman parayı tutmaz.",
+  payTo: "Ödeme alma yolları", payToNote: "Bunları şimdi ya da sonra ekleyebilirsin. Para doğrudan sana gelir; PeerCraft hiçbir zaman parayı tutmaz.",
   currency: "Para birimi", cardLink: "Kart ödeme linki (Stripe Payment Link; müşterinin tutarı girmesine izin ver)", paypalMe: "PayPal.me adı",
   priceFiat: "Kart ve PayPal fiyatı", shippingFiat: "Kart ve PayPal kargo ücreti", priceHotOpt: "HOT fiyatı (isteğe bağlı)", needPrice: "En az bir fiyat gir.",
 
