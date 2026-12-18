@@ -18,7 +18,7 @@ RUN RUSTFLAGS='--cfg getrandom_backend="custom"' cargo build --release --target 
  && hc app pack workdir --recursive
 
 FROM debian:bookworm-slim
-RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates jq procps && rm -rf /var/lib/apt/lists/*
+RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates curl jq procps && rm -rf /var/lib/apt/lists/*
 COPY --from=tools /usr/local/cargo/bin/holochain /usr/local/cargo/bin/hc /usr/local/cargo/bin/hc-http-gw /usr/local/cargo/bin/kitsune2-bootstrap-srv /usr/local/bin/
 COPY --from=happ /src/workdir/peercraft.happ /happ/peercraft.happ
 COPY web/deploy/conductor-config.yaml web/deploy/entrypoint.sh /opt/peercraft/

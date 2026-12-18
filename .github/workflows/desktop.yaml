@@ -18,7 +18,7 @@ on:
         default: false
 
 env:
-  APP_VERSION: 0.6.6
+  APP_VERSION: 0.6.7
 
 jobs:
   webhapp:
@@ -44,7 +44,9 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: webhapp
-          path: workdir/peercraft.webhapp
+          path: |
+            workdir/peercraft.webhapp
+            workdir/peercraft.happ
 
   draft:
     # Publishing: open a draft release the installer jobs upload into.
@@ -159,6 +161,14 @@ jobs:
     permissions:
       contents: write
     steps:
+      # The always-on server installs this exact file, so it joins the same network
+      # as the apps (a hApp built elsewhere gets a different network address).
+      - uses: actions/download-artifact@v4
+        with:
+          name: webhapp
+      - env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release upload "v$APP_VERSION" peercraft.happ -R "$GITHUB_REPOSITORY" --clobber
       - env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |

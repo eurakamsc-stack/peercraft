@@ -7,6 +7,9 @@ set -euo pipefail
 : "${RELAY_URL:=$BOOTSTRAP_URL}"
 : "${NETWORK_SEED:=PeerCraft-0.6.x}"
 : "${HAPP_PATH:=/happ/peercraft.happ}"
+# The apps' own hApp from the latest release: the node must run the very same file
+# to be on the same network (a hApp compiled elsewhere has a different DNA hash).
+: "${HAPP_URL:=https://github.com/eurakamsc-stack/peercraft/releases/latest/download/peercraft.happ}"
 : "${CONDUCTOR_PASSPHRASE:?Set CONDUCTOR_PASSPHRASE (keeps the keys of this node encrypted)}"
 APP_ID=peercraft
 ADMIN=4444
@@ -21,6 +24,11 @@ if [ "${SERVE_BOOTSTRAP:-1}" = "1" ] && command -v kitsune2-bootstrap-srv >/dev/
 fi
 
 mkdir -p /data/holochain
+if [ -n "$HAPP_URL" ] && curl -fsSL --retry 3 -o /data/release.happ.new "$HAPP_URL"; then
+  mv /data/release.happ.new /data/release.happ
+  echo "[peercraft] using the released hApp from $HAPP_URL"
+fi
+[ -s /data/release.happ ] && HAPP_PATH=/data/release.happ
 sed -e "s#__BOOTSTRAP_URL__#${BOOTSTRAP_URL}#" -e "s#__RELAY_URL__#${RELAY_URL}#" \
   /opt/peercraft/conductor-config.yaml > /data/conductor-config.yaml
 
@@ -61,5 +69,15 @@ GATEWAY=$!
 DNA=$(hc client call -p $ADMIN list-apps | jq -r --arg id "$APP_ID" '.[] | select(.installed_app_id == $id) | .cell_info | to_entries[0].value[0].value.cell_id.dna_hash // empty' | head -1)
 echo "[peercraft] node is up. DNA hash: $DNA"
 mkdir -p /public && echo "$DNA" > /public/dna_hash
+
+# Watch for a new app release; stop so the container restarts and installs it.
+if [ -n "$HAPP_URL" ]; then
+  ( while sleep "${RELEASE_CHECK_SECONDS:-900}"; do
+      if curl -fsSL -o /tmp/check.happ "$HAPP_URL" && ! cmp -s /tmp/check.happ /data/release.happ; then
+        echo "[peercraft] a new app release is out: restarting to install it"
+        kill "$CONDUCTOR"; exit 0
+      fi
+    done ) &
+fi
 
 wait -n $CONDUCTOR $GATEWAY $BOOT
