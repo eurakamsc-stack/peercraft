@@ -5,7 +5,7 @@
   import { fill, t } from "../lib/i18n";
   import Cover from "./Cover.svelte";
 
-  type Go = "shop" | "sales" | "settings" | "import";
+  type Go = "shop" | "editshop" | "sales" | "settings" | "import";
   let { api, go, only = "" }: { api: Api; go: (v: Go) => void; only?: string } = $props();
 
   type Sale = { order: Item<Order>; product: Product | null; done: boolean };
@@ -80,7 +80,7 @@
 {#if !loaded}
   <p class="muted">…</p>
 {:else if !store}
-  <div class="empty">{$t("openShopFirst")} <div style="margin-top:14px"><button class="btn" onclick={() => go("shop")}>{$t("openShop")}</button></div></div>
+  <div class="empty">{$t("openShopFirst")} <div style="margin-top:14px"><button class="btn" onclick={() => go("editshop")}>{$t("openShop")}</button></div></div>
 {:else}
   {#if only !== "stats"}
   <section class="hello">

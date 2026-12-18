@@ -369,6 +369,8 @@
 
 {#if !loaded}
   <p class="muted">…</p>
+{:else if !store && mode !== "edit"}
+  <div class="emptyl"><p>{$t("openShopFirst")}</p><button class="btn" onclick={editShop}>{$t("openShop")}</button></div>
 {:else if !store || editing || mode === "edit"}
   <div class="editcols">
   <div class="panel">
