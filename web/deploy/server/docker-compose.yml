@@ -8,7 +8,7 @@ services:
     restart: unless-stopped
     environment:
       - CONDUCTOR_PASSPHRASE=${CONDUCTOR_PASSPHRASE}
-      - NETWORK_SEED=${NETWORK_SEED:-PeerCraft-0.5.x}
+      - NETWORK_SEED=${NETWORK_SEED:-PeerCraft-0.6.x}
       - BOOTSTRAP_URL=${BOOTSTRAP_URL:-https://dev-test-bootstrap2.holochain.org}
     volumes:
       - node-data:/data

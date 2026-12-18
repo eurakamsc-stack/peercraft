@@ -99,6 +99,12 @@
 
   <h2>{$t("topTasks")}</h2>
   <div class="tasks">
+    {#if store && !store.value.card_link && !store.value.paypal_me && !store.value.pickup && !store.value.wallet_address}
+      <button class="task" onclick={() => go("editshop")}>
+        <b>{$t("addPayWay")} →</b>
+        <span class="hot">{$t("addPayWayNote")}</span>
+      </button>
+    {/if}
     <button class="task" onclick={() => go("sales")}>
       <b>{$t("ordersShipping")} →</b>
       <span class:hot={toCheck}>{fill($t("toCheck"), toCheck)}</span>

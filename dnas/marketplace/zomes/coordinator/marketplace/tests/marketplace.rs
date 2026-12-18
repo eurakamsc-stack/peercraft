@@ -492,11 +492,13 @@ async fn card_order_for_handmade_item() {
     let bob = cells[1].zome("marketplace");
     let alice_key = cells[0].agent_pubkey().clone();
 
-    // A shop with no way to get paid is rejected; card needs a currency.
+    // A shop can be saved before it has a way to get paid; card needs a currency.
     let mut s = store();
     s.wallet_address = String::new();
-    let res: Result<Record, _> = alice_c.call_fallible(&alice, "create_store", s.clone()).await;
-    assert!(res.is_err(), "shop needs a payment method");
+    let res: Result<Record, _> = bob_c.call_fallible(&bob, "create_store", Store { currency: String::new(), ..s.clone() }).await;
+    assert!(res.is_ok(), "shop without payment ways can be saved: {res:?}");
+    let res: Result<Record, _> = bob_c.call_fallible(&bob, "create_store", Store { currency: "XX".into(), ..s.clone() }).await;
+    assert!(res.is_err(), "a currency, when set, must be valid");
     s.card_link = "https://buy.stripe.com/test_123".into();
     let res: Result<Record, _> = alice_c.call_fallible(&alice, "create_store", s.clone()).await;
     assert!(res.is_err(), "card needs a currency");

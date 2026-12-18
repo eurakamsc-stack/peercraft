@@ -286,7 +286,7 @@
         vacation: !!s.vacation,
         vacation_note: s.vacation ? (s.vacation_note ?? "").trim().slice(0, 300) : "",
       };
-      if (!v.card_link && !v.paypal_me && !v.pickup) v.currency = "";
+      if (!v.currency) v.currency = "USD";
       if (store) {
         const latest = await api.latestStoreRecord(store.hash);
         await api.updateStore(store.hash, latest?.signed_action.hashed.hash ?? store.hash, v);
@@ -365,14 +365,14 @@
     s.name.trim().length > 0 &&
     (s.wallet_address.trim() === "" || isAddress(s.wallet_address.trim())) &&
     (s.card_link.trim() === "" || linkOk(s.card_link)) &&
-    (s.paypal_me.trim() === "" || ppOk(s.paypal_me)) &&
-    (s.wallet_address.trim() !== "" || s.card_link.trim() !== "" || s.paypal_me.trim() !== "" || s.pickup.trim() !== ""),
+    (s.paypal_me.trim() === "" || ppOk(s.paypal_me)),
   );
   let storeMissing = $derived(
     !s.name.trim() ? $t("needName")
-    : !(s.wallet_address.trim() || s.card_link.trim() || s.paypal_me.trim() || s.pickup.trim()) ? $t("needPayWay")
     : !storeValid ? $t("checkRed") : "");
-  let takesFiat = $derived(!!store && (!!store.value.card_link || !!store.value.paypal_me || !!store.value.pickup));
+  // A shop with no way to get paid yet still prices in its own currency (it adds PayPal/card/pickup later).
+  let noPayYet = $derived(!!store && !store.value.card_link && !store.value.paypal_me && !store.value.pickup && !store.value.wallet_address);
+  let takesFiat = $derived(!!store && (!!store.value.card_link || !!store.value.paypal_me || !!store.value.pickup || noPayYet));
   let takesHot = $derived(!!store && !!store.value.wallet_address);
   const amountOk = (v: string) => /^\d+(\.\d+)?$/.test(v.trim());
   const fiatOk = (v: string) => /^\d+(\.\d{1,2})?$/.test(v.trim()) && Number(v) > 0;
@@ -400,14 +400,12 @@
     <label>{$t("shopDesc")}<textarea bind:value={s.description} rows="3" maxlength="2000"></textarea></label>
     <h2 class="sub">{$t("payTo")}</h2>
     <p class="muted small">{$t("payToNote")}</p>
-    {#if !store && !(s.wallet_address.trim() || s.card_link.trim() || s.paypal_me.trim() || s.pickup.trim())}<p class="needpay">{$t("needPayWay")}</p>{/if}
+    {#if !(s.wallet_address.trim() || s.card_link.trim() || s.paypal_me.trim() || s.pickup.trim())}<p class="needpay">{$t("payLater")}</p>{/if}
     <label>{$t("cardLink")}<input bind:value={s.card_link} placeholder="https://buy.stripe.com/…" spellcheck="false" /></label>
     <label>{$t("paypalMe")}<input bind:value={s.paypal_me} placeholder="paypal.me/yourname" spellcheck="false" /></label>
     <label>{$t("pickupPlace")}<input bind:value={s.pickup} maxlength="200" placeholder={$t("pickupPh")} /></label>
     <p class="muted small">{$t("pickupHelp")}</p>
-    {#if s.card_link.trim() || s.paypal_me.trim() || s.pickup.trim()}
-      <label>{$t("currency")}<select bind:value={s.currency}>{#each CURRENCIES as c}<option value={c}>{c}</option>{/each}</select></label>
-    {/if}
+    <label>{$t("currency")}<select bind:value={s.currency}>{#each CURRENCIES as c}<option value={c}>{c}</option>{/each}</select></label>
     <label>{$t("payoutWallet")}<input bind:value={s.wallet_address} placeholder="0x…" spellcheck="false" /></label>
     {#if injected()}<button class="ghost" onclick={useWallet}>{$t("useWallet")}</button>{/if}
     <h2 class="sub">{$t("shopPage")}</h2>

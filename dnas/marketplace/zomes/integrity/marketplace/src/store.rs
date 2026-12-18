@@ -91,10 +91,8 @@ pub fn validate_store_payment(store: &Store) -> ExternResult<ValidateCallbackRes
     if char_len(&store.pickup) > 200 || store.pickup.trim() != store.pickup {
         return invalid("Pickup place must be at most 200 characters");
     }
-    if store.wallet_address.is_empty() && store.card_link.is_empty() && store.paypal_me.is_empty() && store.pickup.is_empty() {
-        return invalid("Add at least one way to get paid");
-    }
-    if (!store.card_link.is_empty() || !store.paypal_me.is_empty() || !store.pickup.is_empty()) && !is_currency(&store.currency) {
+    // A shop may be saved before it has a way to get paid: it just can't take orders yet.
+    if (!store.currency.is_empty() || !store.card_link.is_empty() || !store.paypal_me.is_empty() || !store.pickup.is_empty()) && !is_currency(&store.currency) {
         return invalid("Choose a currency for card, PayPal and pickup payments");
     }
     if store.discounts.len() > MAX_DISCOUNTS {

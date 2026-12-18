@@ -254,7 +254,7 @@
       {#if physical && !soldOut}
         <label class="field">{$t("quantity")}<select bind:value={qty}>{#each Array.from({ length: maxQty }, (_, i) => i + 1) as n}<option value={n}>{n}</option>{/each}</select></label>
       {/if}
-      {#if methods.length}<p class="muted small">{$t("payAccepted")}: {methods.map(m => $t(methodKey(m) as any)).join(", ")}</p>{/if}
+      {#if methods.length}<p class="muted small">{$t("payAccepted")}: {methods.map(m => $t(methodKey(m) as any)).join(", ")}</p>{:else if store}<p class="vac">{$t("noPayYet")}</p>{/if}
       {#if canCart && !soldOut}
         <button class="btn cta" onclick={toCart} disabled={!store || !choicesOk || !persOk}>{$t("addToCart")}</button>
         {#if added}<p class="ok">✓ {$t("addedToCart")} <button class="more" onclick={viewCart}>{$t("viewCart")}</button></p>{/if}
