@@ -3,7 +3,7 @@
   // then one order per item goes to that shop.
   import type { Api, Item, Method, Product, Store } from "../lib/api";
   import { b64, discountFor, fiatTotal, isPhysical, methodKey, methodsFor } from "../lib/api";
-  import { cart, removeLine, removeLines, setQty } from "../lib/cart";
+  import { cart, dropLater, later, moveToCart, removeLine, removeLines, saveForLater, setQty } from "../lib/cart";
   import { fill, t } from "../lib/i18n";
   import Cover from "./Cover.svelte";
 
@@ -112,6 +112,7 @@
                         {#each Array.from({ length: Math.min(99, l.p.value.stock ?? 99) }, (_, n) => n + 1) as n}<option value={n}>{n}</option>{/each}
                       </select></label>
                   {/if}
+                  <button class="link" onclick={() => saveForLater(l.i)}>{$t("saveLater")}</button>
                   <button class="link" onclick={() => removeLine(l.i)}>{$t("remove")}</button>
                 </div>
               </div>
@@ -161,6 +162,27 @@
   {/each}
 {/if}
 {#if missing}<p class="muted small">{fill($t("cartGone"), missing)}</p>{/if}
+{#if loaded && $later.some(l => products[l.key])}
+  <section class="later">
+    <h2>{fill($t("savedLater"), $later.filter(l => products[l.key]).length)}</h2>
+    <div class="lgrid">
+      {#each $later as l, i}
+        {@const p = products[l.key]}
+        {#if p}
+          <div class="lcard">
+            <button class="th big" onclick={() => open(p)} aria-label={p.value.title}><Cover src={p.value.cover_image} category={p.value.category} title={p.value.title} /></button>
+            <button class="ttl" onclick={() => open(p)}>{p.value.title}</button>
+            <p class="muted small">{stores[b64(p.value.store_hash)]?.value.name ?? ""}</p>
+            <div class="row">
+              <button class="ghost sm" onclick={() => moveToCart(i)}>{$t("moveToCart")}</button>
+              <button class="link" onclick={() => dropLater(i)}>{$t("remove")}</button>
+            </div>
+          </div>
+        {/if}
+      {/each}
+    </div>
+  </section>
+{/if}
 
 <style>
   h1 { font-family: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif; font-weight: 400; font-size: 34px; letter-spacing: -.01em; margin: 0 0 4px; }
@@ -175,7 +197,7 @@
   .ttl { all: unset; cursor: pointer; font-weight: 600; }
   .ttl:hover { text-decoration: underline; }
   .info p { margin: 4px 0; }
-  .row { display: flex; gap: 16px; align-items: end; margin-top: 8px; flex-wrap: wrap; }
+  .row { display: flex; gap: 16px; align-items: center; margin-top: 8px; flex-wrap: wrap; }
   .q { display: grid; gap: 4px; font-size: 14px; }
   .q select { width: 90px; }
   .amt { font-size: 17px; }
@@ -188,4 +210,11 @@
   .methods button.on { border-color: var(--ink); background: var(--ink); color: var(--bg); }
   .note { background: var(--bg); padding: 10px; border-radius: 10px; margin: 0; }
   textarea { width: 100%; }
+  .later { margin: 28px 0; max-width: 1200px; }
+  .later h2 { font-size: 20px; margin: 0 0 12px; }
+  .lgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 18px; }
+  .lcard { display: grid; gap: 6px; align-content: start; }
+  .lcard p { margin: 0; }
+  .th.big { width: 100%; height: auto; aspect-ratio: 1; }
+  .sm { padding: 6px 12px; font-size: 14px; }
 </style>

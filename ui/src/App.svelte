@@ -10,6 +10,7 @@
   import Dashboard from "./views/Dashboard.svelte";
   import Discover from "./views/Discover.svelte";
   import MyShop from "./views/MyShop.svelte";
+  import Finances from "./views/Finances.svelte";
   import Orders from "./views/Orders.svelte";
   import ProductPage from "./views/ProductPage.svelte";
   import Footer from "./views/Footer.svelte";
@@ -183,8 +184,10 @@
         <Dashboard {api} {go} />
       {:else if view === "editshop"}
         <MyShop {api} mode="edit" saved={() => (myStore = null)} />
-      {:else if view === "shop" || view === "finances"}
-        <MyShop {api} filter={view === "shop" ? sideSearch : ""} editShop={() => go("editshop")} saved={() => (myStore = null)} />
+      {:else if view === "finances"}
+        <Finances {api} />
+      {:else if view === "shop"}
+        <MyShop {api} filter={sideSearch} editShop={() => go("editshop")} saved={() => (myStore = null)} />
       {:else if view === "stats"}
         <Dashboard {api} {go} only="stats" />
       {:else if view === "msgs" || view === "reports" || view === "marketing" || view === "help"}
@@ -194,7 +197,7 @@
       {:else if view === "cart"}
         <Cart {api} open={p => (product = p)} done={() => { view = "orders"; flash = $t("ordered"); }} />
       {:else if view === "orders"}
-        <Orders {api} />
+        <Orders {api} open={p => (product = p)} />
       {:else if view === "sales"}
         <Sales {api} {net} />
       {:else}

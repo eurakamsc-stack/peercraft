@@ -6,7 +6,19 @@
   import { t } from "../lib/i18n";
   import Cover from "./Cover.svelte";
 
-  let { api }: { api: Api } = $props();
+  let { api, open = () => {} }: { api: Api; open?: (p: Item<Product>) => void } = $props();
+
+  // "Buy again": open the product's current listing page.
+  let againMsg = $state("");
+  async function buyAgain(r: Row) {
+    againMsg = "";
+    try {
+      const orig = await api.originalProduct(r.order.value.product_hash);
+      const rec = await api.latestProduct(orig);
+      if (!rec) throw new Error();
+      open(item<Product>(rec, orig));
+    } catch { againMsg = r.order.key; }
+  }
 
   type Row = {
     order: Item<Order>; product: Product | null; delivered: boolean; reviewed: boolean;
@@ -92,7 +104,9 @@
     <div class="order">
       <div class="thumb"><Cover src={r.product?.cover_image} category={r.product?.category} title={r.product?.title} /></div>
       <div class="grow">
-        <b>{r.product?.title ?? "…"}</b>
+        <div class="trow"><b>{r.product?.title ?? "…"}</b>
+          {#if r.product}<button class="ghost sm" onclick={() => buyAgain(r)}>{$t("buyAgain")}</button>{/if}</div>
+        {#if againMsg === r.order.key}<span class="muted small">{$t("noLongerSold")}</span>{/if}
         <span>{#if !isHotOrder(r.order.value)}{fiatTotal(r.order.value.price_fiat ?? "", r.order.value.quantity || 1, r.order.value.shipping_fiat ?? "", r.order.value.discount_percent ?? 0)} {r.order.value.currency} · {$t(methodKey(r.order.value.method) as any)}{#if r.order.value.discount_percent} · −{r.order.value.discount_percent}%{/if}{:else}{r.physical ? orderTotal(r.order.value.price_hot, r.order.value.quantity ?? 1, r.order.value.shipping_hot ?? "") : r.order.value.price_hot} HOT{/if}{#if r.physical} · × {r.order.value.quantity ?? 1}{/if}{#if r.order.value.choices?.length} · <b>{r.order.value.choices.join(" · ")}</b>{/if} · <span class="muted small">{new Date(r.order.time).toLocaleString()}</span></span>
         {#if r.physical && r.address}
           <details><summary class="small">{$t("shipTo")}</summary><pre class="small">{r.address}</pre></details>
@@ -154,6 +168,8 @@
 {/if}
 
 <style>
+  .trow { display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+  .sm { padding: 6px 12px; font-size: 14px; min-height: 0; }
   .pics { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; } .pic { position: relative; } .pic img { width: 64px; height: 64px; object-fit: cover; border-radius: 10px; display: block; } .pic button { position: absolute; top: -6px; right: -6px; background: #fff; border-radius: 50%; width: 22px; height: 22px; line-height: 1; } .addpic { cursor: pointer; padding: 8px 12px; border: 1px dashed var(--line); border-radius: 10px; }
   .order { display: flex; gap: 16px; padding: 16px 0; border-bottom: 1px solid var(--line); }
   .thumb { width: 96px; flex: none; border-radius: 12px; overflow: hidden; }

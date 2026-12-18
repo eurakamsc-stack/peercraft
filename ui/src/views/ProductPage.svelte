@@ -82,6 +82,15 @@
       similar = all.filter(x => !sameHash(x.hash, p.hash) && !sameHash(x.value.store_hash, p.value.store_hash) && x.value.category === p.value.category).slice(0, 12);
     }).catch(() => {});
   });
+  // Estimated arrival: making time (work days) + typical post time (3–10 days).
+  function addWork(d: Date, n: number) { const x = new Date(d); while (n > 0) { x.setDate(x.getDate() + 1); if (x.getDay() % 6) n--; } return x; }
+  let eta = $derived.by(() => {
+    const ready = addWork(new Date(), product.value.processing_days ?? 3);
+    const a = new Date(ready); a.setDate(a.getDate() + 3);
+    const b = new Date(ready); b.setDate(b.getDate() + 10);
+    const f = (d: Date) => d.toLocaleDateString(undefined, { day: "numeric", month: "short" });
+    return `${f(a)} – ${f(b)}`;
+  });
   let shopAvg = $derived(shopReviews.length ? shopReviews.reduce((s, r) => s + r.value.rating, 0) / shopReviews.length : 0);
   let webLink = $derived(`https://peer-craft.com/shop/#/p/${encodeURIComponent(b64(product.hash))}`);
   let listed = $derived(new Date(product.time).toLocaleDateString(undefined, { day: "numeric", month: "long", year: "numeric" }));
@@ -197,6 +206,7 @@
       {#if physical}
         {#if store?.value.location}<li><span class="ic" aria-hidden="true">●</span>{fill($t("shipsFrom"), store.value.location)}</li>{/if}
         <li><span class="ic ok" aria-hidden="true">✓</span>{#if product.value.price_fiat}{shippingFiat === "0" ? $t("freeShipping") : `${$t("shippingCost")}: ${shippingFiat} ${cur}`}{:else}{shippingHot === "0" ? $t("freeShipping") : fill($t("plusShipping"), shippingHot)}{/if}</li>
+        {#if !soldOut}<li><span class="ic" aria-hidden="true">◷</span>{fill($t("etaLine"), eta)}</li>{/if}
         {#if stockLeft !== null && stockLeft <= 5}<li><span class="ic" aria-hidden="true">●</span><b class:err={soldOut}>{soldOut ? $t("soldOut") : fill($t("left"), stockLeft)}</b></li>{/if}
       {:else}<li><span class="ic ok" aria-hidden="true">✓</span>{$t("instant")}</li>{/if}
       {#if store?.value.policies}<li><span class="ic ok" aria-hidden="true">✓</span>{$t("seePolicies")}</li>{/if}

@@ -18,7 +18,7 @@
   let layout = $state<"grid" | "list">((() => { try { return localStorage.getItem("peercraft.listLayout") === "list" ? "list" : "grid"; } catch { return "grid"; } })());
   $effect(() => { try { localStorage.setItem("peercraft.listLayout", layout); } catch {} });
   let sort = $state<"new" | "old" | "az" | "plow" | "phigh" | "stock">("new");
-  let status = $state<"all" | "active" | "soldout">("all");
+  let status = $state<"all" | "active" | "soldout" | "drafts">("all");
   let onlyFeatured = $state(false);
   let secFilter = $state("");
   let picked = $state<string[]>([]);
@@ -30,7 +30,7 @@
     const needle = q.trim().toLowerCase();
     const list = products.filter(x =>
       (!needle || (x.value.title + " " + x.value.description).toLowerCase().includes(needle)) &&
-      (status === "all" || (status === "soldout") === isSoldOut(x)) &&
+      status !== "drafts" && (status === "all" || (status === "soldout") === isSoldOut(x)) &&
       (!onlyFeatured || x.value.featured) && (!secFilter || x.value.section === secFilter));
     const by: Record<typeof sort, (a: Item<Product>, b: Item<Product>) => number> = {
       new: (a, b) => b.time - a.time, old: (a, b) => a.time - b.time, az: (a, b) => a.value.title.localeCompare(b.value.title),
@@ -123,8 +123,56 @@
       .filter(o => o.name && o.values.length);
   }
 
-  function newListing() { cancelEdit(); pFile = null; formOpen = true; window.scrollTo({ top: 0 }); }
-  function closeForm() { cancelEdit(); pFile = null; formOpen = false; previewing = false; }
+  // Drafts and shipping profiles live on this computer only (no network change needed).
+  type Draft = { id: string; kind: "digital" | "physical"; p: ReturnType<typeof emptyProduct>; ship: typeof ship; opts: typeof opts; saved: number };
+  type ShipProfile = { name: string; shipping_fiat: string; shipping_hot: string; ships_to: string; processing_days: string };
+  const readLS = <T,>(k: string, d: T): T => { try { return JSON.parse(localStorage.getItem(k) || "null") ?? d; } catch { return d; } };
+  const writeLS = (k: string, v: unknown) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e: any) { msg = $t("draftTooBig"); } };
+  let drafts = $state<Draft[]>(readLS("peercraft.drafts", []));
+  let draftId = $state<string | null>(null);
+  let profiles = $state<ShipProfile[]>(readLS("peercraft.shipProfiles", []));
+  let profileName = $state("");
+  let profilePick = $state("");
+  let draftMsg = $state("");
+  function saveDraft() {
+    const id = draftId ?? `d${Date.now()}`;
+    const d: Draft = { id, kind, p: $state.snapshot(p), ship: $state.snapshot(ship), opts: $state.snapshot(opts), saved: Date.now() };
+    drafts = [d, ...drafts.filter(x => x.id !== id)];
+    writeLS("peercraft.drafts", drafts);
+    draftId = id;
+    draftMsg = $t("draftSaved");
+    setTimeout(() => (draftMsg = ""), 2500);
+  }
+  function openDraft(d: Draft) {
+    cancelEdit(); pFile = null;
+    kind = d.kind; p = { ...emptyProduct(), ...d.p }; ship = { ...d.ship }; opts = d.opts.map(o => ({ ...o }));
+    draftId = d.id; formOpen = true; window.scrollTo({ top: 0 });
+  }
+  function dropDraft(id: string) {
+    drafts = drafts.filter(x => x.id !== id);
+    writeLS("peercraft.drafts", drafts);
+    if (draftId === id) draftId = null;
+  }
+  function applyProfile(name: string) {
+    const pr = profiles.find(x => x.name === name);
+    if (pr) ship = { ...ship, shipping_fiat: pr.shipping_fiat, shipping_hot: pr.shipping_hot, ships_to: pr.ships_to, processing_days: pr.processing_days };
+  }
+  function saveProfile() {
+    const name = profileName.trim().slice(0, 40);
+    if (!name) return;
+    const pr: ShipProfile = { name, shipping_fiat: ship.shipping_fiat, shipping_hot: ship.shipping_hot, ships_to: ship.ships_to, processing_days: ship.processing_days };
+    profiles = [...profiles.filter(x => x.name !== name), pr];
+    writeLS("peercraft.shipProfiles", profiles);
+    profilePick = name; profileName = "";
+  }
+  function deleteProfile(name: string) {
+    profiles = profiles.filter(x => x.name !== name);
+    writeLS("peercraft.shipProfiles", profiles);
+    profilePick = "";
+  }
+
+  function newListing() { draftId = null; cancelEdit(); pFile = null; formOpen = true; window.scrollTo({ top: 0 }); }
+  function closeForm() { cancelEdit(); pFile = null; formOpen = false; previewing = false; draftId = null; }
   async function onAnyPhotos(e: Event) {
     const list = [...((e.target as HTMLInputElement).files ?? [])];
     for (const f of list) {
@@ -244,6 +292,8 @@
         const created = await api.createProduct(value);
         if (kind === "digital" && pFile) await api.setFile(created.hash, await readFile(pFile));
       }
+      if (draftId) dropDraft(draftId);
+      draftId = null;
       cancelEdit();
       pFile = null;
       formOpen = false;
@@ -357,9 +407,22 @@
         <button class="ghost sm dangerb" disabled={!picked.length} onclick={removePicked}>{$t("delete")}{picked.length ? ` (${picked.length})` : ""}</button>
       </div>
       {#if msg}<p class="err">{msg}</p>{/if}
-      {#if !products.length}
+      {#if status === "drafts"}
+        {#if !drafts.length}<p class="muted">{$t("noDrafts")}</p>{/if}
+        <div class="llist">
+          {#each drafts as d (d.id)}
+            <div class="lrow">
+              <div class="thumb"><Cover src={d.p.cover_image} category={d.p.category} title={d.p.title} /></div>
+              <button class="open grow" onclick={() => openDraft(d)}><b>{d.p.title || $t("untitled")}</b><span class="small muted">{$t("draftSavedOn")} {new Date(d.saved).toLocaleString()}</span></button>
+              <button class="link" onclick={() => openDraft(d)}>{$t("edit")}</button>
+              <button class="link danger" onclick={() => dropDraft(d.id)}>{$t("delete")}</button>
+            </div>
+          {/each}
+        </div>
+      {:else if !products.length}
         <div class="emptyl"><p>{$t("noListingsYet")}</p><button class="btn" onclick={newListing}>+ {$t("addListing")}</button></div>
       {:else if !visible.length}<p class="muted">{$t("noMatch")}</p>{/if}
+      {#if status !== "drafts"}
       {#if layout === "grid"}
         <div class="lgrid">
           {#each pageItems as pr (pr.key)}
@@ -395,7 +458,8 @@
           {/each}
         </div>
       {/if}
-      {#if pages > 1}
+      {/if}
+      {#if pages > 1 && status !== "drafts"}
         <nav class="pager" aria-label={$t("pages")}>
           <button disabled={page === 0} onclick={() => (page -= 1)} aria-label="‹">‹</button>
           {#each Array(pages) as _, i}<button class:on={page === i} aria-current={page === i ? "page" : undefined} onclick={() => (page = i)}>{i + 1}</button>{/each}
@@ -419,6 +483,7 @@
         <label class="rad"><input type="radio" bind:group={status} value="all" /> {$t("all")} <span>{products.length}</span></label>
         <label class="rad"><input type="radio" bind:group={status} value="active" /> {$t("active")} <span>{products.filter(x => !isSoldOut(x)).length}</span></label>
         <label class="rad"><input type="radio" bind:group={status} value="soldout" /> {$t("soldOut")} <span>{products.filter(isSoldOut).length}</span></label>
+        <label class="rad"><input type="radio" bind:group={status} value="drafts" /> {$t("drafts")} <span>{drafts.length}</span></label>
       </fieldset>
       <label class="rad"><input type="checkbox" bind:checked={onlyFeatured} /> {$t("featured")}</label>
       {#if store.value.sections?.length}
@@ -489,12 +554,22 @@
         <input type="file" onchange={e => (pFile = (e.target as HTMLInputElement).files?.[0] ?? null)} aria-label={$t("file")} />
       {:else}
         <h2>{$t("tabShipping")}</h2>
+        <div class="profrow">
+          <label>{$t("shipProfile")}<select bind:value={profilePick} onchange={() => applyProfile(profilePick)}>
+            <option value="">{profiles.length ? $t("chooseProfile") : $t("noProfiles")}</option>
+            {#each profiles as pr}<option value={pr.name}>{pr.name}</option>{/each}</select></label>
+          {#if profilePick}<button class="link danger" onclick={() => deleteProfile(profilePick)}>{$t("delete")}</button>{/if}
+        </div>
         <div class="two">
           {#if takesFiat}<label>{$t("shippingFiat")}<input bind:value={ship.shipping_fiat} inputmode="decimal" placeholder="0" /></label>{/if}
           {#if takesHot}<label>{$t("shipping")}<input bind:value={ship.shipping_hot} inputmode="decimal" placeholder="0" /></label>{/if}
         </div>
         <label>{$t("shipsTo")}<input bind:value={ship.ships_to} placeholder="TR, DE, US" /></label>
         <label class="half">{$t("processing")}<input bind:value={ship.processing_days} inputmode="numeric" placeholder="3" /></label>
+        <div class="profrow">
+          <input bind:value={profileName} maxlength="40" placeholder={$t("profileNamePh")} aria-label={$t("profileNamePh")} />
+          <button class="ghost sm" disabled={!profileName.trim()} onclick={saveProfile}>{$t("saveProfile")}</button>
+        </div>
       {/if}
     </section>
     <section class="fcard" id="f-settings">
@@ -522,6 +597,8 @@
     <button class="link" onclick={closeForm}>{$t("cancel")}</button>
     {#if !productValid}<span class="small muted">{$t("listingNeeds")}</span>{/if}
     <span class="sp"></span>
+    {#if draftMsg}<span class="okm">✓ {draftMsg}</span>{/if}
+    {#if !editingProduct}<button class="ghost" onclick={saveDraft}>{$t("saveDraft")}</button>{/if}
     <button class="ghost" onclick={() => (previewing = true)}>{$t("previewBtn")}</button>
     <button class="btn" onclick={addProduct} disabled={busy || !productValid}>{busy ? $t("saving") : editingProduct ? $t("save") : $t("publishBtn")}</button>
   </div>
@@ -615,6 +692,9 @@
   .drop input { display: none; }
   .fbar { position: sticky; bottom: 0; display: flex; gap: 12px; align-items: center; background: var(--bg); border-top: 1px solid var(--line); padding: 14px 4px; z-index: 4; }
   .fbar .sp { flex: 1; }
+  .profrow { display: flex; gap: 10px; align-items: end; flex-wrap: wrap; }
+  .profrow label { flex: 1; min-width: 200px; }
+  .profrow input { flex: 1; min-width: 200px; }
   .modal { position: fixed; inset: 0; background: #0006; display: grid; place-items: center; z-index: 50; padding: 20px; }
   .mbox { background: #fff; border-radius: 18px; padding: 26px; max-width: 860px; width: 100%; max-height: 90vh; overflow: auto; position: relative; }
   .close { position: absolute; top: 12px; right: 12px; width: 32px; height: 32px; border-radius: 50%; border: 0; background: #111; color: #fff; cursor: pointer; font-size: 18px; }

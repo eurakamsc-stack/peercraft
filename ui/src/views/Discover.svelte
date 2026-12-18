@@ -36,11 +36,12 @@
   let kind = $state<"" | "physical" | "digital">("");
   let freeShip = $state(false);
   let shipTo = $state("");
+  let from = $state("");
   let minP = $state("");
   let maxP = $state("");
   const num = (p: Product) => Number(p.price_fiat || p.price_hot || 0);
-  let filtersOn = $derived(kind !== "" || freeShip || shipTo.trim() !== "" || minP !== "" || maxP !== "" || sort !== "new");
-  function clearFilters() { sort = "new"; kind = ""; freeShip = false; shipTo = ""; minP = ""; maxP = ""; }
+  let filtersOn = $derived(kind !== "" || freeShip || shipTo.trim() !== "" || from.trim() !== "" || minP !== "" || maxP !== "" || sort !== "new");
+  function clearFilters() { sort = "new"; kind = ""; freeShip = false; shipTo = ""; from = ""; minP = ""; maxP = ""; }
   let shown = $derived(
     products.filter(p => {
       const q = query.trim().toLowerCase();
@@ -50,6 +51,7 @@
         (!kind || (kind === "physical") === phys) &&
         (!freeShip || !phys || Number(v.shipping_fiat || v.shipping_hot || 0) === 0) &&
         (!cc || !phys || !v.ships_to?.length || v.ships_to.includes(cc)) &&
+        (!from.trim() || (storeInfo[b64(v.store_hash)]?.location ?? "").toLowerCase().includes(from.trim().toLowerCase())) &&
         (minP === "" || num(v) >= Number(minP)) && (maxP === "" || num(v) <= Number(maxP));
     }).sort((a, b) => sort === "low" ? num(a.value) - num(b.value) : sort === "high" ? num(b.value) - num(a.value) : b.time - a.time),
   );
@@ -80,6 +82,7 @@
   <label>{$t("itemType")}<select bind:value={kind}><option value="">{$t("all")}</option><option value="physical">{$t("handmadeItems")}</option><option value="digital">{$t("digitalItems")}</option></select></label>
   <label>{$t("priceRange")}<span class="pr"><input type="number" min="0" inputmode="decimal" placeholder={$t("min")} bind:value={minP} /><span aria-hidden="true">–</span><input type="number" min="0" inputmode="decimal" placeholder={$t("max")} bind:value={maxP} /></span></label>
   <label>{$t("shipsToCountry")}<input maxlength="2" placeholder="CA, TR, FR…" bind:value={shipTo} /></label>
+  <label>{$t("shopLocation")}<input class="loc" maxlength="40" placeholder={$t("shopLocationPh")} bind:value={from} /></label>
   <label class="ck"><input type="checkbox" bind:checked={freeShip} /> {$t("freeShipping")}</label>
   {#if filtersOn}<button class="link" onclick={clearFilters}>{$t("clearFilters")}</button>{/if}
 </div>
@@ -134,5 +137,6 @@
   .filters label input[maxlength] { width: 120px; }
   .filters .ck { display: flex; align-items: center; gap: 8px; min-height: 40px; font-size: 15px; }
   .filters .ck input { width: 18px; height: 18px; min-height: 0; }
+  .filters input.loc { width: 150px; }
   .count { margin: 0 0 12px; }
 </style>

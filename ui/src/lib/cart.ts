@@ -19,3 +19,20 @@ export function addToCart(line: CartLine) {
 export function setQty(i: number, qty: number) { cart.update(l => l.map((x, j) => (j === i ? { ...x, qty: Math.max(1, Math.min(99, qty)) } : x))); }
 export function removeLine(i: number) { cart.update(l => l.filter((_, j) => j !== i)); }
 export function removeLines(keys: Set<number>) { cart.update(l => l.filter((_, j) => !keys.has(j))); }
+
+// "Saved for later": lines moved out of the basket, kept on this computer.
+const SKEY = "peercraft.savedForLater";
+function loadSaved(): CartLine[] { try { return JSON.parse(localStorage.getItem(SKEY) || "[]"); } catch { return []; } }
+export const later = writable<CartLine[]>(loadSaved());
+later.subscribe(v => { try { localStorage.setItem(SKEY, JSON.stringify(v)); } catch {} });
+export function saveForLater(i: number) {
+  let line: CartLine | undefined;
+  cart.update(l => { line = l[i]; return l.filter((_, j) => j !== i); });
+  if (line) later.update(l => [...l.filter(x => !same(x, line!.key, line!.choices)), line!]);
+}
+export function moveToCart(i: number) {
+  let line: CartLine | undefined;
+  later.update(l => { line = l[i]; return l.filter((_, j) => j !== i); });
+  if (line) addToCart(line);
+}
+export function dropLater(i: number) { later.update(l => l.filter((_, j) => j !== i)); }

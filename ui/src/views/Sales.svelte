@@ -10,10 +10,11 @@
 
   type Row = {
     order: Item<Order>; title: string; delivered: boolean; status: string; busy: boolean;
-    physical: boolean; paid: boolean; address: string; contact: string; reports: Report[]; carrier: string; tracking: string; note: string;
+    physical: boolean; paid: boolean; shipBy: number; address: string; contact: string; reports: Report[]; carrier: string; tracking: string; note: string;
   };
   let rows: Row[] = $state([]);
   let loaded = $state(false);
+  let hasShop = $state(false);
   let wallet = $state("");
   let auto = $state((() => { try { return localStorage.getItem("peercraft.auto") !== "0"; } catch { return true; } })());
   $effect(() => { try { localStorage.setItem("peercraft.auto", auto ? "1" : "0"); } catch {} });
@@ -21,6 +22,7 @@
   async function load() {
     const stores = (await api.allStores()).filter((s: Item<Store>) => sameHash(s.author, api.me()));
     wallet = stores[0]?.value.wallet_address ?? "";
+    hasShop = stores.length > 0;
     const sales = (await api.mySales()).sort((a, b) => b.time - a.time);
     const reports = await api.reportsAboutMe().catch(() => [] as Item<Report>[]);
     const prev = Object.fromEntries(rows.map(r => [r.order.key, r]));
@@ -35,6 +37,7 @@
         status: old?.status ?? "",
         busy: false,
         physical: isPhysical(product) || !!order.value.ship_to,
+        shipBy: addWorkDays(order.time, product?.processing_days ?? 3),
         paid: old?.paid ?? false,
         reports: reports.filter(x => sameHash(x.value.order_hash, order.hash)).map(x => x.value),
         address: old?.address ?? "",
@@ -122,23 +125,96 @@
     r.busy = false;
   }
 
+  /** Order time + processing days, skipping Saturdays and Sundays. */
+  function addWorkDays(t: number, days: number) {
+    const d = new Date(t);
+    let left = Math.max(0, days);
+    while (left > 0) { d.setDate(d.getDate() + 1); if (d.getDay() !== 0 && d.getDay() !== 6) left--; }
+    d.setHours(23, 59, 59, 0);
+    return d.getTime();
+  }
+  const dayStart = (t: number) => { const d = new Date(t); d.setHours(0, 0, 0, 0); return d.getTime(); };
+  const DAY = 86400000;
+  let tab = $state<"new" | "done" | "all">("new");
+  let when = $state<"all" | "late" | "today" | "tomorrow" | "week">("all");
+  let how = $state<"all" | "hot" | "card" | "paypal" | "cash">("all");
+  let q = $state("");
+  const open = (r: Row) => !r.delivered;
+  function whenOf(r: Row): "late" | "today" | "tomorrow" | "week" | "later" {
+    const today = dayStart(Date.now()), d = dayStart(r.shipBy);
+    if (d < today) return "late";
+    if (d === today) return "today";
+    if (d === today + DAY) return "tomorrow";
+    return d <= today + 7 * DAY ? "week" : "later";
+  }
+  let counts = $derived({
+    late: rows.filter(r => open(r) && r.physical && whenOf(r) === "late").length,
+    today: rows.filter(r => open(r) && r.physical && whenOf(r) === "today").length,
+    reports: rows.filter(r => r.reports.length && open(r)).length,
+    toCheck: rows.filter(r => open(r) && !r.paid && r.order.value.method !== "cash").length,
+  });
+  let shown = $derived(rows.filter(r =>
+    (tab === "all" || (tab === "new") === open(r)) &&
+    (when === "all" || (r.physical && open(r) && (when === "week" ? ["late", "today", "tomorrow", "week"].includes(whenOf(r)) : whenOf(r) === when))) &&
+    (how === "all" || (how === "hot" ? isHotOrder(r.order.value) : r.order.value.method === how)) &&
+    (!q.trim() || [r.title, r.order.value.pay_note ?? "", r.contact, r.order.value.discount_code ?? "", (r.order.value.choices ?? []).join(" ")].join(" ").toLowerCase().includes(q.trim().toLowerCase())))
+    .sort((a, b) => tab === "new" ? a.shipBy - b.shipBy : b.order.time - a.order.time));
+  /** Group open orders by ship-by day, like a to-do list. */
+  let groups = $derived.by(() => {
+    const out: { label: string; late: boolean; rows: Row[] }[] = [];
+    for (const r of shown) {
+      const label = tab === "new" && r.physical ? fmtDay(r.shipBy) : "";
+      const g = out.at(-1);
+      if (g && g.label === label) g.rows.push(r); else out.push({ label, late: tab === "new" && r.physical && whenOf(r) === "late", rows: [r] });
+    }
+    return out;
+  });
+  const fmtDay = (t: number) => new Date(t).toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" });
+
   load();
   const timer = setInterval(load, 30000);
   $effect(() => () => clearInterval(timer));
 </script>
 
 <h1>{$t("sales")}</h1>
-<label class="check"><input type="checkbox" bind:checked={auto} /> {$t("autoDeliver")}</label>
+{#if loaded && rows.length}
+  <div class="kpis">
+    <button class:hot={counts.late > 0} onclick={() => { tab = "new"; when = "late"; }}><b>{counts.late}</b>{$t("kLate")}</button>
+    <button onclick={() => { tab = "new"; when = "today"; }}><b>{counts.today}</b>{$t("kToday")}</button>
+    <button onclick={() => { tab = "new"; when = "all"; how = "all"; }}><b>{counts.toCheck}</b>{$t("kToCheck")}</button>
+    <button class:hot={counts.reports > 0} onclick={() => { tab = "new"; when = "all"; }}><b>{counts.reports}</b>{$t("kReports")}</button>
+  </div>
+  <div class="otabs" role="tablist">
+    <button role="tab" aria-selected={tab === "new"} class:on={tab === "new"} onclick={() => (tab = "new")}>{$t("oNew")} <span>{rows.filter(open).length}</span></button>
+    <button role="tab" aria-selected={tab === "done"} class:on={tab === "done"} onclick={() => (tab = "done")}>{$t("oDone")} <span>{rows.filter(r => !open(r)).length}</span></button>
+    <button role="tab" aria-selected={tab === "all"} class:on={tab === "all"} onclick={() => (tab = "all")}>{$t("all")} <span>{rows.length}</span></button>
+    <input class="osearch" type="search" bind:value={q} placeholder={$t("oSearch")} aria-label={$t("oSearch")} />
+  </div>
+  <div class="ofilters">
+    <label>{$t("oShipBy")}<select bind:value={when}>
+      <option value="all">{$t("all")}</option><option value="late">{$t("kLate")}</option><option value="today">{$t("oToday")}</option>
+      <option value="tomorrow">{$t("oTomorrow")}</option><option value="week">{$t("oWeek")}</option></select></label>
+    <label>{$t("payWith").replace("?", "")}<select bind:value={how}>
+      <option value="all">{$t("all")}</option><option value="card">{$t("mCard")}</option><option value="paypal">{$t("mPaypal")}</option>
+      <option value="cash">{$t("mCash")}</option><option value="hot">{$t("mHot")}</option></select></label>
+    <label class="check"><input type="checkbox" bind:checked={auto} /> {$t("autoDeliver")}</label>
+  </div>
+{:else}
+  <label class="check"><input type="checkbox" bind:checked={auto} /> {$t("autoDeliver")}</label>
+{/if}
 {#if !loaded}<p class="muted">…</p>
-{:else if !wallet}<div class="empty">{$t("needShop")}</div>
+{:else if !hasShop}<div class="empty">{$t("needShop")}</div>
 {:else if !rows.length}<div class="empty">{$t("noSales")}</div>
+{:else if !shown.length}<div class="empty">{$t("noMatch")}</div>
 {:else}
   <div class="scroll"><table>
     <thead><tr><th>{$t("title")}</th><th>{$t("total")}</th><th>{$t("buyer")}</th><th>{$t("payWith").replace("?", "")}</th><th></th></tr></thead>
+    {#each groups as g}
     <tbody>
-      {#each rows as r (r.order.key)}
+      {#if g.label}<tr class="grp" class:late={g.late}><th colspan="5">{$t("oShipBy")} {g.label}{#if g.late} · {$t("kLate")}{/if} ({g.rows.length})</th></tr>{/if}
+      {#each g.rows as r (r.order.key)}
         <tr>
-          <td>{r.title}<div class="muted small">{new Date(r.order.time).toLocaleString()}</div>
+          <td>{r.title}<div class="muted small">{$t("oOrdered")} {new Date(r.order.time).toLocaleDateString()}{#if r.physical && open(r)} · {$t("oShipBy")} {fmtDay(r.shipBy)}{/if}</div>
             {#each r.reports as rep}<div class="small err">⚑ {$t(("r_" + rep.reason) as any)}: {rep.message}</div>{/each}</td>
           <td>{amount(r.order.value)}
             {#if r.physical}<div class="muted small">× {r.order.value.quantity ?? 1}</div>{/if}
@@ -177,11 +253,28 @@
         </tr>
       {/each}
     </tbody>
+    {/each}
   </table></div>
 {/if}
 
 <style>
   .check { display: flex; gap: 8px; align-items: center; margin-bottom: 16px; }
+  .check input { width: auto; margin: 0; }
+  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin: 6px 0 20px; }
+  .kpis button { all: unset; cursor: pointer; border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; display: grid; gap: 2px; }
+  .kpis button:focus-visible { outline: 3px solid var(--blue); }
+  .kpis b { font-size: 28px; }
+  .kpis .hot { border-color: #b3261e; color: #b3261e; }
+  .otabs { display: flex; gap: 22px; align-items: center; flex-wrap: wrap; border-bottom: 1px solid var(--line); margin-bottom: 14px; }
+  .otabs button { all: unset; cursor: pointer; padding: 10px 0; border-bottom: 2px solid transparent; }
+  .otabs button.on { border-bottom-color: var(--ink); font-weight: 700; }
+  .otabs span { color: var(--soft); font-weight: 400; }
+  .osearch { margin-left: auto; max-width: 300px; border-radius: 999px; }
+  .ofilters { display: flex; gap: 16px; flex-wrap: wrap; align-items: end; margin-bottom: 10px; }
+  .ofilters label { display: grid; gap: 4px; font-size: 14px; }
+  .ofilters .check { display: flex; margin: 0; }
+  .grp th { background: var(--card); font-size: 14px; }
+  .grp.late th { color: #b3261e; }
   table { width: 100%; border-collapse: collapse; }
   th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
   .ok { color: #2f7d5b; font-weight: 600; white-space: nowrap; }
