@@ -15,7 +15,7 @@ ADMIN=4444
 # Holochain's public test server. Caddy serves it at https://node.peer-craft.com/.
 BOOT=""
 if [ "${SERVE_BOOTSTRAP:-1}" = "1" ] && command -v kitsune2-bootstrap-srv >/dev/null; then
-  RUST_LOG="${BOOT_LOG:-warn}" kitsune2-bootstrap-srv --production --listen "0.0.0.0:${BOOTSTRAP_PORT:-8091}" &
+  RUST_LOG="${BOOT_LOG:-warn}" kitsune2-bootstrap-srv --production --listen "0.0.0.0:${BOOTSTRAP_PORT:-8091}" --quic-bind-addr 0.0.0.0:7842 &
   BOOT=$!
   sleep 1
 fi
