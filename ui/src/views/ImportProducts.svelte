@@ -66,18 +66,42 @@
     return "";
   }
 
+  const same_ = (a: string) => a.normalize("NFC").trim().toLowerCase();
+
   async function run() {
     busy = true; progress = 0; msg = "";
-    let ok = 0, noImage = 0;
+    let ok = 0, noImage = 0, updated = 0;
     const ship = (shipping.trim() || "0").replace(",", ".");
+    // Listings already in the shop (same title): fill in what they miss (photos, tags) instead of adding twice.
+    const existing = new Map((await api.productsForStore(store.hash).catch(() => [])).map(p => [same_(p.value.title), p]));
     for (const d of chosen) {
       try {
+        const have = existing.get(same_(d.title));
+        if (have) {
+          const v = { ...have.value };
+          let changed = false;
+          if (!v.cover_image && d.image) { v.cover_image = await cover(d.image); changed ||= !!v.cover_image; }
+          if (!(v.images?.length) && d.images.length) {
+            const imgs = (await Promise.all(d.images.map(cover))).filter(Boolean).slice(0, 4);
+            if (imgs.length) { v.images = imgs; changed = true; }
+          }
+          if (!(v.tags?.length) && d.tags.length) { v.tags = d.tags; changed = true; }
+          if ((!v.category || v.category === "other") && d.category !== "other") { v.category = d.category; changed = true; }
+          if (changed) {
+            const latest = await api.latestProduct(have.hash);
+            await api.updateProduct(have.hash, latest?.signed_action.hashed.hash ?? have.hash, v);
+            updated++;
+          }
+          progress++;
+          continue;
+        }
         const img = await cover(d.image);
         if (d.image && !img) noImage++;
+        const images = (await Promise.all(d.images.map(cover))).filter(Boolean).slice(0, 4);
         const price_fiat = fiat(d), price_hot = hot(d);
         await api.createProduct({
           store_hash: store.hash, title: d.title, description: d.description,
-          price_hot, price_fiat, category: d.category, cover_image: img,
+          price_hot, price_fiat, category: d.category, cover_image: img, images, tags: d.tags,
           ...(kind === "physical"
             ? { kind: "physical", stock: d.quantity, ships_to: [], processing_days: Math.min(90, Math.max(0, Number(days) || 0)),
                 shipping_fiat: price_fiat ? ship : "", shipping_hot: price_hot ? "0" : "" }
@@ -88,7 +112,7 @@
       progress++;
     }
     busy = false;
-    report = $t(kind === "physical" ? "impDonePhys" : "impDone").replace("{n}", String(ok)) + (noImage ? " " + $t("impNoImg").replace("{n}", String(noImage)) : "");
+    report = $t(kind === "physical" ? "impDonePhys" : "impDone").replace("{n}", String(ok)) + (updated ? " " + $t("impUpdated").replace("{n}", String(updated)) : "") + (noImage ? " " + $t("impNoImg").replace("{n}", String(noImage)) : "");
     done();
   }
 </script>
@@ -96,6 +120,7 @@
 <div class="imp">
   <h2>{$t("impTitle")}</h2>
   <p class="muted">{$t("impHelp")}</p>
+  <p class="muted small">{$t("impAgain")}</p>
   <label>{$t("impFile")}<input type="file" accept=".csv,.tsv,.txt,text/csv" onchange={onFile} /></label>
 
   {#if header.length}

@@ -105,13 +105,29 @@ export type Draft = {
   currency: string;
   quantity: number | null; // items in stock, when the export has them
   image: string; // URL
+  /** More photo URLs after the cover (Etsy: IMAGE2…IMAGE10). */
+  images: string[];
+  tags: string[];
   category: string;
 };
+
+const EXTRA_IMAGE = /^(image|bild|imagen|immagine|imagem|afbeelding) ?([2-9]|10)$/;
+/** Search words from a tags cell: comma separated, at most 13, each up to 20 letters. */
+export function splitTags(cell: string): string[] {
+  const out: string[] = [];
+  for (const t of cell.split(/[,;|]/).map(x => x.trim().toLowerCase()).filter(Boolean)) {
+    const w = t.slice(0, 20).trim();
+    if (w && !out.includes(w)) out.push(w);
+    if (out.length >= 13) break;
+  }
+  return out;
+}
 
 export function toDrafts(rows: string[][], cols: Record<Field, number>, kind: "digital" | "physical" = "digital"): Draft[] {
   const get = (r: string[], f: Field) => (cols[f] >= 0 ? (r[cols[f]] ?? "").trim() : "");
   const seen = new Set<string>();
   const out: Draft[] = [];
+  const extraCols = (rows[0] ?? []).map((h, i) => [norm(h), i] as const).filter(([h]) => EXTRA_IMAGE.test(h)).map(([, i]) => i);
   for (const r of rows.slice(1)) {
     const title = plainText(get(r, "title")).slice(0, 120);
     if (!title || seen.has(title)) continue; // Shopify repeats rows per variant/image
@@ -126,6 +142,8 @@ export function toDrafts(rows: string[][], cols: Record<Field, number>, kind: "d
       currency: get(r, "currency").toUpperCase() || "USD",
       quantity: /^\d+$/.test(get(r, "quantity")) ? Number(get(r, "quantity")) : null,
       image,
+      images: extraCols.map(i => (r[i] ?? "").trim()).filter(u => /^https?:\/\//.test(u)).slice(0, 4),
+      tags: cols.tags >= 0 && !/^(categor|type|product type)/.test(norm(rows[0]?.[cols.tags] ?? "")) ? splitTags(get(r, "tags")) : [],
       category: guessCategory(title + " " + get(r, "tags") + " " + description.slice(0, 300), "templates", kind),
     });
   }
