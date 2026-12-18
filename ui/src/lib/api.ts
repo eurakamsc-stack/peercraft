@@ -256,11 +256,21 @@ export function sameHash(a: Uint8Array, b: Uint8Array) {
   return a.length === b.length && a.every((x, i) => x === b[i]);
 }
 
-/** Order time + processing days, skipping Saturdays and Sundays. */
+/** The seller's working days (0 = Sunday) and days off, kept on this computer. */
+export type Schedule = { days: number[]; off: string[] };
+export function schedule(): Schedule {
+  try { const s = JSON.parse(localStorage.getItem("peercraft.schedule") ?? ""); if (Array.isArray(s?.days) && s.days.length) return { days: s.days, off: s.off ?? [] }; } catch {}
+  return { days: [1, 2, 3, 4, 5], off: [] };
+}
+export function saveSchedule(s: Schedule) { try { localStorage.setItem("peercraft.schedule", JSON.stringify(s)); } catch {} }
+const isoDay = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+
+/** Order time + processing days, counting only the seller's working days. */
 export function shipByDate(t: number, days: number) {
+  const { days: work, off } = schedule();
   const d = new Date(t);
-  let left = Math.max(0, days);
-  while (left > 0) { d.setDate(d.getDate() + 1); if (d.getDay() !== 0 && d.getDay() !== 6) left--; }
+  let left = Math.max(0, days), guard = 0;
+  while (left > 0 && guard++ < 400) { d.setDate(d.getDate() + 1); if (work.includes(d.getDay()) && !off.includes(isoDay(d))) left--; }
   d.setHours(23, 59, 59, 999);
   return d.getTime();
 }

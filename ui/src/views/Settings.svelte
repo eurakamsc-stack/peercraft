@@ -3,6 +3,7 @@
   import { t } from "../lib/i18n";
   import LocalNetwork from "./LocalNetwork.svelte";
   import Backup from "./Backup.svelte";
+  import Schedule from "./Schedule.svelte";
   import type { Api } from "../lib/api";
   import { theme, type Theme } from "../lib/theme";
   const themes: [Theme, "themeSystem" | "themeLight" | "themeDark"][] = [["system", "themeSystem"], ["light", "themeLight"], ["dark", "themeDark"]];
@@ -24,6 +25,7 @@
     {/each}
   </div>
 </div>
+<Schedule />
 {#if api}<Backup {api} />{/if}
 <LocalNetwork />
 <div class="panel">

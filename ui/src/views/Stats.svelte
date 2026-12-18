@@ -116,7 +116,8 @@
   });
   let replies = $derived.by(() => {
     const me = api.me();
-    const recent = msgs.filter(m => m.time >= Date.now() - SVC).sort((a, b) => a.time - b.time);
+    // Message times come in microseconds.
+    const recent = msgs.map(m => ({ ...m, time: m.time / 1000 })).filter(m => m.time >= Date.now() - SVC).sort((a, b) => a.time - b.time);
     // A conversation counts once per person: did I answer their first message, and how fast?
     const first: Record<string, number> = {};
     const answered: Record<string, number> = {};

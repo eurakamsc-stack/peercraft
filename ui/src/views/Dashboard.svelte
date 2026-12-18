@@ -171,7 +171,7 @@
     <div><span>{$t("statOrders")}</span><b>{inPeriod.length}</b></div>
     <div><span>{$t("statRevenue")}</span>
       {#if !revenue.length}<b>0</b>{/if}
-      {#each revenue as [u, v]}<b>{fmt(v)} <small>{u}</small></b>{/each}</div>
+      {#each revenue as [u, v]}<b>{u === "HOT" ? fmt(v) : v.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} <small>{u}</small></b>{/each}</div>
     <div><span>{$t("statItems")}</span><b>{itemsSold}</b></div>
     <div><span>{$t("statBuyers")}</span><b>{buyers}</b></div>
   </div>

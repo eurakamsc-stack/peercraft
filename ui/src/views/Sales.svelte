@@ -136,6 +136,20 @@
   let how = $state<"all" | "hot" | "card" | "paypal" | "cash">("all");
   let q = $state("");
   const open = (r: Row) => !r.delivered;
+
+  // The seller's own steps between "new" and "shipped", like "Packing". Kept on this computer.
+  const keep = <T,>(k: string, d: T): T => { try { return JSON.parse(localStorage.getItem(k) ?? "") ?? d; } catch { return d; } };
+  let stages: string[] = $state(keep("peercraft.orderStages", ["Making", "Packing", "Ready to ship"]));
+  let stageOf: { [k: string]: string } = $state(keep("peercraft.orderStageOf", {}));
+  $effect(() => { try { localStorage.setItem("peercraft.orderStages", JSON.stringify(stages)); localStorage.setItem("peercraft.orderStageOf", JSON.stringify(stageOf)); } catch {} });
+  let stage = $state("all");
+  let editStages = $state(false);
+  let stagesText = $state("");
+  function saveStages() {
+    stages = [...new Set(stagesText.split(",").map(x => x.trim()).filter(Boolean))].slice(0, 10);
+    if (stage !== "all" && stage !== "none" && !stages.includes(stage)) stage = "all";
+    editStages = false;
+  }
   function whenOf(r: Row): "late" | "today" | "tomorrow" | "week" | "later" {
     const today = dayStart(Date.now()), d = dayStart(r.shipBy);
     if (d < today) return "late";
@@ -153,6 +167,7 @@
     (tab === "all" || (tab === "new") === open(r)) &&
     (when === "all" || (r.physical && open(r) && (when === "week" ? ["late", "today", "tomorrow", "week"].includes(whenOf(r)) : whenOf(r) === when))) &&
     (how === "all" || (how === "hot" ? isHotOrder(r.order.value) : r.order.value.method === how)) &&
+    (stage === "all" || (stage === "none" ? !stageOf[r.order.key] : stageOf[r.order.key] === stage)) &&
     (!q.trim() || [r.title, r.order.value.pay_note ?? "", r.contact, r.order.value.discount_code ?? "", (r.order.value.choices ?? []).join(" "), r.order.value.personalization ?? ""].join(" ").toLowerCase().includes(q.trim().toLowerCase())))
     .sort((a, b) => tab === "new" ? a.shipBy - b.shipBy : b.order.time - a.order.time));
   /** Group open orders by ship-by day, like a to-do list. */
@@ -193,8 +208,18 @@
     <label>{$t("payWith").replace("?", "")}<select bind:value={how}>
       <option value="all">{$t("all")}</option><option value="card">{$t("mCard")}</option><option value="paypal">{$t("mPaypal")}</option>
       <option value="cash">{$t("mCash")}</option><option value="hot">{$t("mHot")}</option></select></label>
+    <label>{$t("oStage")}<select bind:value={stage}>
+      <option value="all">{$t("all")}</option><option value="none">{$t("oNoStage")}</option>
+      {#each stages as st}<option value={st}>{st} ({rows.filter(r => open(r) && stageOf[r.order.key] === st).length})</option>{/each}</select></label>
+    <button class="ghost" onclick={() => { stagesText = stages.join(", "); editStages = !editStages; }} aria-expanded={editStages}>{$t("oEditStages")}</button>
     <label class="check"><input type="checkbox" bind:checked={auto} /> {$t("autoDeliver")}</label>
   </div>
+  {#if editStages}
+    <div class="stagebox">
+      <label>{$t("oStagesLabel")}<input bind:value={stagesText} placeholder="Making, Packing, Ready to ship" /></label>
+      <button class="btn" onclick={saveStages}>{$t("save")}</button>
+    </div>
+  {/if}
 {:else}
   <label class="check"><input type="checkbox" bind:checked={auto} /> {$t("autoDeliver")}</label>
 {/if}
@@ -211,7 +236,12 @@
       {#each g.rows as r (r.order.key)}
         <tr>
           <td>{r.title}<div class="muted small">{$t("oOrdered")} {new Date(r.order.time).toLocaleDateString()}{#if r.physical && open(r)} · {$t("oShipBy")} {fmtDay(r.shipBy)}{/if}</div>
-            {#each r.reports as rep}<div class="small err">⚑ {$t(("r_" + rep.reason) as any)}: {rep.message}</div>{/each}</td>
+            {#each r.reports as rep}<div class="small err">⚑ {$t(("r_" + rep.reason) as any)}: {rep.message}</div>{/each}
+            {#if open(r) && stages.length}
+              <select class="stagesel" aria-label={$t("oStage")} value={stageOf[r.order.key] ?? ""} onchange={e => { const v = (e.currentTarget as HTMLSelectElement).value; if (v) stageOf[r.order.key] = v; else delete stageOf[r.order.key]; stageOf = { ...stageOf }; }}>
+                <option value="">{$t("oNoStage")}</option>{#each stages as st}<option value={st}>{st}</option>{/each}
+              </select>
+            {/if}</td>
           <td>{amount(r.order.value)}
             {#if r.physical}<div class="muted small">× {r.order.value.quantity ?? 1}</div>{/if}
             {#if r.order.value.choices?.length}<div class="choice">{r.order.value.choices.join(" · ")}</div>{/if}
@@ -256,6 +286,9 @@
 
 <style>
   .pers { white-space: pre-wrap; }
+  .stagesel { width: auto; margin-top: 6px; padding: 4px 8px; font-size: 13px; }
+  .stagebox { display: flex; gap: 10px; align-items: end; margin-bottom: 16px; flex-wrap: wrap; }
+  .stagebox label { display: grid; gap: 4px; flex: 1; min-width: 260px; font-weight: 600; }
   .check { display: flex; gap: 8px; align-items: center; margin-bottom: 16px; }
   .check input { width: auto; margin: 0; }
   .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin: 6px 0 20px; }
