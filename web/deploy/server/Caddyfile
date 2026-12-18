@@ -13,6 +13,11 @@
 		rewrite * /health
 		reverse_proxy node:8090
 	}
+	# Meeting point for PeerCraft apps (bootstrap + relay), served by the node container.
+	@boot path /bootstrap/* /relay /relay/* /ping /generate_204 /authenticate /health
+	handle @boot {
+		reverse_proxy node:8091
+	}
 	handle /dna_hash {
 		root * /node/public
 		header Cache-Control "no-cache"

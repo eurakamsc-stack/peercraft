@@ -11,6 +11,15 @@ set -euo pipefail
 APP_ID=peercraft
 ADMIN=4444
 
+# Our own meeting point (bootstrap + relay) so peers do not depend on
+# Holochain's public test server. Caddy serves it at https://node.peer-craft.com/.
+BOOT=""
+if [ "${SERVE_BOOTSTRAP:-1}" = "1" ] && command -v kitsune2-bootstrap-srv >/dev/null; then
+  RUST_LOG="${BOOT_LOG:-warn}" kitsune2-bootstrap-srv --production --listen "0.0.0.0:${BOOTSTRAP_PORT:-8091}" &
+  BOOT=$!
+  sleep 1
+fi
+
 mkdir -p /data/holochain
 sed -e "s#__BOOTSTRAP_URL__#${BOOTSTRAP_URL}#" -e "s#__RELAY_URL__#${RELAY_URL}#" \
   /opt/peercraft/conductor-config.yaml > /data/conductor-config.yaml
@@ -43,4 +52,4 @@ DNA=$(hc client call -p $ADMIN list-apps | jq -r --arg id "$APP_ID" '.[] | selec
 echo "[peercraft] node is up. DNA hash: $DNA"
 mkdir -p /public && echo "$DNA" > /public/dna_hash
 
-wait -n $CONDUCTOR $GATEWAY
+wait -n $CONDUCTOR $GATEWAY $BOOT

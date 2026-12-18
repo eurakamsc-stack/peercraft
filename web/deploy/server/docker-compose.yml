@@ -22,6 +22,8 @@ services:
       - "443:443"
     environment:
       - SITE_DOMAIN=${SITE_DOMAIN:-node.peer-craft.com}
+      # Bump to make the updater recreate Caddy so it reads a changed Caddyfile.
+      - CADDYFILE_REV=2
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - node-public:/node/public:ro
