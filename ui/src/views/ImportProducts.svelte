@@ -151,6 +151,7 @@
       </tbody>
     </table></div>
 
+    {#if !same && !(convNum > 0) && !rate.trim()}<p class="warn">{$t("impNeedRate").replace(/\{a\}/g, currency).replace(/\{b\}/g, shopCur)}</p>{/if}
     <button class="btn" onclick={run} disabled={busy || !chosen.length || !shipOk}>
       {busy ? `${progress} / ${chosen.length}` : $t("impGo").replace("{n}", String(chosen.length))}
     </button>
@@ -160,6 +161,7 @@
 </div>
 
 <style>
+  .warn { background: var(--warnbg); border-radius: 10px; padding: 10px 14px; font-weight: 600; }
   .imp { display: grid; gap: 12px; border: 1px solid var(--line); border-radius: 18px; padding: 22px; margin-top: 28px; }
   .map { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 10px; margin-top: 10px; }
   .rate { display: flex; align-items: center; gap: 8px; font-weight: 600; }

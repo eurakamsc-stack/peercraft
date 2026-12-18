@@ -83,9 +83,9 @@ const CATEGORY_WORDS: [string, RegExp][] = [
 ];
 
 const PHYSICAL_WORDS: [string, RegExp][] = [
-  ["jewelry", /\b(necklace|bracelet|earrings?|ring|pendant|anklet|jewel(le)?ry|choker|brooch|charm|beads?)\b/i],
-  ["ceramics", /\b(ceramic|pottery|mug|bowl|vase|plate|stoneware|porcelain|clay)\b/i],
-  ["candles", /\b(candle|wax melt|soap|incense)\b/i],
+  ["jewelry", /\b(necklace|bracelet|earrings?|ring|pendant|anklet|jewel(le)?ry|choker|brooch|charm|beads?|colliers?|bagues?|boucles? d.oreilles?|pendentifs?|bijoux?|perles?|halskette|armband|ohrringe?|schmuck|collares?|pulseras?|pendientes|anillos?|collana|orecchini|anello|kolye|bileklik|küpe|yüzük)\b/i],
+  ["ceramics", /\b(céramique|ceramique|keramik|cerámica|ceramic|pottery|mug|bowl|vase|plate|stoneware|porcelain|clay)\b/i],
+  ["candles", /\b(bougies?|kerzen?|velas?|candle|wax melt|soap|incense)\b/i],
   ["textiles", /\b(knit|crochet|yarn|scarf|blanket|quilt|embroider(y|ed)|macrame|tote|cotton|linen|wool)\b/i],
   ["accessories", /\b(bag|wallet|keychain|hair clip|scrunchie|hat|belt|purse|pouch)\b/i],
   ["home", /\b(decor|pillow|cushion|coaster|planter|wall hanging|ornament|frame|basket)\b/i],
