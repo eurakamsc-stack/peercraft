@@ -32,10 +32,20 @@ for i in $(seq 1 60); do
   sleep 1
 done
 
+# Reinstall when the hApp file or the network seed changed (new release), so the
+# node follows the apps' network. The node's own chain is started fresh (new key):
+# orders and shops live on the DHT and on the sellers' computers.
+WANT="$(sha256sum "$HAPP_PATH" | cut -d' ' -f1) $NETWORK_SEED"
+HAVE="$(cat /data/installed-happ 2>/dev/null || true)"
+if hc client call -p $ADMIN list-apps | jq -e --arg id "$APP_ID" '.[] | select(.installed_app_id == $id)' >/dev/null && [ "$WANT" != "$HAVE" ]; then
+  echo "[peercraft] new hApp or network seed: reinstalling"
+  hc client call -p $ADMIN uninstall-app "$APP_ID" || true
+fi
 if ! hc client call -p $ADMIN list-apps | jq -e --arg id "$APP_ID" '.[] | select(.installed_app_id == $id)' >/dev/null; then
   echo "[peercraft] installing $HAPP_PATH on network seed $NETWORK_SEED"
   hc client call -p $ADMIN install-app --app-id "$APP_ID" "$HAPP_PATH" "$NETWORK_SEED"
 fi
+echo "$WANT" > /data/installed-happ
 hc client call -p $ADMIN enable-app "$APP_ID" >/dev/null || true
 
 export HC_GW_ADMIN_WS_URL="ws://127.0.0.1:$ADMIN"
