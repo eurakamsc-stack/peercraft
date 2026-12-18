@@ -33,27 +33,27 @@ export type Field = "title" | "description" | "price" | "currency" | "quantity" 
 
 // Header names used by common exports, most specific first.
 const NAMES: Record<Field, string[]> = {
-  title: ["title", "item_name", "item name", "product name", "name", "product title", "listing title"],
-  description: ["description", "body (html)", "body_html", "product_description", "product description", "long description", "short description", "summary"],
-  price: ["price", "variant price", "regular price", "standard_price", "standard price", "sale price", "your price", "list price"],
-  currency: ["currency_code", "currency code", "currency"],
-  quantity: ["quantity", "variant inventory qty", "stock", "stock quantity", "inventory", "qty"],
-  image: ["image1", "image src", "image_src", "images", "main_image_url", "main image url", "image", "image url", "thumbnail", "cover image"],
-  tags: ["tags", "tag", "keywords", "generic_keywords", "categories", "category", "type", "product type"],
+  title: ["title", "titre", "titel", "titulo", "titolo", "naam", "item_name", "item name", "product name", "name", "product title", "listing title"],
+  description: ["description", "beschreibung", "descripcion", "descrizione", "descricao", "beschrijving", "omschrijving", "body (html)", "body_html", "product_description", "product description", "long description", "short description", "summary"],
+  price: ["price", "prix", "preis", "precio", "prezzo", "preco", "prijs", "variant price", "regular price", "standard_price", "standard price", "sale price", "your price", "list price"],
+  currency: ["currency code", "currency", "code devise", "devise", "wahrungscode", "wahrung", "codigo de moneda", "moneda", "codice valuta", "valuta", "codigo da moeda", "moeda", "valutacode"],
+  quantity: ["quantity", "quantite", "menge", "anzahl", "cantidad", "quantita", "quantidade", "aantal", "hoeveelheid", "variant inventory qty", "stock", "stock quantity", "inventory", "qty"],
+  image: ["image1", "bild1", "imagen1", "immagine1", "imagem1", "afbeelding1", "image src", "image_src", "images", "main_image_url", "main image url", "image", "image url", "thumbnail", "cover image"],
+  tags: ["tags", "mots cles", "schlagworter", "etiquetas", "parole chiave", "etiquetas", "trefwoorden", "tag", "keywords", "generic_keywords", "categories", "category", "type", "product type"],
 };
 
-const norm = (s: string) => s.trim().toLowerCase().replace(/\s+/g, " ");
+const norm = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toLowerCase().replace(/[_\-\s]+/g, " ");
 
 export function detectColumns(header: string[]): Record<Field, number> {
   const h = header.map(norm);
   const out = {} as Record<Field, number>;
   for (const f of Object.keys(NAMES) as Field[]) {
     out[f] = -1;
-    for (const name of NAMES[f]) {
+    for (const name of NAMES[f].map(norm)) {
       const i = h.indexOf(name);
       if (i >= 0) { out[f] = i; break; }
     }
-    if (out[f] < 0) out[f] = h.findIndex(x => NAMES[f].some(n => x.startsWith(n)));
+    if (out[f] < 0) out[f] = h.findIndex(x => NAMES[f].some(n => x.startsWith(norm(n))));
   }
   return out;
 }

@@ -31,7 +31,9 @@
     header = all[0];
     rows = all;
     cols = detectColumns(header);
+    if (cols.title < 0) cols.title = 0;
     rebuild();
+    if (!drafts.length) msg = $t("impNoRows");
   }
 
   function rebuild() {
@@ -96,8 +98,8 @@
   <p class="muted">{$t("impHelp")}</p>
   <label>{$t("impFile")}<input type="file" accept=".csv,.tsv,.txt,text/csv" onchange={onFile} /></label>
 
-  {#if drafts.length}
-    <details>
+  {#if header.length}
+    <details open={!drafts.length}>
       <summary>{$t("impColumns")}</summary>
       <div class="map">
         {#each FIELDS as f}
