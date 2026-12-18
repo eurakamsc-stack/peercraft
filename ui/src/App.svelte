@@ -206,7 +206,7 @@
       {:else if view === "sales"}
         <Sales {api} {net} />
       {:else}
-        <Settings {net} change={n => (net = n)} close={() => go("dash")} />
+        <Settings {api} {net} change={n => (net = n)} close={() => go("dash")} />
       {/if}
     {/if}
   </main>

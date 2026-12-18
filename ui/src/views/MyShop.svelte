@@ -5,6 +5,7 @@
   import { fill, t } from "../lib/i18n";
   import Cover from "./Cover.svelte";
   import ImportProducts from "./ImportProducts.svelte";
+  import Backup from "./Backup.svelte";
   import ShopPreview from "./ShopPreview.svelte";
 
   let { api, filter = "", mode = "listings", editShop = () => {}, saved = () => {} }: { api: Api; filter?: string; mode?: "listings" | "edit"; editShop?: () => void; saved?: () => void } = $props();
@@ -392,6 +393,7 @@
   <p class="muted">…</p>
 {:else if !store && mode !== "edit"}
   <div class="emptyl"><p>{$t("listingsNeedShop")}</p><p class="muted small">{$t("importAfterShop")}</p><button class="btn" onclick={editShop}>{$t("openShop")}</button></div>
+  <Backup {api} done={load} />
 {:else if !store || editing || mode === "edit"}
   <div class="editcols">
   <div class="panel">

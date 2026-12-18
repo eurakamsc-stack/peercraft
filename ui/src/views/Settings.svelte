@@ -2,11 +2,13 @@
   import { isAddress } from "../lib/eth";
   import { t } from "../lib/i18n";
   import LocalNetwork from "./LocalNetwork.svelte";
+  import Backup from "./Backup.svelte";
+  import type { Api } from "../lib/api";
   import { theme, type Theme } from "../lib/theme";
   const themes: [Theme, "themeSystem" | "themeLight" | "themeDark"][] = [["system", "themeSystem"], ["light", "themeLight"], ["dark", "themeDark"]];
   import { MAINNET, SEPOLIA, saveNet, type NetSettings } from "../lib/settings";
 
-  let { net, change, close }: { net: NetSettings; change: (n: NetSettings) => void; close: () => void } = $props();
+  let { api, net, change, close }: { api: Api | null; net: NetSettings; change: (n: NetSettings) => void; close: () => void } = $props();
   // svelte-ignore state_referenced_locally
   let n = $state({ ...net });
   function apply(x: NetSettings) { n = { ...x }; }
@@ -22,6 +24,7 @@
     {/each}
   </div>
 </div>
+{#if api}<Backup {api} />{/if}
 <LocalNetwork />
 <div class="panel">
   <h2>{$t("hotSettings")}</h2>
