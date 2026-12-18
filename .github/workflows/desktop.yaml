@@ -18,7 +18,7 @@ on:
         default: false
 
 env:
-  APP_VERSION: 0.6.0
+  APP_VERSION: 0.6.1
 
 jobs:
   webhapp:
@@ -116,6 +116,10 @@ jobs:
           # back to the template repo (holochain/kangaroo-electron) and offers a foreign app.
           printf '%s\n' 'publish:' '  provider: github' '  owner: eurakamsc-stack' '  repo: peercraft' '  releaseType: draft' >> templates/electron-builder-template.yml
           grep -q "repo: peercraft" templates/electron-builder-template.yml
+          # Our own meeting point (bootstrap + relay) on the PeerCraft server.
+          sed -i.bak -E "s#bootstrapUrl: '[^']*'#bootstrapUrl: 'https://node.peer-craft.com'#; s#relayUrl: '[^']*'#relayUrl: 'https://node.peer-craft.com'#" kangaroo.config.ts
+          grep -nE "bootstrapUrl|relayUrl" kangaroo.config.ts
+          grep -q "bootstrapUrl: 'https://node.peer-craft.com'" kangaroo.config.ts && grep -q "relayUrl: 'https://node.peer-craft.com'" kangaroo.config.ts
           grep -nE "version:" kangaroo.config.ts
           grep -nE "appId|productName" kangaroo.config.ts
           # PeerCraft network mode (internet / local network), see desktop/kangaroo-patch.mjs.

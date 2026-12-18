@@ -3,7 +3,7 @@
 # with only the web_* functions allowed (catalogue, browser checkout).
 set -euo pipefail
 
-: "${BOOTSTRAP_URL:=https://dev-test-bootstrap2.holochain.org}"
+: "${BOOTSTRAP_URL:=https://node.peer-craft.com}"
 : "${RELAY_URL:=$BOOTSTRAP_URL}"
 : "${NETWORK_SEED:=PeerCraft-0.6.x}"
 : "${HAPP_PATH:=/happ/peercraft.happ}"
