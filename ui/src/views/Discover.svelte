@@ -40,14 +40,16 @@
   let minP = $state("");
   let maxP = $state("");
   const num = (p: Product) => Number(p.price_fiat || p.price_hot || 0);
+  /** Lower case without accents, so "kolye" finds "Kolye" and "collier" finds "Collier". */
+  const fold = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
   let filtersOn = $derived(kind !== "" || freeShip || shipTo.trim() !== "" || from.trim() !== "" || minP !== "" || maxP !== "" || sort !== "new");
   function clearFilters() { sort = "new"; kind = ""; freeShip = false; shipTo = ""; from = ""; minP = ""; maxP = ""; }
   let shown = $derived(
     products.filter(p => {
-      const q = query.trim().toLowerCase();
+      const q = fold(query.trim());
       const v = p.value, phys = isPhysical(v), cc = shipTo.trim().toUpperCase();
       return (!shop || b64(v.store_hash) === shop) && (cat === "all" || v.category === cat) &&
-        (!q || (v.title + " " + v.description + " " + (v.section ?? "") + " " + (v.tags ?? []).join(" ")).toLowerCase().includes(q)) &&
+        (!q || fold(v.title + " " + v.description + " " + (v.section ?? "") + " " + (v.tags ?? []).join(" ") + " " + (storeInfo[b64(v.store_hash)]?.name ?? "")).includes(q)) &&
         (!kind || (kind === "physical") === phys) &&
         (!freeShip || !phys || Number(v.shipping_fiat || v.shipping_hot || 0) === 0) &&
         (!cc || !phys || !v.ships_to?.length || v.ships_to.includes(cc)) &&

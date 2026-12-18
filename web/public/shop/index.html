@@ -357,6 +357,7 @@ function b64url(json) {
   let bin = ''; bytes.forEach(b => bin += String.fromCharCode(b));
   return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_');
 }
+const fold = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 async function call(fn, payload) {
   const url = API + fn + (payload === undefined ? '' : '?payload=' + encodeURIComponent(b64url(payload)));
   const res = await fetch(url, {headers: {accept: 'application/json'}});
@@ -420,12 +421,12 @@ function price(p, choice) {
   return `${Number(p.price_hot).toLocaleString(lang)} HOT`;
 }
 function visible() {
-  const q = state.q.trim().toLowerCase();
+  const q = fold(state.q.trim());
   return (state.products || []).filter(p =>
     (!state.fav || favs.has(p.id)) &&
     (!state.store || p.store.id === state.store) &&
     (!state.cat || (GROUPS[state.cat] || [state.cat]).includes(p.category)) &&
-    (!q || (p.title + ' ' + p.description + ' ' + p.store.name).toLowerCase().includes(q)));
+    (!q || fold(p.title + ' ' + p.description + ' ' + p.store.name + ' ' + (p.tags || []).join(' ')).includes(q)));
 }
 function shopHead(list) {
   const st = (list[0] || {}).store || {name: '…'};
