@@ -154,8 +154,8 @@
 {/if}
 
 <style>
-  .vac { background: #fff4e0; }
-  .salebar { background: #e8f5e9; color: #1b6b2a; font-weight: 600; }
+  .vac { background: var(--warnbg); }
+  .salebar { background: var(--okbg); color: var(--oktx); font-weight: 600; }
   .rphotos { display: flex; gap: 8px; flex-wrap: wrap; margin: 6px 0; } .rphotos img { width: 96px; height: 96px; object-fit: cover; border-radius: 12px; }
   .empty { border: 1px dashed var(--line); border-radius: 16px; padding: 28px; color: var(--soft); }
   .banner { position: relative; margin: 10px 0 0; border-radius: 16px; overflow: hidden; background: var(--card); }
@@ -176,12 +176,12 @@
   .tabs button { all: unset; cursor: pointer; padding: 12px 0; font-size: 17px; border-bottom: 2px solid transparent; }
   .tabs button.on { border-bottom-color: var(--ink); font-weight: 600; }
   .tabs button:focus-visible { outline: 3px solid var(--blue); }
-  .ssearch { margin-left: auto; max-width: 340px; border-radius: 999px; background: #f0efea; border: 0; padding: 10px 18px; }
+  .ssearch { margin-left: auto; max-width: 340px; border-radius: 999px; background: var(--hover); border: 0; padding: 10px 18px; }
   .body { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 32px; }
   @media (max-width: 760px) { .body { grid-template-columns: 1fr; } .ssearch { margin-left: 0; max-width: none; width: 100%; } }
   .secs { list-style: none; margin: 0 0 18px; padding: 0 12px 0 0; border-right: 2px solid var(--line); display: grid; gap: 2px; }
   .secs button { all: unset; box-sizing: border-box; cursor: pointer; display: flex; justify-content: space-between; gap: 10px; width: 100%; padding: 10px 8px; border-radius: 8px; }
-  .secs button:hover { background: #f0efea; }
+  .secs button:hover { background: var(--hover); }
   .secs button.on { font-weight: 700; }
   .secs button:focus-visible { outline: 3px solid var(--blue); }
   .wide { width: 100%; }
@@ -197,6 +197,6 @@
   .rev { border-bottom: 1px solid var(--line); padding: 12px 0; }
   .rev p { margin: 4px 0; }
   .pre { white-space: pre-wrap; max-width: 760px; }
-  .ok { color: #2f7d5b; font-weight: 600; }
+  .ok { color: var(--ok); font-weight: 600; }
   .cw { position: relative; display: grid; }
 </style>

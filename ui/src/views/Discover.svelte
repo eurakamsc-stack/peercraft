@@ -132,7 +132,7 @@
   .tag { color: var(--blue); font-size: 13px; font-weight: 600; }
   .cw { position: relative; display: grid; }
   .filters { display: flex; flex-wrap: wrap; gap: 12px 18px; align-items: end; margin: 6px 0 10px; }
-  .filters label { display: grid; gap: 4px; font-size: 13px; font-weight: 600; color: #444; }
+  .filters label { display: grid; gap: 4px; font-size: 13px; font-weight: 600; color: var(--soft); }
   .filters select, .filters input { min-height: 40px; padding: 6px 10px; font-size: 15px; border-radius: 999px; }
   .filters select { width: auto; }
   .pr { display: flex; gap: 6px; align-items: center; }
@@ -141,6 +141,6 @@
   .filters .ck { display: flex; align-items: center; gap: 8px; min-height: 40px; font-size: 15px; }
   .filters .ck input { width: 18px; height: 18px; min-height: 0; }
   .filters input.loc { width: 150px; }
-  .sale { color: #1b6b2a; font-size: 13px; font-weight: 700; }
+  .sale { color: var(--oktx); font-size: 13px; font-weight: 700; }
   .count { margin: 0 0 12px; }
 </style>

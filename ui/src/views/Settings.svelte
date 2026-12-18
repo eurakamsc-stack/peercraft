@@ -2,6 +2,8 @@
   import { isAddress } from "../lib/eth";
   import { t } from "../lib/i18n";
   import LocalNetwork from "./LocalNetwork.svelte";
+  import { theme, type Theme } from "../lib/theme";
+  const themes: [Theme, "themeSystem" | "themeLight" | "themeDark"][] = [["system", "themeSystem"], ["light", "themeLight"], ["dark", "themeDark"]];
   import { MAINNET, SEPOLIA, saveNet, type NetSettings } from "../lib/settings";
 
   let { net, change, close }: { net: NetSettings; change: (n: NetSettings) => void; close: () => void } = $props();
@@ -12,6 +14,14 @@
 </script>
 
 <h1>{$t("settingsNav")}</h1>
+<div class="panel look">
+  <h2>{$t("appearance")}</h2>
+  <div class="seg" role="radiogroup" aria-label={$t("appearance")}>
+    {#each themes as [v, k]}
+      <button role="radio" aria-checked={$theme === v} class:on={$theme === v} onclick={() => theme.set(v)}>{$t(k)}</button>
+    {/each}
+  </div>
+</div>
 <LocalNetwork />
 <div class="panel">
   <h2>{$t("hotSettings")}</h2>
@@ -32,5 +42,9 @@
 
 <style>
   .panel { display: grid; gap: 12px; max-width: 560px; }
+  .look { margin-bottom: 28px; }
+  .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; padding: 4px; gap: 4px; width: fit-content; }
+  .seg button { border: 0; background: none; color: var(--ink); font: inherit; font-weight: 600; padding: 8px 18px; border-radius: 999px; cursor: pointer; }
+  .seg button.on { background: var(--ink); color: var(--bg); }
   .row { display: flex; gap: 10px; flex-wrap: wrap; }
 </style>

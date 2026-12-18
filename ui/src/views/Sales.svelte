@@ -266,7 +266,7 @@
   .kpis button { all: unset; cursor: pointer; border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; display: grid; gap: 2px; }
   .kpis button:focus-visible { outline: 3px solid var(--blue); }
   .kpis b { font-size: 28px; }
-  .kpis .hot { border-color: #b3261e; color: #b3261e; }
+  .kpis .hot { border-color: var(--bad); color: var(--bad); }
   .otabs { display: flex; gap: 22px; align-items: center; flex-wrap: wrap; border-bottom: 1px solid var(--line); margin-bottom: 14px; }
   .otabs button { all: unset; cursor: pointer; padding: 10px 0; border-bottom: 2px solid transparent; }
   .otabs button.on { border-bottom-color: var(--ink); font-weight: 700; }
@@ -276,10 +276,10 @@
   .ofilters label { display: grid; gap: 4px; font-size: 14px; }
   .ofilters .check { display: flex; margin: 0; }
   .grp th { background: var(--card); font-size: 14px; }
-  .grp.late th { color: #b3261e; }
+  .grp.late th { color: var(--bad); }
   table { width: 100%; border-collapse: collapse; }
   th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
-  .ok { color: #2f7d5b; font-weight: 600; white-space: nowrap; }
+  .ok { color: var(--ok); font-weight: 600; white-space: nowrap; }
   .scroll { overflow-x: auto; }
   .ship { display: grid; gap: 6px; min-width: 220px; }
   .ship pre { margin: 4px 0 0; white-space: pre-wrap; font: inherit; }

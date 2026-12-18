@@ -17,6 +17,7 @@
   import Cart from "./views/Cart.svelte";
   import Favorites from "./views/Favorites.svelte";
   import { cart } from "./lib/cart";
+  import { theme, isDark } from "./lib/theme";
   import Sales from "./views/Sales.svelte";
   import Settings from "./views/Settings.svelte";
 
@@ -112,6 +113,10 @@
     <select class="langsel" aria-label="Language" value={$lang} onchange={e => lang.set((e.target as HTMLSelectElement).value as "en" | "tr")}>
       <option value="en">English</option><option value="tr">Türkçe</option>
     </select>
+    <button class="ico" title={$t("darkMode")} aria-label={$t("darkMode")} aria-pressed={isDark($theme)} onclick={() => theme.set(isDark($theme) ? "light" : "dark")}>
+      {#if isDark($theme)}<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/></svg>
+      {:else}<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg>{/if}
+    </button>
     <button class="ico cartico" class:on={view === "msgs" && !product} title={$t("messages")} aria-label={$t("messages")} onclick={() => go("msgs")}>
       <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg>
       {#if newMsgs}<span class="badge">{newMsgs}</span>{/if}
@@ -213,46 +218,46 @@
   .top { display: flex; align-items: center; gap: 12px; padding: 12px max(16px, 2.4vw); }
   .logo { all: unset; cursor: pointer; flex: none; }
   .logo b { font-weight: 600; font-size: 26px; letter-spacing: -.04em; }
-  .lp { color: #111; } .lc { color: #ff5b1f; }
+  .lp { color: var(--ink); } .lc { color: #ff5b1f; }
   .logo:focus-visible { outline: 3px solid var(--blue); outline-offset: 4px; }
-  .search { flex: 1; max-width: 680px; margin: 0 auto; display: flex; border: 1.5px solid #111; border-radius: 999px; overflow: hidden; min-height: 46px; }
+  .search { flex: 1; max-width: 680px; margin: 0 auto; display: flex; border: 1.5px solid var(--ink); border-radius: 999px; overflow: hidden; min-height: 46px; }
   .search input { border: 0; border-radius: 0; padding: 0 18px; background: transparent; }
   .search input:focus { outline: 0; }
   .search button { border: 0; background: #ff5b1f; color: #fff; width: 52px; border-radius: 999px; margin: 3px; cursor: pointer; display: grid; place-items: center; }
   .langsel { width: auto; flex: none; border-radius: 999px; padding: 9px 14px; min-height: 44px; }
-  .ico { flex: none; width: 44px; height: 44px; border-radius: 999px; border: 0; background: none; color: #111; cursor: pointer; display: grid; place-items: center; }
+  .ico { flex: none; width: 44px; height: 44px; border-radius: 999px; border: 0; background: none; color: var(--ink); cursor: pointer; display: grid; place-items: center; }
   .ico:hover, .ico.on { background: var(--card); }
   .cartico { position: relative; }
   .badge { position: absolute; top: 2px; right: 0; min-width: 18px; height: 18px; border-radius: 9px; background: #ff5b1f; color: #fff; font-size: 11px; font-weight: 700; display: grid; place-items: center; padding: 0 4px; }
   .body { padding: 28px max(16px, 2.4vw) 64px; }
   .body.mgr { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0; padding: 0; min-height: calc(100vh - 71px); }
   .mgr main { padding: 36px clamp(20px, 4vw, 64px) 64px; }
-  .side { background: #f8f7f4; border-right: 1px solid var(--line); padding: 22px 12px; display: flex; flex-direction: column; gap: 2px; position: sticky; top: 71px; align-self: start; height: calc(100vh - 71px); overflow-y: auto; }
+  .side { background: var(--side); border-right: 1px solid var(--line); padding: 22px 12px; display: flex; flex-direction: column; gap: 2px; position: sticky; top: 71px; align-self: start; height: calc(100vh - 71px); overflow-y: auto; }
   .side .sh { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; margin: 0 4px 10px 12px; }
   .side h2 { font-size: 24px; font-weight: 600; margin: 0; letter-spacing: -.02em; line-height: 1.2; }
   .side .burger { all: unset; cursor: pointer; padding: 6px; border-radius: 8px; display: grid; place-items: center; }
-  .side .burger:hover { background: #ecebe6; }
+  .side .burger:hover { background: var(--hover); }
   .side { width: 290px; box-sizing: border-box; }
   .side.closed { width: 64px; }
   .side.closed h2 { display: none; }
   .ssearch { display: flex; align-items: center; gap: 14px; padding: 6px 14px; border-radius: 10px; }
   .ssearch input { border: 0; background: transparent; padding: 6px 0; font-size: 16px; min-height: 0; }
   .ssearch input:focus { outline: 0; }
-  .ssearch:focus-within { background: #ecebe6; }
-  .side button:not(.burger) { all: unset; box-sizing: border-box; cursor: pointer; display: flex; align-items: center; gap: 16px; padding: 10px 14px; border-radius: 10px; font-size: 16px; color: #222; }
-  .side button:not(.burger):hover { background: #ecebe6; }
-  .side button.on { background: #ecebe6; font-weight: 700; }
+  .ssearch:focus-within { background: var(--hover); }
+  .side button:not(.burger) { all: unset; box-sizing: border-box; cursor: pointer; display: flex; align-items: center; gap: 16px; padding: 10px 14px; border-radius: 10px; font-size: 16px; color: var(--ink); }
+  .side button:not(.burger):hover { background: var(--hover); }
+  .side button.on { background: var(--hover); font-weight: 700; }
   .side button:focus-visible, .side .burger:focus-visible { outline: 3px solid var(--blue); }
-  .side h3 { font-size: 15px; font-weight: 700; margin: 22px 14px 6px; color: #444; }
-  .side .ch { width: 22px; height: 22px; flex: none; border-radius: 4px; background: #222; color: #fff; display: grid; place-items: center; font-size: 13px; font-weight: 700; }
-  .side .ch.lt { background: #ddd9d0; color: #222; }
+  .side h3 { font-size: 15px; font-weight: 700; margin: 22px 14px 6px; color: var(--soft); }
+  .side .ch { width: 22px; height: 22px; flex: none; border-radius: 4px; background: var(--ink); color: var(--bg); display: grid; place-items: center; font-size: 13px; font-weight: 700; }
+  .side .ch.lt { background: var(--line); color: var(--ink); }
   .side .two { display: flex; flex-direction: column; line-height: 1.3; flex: 1; }
   .side .two small { color: var(--soft); font-size: 14px; }
   .side .pen { font-size: 18px; }
   .side .me { margin-top: auto; padding: 18px 10px 4px; display: flex; align-items: center; gap: 12px; border-top: 1px solid var(--line); }
   .side .av { width: 44px; height: 44px; border-radius: 50%; overflow: hidden; background: #ddd9d0; display: grid; place-items: center; font-weight: 700; flex: none; }
   .side .av img { width: 100%; height: 100%; object-fit: cover; }
-  .flash { background: #e6f4ec; color: #1d5c40; padding: 12px 16px; border-radius: 12px; }
+  .flash { background: var(--okbg); color: var(--oktx); padding: 12px 16px; border-radius: 12px; }
   @media (max-width: 860px) {
     .body.mgr { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
     .side { position: static; height: auto; flex-direction: row; overflow-x: auto; border-right: 0; border-bottom: 1px solid var(--line); padding: 8px 12px; }

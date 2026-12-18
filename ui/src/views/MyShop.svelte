@@ -72,6 +72,26 @@
   /** Sale as typed: percent and end date (yyyy-mm-dd, "" = open-ended). */
   let sale = $state({ on: false, percent: "15", until: "" });
   let s = $state({ ...emptyStore });
+  let showImport = $state(false);
+  // A shop that isn't created yet is kept on this computer while it is typed, so nothing is lost.
+  const SHOP_DRAFT = "peercraft.shopDraft";
+  let draftNote = $state("");
+  function restoreShopDraft() {
+    try {
+      const d = JSON.parse(localStorage.getItem(SHOP_DRAFT) || "null");
+      if (!d?.s) return;
+      s = { ...emptyStore, ...d.s }; sectionsText = d.sectionsText ?? ""; discs = d.discs ?? []; sale = d.sale ?? sale;
+      draftNote = $t("shopDraftBack");
+    } catch {}
+  }
+  function keepShopDraft() {
+    if (store || !loaded) return;
+    const d = { s: $state.snapshot(s), sectionsText, discs: $state.snapshot(discs), sale: $state.snapshot(sale) };
+    if (!d.s.name && !d.s.description && !d.s.paypal_me && !d.s.card_link && !d.s.logo && !d.s.banner) return;
+    try { localStorage.setItem(SHOP_DRAFT, JSON.stringify(d)); draftNote = $t("shopDraftKept"); }
+    catch { try { localStorage.setItem(SHOP_DRAFT, JSON.stringify({ ...d, s: { ...d.s, banner: "", logo: "" } })); draftNote = $t("shopDraftKept"); } catch {} }
+  }
+  $effect(() => { JSON.stringify([s, sectionsText, discs, sale]); const id = setTimeout(keepShopDraft, 600); return () => clearTimeout(id); });
   let sectionsText = $state("");
   /** Discount codes as typed. */
   let discs = $state<{ code: string; percent: string }[]>([]);
@@ -114,7 +134,7 @@
     }
     loaded = true;
   }
-  load().then(() => { if (mode === "edit" && store) startEdit(); });
+  load().then(() => { if (mode === "edit" && store) startEdit(); else if (!store) restoreShopDraft(); });
 
   function startEdit() {
     s = { ...emptyStore, ...store!.value } as typeof s;
@@ -274,6 +294,7 @@
         await api.createStore(v);
       }
       const first = !store;
+      if (first) { try { localStorage.removeItem(SHOP_DRAFT); } catch {} draftNote = ""; }
       editing = false;
       await load();
       if (mode === "edit" && !first) startEdit();
@@ -370,7 +391,7 @@
 {#if !loaded}
   <p class="muted">…</p>
 {:else if !store && mode !== "edit"}
-  <div class="emptyl"><p>{$t("listingsNeedShop")}</p><button class="btn" onclick={editShop}>{$t("openShop")}</button></div>
+  <div class="emptyl"><p>{$t("listingsNeedShop")}</p><p class="muted small">{$t("importAfterShop")}</p><button class="btn" onclick={editShop}>{$t("openShop")}</button></div>
 {:else if !store || editing || mode === "edit"}
   <div class="editcols">
   <div class="panel">
@@ -379,6 +400,7 @@
     <label>{$t("shopDesc")}<textarea bind:value={s.description} rows="3" maxlength="2000"></textarea></label>
     <h2 class="sub">{$t("payTo")}</h2>
     <p class="muted small">{$t("payToNote")}</p>
+    {#if !store && !(s.wallet_address.trim() || s.card_link.trim() || s.paypal_me.trim() || s.pickup.trim())}<p class="needpay">{$t("needPayWay")}</p>{/if}
     <label>{$t("cardLink")}<input bind:value={s.card_link} placeholder="https://buy.stripe.com/…" spellcheck="false" /></label>
     <label>{$t("paypalMe")}<input bind:value={s.paypal_me} placeholder="paypal.me/yourname" spellcheck="false" /></label>
     <label>{$t("pickupPlace")}<input bind:value={s.pickup} maxlength="200" placeholder={$t("pickupPh")} /></label>
@@ -426,6 +448,7 @@
       {#if storeMissing}<span class="small muted miss">{storeMissing}</span>{/if}
       <button class="btn" onclick={saveStore} disabled={busy || !storeValid}>{busy ? $t("saving") : store ? $t("save") : $t("create")}</button>
       {#if okMsg}<span class="okm">✓ {okMsg}</span>{/if}
+      {#if !store && draftNote}<span class="small muted">✓ {draftNote}</span>{/if}
     </div>
     {#if msg}<p class="err">{msg}</p>{/if}
   </div>
@@ -435,8 +458,10 @@
   <div class="lhead">
     <h1>{$t("listings")}</h1>
     <label class="lsearch"><input type="search" bind:value={q} placeholder={$t("searchListingsPh")} aria-label={$t("searchListings")} /></label>
+    <button class="ghost impb" aria-expanded={showImport} onclick={() => (showImport = !showImport)}>⇪ {$t("importEtsy")}</button>
     <button class="btn" onclick={newListing}>+ {$t("addListing")}</button>
   </div>
+  {#if showImport}<div class="imptop"><ImportProducts {api} {store} done={() => { showImport = false; load(); }} /></div>{/if}
   <div class="lbody">
     <div>
       <div class="bulk">
@@ -459,7 +484,7 @@
           {/each}
         </div>
       {:else if !products.length}
-        <div class="emptyl"><p>{$t("noListingsYet")}</p><button class="btn" onclick={newListing}>+ {$t("addListing")}</button></div>
+        <div class="emptyl"><p>{$t("noListingsYet")}</p><div class="row cen"><button class="btn" onclick={newListing}>+ {$t("addListing")}</button><button class="ghost" onclick={() => (showImport = true)}>⇪ {$t("importEtsy")}</button></div></div>
       {:else if !visible.length}<p class="muted">{$t("noMatch")}</p>{/if}
       {#if status !== "drafts"}
       {#if layout === "grid"}
@@ -505,7 +530,6 @@
           <button disabled={page >= pages - 1} onclick={() => (page += 1)} aria-label="›">›</button>
         </nav>
       {/if}
-      <ImportProducts {api} {store} done={load} />
     </div>
     <aside class="lside">
       <div class="lay" role="group" aria-label={$t("layout")}>
@@ -669,9 +693,13 @@
 {/if}
 
 <style>
+  .impb { min-height: 46px; }
+  .imptop { margin: 0 0 20px; }
+  .row.cen { justify-content: center; }
+  .needpay { background: var(--warnbg); border-radius: 10px; padding: 10px 14px; margin: 0; font-weight: 600; }
   .panel { display: grid; gap: 12px; max-width: 560px; border: 1px solid var(--line); border-radius: 18px; padding: 22px; align-content: start; }
-  .savebar { position: sticky; bottom: 0; background: var(--bg, #fff); padding: 12px 0 4px; border-top: 1px solid var(--line); z-index: 2; }
-  .okm { color: #2f7d5b; font-weight: 600; }
+  .savebar { position: sticky; bottom: 0; background: var(--bg); padding: 12px 0 4px; border-top: 1px solid var(--line); z-index: 2; }
+  .okm { color: var(--ok); font-weight: 600; }
   .miss { flex-basis: 100%; }
   .editcols { display: grid; grid-template-columns: minmax(0, 560px) minmax(0, 1fr); gap: 28px; align-items: start; }
   @media (max-width: 960px) { .editcols { grid-template-columns: 1fr; } }
@@ -681,7 +709,7 @@
   .photos { display: flex; gap: 8px; flex-wrap: wrap; }
   .ph { position: relative; }
   .ph img { width: 72px; height: 72px; object-fit: cover; border-radius: 10px; display: block; }
-  .ph .x { position: absolute; top: -6px; right: -6px; width: 22px; height: 22px; border-radius: 50%; border: 0; background: #111; color: #fff; cursor: pointer; line-height: 1; }
+  .ph .x { position: absolute; top: -6px; right: -6px; width: 22px; height: 22px; border-radius: 50%; border: 0; background: var(--ink); color: var(--bg); cursor: pointer; line-height: 1; }
   .check { display: flex; gap: 8px; align-items: center; font-weight: 600; }
   .checks { display: grid; gap: 8px; margin: 10px 0; }
   table.vary { border-collapse: collapse; width: 100%; max-width: 520px; margin: 6px 0 14px; }
@@ -696,7 +724,7 @@
   .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
   .thumb { width: 76px; flex: none; border-radius: 10px; overflow: hidden; }
   .row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
-  .ok { color: #2f7d5b; }
+  .ok { color: var(--ok); }
   /* Listings page */
   .lhead { display: flex; gap: 18px; align-items: center; flex-wrap: wrap; margin-bottom: 22px; }
   .lhead h1 { margin: 0; font-size: 28px; margin-right: auto; }
@@ -711,14 +739,14 @@
   .bulk button:disabled { opacity: .45; cursor: default; }
   .rad span { color: var(--soft); font-size: 14px; }
   .lay { display: flex; gap: 8px; }
-  .lay button { width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--ink); background: #fff; cursor: pointer; font-size: 18px; }
-  .lay button.on { background: var(--ink); color: #fff; }
+  .lay button { width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--ink); background: var(--bg); color: var(--ink); cursor: pointer; font-size: 18px; }
+  .lay button.on { background: var(--ink); color: var(--bg); }
   .bulk { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 18px; }
   .selall { border: 1px solid var(--ink); border-radius: 999px; padding: 8px 14px; display: flex; }
   .sm { padding: 8px 16px; }
-  .dangerb:not(:disabled) { color: #b3261e; border-color: #b3261e; }
+  .dangerb:not(:disabled) { color: var(--bad); border-color: var(--bad); }
   .lgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 16px; }
-  .lcard { border: 1px solid var(--line); border-radius: 6px; background: #fff; display: flex; flex-direction: column; }
+  .lcard { border: 1px solid var(--line); border-radius: 6px; background: var(--bg); display: flex; flex-direction: column; }
   .lcard.sel { outline: 2px solid var(--ink); }
   .open { all: unset; cursor: pointer; display: flex; flex-direction: column; gap: 3px; padding-bottom: 10px; }
   .open:focus-visible { outline: 3px solid var(--blue); }
@@ -727,21 +755,21 @@
   .tt { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .pr { font-weight: 600; }
   .cfoot { display: flex; align-items: center; justify-content: space-between; border-top: 1px solid var(--line); padding: 8px 12px; margin-top: auto; }
-  .starb { border: 0; background: none; font-size: 22px; color: #555; cursor: pointer; line-height: 1; }
+  .starb { border: 0; background: none; font-size: 22px; color: var(--soft); cursor: pointer; line-height: 1; }
   .starb.on { color: #e8a317; }
   .gear { position: relative; }
-  .gear summary { list-style: none; cursor: pointer; font-size: 18px; color: #555; }
+  .gear summary { list-style: none; cursor: pointer; font-size: 18px; color: var(--soft); }
   .gear summary::-webkit-details-marker { display: none; }
-  .menu { position: absolute; right: 0; bottom: 30px; background: #fff; border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 8px 24px #0002; display: grid; min-width: 140px; z-index: 5; overflow: hidden; }
+  .menu { position: absolute; right: 0; bottom: 30px; background: var(--bg); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 8px 24px #0002; display: grid; min-width: 140px; z-index: 5; overflow: hidden; }
   .menu button { all: unset; cursor: pointer; padding: 10px 14px; }
-  .menu button:hover, .menu button:focus-visible { background: #f0efea; }
-  .menu .danger { color: #b3261e; }
+  .menu button:hover, .menu button:focus-visible { background: var(--hover); }
+  .menu .danger { color: var(--bad); }
   .llist { display: grid; }
   .lrow { display: flex; gap: 14px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--line); }
   .lrow .thumb { width: 64px; flex: none; border-radius: 8px; overflow: hidden; }
   .lrow .grow { flex: 1; display: grid; gap: 2px; }
   .pager { display: flex; gap: 8px; margin: 22px 0; }
-  .pager button { width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--line); background: #fff; cursor: pointer; }
+  .pager button { width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--line); background: var(--bg); color: var(--ink); cursor: pointer; }
   .pager button.on { border-color: var(--ink); font-weight: 700; }
   .emptyl { border: 1px dashed var(--line); border-radius: 16px; padding: 28px; display: grid; gap: 12px; justify-items: start; }
   /* Listing form */
@@ -756,7 +784,7 @@
   .fcard h2 { margin: 0; font-size: 21px; }
   .half { max-width: 260px; }
   .ph.main img { width: 120px; height: 120px; }
-  .ph .badge { position: absolute; left: 6px; bottom: 6px; background: #fff; border-radius: 6px; padding: 1px 6px; font-size: 12px; font-weight: 600; }
+  .ph .badge { position: absolute; left: 6px; bottom: 6px; background: var(--bg); border-radius: 6px; padding: 1px 6px; font-size: 12px; font-weight: 600; }
   .drop { width: 120px; height: 120px; border: 2px dashed var(--line); border-radius: 10px; display: grid; place-items: center; text-align: center; cursor: pointer; font-weight: 600; font-size: 14px; padding: 6px; box-sizing: border-box; }
   .drop input { display: none; }
   .fbar { position: sticky; bottom: 0; display: flex; gap: 12px; align-items: center; background: var(--bg); border-top: 1px solid var(--line); padding: 14px 4px; z-index: 4; }
@@ -765,8 +793,8 @@
   .profrow label { flex: 1; min-width: 200px; }
   .profrow input { flex: 1; min-width: 200px; }
   .modal { position: fixed; inset: 0; background: #0006; display: grid; place-items: center; z-index: 50; padding: 20px; }
-  .mbox { background: #fff; border-radius: 18px; padding: 26px; max-width: 860px; width: 100%; max-height: 90vh; overflow: auto; position: relative; }
-  .close { position: absolute; top: 12px; right: 12px; width: 32px; height: 32px; border-radius: 50%; border: 0; background: #111; color: #fff; cursor: pointer; font-size: 18px; }
+  .mbox { background: var(--bg); border-radius: 18px; padding: 26px; max-width: 860px; width: 100%; max-height: 90vh; overflow: auto; position: relative; }
+  .close { position: absolute; top: 12px; right: 12px; width: 32px; height: 32px; border-radius: 50%; border: 0; background: var(--ink); color: var(--bg); cursor: pointer; font-size: 18px; }
   .pv { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
   @media (max-width: 700px) { .pv { grid-template-columns: 1fr; } }
   .pvim { border-radius: 12px; overflow: hidden; }

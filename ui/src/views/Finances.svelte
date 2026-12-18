@@ -124,5 +124,5 @@
   table { width: 100%; border-collapse: collapse; }
   th, td { text-align: left; padding: 9px 8px; border-bottom: 1px solid var(--line); }
   .scroll { overflow-x: auto; max-width: 900px; }
-  .ok { color: #2f7d5b; font-weight: 700; }
+  .ok { color: var(--ok); font-weight: 700; }
 </style>

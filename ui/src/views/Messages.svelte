@@ -84,12 +84,12 @@
   @media (max-width: 760px) { .box { grid-template-columns: 1fr; } }
   .list { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; align-content: start; }
   .list button { all: unset; box-sizing: border-box; cursor: pointer; display: grid; gap: 2px; width: 100%; padding: 10px 12px; border-radius: 10px; }
-  .list button:hover, .list button.on { background: #ecebe6; }
+  .list button:hover, .list button.on { background: var(--hover); }
   .list button:focus-visible { outline: 3px solid var(--blue); }
   .thread { display: grid; gap: 10px; align-content: start; }
   .thread h2 { margin: 0; }
   .msgs { display: grid; gap: 8px; max-height: 60vh; overflow-y: auto; }
   .m { max-width: 75%; background: var(--card); border-radius: 14px; padding: 8px 12px; justify-self: start; }
-  .m.me { justify-self: end; background: #ffe7dc; }
+  .m.me { justify-self: end; background: var(--mine); }
   .m p { margin: 0 0 2px; white-space: pre-wrap; }
 </style>

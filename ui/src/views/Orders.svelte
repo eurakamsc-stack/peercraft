@@ -175,7 +175,7 @@
   .order { display: flex; gap: 16px; padding: 16px 0; border-bottom: 1px solid var(--line); }
   .thumb { width: 96px; flex: none; border-radius: 12px; overflow: hidden; }
   .grow { flex: 1; display: grid; gap: 4px; align-content: start; }
-  .ok { color: #2f7d5b; font-weight: 600; }
+  .ok { color: var(--ok); font-weight: 600; }
   pre { margin: 4px 0; white-space: pre-wrap; font: inherit; }
   .rev { display: grid; gap: 8px; margin-top: 8px; max-width: 420px; }
   .stars button { border: 0; background: none; font-size: 26px; cursor: pointer; color: #bbb; min-width: 36px; min-height: 40px; }

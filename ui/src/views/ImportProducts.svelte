@@ -170,5 +170,5 @@
   th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); }
   tr.off { opacity: .45; }
   td select { padding: 4px 6px; }
-  .ok { color: #2f7d5b; font-weight: 600; }
+  .ok { color: var(--ok); font-weight: 600; }
 </style>

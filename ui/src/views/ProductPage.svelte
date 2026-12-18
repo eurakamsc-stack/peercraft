@@ -426,20 +426,20 @@
 <p class="muted small listed">{fill($t("listedOn"), listed)}</p>
 
 <style>
-  .vac { background: #fff4e0; border-radius: 12px; padding: 12px 14px; margin: 0 0 10px; }
+  .vac { background: var(--warnbg); border-radius: 12px; padding: 12px 14px; margin: 0 0 10px; }
   .vac p { margin: 4px 0 0; }
   .saleline { margin: 0; }
-  .salepct { background: #e8f5e9; color: #1b6b2a; font-weight: 700; border-radius: 999px; padding: 2px 10px; font-size: 14px; }
-  .now { color: #1b6b2a; }
-  .was { color: #777; font-weight: 400; font-size: .7em; }
+  .salepct { background: var(--okbg); color: var(--oktx); font-weight: 700; border-radius: 999px; padding: 2px 10px; font-size: 14px; }
+  .now { color: var(--oktx); }
+  .was { color: var(--soft); font-weight: 400; font-size: .7em; }
   .tags { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0; }
   .tags button { border: 1px solid var(--line); background: var(--bg); border-radius: 999px; padding: 4px 12px; cursor: pointer; font-size: 13px; }
   .reply { border-left: 3px solid var(--line); padding: 4px 0 4px 12px; margin: 8px 0; }
   .reply p { margin: 2px 0 0; }
   .rphotos { display: flex; gap: 8px; flex-wrap: wrap; margin: 6px 0; } .rphotos img { width: 96px; height: 96px; object-fit: cover; border-radius: 12px; }
-  .tools { background: #f2f1ee; margin: -28px calc(-1 * max(16px, 2.4vw)) 18px; padding: 14px max(16px, 2.4vw); display: grid; gap: 6px; }
+  .tools { background: var(--card); margin: -28px calc(-1 * max(16px, 2.4vw)) 18px; padding: 14px max(16px, 2.4vw); display: grid; gap: 6px; }
   .trow { display: flex; flex-wrap: wrap; gap: 6px 20px; }
-  .tl { all: unset; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; color: #222; }
+  .tl { all: unset; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; color: var(--ink); }
   .tl:focus-visible { outline: 3px solid var(--blue); }
   .crumbs { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; align-items: center; margin: 6px 0 24px; font-size: 15px; }
   .crumbs button { all: unset; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
@@ -469,17 +469,17 @@
   .slink { all: unset; cursor: pointer; font-weight: 700; }
   .slink:hover { text-decoration: underline; }
   .slink:focus-visible { outline: 3px solid var(--blue); }
-  .stars { color: #222; letter-spacing: 1px; font-size: 15px; }
+  .stars { color: var(--ink); letter-spacing: 1px; font-size: 15px; }
   .facts { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; }
   .facts li { display: flex; gap: 10px; align-items: baseline; }
-  .ic { width: 16px; flex: none; text-align: center; color: #1f5fd1; font-size: 12px; }
-  .ic.ok { color: #1f5fd1; font-size: 15px; font-weight: 700; }
+  .ic { width: 16px; flex: none; text-align: center; color: var(--blue); font-size: 12px; }
+  .ic.ok { color: var(--blue); font-size: 15px; font-weight: 700; }
   .field { display: grid; gap: 6px; font-weight: 600; }
-  .field select { min-height: 54px; font-weight: 400; border: 1.5px solid #bbb; }
+  .field select { min-height: 54px; font-weight: 400; border: 1.5px solid var(--line); }
   .cta { width: 100%; min-height: 58px; font-size: 17px; }
   .wide { width: 100%; min-height: 50px; }
   .askbox { display: grid; gap: 8px; }
-  .ok { color: #2f7d5b; font-weight: 600; }
+  .ok { color: var(--ok); font-weight: 600; }
   .note { background: var(--card); padding: 12px; border-radius: 10px; margin: 0; }
   details { border-top: 1px solid var(--line); padding: 14px 0 4px; }
   summary { cursor: pointer; font-weight: 700; font-size: 18px; list-style: none; display: flex; justify-content: space-between; }
@@ -525,8 +525,8 @@
   .ct { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .card b { font-size: 17px; }
   .chips { display: flex; flex-wrap: wrap; gap: 10px; }
-  .chips button { border: 0; background: #efeeea; border-radius: 999px; padding: 14px 22px; font-weight: 600; font-size: 15px; cursor: pointer; }
-  .chips button:hover { background: #e4e2dc; }
+  .chips button { border: 0; background: var(--card); border-radius: 999px; padding: 14px 22px; font-weight: 600; font-size: 15px; cursor: pointer; }
+  .chips button:hover { background: var(--hover); }
   .listed { max-width: 1400px; margin: 0 auto; }
   @media (prefers-reduced-motion: reduce) { .ci :global(img) { transition: none; } }
   .cw { position: relative; display: grid; }

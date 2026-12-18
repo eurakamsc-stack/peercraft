@@ -159,13 +159,13 @@
 
 <style>
   .hello { display: flex; gap: 20px; align-items: center; margin-bottom: 36px; }
-  .logo { width: 84px; height: 84px; border-radius: 14px; overflow: hidden; background: #f3ece4; display: grid; place-items: center; flex: none; }
+  .logo { width: 84px; height: 84px; border-radius: 14px; overflow: hidden; background: var(--card); display: grid; place-items: center; flex: none; }
   .logo img { width: 100%; height: 100%; object-fit: cover; }
   .logo span { font-size: 38px; font-weight: 600; color: var(--brand); }
   .hello h1 { margin: 0 0 4px; }
   .meta { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; color: var(--ink); }
   .sep { width: 1px; height: 16px; background: var(--line); }
-  .stars { color: #111; letter-spacing: 1px; }
+  .stars { color: var(--ink); letter-spacing: 1px; }
   h2 { margin-top: 8px; }
   .tasks { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px; }
   .task { all: unset; box-sizing: border-box; cursor: pointer; display: grid; gap: 6px; align-content: start; padding: 20px 22px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); }
@@ -191,7 +191,7 @@
   .grow { flex: 1; display: grid; }
   .amt { display: grid; justify-items: end; font-weight: 600; white-space: nowrap; }
   .amt span { color: var(--soft); font-weight: 500; }
-  .amt span.ok { color: #2f7d5b; }
+  .amt span.ok { color: var(--ok); }
   .tip { display: flex; gap: 16px; justify-content: space-between; align-items: start; padding: 14px 0; border-bottom: 1px solid var(--line); }
   .tip p { margin: 4px 0 0; color: var(--soft); }
   .tip .ghost { flex: none; }
