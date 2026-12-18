@@ -131,7 +131,8 @@
       const latest = await api.getStore(store.hash);
       if (latest) store = latest;
       products = (await api.productsForStore(store.hash)).sort((a, b) => b.time - a.time);
-      for (const pr of products) files[pr.key] = await api.fileInfo(pr.hash).catch(() => null);
+      // File info only matters for digital items; fetch in the background so the page shows at once.
+      for (const pr of products) if (pr.value.kind !== "physical") api.fileInfo(pr.hash).then(f => (files[pr.key] = f)).catch(() => {});
     }
     loaded = true;
   }
