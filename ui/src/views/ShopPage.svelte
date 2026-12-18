@@ -23,6 +23,9 @@
   let question = $state("");
   let sent = $state(false);
   let msg = $state("");
+  let sort = $state<"new" | "pop" | "old" | "low" | "high">("new");
+  let page = $state(0);
+  const PER = 28;
 
   async function load() {
     const found = (await api.allStores()).find(s => s.key === shopKey) ?? null;
@@ -33,13 +36,28 @@
     }
     loaded = true;
   }
-  $effect(() => { shopKey; loaded = false; section = ""; tab = "items"; load(); });
+  $effect(() => { shopKey; loaded = false; section = ""; tab = "items"; page = 0; load(); });
+  $effect(() => { section; q; sort; page = 0; });
 
   let mine = $derived(!!store && sameHash(store.author, api.me()));
   let sections = $derived((store?.value.sections ?? []).map(name => ({ name, n: products.filter(p => p.value.section === name).length })).filter(s => s.n > 0));
   let filtered = $derived(products.filter(p =>
     (!section || p.value.section === section) &&
     (!q.trim() || (p.value.title + " " + p.value.description).toLowerCase().includes(q.trim().toLowerCase()))));
+  const num = (p: Product) => Number(p.price_fiat || p.price_hot || 0);
+  /** Popularity: sum of review stars (so many good reviews rank first), featured items as a tie-break. */
+  let score = $derived.by(() => {
+    const m = new Map<string, number>();
+    for (const r of reviews) { const k = b64(r.value.product_hash); m.set(k, (m.get(k) ?? 0) + r.value.rating); }
+    return m;
+  });
+  const pop = (p: Item<Product>) => (score.get(b64(p.hash)) ?? 0) * 10 + (p.value.featured ? 1 : 0);
+  let sorted = $derived([...filtered].sort((a, b) =>
+    sort === "old" ? a.time - b.time : sort === "low" ? num(a.value) - num(b.value) : sort === "high" ? num(b.value) - num(a.value)
+    : sort === "pop" ? pop(b) - pop(a) || b.time - a.time : b.time - a.time));
+  let pages = $derived(Math.max(1, Math.ceil(sorted.length / PER)));
+  let shown = $derived(sorted.slice(page * PER, page * PER + PER));
+  function goPage(n: number) { page = n; document.querySelector(".shopbody")?.scrollIntoView({ behavior: "smooth", block: "start" }); }
   let featured = $derived(!section && !q.trim() ? products.filter(p => p.value.featured).slice(0, 4) : []);
   let avg = $derived(reviews.length ? reviews.reduce((s, r) => s + r.value.rating, 0) / reviews.length : 0);
   let since = $derived(store ? new Date(store.time).toLocaleDateString(undefined, { month: "long", year: "numeric" }) : "");
@@ -105,7 +123,7 @@
   </div>
 
   {#if tab === "items"}
-    <div class="body">
+    <div class="body shopbody">
       <aside>
         <ul class="secs">
           <li><button class:on={!section} onclick={() => (section = "")}><span>{$t("all")}</span><span>{products.length}</span></button></li>
@@ -127,10 +145,21 @@
             {/each}
           </div>
         {/if}
-        <h2>{section || $t("allItems")}</h2>
+        <div class="shbar">
+          <h2>{section || $t("allItems")} <span class="muted n">({filtered.length})</span></h2>
+          <label class="ssort">{$t("sortBy")}
+            <select bind:value={sort}>
+              <option value="new">{$t("sortNew")}</option>
+              <option value="pop">{$t("sortPopular")}</option>
+              <option value="old">{$t("sortOld")}</option>
+              <option value="low">{$t("sortPriceLow")}</option>
+              <option value="high">{$t("sortPriceHigh")}</option>
+            </select>
+          </label>
+        </div>
         {#if !filtered.length}<p class="muted">{$t("noMatch")}</p>{/if}
-        <div class="grid">
-          {#each filtered as p (p.key)}
+        <div class="grid items">
+          {#each shown as p (p.key)}
             <div class="cw"><Heart id={p.key} /><button class="card" onclick={() => open(p)}>
               <div class="im"><Cover src={p.value.cover_image} category={p.value.category} title={p.value.title} /></div>
               <span class="title">{p.value.title}</span><span class="price">{price(p.value)}</span>
@@ -138,6 +167,15 @@
             </button></div>
           {/each}
         </div>
+        {#if pages > 1}
+          <nav class="pager">
+            <button disabled={page === 0} onclick={() => goPage(page - 1)} aria-label="Previous">‹</button>
+            {#each Array(pages) as _, i}
+              <button class:on={i === page} onclick={() => goPage(i)}>{i + 1}</button>
+            {/each}
+            <button disabled={page >= pages - 1} onclick={() => goPage(page + 1)} aria-label="Next">›</button>
+          </nav>
+        {/if}
       </div>
     </div>
   {:else if tab === "reviews"}
@@ -199,4 +237,16 @@
   .pre { white-space: pre-wrap; max-width: 760px; }
   .ok { color: var(--ok); font-weight: 600; }
   .cw { position: relative; display: grid; }
+  .grid.items { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  @media (max-width: 1100px) { .grid.items { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  @media (max-width: 640px) { .grid.items { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .shbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
+  .shbar h2 { margin: 0; }
+  .shbar .n { font-size: 14px; font-weight: 400; }
+  .ssort { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; }
+  .ssort select { width: auto; }
+  .pager { display: flex; justify-content: center; gap: 6px; flex-wrap: wrap; margin: 8px 0 30px; }
+  .pager button { min-width: 40px; height: 40px; border-radius: 999px; border: 1px solid var(--line); background: transparent; color: inherit; padding: 0 10px; cursor: pointer; }
+  .pager button.on { background: var(--ink, #222); color: var(--bg, #fff); border-color: transparent; font-weight: 700; }
+  .pager button:disabled { opacity: .4; cursor: default; }
 </style>
