@@ -1,6 +1,7 @@
 <script lang="ts">
   import { isAddress } from "../lib/eth";
   import { t } from "../lib/i18n";
+  import LocalNetwork from "./LocalNetwork.svelte";
   import { MAINNET, SEPOLIA, saveNet, type NetSettings } from "../lib/settings";
 
   let { net, change, close }: { net: NetSettings; change: (n: NetSettings) => void; close: () => void } = $props();
@@ -10,8 +11,10 @@
   function save() { saveNet(n); change({ ...n }); close(); }
 </script>
 
+<h1>{$t("settingsNav")}</h1>
+<LocalNetwork />
 <div class="panel">
-  <h1>{$t("settings")}</h1>
+  <h2>{$t("hotSettings")}</h2>
   <p class="muted">{$t("netNote")}</p>
   <div class="row">
     <button class="ghost" onclick={() => apply(MAINNET)}>{$t("reset")}</button>

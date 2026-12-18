@@ -18,7 +18,7 @@ on:
         default: false
 
 env:
-  APP_VERSION: 0.4.3
+  APP_VERSION: 0.4.4
 
 jobs:
   webhapp:
@@ -81,6 +81,21 @@ jobs:
             target: --linux
     runs-on: ${{ matrix.os }}
     steps:
+      - uses: actions/checkout@v4
+        with:
+          path: src
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/bin/kitsune2-bootstrap-srv
+            ~/.cargo/bin/kitsune2-bootstrap-srv.exe
+          key: k2boot-0.5.4-${{ matrix.os }}
+      - name: Build the local-network meeting point (kitsune2 bootstrap + relay)
+        # Optional: if it fails, the app still works, only "host a local network" is unavailable.
+        continue-on-error: true
+        shell: bash
+        run: command -v kitsune2-bootstrap-srv || cargo install kitsune2_bootstrap_srv --version 0.5.4 --locked
       - name: Get Kangaroo (Holochain 0.7 line)
         run: git clone --depth 1 --branch main https://github.com/holochain/kangaroo-electron.git kangaroo
       - uses: actions/download-artifact@v4
@@ -103,12 +118,15 @@ jobs:
           grep -q "repo: peercraft" templates/electron-builder-template.yml
           grep -nE "version:" kangaroo.config.ts
           grep -nE "appId|productName" kangaroo.config.ts
+          # PeerCraft network mode (internet / local network), see desktop/kangaroo-patch.mjs.
+          node ../src/desktop/kangaroo-patch.mjs
       - name: Build
         shell: bash
         working-directory: kangaroo
         run: |
           corepack enable
           yarn setup
+          cp ~/.cargo/bin/kitsune2-bootstrap-srv* resources/bins/ 2>/dev/null && ls -la resources/bins || echo "no local meeting point binary"
           yarn build
           grep -q "repo: peercraft" electron-builder.yml
           if [[ "${{ inputs.publish || contains(github.event.head_commit.message, '[release]') }}" == "true" ]]; then
