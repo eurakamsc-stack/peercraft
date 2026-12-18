@@ -53,10 +53,15 @@
   /** Try to bring the listing photo along; some shops' image servers refuse, then we skip it. */
   async function cover(url: string) {
     if (!url) return "";
-    // Direct first; if the image server refuses the app, go through peer-craft.com's image relay.
-    for (const u of [url, `https://peer-craft.com/img?u=${encodeURIComponent(url)}`]) {
+    // Relay first: a direct cross-origin fetch to a marketplace CDN usually fails and can hang for
+    // a long time, stalling the whole import. peer-craft.com's relay is reliable, so go there first,
+    // direct only as a fallback, and cap each attempt so nothing ever hangs.
+    for (const u of [`https://peer-craft.com/img?u=${encodeURIComponent(url)}`, url]) {
       try {
-        const res = await fetch(u);
+        const ctrl = new AbortController();
+        const timer = setTimeout(() => ctrl.abort(), 15000);
+        let res: Response;
+        try { res = await fetch(u, { signal: ctrl.signal }); } finally { clearTimeout(timer); }
         if (!res.ok) continue;
         const blob = await res.blob();
         if (!blob.type.startsWith("image/")) continue;
