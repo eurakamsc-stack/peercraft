@@ -1,11 +1,12 @@
 <script lang="ts">
   // Smaller Shop Manager pages: messages, problem reports, marketing, help.
   import type { Api, Item, Product, Report, Store } from "../lib/api";
-  import { b64, item, sameHash } from "../lib/api";
-  import { t } from "../lib/i18n";
+  import { b64, isPhysical, item, saleNow, sameHash } from "../lib/api";
+  import { fill, t } from "../lib/i18n";
   import Messages from "./Messages.svelte";
 
-  let { api, page }: { api: Api; page: "msgs" | "reports" | "marketing" | "help" } = $props();
+  let { api, page, go = () => {} }: { api: Api; page: "msgs" | "reports" | "marketing" | "help"; go?: (v: "editshop" | "shop") => void } = $props();
+  let products: Item<Product>[] = $state([]);
 
   let store: Item<Store> | null = $state(null);
   let reports: { r: Item<Report>; title: string }[] = $state([]);
@@ -15,6 +16,8 @@
   async function load() {
     const mine = (await api.allStores()).filter(x => sameHash(x.author, api.me())).sort((a, b) => a.time - b.time);
     store = mine[0] ?? null;
+    if (store) store = (await api.getStore(store.hash)) ?? store;
+    if (page === "marketing" && store) products = await api.productsForStore(store.hash);
     if (page === "reports") {
       const list = await api.reportsAboutMe().catch(() => [] as Item<Report>[]);
       reports = await Promise.all(list.map(async r => {
@@ -28,6 +31,47 @@
   $effect(() => { page; loaded = false; load(); });
 
   let shopUrl = $derived.by(() => { const s = store as Item<Store> | null; return s ? `https://peer-craft.com/shop/#/s/${encodeURIComponent(b64(s.hash))}` : ""; });
+  const enc = encodeURIComponent;
+  let shares = $derived.by(() => {
+    const u = enc(shopUrl), txt = enc(store?.value.tagline || store?.value.name || "");
+    return [
+      ["Facebook", `https://www.facebook.com/sharer/sharer.php?u=${u}`],
+      ["Pinterest", `https://pinterest.com/pin/create/button/?url=${u}&description=${txt}`],
+      ["WhatsApp", `https://wa.me/?text=${txt}%20${u}`],
+      ["X", `https://x.com/intent/post?text=${txt}&url=${u}`],
+      ["E-mail", `mailto:?subject=${txt}&body=${u}`],
+    ];
+  });
+
+  // Listing quality: the things that help buyers find and trust a listing.
+  type Fix = { title: string; miss: string[] };
+  let fixes = $derived.by(() => {
+    const out: Fix[] = [];
+    for (const p of products) {
+      const v = p.value, miss: string[] = [];
+      if (!v.cover_image) miss.push($t("qCover"));
+      else if ((v.images?.length ?? 0) < 2) miss.push($t("qPhotos"));
+      if ((v.tags?.length ?? 0) < 5) miss.push($t("qTags"));
+      if ((v.description ?? "").trim().length < 160) miss.push($t("qDesc"));
+      if ((v.title ?? "").trim().length < 25) miss.push($t("qTitle"));
+      if (isPhysical(v) && v.stock === 0) miss.push($t("qStock"));
+      if (miss.length) out.push({ title: v.title, miss });
+    }
+    return out.sort((a, b) => b.miss.length - a.miss.length);
+  });
+  let shopFixes = $derived.by(() => {
+    const s = store?.value, out: string[] = [];
+    if (!s) return out;
+    if (!s.logo) out.push($t("qLogo"));
+    if (!s.banner) out.push($t("qBanner"));
+    if (!s.tagline) out.push($t("qTagline"));
+    if ((s.description ?? "").trim().length < 100) out.push($t("qAbout"));
+    if (!s.policies) out.push($t("qPolicies"));
+    if (!s.location) out.push($t("qLocation"));
+    return out;
+  });
+  let showAllFixes = $state(false);
+
   async function copy() { await navigator.clipboard.writeText(shopUrl); copied = true; setTimeout(() => (copied = false), 1500); }
 </script>
 
@@ -49,11 +93,46 @@
   {/if}
 {:else if page === "marketing"}
   <h1>{$t("marketing")}</h1>
-  {#if store}
+  {#if !loaded}<p class="muted">…</p>
+  {:else if store}
     <div class="card">
       <b>{$t("shareShop")}</b>
       <p class="muted">{$t("shareShopP")}</p>
       <div class="row"><code>{shopUrl}</code><button class="ghost" onclick={copy}>{copied ? $t("copied") : $t("copy")}</button></div>
+      <div class="row share">
+        {#each shares as [name, href]}<a class="ghost pill" {href} target="_blank" rel="noreferrer">{name}</a>{/each}
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="row between"><b>{$t("offersTitle")}</b><button class="ghost" onclick={() => go("editshop")}>{$t("edit")}</button></div>
+      <p class="muted">{$t("offersHelp")}</p>
+      <ul class="offers">
+        <li><span>{$t("shopSaleNow")}</span><b>{saleNow(store.value) ? `${saleNow(store.value)}%` + (store.value.sale_until ? ` · ${$t("until")} ${new Date(store.value.sale_until).toLocaleDateString()}` : "") : $t("notRunning")}</b></li>
+        {#each store.value.discounts ?? [] as d}<li><span><code>{d.code}</code></span><b>{d.percent}%</b></li>{/each}
+        {#if !(store.value.discounts ?? []).length}<li><span>{$t("discountCodes")}</span><b>{$t("none")}</b></li>{/if}
+      </ul>
+    </div>
+
+    <div class="card">
+      <b>{$t("qualityTitle")}</b>
+      <p class="muted">{$t("qualityHelp")}</p>
+      {#if shopFixes.length}
+        <p><b>{$t("qShop")}:</b> {shopFixes.join(" · ")} <button class="link" onclick={() => go("editshop")}>{$t("edit")}</button></p>
+      {/if}
+      {#if !fixes.length && !shopFixes.length}<p>✓ {$t("qAllGood")}</p>
+      {:else if fixes.length}
+        <p>{fill($t("qListingsN"), fixes.length, products.length)}</p>
+        <ul class="fixes">
+          {#each fixes.slice(0, showAllFixes ? fixes.length : 6) as f}
+            <li><b>{f.title}</b><span class="muted">{f.miss.join(" · ")}</span></li>
+          {/each}
+        </ul>
+        <div class="row">
+          {#if fixes.length > 6}<button class="ghost" onclick={() => (showAllFixes = !showAllFixes)}>{showAllFixes ? $t("showLess") : fill($t("showAllN"), fixes.length)}</button>{/if}
+          <button class="ghost" onclick={() => go("shop")}>{$t("goListings")}</button>
+        </div>
+      {/if}
     </div>
   {:else}<div class="empty">{$t("openShopFirst")}</div>{/if}
 {:else}
@@ -69,4 +148,11 @@
   .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
   .row code { overflow-wrap: anywhere; }
   summary { cursor: pointer; }
+  .between { justify-content: space-between; }
+  .share { margin-top: 10px; }
+  .pill { text-decoration: none; display: inline-flex; align-items: center; }
+  .offers, .fixes { list-style: none; padding: 0; margin: 8px 0; }
+  .offers li { display: flex; justify-content: space-between; padding: 8px 0; border-top: 1px solid var(--line); }
+  .fixes li { display: grid; gap: 2px; padding: 8px 0; border-top: 1px solid var(--line); }
+  .link { all: unset; cursor: pointer; text-decoration: underline; }
 </style>

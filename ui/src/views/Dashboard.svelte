@@ -1,11 +1,11 @@
 <script lang="ts">
   import type { Api, Item, Order, Product, Store } from "../lib/api";
-  import { fiatTotal, isHotOrder, item, isPhysical, sameHash } from "../lib/api";
+  import { b64, fiatTotal, isHotOrder, item, isPhysical, sameHash, shipByDate } from "../lib/api";
   import { orderTotal } from "../lib/eth";
   import { fill, t } from "../lib/i18n";
   import Cover from "./Cover.svelte";
 
-  type Go = "shop" | "editshop" | "sales" | "settings" | "import";
+  type Go = "shop" | "editshop" | "sales" | "settings" | "import" | "msgs" | "stats" | "marketing" | "reports";
   let { api, go, only = "" }: { api: Api; go: (v: Go) => void; only?: string } = $props();
 
   type Sale = { order: Item<Order>; product: Product | null; done: boolean };
@@ -16,6 +16,9 @@
   let rating = $state({ avg: 0, n: 0 });
   let loaded = $state(false);
   let days = $state(30);
+  let unread = $state(0);
+  let openReports = $state(0);
+  let reviewList: { title: string; rating: number; comment: string; time: number }[] = $state([]);
 
   async function load() {
     const mine = (await api.allStores()).filter(x => sameHash(x.author, api.me())).sort((a, b) => a.time - b.time);
@@ -27,6 +30,9 @@
       let sum = 0, n = 0;
       for (const p of products) for (const r of await api.reviewsForProduct(p.hash).catch(() => [])) { sum += r.value.rating; n++; }
       rating = { avg: n ? sum / n : 0, n };
+      const rl: typeof reviewList = [];
+      for (const p of products) for (const r of await api.reviewsForProduct(p.hash).catch(() => [])) rl.push({ title: p.value.title, rating: r.value.rating, comment: r.value.comment, time: r.time });
+      reviewList = rl;
     }
     const raw = (await api.mySales()).sort((a, b) => b.time - a.time);
     sales = await Promise.all(raw.map(async order => {
@@ -34,6 +40,13 @@
       return { order, product: rec ? item<Product>(rec).value : null, done: await api.isDelivered(order.hash).catch(() => false) };
     }));
     loaded = true;
+    try {
+      const me = api.me();
+      const inbox = (await api.myMessages()).filter(m => !sameHash(m.from, me)).map(m => b64(m.hash));
+      const seenM: string[] = JSON.parse(localStorage.getItem("peercraft.seenMsgs") || "[]");
+      unread = inbox.filter(k => !seenM.includes(k)).length;
+      openReports = (await api.reportsAboutMe().catch(() => [])).filter(r => r.time > Date.now() - 30 * 864e5).length;
+    } catch {}
   }
   load();
 
@@ -52,8 +65,18 @@
   let low = $derived(products.filter(p => isPhysical(p.value) && p.value.stock != null && p.value.stock > 0 && p.value.stock <= 2).length);
   let noFile = $derived(products.filter(p => !isPhysical(p.value) && hasFile[p.key] === false).length);
   let delivered = $derived(sales.filter(s => s.done).length);
+  const due = (s: Sale) => shipByDate(s.order.time, s.product?.processing_days ?? 3);
+  const endToday = (() => { const d = new Date(); d.setHours(23, 59, 59, 999); return d.getTime(); })();
+  let late = $derived(open.filter(s => physical(s) && due(s) < endToday - 864e5 + 1).length);
+  let shipToday = $derived(open.filter(s => physical(s) && due(s) >= endToday - 864e5 + 1 && due(s) <= endToday).length);
+  type Act = { kind: "sale" | "review"; time: number; s?: Sale; r?: (typeof reviewList)[number] };
+  let actFilter = $state<"all" | "sale" | "review">("all");
+  let activity = $derived.by(() => {
+    const a: Act[] = [...sales.map(s => ({ kind: "sale" as const, time: s.order.time, s })), ...reviewList.map(r => ({ kind: "review" as const, time: r.time, r }))];
+    return a.filter(x => actFilter === "all" || x.kind === actFilter).sort((x, y) => y.time - x.time).slice(0, 8);
+  });
 
-  let inPeriod = $derived(sales.filter(s => s.done && s.order.time >= Date.now() - days * 864e5));
+  let inPeriod = $derived(sales.filter(s => s.order.time >= Date.now() - days * 864e5));
   let revenue = $derived.by(() => {
     const by: Record<string, number> = {};
     for (const s of inPeriod) by[unit(s)] = (by[unit(s)] ?? 0) + Number(total(s));
@@ -66,11 +89,15 @@
   let tips = $derived.by(() => {
     const out: Tip[] = [];
     if (!store) return out;
-    if (!store.value.wallet_address && !store.value.card_link && !store.value.paypal_me && !store.value.pickup) out.push({ h: $t("tipWallet"), p: $t("tipWalletP"), to: "shop" });
+    if (!store.value.wallet_address && !store.value.card_link && !store.value.paypal_me && !store.value.pickup) out.push({ h: $t("tipWallet"), p: $t("tipWalletP"), to: "editshop" });
     if (!products.length) out.push({ h: $t("tipFirst"), p: $t("tipFirstP"), to: "shop" }, { h: $t("tipImport"), p: $t("tipImportP"), to: "import" });
-    if (!store.value.logo) out.push({ h: $t("tipLogo"), p: $t("tipLogoP"), to: "shop" });
+    if (!store.value.logo) out.push({ h: $t("tipLogo"), p: $t("tipLogoP"), to: "editshop" });
     if (delivered > 0 && rating.n < delivered) out.push({ h: $t("tipReview"), p: $t("tipReviewP"), to: "sales" });
-    return out.slice(0, 4);
+    if (!store.value.banner) out.push({ h: $t("tipBanner"), p: $t("tipBannerP"), to: "editshop" });
+    if (products.length && products.filter(p => (p.value.tags?.length ?? 0) < 5).length) out.push({ h: $t("tipTags"), p: $t("tipTagsP"), to: "marketing" });
+    if (products.length && !(store.value.discounts ?? []).length) out.push({ h: $t("tipCode"), p: $t("tipCodeP"), to: "editshop" });
+    if (products.length && !store.value.policies) out.push({ h: $t("tipPolicies"), p: $t("tipPoliciesP"), to: "editshop" });
+    return out.slice(0, 5);
   });
 
   const fmt = (n: number) => n.toLocaleString(undefined, { maximumFractionDigits: 2 });
@@ -107,6 +134,8 @@
     {/if}
     <button class="task" onclick={() => go("sales")}>
       <b>{$t("ordersShipping")} →</b>
+      <span class:hot={late} class:bad={late}>{fill($t("lateN"), late)}</span>
+      <span class:hot={shipToday}>{fill($t("shipTodayN"), shipToday)}</span>
       <span class:hot={toCheck}>{fill($t("toCheck"), toCheck)}</span>
       <span class:hot={toShip}>{fill($t("toShip"), toShip)}</span>
     </button>
@@ -116,8 +145,18 @@
       <span class:hot={low}>{fill($t("lowStock"), low)}</span>
       <span class:hot={noFile}>{fill($t("needFile"), noFile)}</span>
     </button>
+    <button class="task" onclick={() => go("msgs")}>
+      <b>{$t("messages")} →</b>
+      <span class:hot={unread}>{fill($t("unreadN"), unread)}</span>
+    </button>
+    {#if openReports}
+      <button class="task" onclick={() => go("reports")}>
+        <b>{$t("reportsNav")} →</b>
+        <span class="hot bad">{fill($t("reportsN"), openReports)}</span>
+      </button>
+    {/if}
   </div>
-  <p class="muted small">{toCheck + toShip + soldOut + noFile === 0 ? $t("allClear") : $t("tasksNote")}</p>
+  <p class="muted small">{toCheck + toShip + soldOut + noFile + unread + late === 0 ? $t("allClear") : $t("tasksNote")}</p>
 
   {/if}
   <div class="head2">
@@ -140,15 +179,29 @@
   {#if only !== "stats"}
   <div class="cols">
     <section>
-      <h2>{$t("recent")}</h2>
-      {#if !sales.length}<p class="muted">{$t("noActivity")}</p>{/if}
-      {#each sales.slice(0, 6) as s (s.order.key)}
-        <div class="act">
-          <div class="th"><Cover src={s.product?.cover_image} category={s.product?.category} title={s.product?.title} /></div>
-          <div class="grow"><b>{s.product?.title ?? "…"}</b>
-            <span class="muted small">{new Date(s.order.time).toLocaleString()}{#if physical(s)} · × {units(s)}{/if}</span></div>
-          <div class="amt">{total(s)} {unit(s)}<span class="small" class:ok={s.done}>{s.done ? (physical(s) ? $t("shipped") : $t("delivered")) : physical(s) ? $t("toShipShort") : $t("pending")}</span></div>
-        </div>
+      <div class="acthead">
+        <h2>{$t("recent")}</h2>
+        <select bind:value={actFilter} aria-label={$t("recent")}>
+          <option value="all">{$t("all")}</option><option value="sale">{$t("statOrders")}</option><option value="review">{$t("reviewsWord")}</option>
+        </select>
+      </div>
+      {#if !activity.length}<p class="muted">{$t("noActivity")}</p>{/if}
+      {#each activity as a}
+        {#if a.kind === "sale" && a.s}
+          {@const s = a.s}
+          <div class="act">
+            <div class="th"><Cover src={s.product?.cover_image} category={s.product?.category} title={s.product?.title} /></div>
+            <div class="grow"><b>{s.product?.title ?? "…"}</b>
+              <span class="muted small">{new Date(s.order.time).toLocaleString()}{#if physical(s)} · × {units(s)}{/if}</span></div>
+            <div class="amt">{total(s)} {unit(s)}<span class="small" class:ok={s.done}>{s.done ? (physical(s) ? $t("shipped") : $t("delivered")) : physical(s) ? $t("toShipShort") : $t("pending")}</span></div>
+          </div>
+        {:else if a.r}
+          <div class="act">
+            <div class="th star" aria-hidden="true">★</div>
+            <div class="grow"><b>{stars(a.r.rating)} · {a.r.title}</b>
+              <span class="muted small">{new Date(a.r.time).toLocaleString()}{#if a.r.comment} · “{a.r.comment.slice(0, 90)}”{/if}</span></div>
+          </div>
+        {/if}
       {/each}
     </section>
     {#if tips.length}
@@ -198,6 +251,10 @@
   .amt { display: grid; justify-items: end; font-weight: 600; white-space: nowrap; }
   .amt span { color: var(--soft); font-weight: 500; }
   .amt span.ok { color: var(--ok); }
+  .task span.bad { color: var(--bad); }
+  .acthead { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+  .acthead select { width: auto; }
+  .th.star { display: grid; place-items: center; height: 56px; background: var(--card); font-size: 24px; }
   .tip { display: flex; gap: 16px; justify-content: space-between; align-items: start; padding: 14px 0; border-bottom: 1px solid var(--line); }
   .tip p { margin: 4px 0 0; color: var(--soft); }
   .tip .ghost { flex: none; }

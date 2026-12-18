@@ -255,3 +255,23 @@ export type Api = ReturnType<typeof api>;
 export function sameHash(a: Uint8Array, b: Uint8Array) {
   return a.length === b.length && a.every((x, i) => x === b[i]);
 }
+
+/** Order time + processing days, skipping Saturdays and Sundays. */
+export function shipByDate(t: number, days: number) {
+  const d = new Date(t);
+  let left = Math.max(0, days);
+  while (left > 0) { d.setDate(d.getDate() + 1); if (d.getDay() !== 0 && d.getDay() !== 6) left--; }
+  d.setHours(23, 59, 59, 999);
+  return d.getTime();
+}
+
+/** When the seller marked each order shipped (kept on this computer; the network keeps no time we can read cheaply). */
+const SHIPPED_KEY = "peercraft.shippedAt";
+export function shippedAt(): { [k: string]: number } {
+  try { return JSON.parse(localStorage.getItem(SHIPPED_KEY) ?? "{}"); } catch { return {}; }
+}
+export function markShippedAt(orderKey: string) {
+  const all = shippedAt();
+  all[orderKey] = Date.now();
+  try { localStorage.setItem(SHIPPED_KEY, JSON.stringify(all)); } catch {}
+}

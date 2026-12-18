@@ -7,6 +7,7 @@
   import { loadNet } from "./lib/settings";
   import { CLIENT_CONTEXT_KEY, createClientStore } from "./contexts";
   import { setContext } from "svelte";
+  import Stats from "./views/Stats.svelte";
   import Dashboard from "./views/Dashboard.svelte";
   import Discover from "./views/Discover.svelte";
   import MyShop from "./views/MyShop.svelte";
@@ -194,9 +195,9 @@
       {:else if view === "shop"}
         <MyShop {api} filter={sideSearch} editShop={() => go("editshop")} saved={() => (myStore = null)} />
       {:else if view === "stats"}
-        <Dashboard {api} {go} only="stats" />
+        <Stats {api} />
       {:else if view === "msgs" || view === "reports" || view === "marketing" || view === "help"}
-        <Extra {api} page={view} />
+        <Extra {api} page={view} go={v => go(v)} />
       {:else if view === "favs"}
         <Favorites {api} open={p => (product = p)} openShop={k => { shopFilter = k; view = "discover"; }} />
       {:else if view === "cart"}

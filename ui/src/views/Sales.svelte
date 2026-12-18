@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { Api, Item, Order, Product, Report, Store } from "../lib/api";
-  import { fiatTotal, isHotOrder, item, methodKey, sameHash, isPhysical } from "../lib/api";
+  import { fiatTotal, isHotOrder, item, methodKey, sameHash, isPhysical, shipByDate, markShippedAt } from "../lib/api";
   import { checkPayment, orderTotal } from "../lib/eth";
   import { short } from "../lib/files";
   import { t } from "../lib/i18n";
@@ -37,7 +37,7 @@
         status: old?.status ?? "",
         busy: false,
         physical: isPhysical(product) || !!order.value.ship_to,
-        shipBy: addWorkDays(order.time, product?.processing_days ?? 3),
+        shipBy: shipByDate(order.time, product?.processing_days ?? 3),
         paid: old?.paid ?? false,
         reports: reports.filter(x => sameHash(x.value.order_hash, order.hash)).map(x => x.value),
         address: old?.address ?? "",
@@ -72,6 +72,7 @@
         r.address = (await api.readShipTo(r.order.hash).catch(() => null)) ?? "";
       } else if (res.ok) {
         await api.deliver(r.order.hash);
+        markShippedAt(r.order.key);
         r.delivered = true;
         r.status = "";
       } else r.status = res.pending ? $t("pending") : res.reason;
@@ -89,6 +90,7 @@
         r.address = (await api.readShipTo(r.order.hash).catch(() => null)) ?? "";
       } else {
         await api.deliver(r.order.hash);
+        markShippedAt(r.order.key);
         r.delivered = true;
       }
       r.status = "";
@@ -107,6 +109,7 @@
     r.busy = true;
     try {
       await api.shipOrder(r.order.hash, { carrier: "Pickup", tracking: "", note: $t("handedOverNote") });
+      markShippedAt(r.order.key);
       r.delivered = true;
       r.status = "";
     } catch (e: any) { r.status = e?.message ?? String(e); }
@@ -119,20 +122,13 @@
     r.busy = true;
     try {
       await api.shipOrder(r.order.hash, { carrier: r.carrier.trim(), tracking: r.tracking.trim(), note: r.note.trim() });
+      markShippedAt(r.order.key);
       r.delivered = true;
       r.status = "";
     } catch (e: any) { r.status = e?.message ?? String(e); }
     r.busy = false;
   }
 
-  /** Order time + processing days, skipping Saturdays and Sundays. */
-  function addWorkDays(t: number, days: number) {
-    const d = new Date(t);
-    let left = Math.max(0, days);
-    while (left > 0) { d.setDate(d.getDate() + 1); if (d.getDay() !== 0 && d.getDay() !== 6) left--; }
-    d.setHours(23, 59, 59, 0);
-    return d.getTime();
-  }
   const dayStart = (t: number) => { const d = new Date(t); d.setHours(0, 0, 0, 0); return d.getTime(); };
   const DAY = 86400000;
   let tab = $state<"new" | "done" | "all">("new");
