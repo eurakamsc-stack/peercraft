@@ -3,13 +3,23 @@ use marketplace_integrity::*;
 
 #[hdk_extern]
 pub fn create_order(mut order: Order) -> ExternResult<Record> {
-    // Check the order against the shop as it is now (payment ways, discount codes).
-    if order.store_rev.is_none() {
-        let product: Option<Product> = get(order.product_hash.clone(), GetOptions::default())?
-            .and_then(|r| r.entry().to_app_option().ok().flatten());
-        if let Some(product) = product {
-            if let Some(latest) = crate::store::get_latest_store(product.store_hash)? {
+    // Check the order against the shop as it is now (payment ways, discount codes, sale).
+    let product: Option<Product> = get(order.product_hash.clone(), GetOptions::default())?
+        .and_then(|r| r.entry().to_app_option().ok().flatten());
+    if let Some(product) = product {
+        if let Some(latest) = crate::store::get_latest_store(product.store_hash)? {
+            if order.store_rev.is_none() {
                 order.store_rev = Some(latest.action_address().clone());
+            }
+            let store: Option<Store> = latest.entry().to_app_option().ok().flatten();
+            if let Some(store) = store {
+                if store.vacation {
+                    return Err(wasm_error!(WasmErrorInner::Guest(
+                        "This shop is on vacation and takes no orders right now".to_string()
+                    )));
+                }
+                let hot = order.method.is_empty() || order.method == rules::METHOD_HOT;
+                order.sale_percent = if hot { 0 } else { store.sale_at(sys_time()?.as_micros()) };
             }
         }
     }

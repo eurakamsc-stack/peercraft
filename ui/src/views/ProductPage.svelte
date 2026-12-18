@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { Api, Item, Method, Product, Review, Store } from "../lib/api";
-  import { b64, discountFor, fiatTotal, isPhysical, methodKey, methodsFor, sameHash } from "../lib/api";
+  import { b64, discountFor, fiatTotal, isPhysical, methodKey, methodsFor, priceFor, priceRange, saleNow, sameHash, stockFor } from "../lib/api";
   import { checkPayment, connectWallet, injected, isAddress, isTxHash, orderTotal, payWithWallet } from "../lib/eth";
   import { fill, t } from "../lib/i18n";
   import type { NetSettings } from "../lib/settings";
@@ -39,7 +39,22 @@
   let physical = $derived(isPhysical(product.value));
   let qty = $state(1);
   let address = $state("");
-  let stockLeft = $derived(product.value.stock ?? null);
+  let stockLeft = $derived(stockFor(product.value, choices));
+  let sale = $derived(saleNow(store?.value));
+  let unitFiat = $derived(priceFor(product.value, choices));
+  let range = $derived(priceRange(product.value));
+  let vacation = $derived(!!store?.value.vacation);
+  let pers = $state("");
+  let persOk = $derived(!product.value.personalization_required || pers.trim().length > 0);
+  let replies: Record<string, string> = $state({});
+  let replyText: Record<string, string> = $state({});
+  let replyOpen = $state("");
+  async function sendReply(r: Item<Review>) {
+    const text = (replyText[r.key] ?? "").trim();
+    if (!text) return;
+    try { await api.replyToReview(r.hash, text); replies[r.key] = text; replyOpen = ""; } catch (e: any) { msg = e?.message ?? String(e); }
+  }
+  const saleMoney = (v: string) => fiatTotal(v, 1, "", 0, sale);
   let soldOut = $derived(physical && stockLeft !== null && stockLeft <= 0);
   let maxQty = $derived(Math.min(99, stockLeft ?? 99));
   let shippingHot = $derived(physical ? product.value.shipping_hot || "0" : "");
@@ -51,11 +66,11 @@
   let shippingFiat = $derived(physical && !pickup ? product.value.shipping_fiat || "0" : "");
   let code = $state("");
   let pct = $derived(method !== "hot" ? discountFor(store?.value, code) : 0);
-  let fiat = $derived(product.value.price_fiat ? fiatTotal(product.value.price_fiat, physical ? qty : 1, shippingFiat, pct) : "");
+  let fiat = $derived(product.value.price_fiat ? fiatTotal(unitFiat, physical ? qty : 1, shippingFiat, pct, method !== "hot" ? sale : 0) : "");
   let cur = $derived(store?.value.currency ?? "");
   let payNote = $state("");
   let shipOk = $derived(!physical || ((pickup || address.trim().length > 5) && qty >= 1 && qty <= maxQty));
-  let canOrder = $derived(shipOk && choicesOk && (method === "hot" ? isAddress(wallet) && isTxHash(tx) : method !== ""));
+  let canOrder = $derived(shipOk && choicesOk && persOk && !vacation && (method === "hot" ? isAddress(wallet) && isTxHash(tx) : method !== ""));
   let paypalUrl = $derived(store?.value.paypal_me ? `https://paypal.me/${store.value.paypal_me}/${fiat}${cur}` : "");
   let avg = $derived(reviews.length ? reviews.reduce((s, r) => s + r.value.rating, 0) / reviews.length : 0);
 
@@ -68,7 +83,7 @@
   let shared = $state(false);
   $effect(() => {
     const p = product;
-    shown = 0; choices = []; buying = false; asking = false; sent = false; msg = ""; descOpen = false; qty = 1;
+    shown = 0; choices = []; pers = ""; replies = {}; buying = false; asking = false; sent = false; msg = ""; descOpen = false; qty = 1;
     store = null; reviews = []; shopItems = []; similar = []; shopReviews = [];
     if (typeof window !== "undefined") window.scrollTo?.({ top: 0 });
     api.getStore(p.value.store_hash).then(s => (store = s));
@@ -76,6 +91,7 @@
     api.productsForStore(p.value.store_hash).then(async list => {
       shopItems = list.filter(x => !sameHash(x.hash, p.hash)).sort((a, b) => Number(!!b.value.featured) - Number(!!a.value.featured) || b.time - a.time);
       shopReviews = (await Promise.all(list.map(x => api.reviewsForProduct(x.hash).catch(() => [])))).flat().sort((a, b) => b.time - a.time);
+      for (const rv of shopReviews.slice(0, 6)) api.reviewReply(rv.hash).then(t => { if (t) replies[rv.key] = t; }).catch(() => {});
     }).catch(() => {});
     Promise.all([api.allProducts(), api.allStores().catch(() => [])]).then(([all, stores]) => {
       curOf = Object.fromEntries(stores.map(st => [b64(st.hash), st.value.currency ?? ""]));
@@ -104,7 +120,7 @@
   let added = $state(false);
   let canCart = $derived(methods.some(m => m !== "hot"));
   function toCart() {
-    addToCart({ key: product.key, store: b64(product.value.store_hash), qty: physical ? qty : 1, choices: options.map((_, i) => choices[i]) });
+    addToCart({ key: product.key, store: b64(product.value.store_hash), qty: physical ? qty : 1, choices: options.map((_, i) => choices[i]), personalization: pers.trim().slice(0, 500) });
     added = true;
   }
   function step(d: number) { shown = (shown + d + photos.length) % photos.length; }
@@ -135,7 +151,7 @@
       if (method !== "hot") {
         const o = {
           product_hash: revision, seller: product.author, price_hot: "", buyer_wallet: "", tx_hash: "",
-          method, price_fiat: product.value.price_fiat ?? "", currency: cur, pay_note: payNote.trim().slice(0, 300),
+          method, price_fiat: unitFiat, currency: cur, personalization: pers.trim().slice(0, 500), pay_note: payNote.trim().slice(0, 300),
           shipping_fiat: physical && !pickup ? product.value.shipping_fiat ?? "" : "", choices: options.map((_, i) => choices[i]),
           discount_code: pct ? code.trim().toUpperCase() : "", discount_percent: pct,
         };
@@ -149,6 +165,7 @@
       const order = {
         product_hash: revision, seller: product.author, price_hot: product.value.price_hot,
         buyer_wallet: wallet.trim(), tx_hash: tx.trim(), choices: options.map((_, i) => choices[i]),
+        personalization: pers.trim().slice(0, 500),
       };
       if (physical) await api.placeOrder({ ...order, quantity: qty, shipping_hot: product.value.shipping_hot ?? "" }, address.trim());
       else await api.createOrder(order);
@@ -197,7 +214,9 @@
 
   <div class="buy">
     <h1>{product.value.title}</h1>
-    <p class="big">{#if product.value.price_fiat}{money({ ...product.value, price_hot: "" })}{/if}{#if product.value.price_fiat && product.value.price_hot}<span class="or"> · </span>{/if}{#if product.value.price_hot}{product.value.price_hot} HOT{/if}</p>
+    {#if vacation}<div class="vac"><b>{$t("vacationBadge")}</b>{#if store?.value.vacation_note}<p>{store.value.vacation_note}</p>{/if}</div>{/if}
+    {#if sale && product.value.price_fiat}<p class="saleline"><span class="salepct">{fill($t("salePct"), sale)}</span>{#if store?.value.sale_until}<span class="muted small"> · {fill($t("saleEnds"), new Date(store.value.sale_until).toLocaleDateString(undefined, { day: "numeric", month: "long" }))}</span>{/if}</p>{/if}
+    <p class="big">{#if product.value.price_fiat}{#if range && !choices[0]}{$t("from")} {/if}{#if sale}<span class="now">{money({ ...product.value, price_hot: "", price_fiat: saleMoney(range && !choices[0] ? range[0] : unitFiat) })}</span> <s class="was">{money({ ...product.value, price_hot: "", price_fiat: range && !choices[0] ? range[0] : unitFiat })}</s>{:else}{money({ ...product.value, price_hot: "", price_fiat: range && !choices[0] ? range[0] : unitFiat })}{/if}{/if}{#if product.value.price_fiat && product.value.price_hot}<span class="or"> · </span>{/if}{#if product.value.price_hot}{product.value.price_hot} HOT{/if}</p>
     {#if store}
       <p class="seller"><button class="slink" onclick={() => openShop(store!.key)}>{store.value.name}</button>
         {#if shopReviews.length}<span class="stars" aria-label={`${shopAvg.toFixed(1)} / 5`}>{stars(shopAvg)}</span>{/if}</p>
@@ -214,22 +233,37 @@
 
     {#if mine}
       <p class="note">{$t("yourProduct")}</p>
+    {:else if vacation}
+      <button class="ghost wide" onclick={() => (asking = !asking)}>{$t("askSeller")}</button>
+      {#if asking}
+        <div class="askbox">
+          <textarea rows="3" bind:value={question} maxlength="2000" placeholder={$t("askPh")}></textarea>
+          <button class="btn" onclick={ask} disabled={!question.trim()}>{$t("send")}</button>
+        </div>
+      {/if}
+      {#if sent}<p class="ok">{$t("msgSent")}</p>{/if}
     {:else if !buying}
       {#each options as o, i}
         <label class="field">{o.name}<select bind:value={choices[i]}><option value={undefined}>{$t("choose")}</option>{#each o.values as v}<option value={v}>{v}</option>{/each}</select></label>
       {/each}
+      {#if product.value.personalization}
+        <label class="field">{$t("persTitle")}{#if !product.value.personalization_required} <span class="muted small">({$t("optional")})</span>{/if}
+          <span class="muted small">{product.value.personalization}</span>
+          <textarea rows="2" bind:value={pers} maxlength="500"></textarea></label>
+      {/if}
       {#if physical && !soldOut}
         <label class="field">{$t("quantity")}<select bind:value={qty}>{#each Array.from({ length: maxQty }, (_, i) => i + 1) as n}<option value={n}>{n}</option>{/each}</select></label>
       {/if}
       {#if methods.length}<p class="muted small">{$t("payAccepted")}: {methods.map(m => $t(methodKey(m) as any)).join(", ")}</p>{/if}
       {#if canCart && !soldOut}
-        <button class="btn cta" onclick={toCart} disabled={!store || !choicesOk}>{$t("addToCart")}</button>
+        <button class="btn cta" onclick={toCart} disabled={!store || !choicesOk || !persOk}>{$t("addToCart")}</button>
         {#if added}<p class="ok">✓ {$t("addedToCart")} <button class="more" onclick={viewCart}>{$t("viewCart")}</button></p>{/if}
-        <button class="ghost wide" onclick={() => (buying = true)} disabled={!store || !methods.length || !choicesOk}>{$t("buyNow")}</button>
+        <button class="ghost wide" onclick={() => (buying = true)} disabled={!store || !methods.length || !choicesOk || !persOk}>{$t("buyNow")}</button>
       {:else}
-        <button class="btn cta" onclick={() => (buying = true)} disabled={!store || soldOut || !methods.length || !choicesOk}>{soldOut ? $t("soldOut") : $t("buy")}</button>
+        <button class="btn cta" onclick={() => (buying = true)} disabled={!store || soldOut || !methods.length || !choicesOk || !persOk}>{soldOut ? $t("soldOut") : $t("buy")}</button>
       {/if}
       {#if options.length && !choicesOk}<p class="muted small">{$t("pickOptions")}</p>{/if}
+      {#if !persOk && choicesOk}<p class="muted small">{$t("persNeeded")}</p>{/if}
       <button class="ghost wide" onclick={() => (asking = !asking)}>{$t("askSeller")}</button>
       {#if asking}
         <div class="askbox">
@@ -243,6 +277,7 @@
       <div class="pay">
         <div class="ph"><h2>{$t("payTitle")}</h2><button class="link" onclick={() => (buying = false)}>{$t("back")}</button></div>
         {#if options.length}<p class="muted small">{options.map((o, i) => `${o.name}: ${choices[i]}`).join(" · ")}</p>{/if}
+        {#if pers.trim()}<p class="muted small">{$t("persTitle")}: {pers.trim()}</p>{/if}
         {#if physical}
           <p class="muted small">{$t("quantity")}: {qty}</p>
         {/if}
@@ -279,7 +314,7 @@
             {#if code.trim()}<p class="small" class:ok={pct > 0} class:err={!pct}>{pct ? fill($t("codeApplied"), pct) : $t("codeUnknown")}</p>{/if}
           {/if}
           <div class="row"><span>{$t("amountDue")}:</span><code>{fiat} {cur}</code>
-            {#if physical}<span class="muted small">{qty} × {product.value.price_fiat}{pct ? ` − ${pct}%` : ""}{pickup ? "" : ` + ${shippingFiat}`}</span>{/if}</div>
+            {#if physical}<span class="muted small">{qty} × {unitFiat}{sale ? ` − ${sale}%` : ""}{pct ? ` − ${pct}%` : ""}{pickup ? "" : ` + ${shippingFiat}`}</span>{/if}</div>
           {#if pickup}
             <p>{fill($t("pickupStep"), store.value.pickup ?? "")}</p>
             <p class="small warn">🤝 {$t("protCash")}</p>
@@ -305,6 +340,7 @@
       </ul>
       <p class="desc" class:clip={longDesc && !descOpen}>{product.value.description}</p>
       {#if longDesc}<button class="more" onclick={() => (descOpen = !descOpen)}>{descOpen ? $t("showLess") : $t("learnMore")}</button>{/if}
+      {#if product.value.tags?.length}<div class="tags">{#each product.value.tags as tg}<button onclick={() => search(tg)}>{tg}</button>{/each}</div>{/if}
     </details>
     {#if physical || store?.value.policies}
       <details open>
@@ -345,7 +381,14 @@
   {/if}
   {#each shopReviews.slice(0, 6) as r (r.key)}
     <div class="rev"><b class="stars">{stars(r.value.rating)}</b><p>{r.value.comment}</p>{#if r.value.photos?.length}<div class="rphotos">{#each r.value.photos as ph}<img src={ph} alt="" loading="lazy" />{/each}</div>{/if}
-      <span class="muted small">{new Date(r.time).toLocaleDateString()}{#if sameHash(r.value.product_hash, product.hash)} · {$t("thisItem")}{/if}</span></div>
+      <span class="muted small">{new Date(r.time).toLocaleDateString()}{#if sameHash(r.value.product_hash, product.hash)} · {$t("thisItem")}{/if}</span>
+      {#if replies[r.key]}<div class="reply"><b>{fill($t("replyFrom"), store?.value.name ?? "")}</b><p>{replies[r.key]}</p></div>{/if}
+      {#if mine}
+        {#if replyOpen === r.key}
+          <div class="askbox"><textarea rows="2" maxlength="800" bind:value={replyText[r.key]}></textarea>
+            <button class="btn" onclick={() => sendReply(r)} disabled={!(replyText[r.key] ?? "").trim()}>{$t("send")}</button></div>
+        {:else}<button class="more" onclick={() => { replyOpen = r.key; replyText[r.key] = replies[r.key] ?? ""; }}>{replies[r.key] ? $t("editReply") : $t("reply")}</button>{/if}
+      {/if}</div>
   {/each}
 </section>
 
@@ -383,6 +426,16 @@
 <p class="muted small listed">{fill($t("listedOn"), listed)}</p>
 
 <style>
+  .vac { background: #fff4e0; border-radius: 12px; padding: 12px 14px; margin: 0 0 10px; }
+  .vac p { margin: 4px 0 0; }
+  .saleline { margin: 0; }
+  .salepct { background: #e8f5e9; color: #1b6b2a; font-weight: 700; border-radius: 999px; padding: 2px 10px; font-size: 14px; }
+  .now { color: #1b6b2a; }
+  .was { color: #777; font-weight: 400; font-size: .7em; }
+  .tags { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0; }
+  .tags button { border: 1px solid var(--line); background: var(--bg); border-radius: 999px; padding: 4px 12px; cursor: pointer; font-size: 13px; }
+  .reply { border-left: 3px solid var(--line); padding: 4px 0 4px 12px; margin: 8px 0; }
+  .reply p { margin: 2px 0 0; }
   .rphotos { display: flex; gap: 8px; flex-wrap: wrap; margin: 6px 0; } .rphotos img { width: 96px; height: 96px; object-fit: cover; border-radius: 12px; }
   .tools { background: #f2f1ee; margin: -28px calc(-1 * max(16px, 2.4vw)) 18px; padding: 14px max(16px, 2.4vw); display: grid; gap: 6px; }
   .trow { display: flex; flex-wrap: wrap; gap: 6px 20px; }

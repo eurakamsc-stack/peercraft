@@ -2,7 +2,7 @@
   // Monthly money summary for the seller, computed from their own orders
   // (PeerCraft takes no fees, so sales minus discounts is what the seller keeps).
   import type { Api, Item, Order, Product } from "../lib/api";
-  import { isHotOrder, item, isPhysical, methodKey } from "../lib/api";
+  import { isHotOrder, item, isPhysical, methodKey, orderFiat } from "../lib/api";
   import { t } from "../lib/i18n";
 
   let { api }: { api: Api } = $props();
@@ -36,9 +36,10 @@
     }
     const c = (v?: string) => Math.round(Number(v || "0") * 100);
     const items = c(o.price_fiat) * qty;
-    const disc = Math.round(items * (o.discount_percent || 0) / 100);
     const ship = c(o.shipping_fiat);
-    return { cur: o.currency || "", items: items / 100, ship: ship / 100, disc: disc / 100, total: (items - disc + ship) / 100 };
+    const total = Math.round(Number(orderFiat(o)) * 100);
+    const disc = items + ship - total;
+    return { cur: o.currency || "", items: items / 100, ship: ship / 100, disc: disc / 100, total: total / 100 };
   }
 
   let inMonth = $derived(rows.filter(r => monthKey(r.order.time) === month));

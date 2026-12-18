@@ -136,3 +136,30 @@ pub fn validate_delete_link_order_to_reviews(
     }
     Ok(ValidateCallbackResult::Valid)
 }
+
+
+/// A seller's public reply to a review: base = review, target = seller's key,
+/// tag = the reply text (UTF-8). Only the seller of the reviewed order may reply.
+pub fn validate_create_link_review_replies(
+    action: TypedAction<CreateLinkData>,
+) -> ExternResult<ValidateCallbackResult> {
+    let Some(review_hash) = action.data.base_address.clone().into_action_hash() else {
+        return invalid("Reply base must be a review");
+    };
+    let (_, review): (Record, crate::Review) = get_entry(review_hash)?;
+    let (_, order): (Record, crate::Order) = get_entry(review.order_hash)?;
+    if &order.seller != action.author() {
+        return invalid("Only the seller can reply to a review");
+    }
+    if action.data.target_address.clone().into_agent_pub_key().as_ref() != Some(action.author()) {
+        return invalid("Reply target must be the seller");
+    }
+    let tag = &action.data.tag.0;
+    let Ok(text) = std::str::from_utf8(tag) else {
+        return invalid("Reply must be text");
+    };
+    if text.trim().is_empty() || tag.len() > MAX_REPLY_BYTES {
+        return invalid("Reply must be 1 to about 800 characters");
+    }
+    Ok(ValidateCallbackResult::Valid)
+}

@@ -106,8 +106,9 @@
       <div class="grow">
         <div class="trow"><b>{r.product?.title ?? "…"}</b>
           {#if r.product}<button class="ghost sm" onclick={() => buyAgain(r)}>{$t("buyAgain")}</button>{/if}</div>
+        {#if r.order.value.personalization}<span class="muted small">✎ {r.order.value.personalization}</span>{/if}
         {#if againMsg === r.order.key}<span class="muted small">{$t("noLongerSold")}</span>{/if}
-        <span>{#if !isHotOrder(r.order.value)}{fiatTotal(r.order.value.price_fiat ?? "", r.order.value.quantity || 1, r.order.value.shipping_fiat ?? "", r.order.value.discount_percent ?? 0)} {r.order.value.currency} · {$t(methodKey(r.order.value.method) as any)}{#if r.order.value.discount_percent} · −{r.order.value.discount_percent}%{/if}{:else}{r.physical ? orderTotal(r.order.value.price_hot, r.order.value.quantity ?? 1, r.order.value.shipping_hot ?? "") : r.order.value.price_hot} HOT{/if}{#if r.physical} · × {r.order.value.quantity ?? 1}{/if}{#if r.order.value.choices?.length} · <b>{r.order.value.choices.join(" · ")}</b>{/if} · <span class="muted small">{new Date(r.order.time).toLocaleString()}</span></span>
+        <span>{#if !isHotOrder(r.order.value)}{fiatTotal(r.order.value.price_fiat ?? "", r.order.value.quantity || 1, r.order.value.shipping_fiat ?? "", r.order.value.discount_percent ?? 0, r.order.value.sale_percent ?? 0)} {r.order.value.currency} · {$t(methodKey(r.order.value.method) as any)}{#if r.order.value.sale_percent} · {$t("saleTag")} −{r.order.value.sale_percent}%{/if}{#if r.order.value.discount_percent} · −{r.order.value.discount_percent}%{/if}{:else}{r.physical ? orderTotal(r.order.value.price_hot, r.order.value.quantity ?? 1, r.order.value.shipping_hot ?? "") : r.order.value.price_hot} HOT{/if}{#if r.physical} · × {r.order.value.quantity ?? 1}{/if}{#if r.order.value.choices?.length} · <b>{r.order.value.choices.join(" · ")}</b>{/if} · <span class="muted small">{new Date(r.order.time).toLocaleString()}</span></span>
         {#if r.physical && r.address}
           <details><summary class="small">{$t("shipTo")}</summary><pre class="small">{r.address}</pre></details>
         {/if}

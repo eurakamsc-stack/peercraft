@@ -43,6 +43,21 @@ pub struct Product {
     /// Shown under "Featured" on the shop page.
     #[serde(default)]
     pub featured: bool,
+    /// Search words, like "boho", "amethyst".
+    #[serde(default)]
+    pub tags: Vec<String>,
+    /// What the seller asks the buyer to write, like "Name to engrave". Empty means none.
+    #[serde(default)]
+    pub personalization: String,
+    #[serde(default)]
+    pub personalization_required: bool,
+    /// Price for each choice of the first option (card/PayPal), same order as its values.
+    /// Empty means every choice costs `price_fiat`.
+    #[serde(default)]
+    pub option_prices: Vec<String>,
+    /// Items left for each choice of the first option. Empty means not tracked per choice.
+    #[serde(default)]
+    pub option_stock: Vec<u32>,
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
@@ -54,6 +69,25 @@ pub struct ProductOption {
 impl Product {
     pub fn is_physical(&self) -> bool {
         self.kind == KIND_PHYSICAL
+    }
+    /// Index of the buyer's choice for the first option.
+    pub fn first_choice(&self, choices: &[String]) -> Option<usize> {
+        let o = self.options.first()?;
+        o.values.iter().position(|v| Some(v) == choices.first())
+    }
+    /// Card/PayPal price for these choices.
+    pub fn fiat_price_for(&self, choices: &[String]) -> String {
+        match self.first_choice(choices) {
+            Some(i) if !self.option_prices.is_empty() => self.option_prices[i].clone(),
+            _ => self.price_fiat.clone(),
+        }
+    }
+    /// Items left for these choices, if tracked.
+    pub fn stock_for(&self, choices: &[String]) -> Option<u32> {
+        match self.first_choice(choices) {
+            Some(i) if !self.option_stock.is_empty() => Some(self.option_stock[i]),
+            _ => self.stock,
+        }
     }
 }
 
@@ -101,7 +135,49 @@ fn validate_product_fields(product: &Product) -> ExternResult<ValidateCallbackRe
     if let r @ ValidateCallbackResult::Invalid(_) = validate_options(&product.options)? {
         return Ok(r);
     }
+    if let r @ ValidateCallbackResult::Invalid(_) = validate_extras(product)? {
+        return Ok(r);
+    }
     validate_product_shipping(product)
+}
+
+fn validate_extras(product: &Product) -> ExternResult<ValidateCallbackResult> {
+    if product.tags.len() > MAX_TAGS {
+        return invalid("A product can have at most 13 tags");
+    }
+    for (i, t) in product.tags.iter().enumerate() {
+        let n = char_len(t);
+        if n == 0 || n > MAX_TAG_CHARS || t.trim() != t || t.to_lowercase() != *t {
+            return invalid("Tags must be 1 to 20 lowercase characters");
+        }
+        if product.tags[..i].contains(t) {
+            return invalid("Tags must be different");
+        }
+    }
+    if char_len(&product.personalization) > MAX_PERSONALIZATION_PROMPT || product.personalization.trim() != product.personalization {
+        return invalid("Personalization instructions must be at most 200 characters");
+    }
+    if product.personalization_required && product.personalization.is_empty() {
+        return invalid("Write what the buyer should personalize");
+    }
+    let first = product.options.first().map_or(0, |o| o.values.len());
+    if !product.option_prices.is_empty() {
+        if product.option_prices.len() != first {
+            return invalid("Give a price for each choice of the first option");
+        }
+        if product.price_fiat.is_empty() || !product.option_prices.iter().all(|p| is_fiat_price(p)) {
+            return invalid("Choice prices must be amounts with at most 2 decimals");
+        }
+    }
+    if !product.option_stock.is_empty() {
+        if product.option_stock.len() != first || !product.is_physical() {
+            return invalid("Give a stock number for each choice of the first option");
+        }
+        if product.option_stock.iter().any(|n| *n > 1_000_000) {
+            return invalid("Stock is too large");
+        }
+    }
+    Ok(ValidateCallbackResult::Valid)
 }
 
 fn validate_options(options: &[ProductOption]) -> ExternResult<ValidateCallbackResult> {

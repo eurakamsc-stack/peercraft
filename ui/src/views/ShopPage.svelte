@@ -2,7 +2,7 @@
   // A seller's shop page, laid out the same way for every shop (like Etsy):
   // banner, shop header, tabs, the seller's own sections and featured items.
   import type { Api, Item, Product, Review, Store } from "../lib/api";
-  import { b64, isPhysical, sameHash } from "../lib/api";
+  import { b64, isPhysical, saleNow, sameHash } from "../lib/api";
   import { fill, t } from "../lib/i18n";
   import Cover from "./Cover.svelte";
   import Heart from "./Heart.svelte";
@@ -91,6 +91,8 @@
   {/if}
   {#if sent}<p class="ok">{$t("msgSent")}</p>{/if}
   {#if msg}<p class="err">{msg}</p>{/if}
+  {#if store.value.vacation}<div class="announce vac"><b>{$t("vacationBadge")}</b>{#if store.value.vacation_note}<br />{store.value.vacation_note}{/if}</div>{/if}
+  {#if saleNow(store.value)}<div class="announce salebar">{fill($t("salePct"), saleNow(store.value))}{#if store.value.sale_until} · {fill($t("saleEnds"), new Date(store.value.sale_until).toLocaleDateString(undefined, { day: "numeric", month: "long" }))}{/if}</div>{/if}
   {#if store.value.announcement}<div class="announce">{store.value.announcement}</div>{/if}
 
   <div class="tabs" role="tablist">
@@ -152,6 +154,8 @@
 {/if}
 
 <style>
+  .vac { background: #fff4e0; }
+  .salebar { background: #e8f5e9; color: #1b6b2a; font-weight: 600; }
   .rphotos { display: flex; gap: 8px; flex-wrap: wrap; margin: 6px 0; } .rphotos img { width: 96px; height: 96px; object-fit: cover; border-radius: 12px; }
   .empty { border: 1px dashed var(--line); border-radius: 16px; padding: 28px; color: var(--soft); }
   .banner { position: relative; margin: 10px 0 0; border-radius: 16px; overflow: hidden; background: var(--card); }

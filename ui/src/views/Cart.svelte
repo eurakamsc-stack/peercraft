@@ -2,7 +2,7 @@
   // Basket: items grouped by shop. Each shop is paid once (card or PayPal),
   // then one order per item goes to that shop.
   import type { Api, Item, Method, Product, Store } from "../lib/api";
-  import { b64, discountFor, fiatTotal, isPhysical, methodKey, methodsFor } from "../lib/api";
+  import { b64, discountFor, fiatTotal, isPhysical, methodKey, methodsFor, priceFor, saleNow } from "../lib/api";
   import { cart, dropLater, later, moveToCart, removeLine, removeLines, saveForLater, setQty } from "../lib/cart";
   import { fill, t } from "../lib/i18n";
   import Cover from "./Cover.svelte";
@@ -20,22 +20,22 @@
     }).catch(() => (loaded = true));
   });
 
-  type Line = { i: number; p: Item<Product>; qty: number; choices: string[] };
+  type Line = { i: number; p: Item<Product>; qty: number; choices: string[]; pers: string };
   let groups = $derived.by(() => {
     const out = new Map<string, Line[]>();
     $cart.forEach((l, i) => {
       const p = products[l.key]; if (!p) return;
       const k = b64(p.value.store_hash);
-      out.set(k, [...(out.get(k) ?? []), { i, p, qty: l.qty, choices: l.choices }]);
+      out.set(k, [...(out.get(k) ?? []), { i, p, qty: l.qty, choices: l.choices, pers: l.personalization ?? "" }]);
     });
     return [...out.entries()].map(([k, lines]) => ({ k, store: stores[k] ?? null, lines }));
   });
   let missing = $derived(loaded ? $cart.filter(l => !products[l.key]).length : 0);
 
   const physical = (p: Product) => isPhysical(p);
-  const lineTotal = (l: Line, pct = 0, pickup = false) =>
-    fiatTotal(l.p.value.price_fiat ?? "0", physical(l.p.value) ? l.qty : 1, physical(l.p.value) && !pickup ? l.p.value.shipping_fiat ?? "0" : "", pct);
-  const sum = (ls: Line[], pct = 0, pickup = false) => (ls.reduce((a, l) => a + Math.round(Number(lineTotal(l, pct, pickup)) * 100), 0) / 100).toFixed(2);
+  const lineTotal = (l: Line, pct = 0, pickup = false, sale = 0) =>
+    fiatTotal(priceFor(l.p.value, l.choices) || "0", physical(l.p.value) ? l.qty : 1, physical(l.p.value) && !pickup ? l.p.value.shipping_fiat ?? "0" : "", pct, sale);
+  const sum = (ls: Line[], pct = 0, pickup = false, sale = 0) => (ls.reduce((a, l) => a + Math.round(Number(lineTotal(l, pct, pickup, sale)) * 100), 0) / 100).toFixed(2);
   function common(store: Item<Store> | null, ls: Line[]): Method[] {
     if (!store) return [];
     return (["card", "paypal", "cash"] as Method[]).filter(m => ls.every(l => methodsFor(store.value, l.p.value).includes(m)));
@@ -67,7 +67,8 @@
         const latest = await api.latestProduct(l.p.hash);
         const o = {
           product_hash: latest!.signed_action.hashed.hash, seller: l.p.author, price_hot: "", buyer_wallet: "", tx_hash: "",
-          method, price_fiat: l.p.value.price_fiat ?? "", currency: g.store.value.currency ?? "", pay_note: note.trim().slice(0, 300),
+          method, price_fiat: priceFor(l.p.value, l.choices), currency: g.store.value.currency ?? "", pay_note: note.trim().slice(0, 300),
+          personalization: l.pers.slice(0, 500),
           shipping_fiat: physical(l.p.value) && !pickup ? l.p.value.shipping_fiat ?? "" : "", choices: l.choices,
           discount_code: pct ? code.trim().toUpperCase() : "", discount_percent: pct,
         };
@@ -94,7 +95,8 @@
     {@const here = active === g.k}
     {@const pct = here ? discountFor(g.store?.value, code) : 0}
     {@const pickup = here && method === "cash"}
-    {@const total = sum(g.lines, pct, pickup)}
+    {@const sale = saleNow(g.store?.value)}
+    {@const total = sum(g.lines, pct, pickup, sale)}
     <section class="shop">
       <h2>{g.store?.value.name ?? "…"}</h2>
       <div class="cols">
@@ -105,6 +107,7 @@
               <div class="info">
                 <button class="ttl" onclick={() => open(l.p)}>{l.p.value.title}</button>
                 {#if l.choices.length}<p class="muted small">{(l.p.value.options ?? []).map((o, j) => `${o.name}: ${l.choices[j]}`).join(" · ")}</p>{/if}
+                {#if l.pers}<p class="muted small">{$t("persTitle")}: {l.pers}</p>{/if}
                 <div class="row">
                   {#if physical(l.p.value)}
                     <label class="q">{$t("quantity")}
@@ -116,14 +119,17 @@
                   <button class="link" onclick={() => removeLine(l.i)}>{$t("remove")}</button>
                 </div>
               </div>
-              <b class="amt">{money(lineTotal(l, pct, pickup), cur)}</b>
+              <b class="amt">{money(lineTotal(l, pct, pickup, sale), cur)}</b>
             </div>
           {/each}
         </div>
         <aside class="pay">
           <div class="sum"><span>{$t("total")}</span><b>{money(total, cur)}</b></div>
           <p class="muted small">{$t("cartShipNote")}</p>
-          {#if !ms.length}
+          {#if sale}<p class="small ok">{fill($t("salePct"), sale)}</p>{/if}
+          {#if g.store?.value.vacation}
+            <p class="note"><b>{$t("vacationBadge")}</b>{#if g.store.value.vacation_note}<br />{g.store.value.vacation_note}{/if}</p>
+          {:else if !ms.length}
             <p class="note">{$t("cartNoCommon")}</p>
           {:else if active !== g.k}
             <button class="btn wide" onclick={() => start(g.k, ms)}>{$t("checkout")}</button>

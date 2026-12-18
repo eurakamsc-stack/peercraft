@@ -68,7 +68,9 @@
   let editing = $state(false);
   const emptyStore = { name: "", description: "", wallet_address: "", logo: "", currency: "USD", card_link: "", paypal_me: "",
     banner: "", tagline: "", location: "", announcement: "", policies: "", sections: [] as string[],
-    pickup: "", discounts: [] as { code: string; percent: number }[] };
+    pickup: "", discounts: [] as { code: string; percent: number }[], sale_percent: 0, sale_until: 0, vacation: false, vacation_note: "" };
+  /** Sale as typed: percent and end date (yyyy-mm-dd, "" = open-ended). */
+  let sale = $state({ on: false, percent: "15", until: "" });
   let s = $state({ ...emptyStore });
   let sectionsText = $state("");
   /** Discount codes as typed. */
@@ -85,6 +87,11 @@
   let p = $state(emptyProduct());
   /** Options as typed: name + comma-separated choices. */
   let opts = $state([{ name: "", values: "" }, { name: "", values: "" }]);
+  /** Tags, personalization and per-choice prices/stock, as typed. */
+  const emptyMore = () => ({ tags: "", pers: "", persReq: false, varyPrice: false, varyStock: false, prices: {} as Record<string, string>, stocks: {} as Record<string, string> });
+  let more = $state(emptyMore());
+  let firstChoices = $derived([...new Set(opts[0].values.split(",").map(v => v.trim().slice(0, 40)).filter(Boolean))].slice(0, 30));
+  const cleanTags = (t: string) => [...new Set(t.split(",").map(x => x.trim().toLowerCase().slice(0, 20)).filter(Boolean))].slice(0, 13);
   /** The product being edited (original hash), or null when adding. */
   let editingProduct = $state<Item<Product> | null>(null);
   let kind = $state<"digital" | "physical">("physical");
@@ -114,6 +121,7 @@
     if (!s.currency) s.currency = "USD";
     sectionsText = (s.sections ?? []).join("\n");
     discs = (s.discounts ?? []).map(d => ({ code: d.code, percent: String(d.percent) }));
+    sale = { on: !!s.sale_percent, percent: String(s.sale_percent || 15), until: s.sale_until ? new Date(s.sale_until).toISOString().slice(0, 10) : "" };
     editing = true;
   }
 
@@ -124,7 +132,7 @@
   }
 
   // Drafts and shipping profiles live on this computer only (no network change needed).
-  type Draft = { id: string; kind: "digital" | "physical"; p: ReturnType<typeof emptyProduct>; ship: typeof ship; opts: typeof opts; saved: number };
+  type Draft = { id: string; kind: "digital" | "physical"; p: ReturnType<typeof emptyProduct>; ship: typeof ship; opts: typeof opts; more?: ReturnType<typeof emptyMore>; saved: number };
   type ShipProfile = { name: string; shipping_fiat: string; shipping_hot: string; ships_to: string; processing_days: string };
   const readLS = <T,>(k: string, d: T): T => { try { return JSON.parse(localStorage.getItem(k) || "null") ?? d; } catch { return d; } };
   const writeLS = (k: string, v: unknown) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e: any) { msg = $t("draftTooBig"); } };
@@ -136,7 +144,7 @@
   let draftMsg = $state("");
   function saveDraft() {
     const id = draftId ?? `d${Date.now()}`;
-    const d: Draft = { id, kind, p: $state.snapshot(p), ship: $state.snapshot(ship), opts: $state.snapshot(opts), saved: Date.now() };
+    const d: Draft = { id, kind, p: $state.snapshot(p), ship: $state.snapshot(ship), opts: $state.snapshot(opts), more: $state.snapshot(more), saved: Date.now() };
     drafts = [d, ...drafts.filter(x => x.id !== id)];
     writeLS("peercraft.drafts", drafts);
     draftId = id;
@@ -145,7 +153,7 @@
   }
   function openDraft(d: Draft) {
     cancelEdit(); pFile = null;
-    kind = d.kind; p = { ...emptyProduct(), ...d.p }; ship = { ...d.ship }; opts = d.opts.map(o => ({ ...o }));
+    kind = d.kind; p = { ...emptyProduct(), ...d.p }; ship = { ...d.ship }; opts = d.opts.map(o => ({ ...o })); more = { ...emptyMore(), ...(d.more ?? {}) };
     draftId = d.id; formOpen = true; window.scrollTo({ top: 0 });
   }
   function dropDraft(id: string) {
@@ -211,6 +219,11 @@
     ship = { shipping_hot: v.shipping_hot || "0", shipping_fiat: v.shipping_fiat || "0", stock: v.stock == null ? "" : String(v.stock),
       ships_to: (v.ships_to ?? []).join(", "), processing_days: String(v.processing_days ?? 3) };
     opts = [0, 1].map(i => ({ name: v.options?.[i]?.name ?? "", values: (v.options?.[i]?.values ?? []).join(", ") }));
+    const vals = v.options?.[0]?.values ?? [];
+    more = { tags: (v.tags ?? []).join(", "), pers: v.personalization ?? "", persReq: !!v.personalization_required,
+      varyPrice: !!v.option_prices?.length, varyStock: !!v.option_stock?.length,
+      prices: Object.fromEntries(vals.map((x, i) => [x, v.option_prices?.[i] ?? ""])),
+      stocks: Object.fromEntries(vals.map((x, i) => [x, v.option_stock?.[i] == null ? "" : String(v.option_stock[i])])) };
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
@@ -218,6 +231,7 @@
     editingProduct = null;
     p = { ...emptyProduct(), category: p.category };
     opts = [{ name: "", values: "" }, { name: "", values: "" }];
+    more = emptyMore();
   }
 
 
@@ -247,6 +261,10 @@
         paypal_me: s.paypal_me.trim().replace(/^(https?:\/\/)?(www\.)?paypal\.me\//i, "").replace(/\/.*$/, ""),
         pickup: s.pickup.trim().slice(0, 200),
         discounts: cleanDiscounts(),
+        sale_percent: sale.on ? Math.min(90, Math.max(1, Math.round(Number(sale.percent) || 0))) : 0,
+        sale_until: sale.on && sale.until ? new Date(sale.until + "T23:59:59").getTime() : 0,
+        vacation: !!s.vacation,
+        vacation_note: s.vacation ? (s.vacation_note ?? "").trim().slice(0, 300) : "",
       };
       if (!v.card_link && !v.paypal_me && !v.pickup) v.currency = "";
       if (store) {
@@ -283,7 +301,14 @@
       const value: Product = {
         ...p, section: sections.includes(p.section) ? p.section : "", options: cleanOptions(),
         price_hot: p.price_hot.trim(), price_fiat: takesFiat ? p.price_fiat.trim() : "", ...extra, store_hash: store!.hash,
+        tags: cleanTags(more.tags),
+        personalization: more.pers.trim().slice(0, 200),
+        personalization_required: !!more.pers.trim() && more.persReq,
+        option_prices: [], option_stock: [],
       };
+      const ch = value.options?.[0]?.values ?? [];
+      if (ch.length && more.varyPrice && value.price_fiat) value.option_prices = ch.map(c => (more.prices[c] ?? "").trim() || value.price_fiat!);
+      if (ch.length && more.varyStock && kind === "physical") value.option_stock = ch.map(c => Math.max(0, Math.round(Number(more.stocks[c]) || 0)));
       if (editingProduct) {
         const latest = await api.latestProduct(editingProduct.hash);
         await api.updateProduct(editingProduct.hash, latest?.signed_action.hashed.hash ?? editingProduct.hash, value);
@@ -381,6 +406,18 @@
       </div>
     {/each}
     {#if discs.length < 10}<button class="ghost" onclick={() => discs.push({ code: "", percent: "10" })}>+ {$t("addCode")}</button>{/if}
+    <h2>{$t("saleTitle")}</h2>
+    <label class="check"><input type="checkbox" bind:checked={sale.on} /> {$t("saleOn")}</label>
+    {#if sale.on}
+      <div class="row disc">
+        <input aria-label={$t("percentOff")} bind:value={sale.percent} inputmode="numeric" maxlength="2" /><span>% {$t("off")}</span>
+        <label class="inl">{$t("saleUntil")}<input type="date" bind:value={sale.until} /></label>
+      </div>
+      <p class="muted small">{$t("saleHelp")}</p>
+    {/if}
+    <h2>{$t("vacationTitle")}</h2>
+    <label class="check"><input type="checkbox" bind:checked={s.vacation} /> {$t("vacationOn")}</label>
+    {#if s.vacation}<label>{$t("vacationNote")}<input bind:value={s.vacation_note} maxlength="300" placeholder={$t("vacationPh")} /></label>{/if}
     <label>{$t("announcement")}<textarea bind:value={s.announcement} rows="2" maxlength="2000"></textarea></label>
     <label>{$t("policies")}<textarea bind:value={s.policies} rows="4" maxlength="5000" placeholder={$t("policiesPh")}></textarea></label>
     <div class="row savebar">
@@ -528,6 +565,8 @@
       <label>{$t("title")}<input bind:value={p.title} maxlength="120" /></label>
       <label>{$t("description")}<textarea bind:value={p.description} rows="6" maxlength="5000"></textarea></label>
       <label>{$t("category")}<select bind:value={p.category}>{#each cats as c}<option value={c}>{$t(c)}</option>{/each}</select></label>
+      <label>{$t("tagsLabel")}<input bind:value={more.tags} placeholder={$t("tagsPh")} /></label>
+      <p class="muted small">{fill($t("tagsHelp"), cleanTags(more.tags).length)}</p>
     </section>
     <section class="fcard" id="f-options">
       <h2>{$t("options")}</h2>
@@ -538,6 +577,28 @@
           <input bind:value={o.values} placeholder={i === 0 ? "40 cm, 45 cm, 50 cm" : $t("optValsPh2")} aria-label={$t("optValues")} />
         </div>
       {/each}
+      {#if firstChoices.length && opts[0].name.trim()}
+        <div class="checks">
+          {#if takesFiat}<label class="check"><input type="checkbox" bind:checked={more.varyPrice} /> {fill($t("varyPrice"), opts[0].name.trim())}</label>{/if}
+          {#if kind === "physical"}<label class="check"><input type="checkbox" bind:checked={more.varyStock} /> {fill($t("varyStock"), opts[0].name.trim())}</label>{/if}
+        </div>
+        {#if (more.varyPrice && takesFiat) || (more.varyStock && kind === "physical")}
+          <table class="vary">
+            <thead><tr><th>{opts[0].name.trim()}</th>{#if more.varyPrice && takesFiat}<th>{$t("priceFiat")} ({store.value.currency})</th>{/if}{#if more.varyStock && kind === "physical"}<th>{$t("stockShort")}</th>{/if}</tr></thead>
+            <tbody>
+              {#each firstChoices as c}
+                <tr><td>{c}</td>
+                  {#if more.varyPrice && takesFiat}<td><input bind:value={more.prices[c]} inputmode="decimal" placeholder={p.price_fiat || "25.00"} aria-label={`${c} ${$t("priceFiat")}`} /></td>{/if}
+                  {#if more.varyStock && kind === "physical"}<td><input bind:value={more.stocks[c]} inputmode="numeric" placeholder="0" aria-label={`${c} ${$t("stockShort")}`} /></td>{/if}
+                </tr>
+              {/each}
+            </tbody>
+          </table>
+        {/if}
+      {/if}
+      <h3>{$t("persTitle")}</h3>
+      <label>{$t("persLabel")}<input bind:value={more.pers} maxlength="200" placeholder={$t("persPh")} /></label>
+      {#if more.pers.trim()}<label class="check"><input type="checkbox" bind:checked={more.persReq} /> {$t("persReq")}</label>{/if}
     </section>
     <section class="fcard" id="f-price">
       <h2>{$t("tabPrice")}</h2>
@@ -620,6 +681,12 @@
   .ph img { width: 72px; height: 72px; object-fit: cover; border-radius: 10px; display: block; }
   .ph .x { position: absolute; top: -6px; right: -6px; width: 22px; height: 22px; border-radius: 50%; border: 0; background: #111; color: #fff; cursor: pointer; line-height: 1; }
   .check { display: flex; gap: 8px; align-items: center; font-weight: 600; }
+  .checks { display: grid; gap: 8px; margin: 10px 0; }
+  table.vary { border-collapse: collapse; width: 100%; max-width: 520px; margin: 6px 0 14px; }
+  table.vary th, table.vary td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); }
+  table.vary input { width: 100%; min-width: 80px; }
+  .inl { display: flex; gap: 8px; align-items: center; font-weight: 500; }
+  .inl input { width: auto; }
   .kind { display: flex; gap: 18px; flex-wrap: wrap; }
   .kind label { display: flex; gap: 6px; align-items: center; font-weight: 600; }
   .kind input, .check input { width: auto; margin: 0; flex: none; }

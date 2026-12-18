@@ -50,6 +50,12 @@ pub struct Order {
     pub discount_code: String,
     #[serde(default)]
     pub discount_percent: u8,
+    /// Shop-wide sale percent in force when the order was placed.
+    #[serde(default)]
+    pub sale_percent: u8,
+    /// The buyer's answer to the product's personalization request.
+    #[serde(default)]
+    pub personalization: String,
 }
 
 impl Order {
@@ -104,6 +110,21 @@ pub fn validate_create_order(
         Ok(store) => store,
         Err(e) => return invalid(&e),
     };
+    if store.vacation {
+        return invalid("This shop is on vacation and takes no orders right now");
+    }
+    if product.personalization.is_empty() {
+        if !order.personalization.is_empty() {
+            return invalid("This item has no personalization");
+        }
+    } else {
+        if char_len(&order.personalization) > MAX_PERSONALIZATION_CHARS {
+            return invalid("Personalization is too long");
+        }
+        if product.personalization_required && order.personalization.trim().is_empty() {
+            return invalid("This item needs your personalization");
+        }
+    }
     if order.is_hot() {
         if !is_price(&product.price_hot) || order.price_hot != product.price_hot {
             return invalid("Order price must match the product price");
@@ -117,8 +138,8 @@ pub fn validate_create_order(
         if !order.price_fiat.is_empty() || !order.shipping_fiat.is_empty() {
             return invalid("HOT orders have no card price");
         }
-        if !order.discount_code.is_empty() || order.discount_percent != 0 {
-            return invalid("Discount codes work with card, PayPal and pickup payments");
+        if !order.discount_code.is_empty() || order.discount_percent != 0 || order.sale_percent != 0 {
+            return invalid("Discount codes and sales work with card, PayPal and pickup payments");
         }
     } else {
         if order.method != METHOD_CARD && order.method != METHOD_PAYPAL && order.method != METHOD_CASH {
@@ -127,7 +148,7 @@ pub fn validate_create_order(
         if !store.accepts(&order.method) {
             return invalid("This shop does not take that payment method");
         }
-        if !is_fiat_price(&product.price_fiat) || order.price_fiat != product.price_fiat {
+        if !is_fiat_price(&product.price_fiat) || order.price_fiat != product.fiat_price_for(&order.choices) {
             return invalid("Order price must match the product price");
         }
         if order.currency != store.currency {
@@ -146,6 +167,9 @@ pub fn validate_create_order(
         } else if !store.discounts.iter().any(|d| d.code == order.discount_code && d.percent == order.discount_percent) {
             return invalid("This discount code is not valid for this shop");
         }
+        if order.sale_percent != store.sale_at(action.timestamp().as_micros()) {
+            return invalid("The sale percent does not match the shop's sale");
+        }
     }
     if !order.web_ref.is_empty() && !is_web_ref(&order.web_ref) {
         return invalid("Web order reference is not valid");
@@ -159,7 +183,7 @@ pub fn validate_create_order(
         if order.units() > MAX_QUANTITY {
             return invalid("You can order at most 99 items at once");
         }
-        if product.stock.map_or(false, |left| order.units() > left) {
+        if product.stock_for(&order.choices).map_or(false, |left| order.units() > left) {
             return invalid("Not enough items in stock");
         }
         if order.is_pickup() {

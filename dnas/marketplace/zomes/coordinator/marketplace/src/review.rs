@@ -154,3 +154,39 @@ pub fn get_deleted_reviews_for_order(
         .filter(|(_link, deletes)| !deletes.is_empty())
         .collect())
 }
+
+
+#[derive(Serialize, Deserialize, Debug)]
+pub struct ReplyInput {
+    pub review_hash: ActionHash,
+    pub text: String,
+}
+
+/// Seller: answer a review publicly. A new reply replaces the old one.
+#[hdk_extern]
+pub fn reply_to_review(input: ReplyInput) -> ExternResult<()> {
+    let text = input.text.trim().to_string();
+    if text.is_empty() || text.len() > rules::MAX_REPLY_BYTES {
+        return Err(wasm_error!(WasmErrorInner::Guest("Reply must be 1 to about 800 characters".to_string())));
+    }
+    let me = agent_info()?.agent_initial_pubkey;
+    for link in get_links(LinkQuery::try_new(input.review_hash.clone(), LinkTypes::ReviewReplies)?, GetStrategy::default())? {
+        if link.author == me {
+            delete_link(link.create_link_hash, GetOptions::default())?;
+        }
+    }
+    create_link(input.review_hash, me, LinkTypes::ReviewReplies, LinkTag::new(text.into_bytes()))?;
+    Ok(())
+}
+
+/// Everyone: the seller's reply to a review, if any.
+#[hdk_extern]
+pub fn get_review_reply(review_hash: ActionHash) -> ExternResult<Option<String>> {
+    Ok(review_reply(&review_hash)?)
+}
+
+pub fn review_reply(review_hash: &ActionHash) -> ExternResult<Option<String>> {
+    let mut links = get_links(LinkQuery::try_new(review_hash.clone(), LinkTypes::ReviewReplies)?, GetStrategy::default())?;
+    links.sort_by_key(|l| std::cmp::Reverse(l.timestamp));
+    Ok(links.into_iter().find_map(|l| String::from_utf8(l.tag.0).ok()))
+}

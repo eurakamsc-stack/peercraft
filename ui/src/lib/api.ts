@@ -12,6 +12,13 @@ export type Store = {
   pickup?: string;
   /** Discount codes buyers can type at checkout. */
   discounts?: Discount[];
+  /** Shop-wide sale: percent off every item (card, PayPal, pickup); 0 = none. */
+  sale_percent?: number;
+  /** When the sale ends, milliseconds since 1970 (0 = until stopped). */
+  sale_until?: number;
+  /** Vacation mode: shop visible, no orders. */
+  vacation?: boolean;
+  vacation_note?: string;
 };
 export type Discount = { code: string; percent: number };
 export type ProductOption = { name: string; values: string[] };
@@ -37,6 +44,15 @@ export type Product = {
   options?: ProductOption[];
   section?: string;
   featured?: boolean;
+  /** Search words. */
+  tags?: string[];
+  /** What the buyer should write, like "Name to engrave" ("" = none). */
+  personalization?: string;
+  personalization_required?: boolean;
+  /** Card/PayPal price per choice of the first option (empty = same price). */
+  option_prices?: string[];
+  /** Items left per choice of the first option (empty = not tracked). */
+  option_stock?: number[];
 };
 export type Order = {
   product_hash: ActionHash;
@@ -61,6 +77,9 @@ export type Order = {
   store_rev?: ActionHash | null;
   discount_code?: string;
   discount_percent?: number;
+  /** Shop sale in force when ordered (filled in by the zome). */
+  sale_percent?: number;
+  personalization?: string;
 };
 export type Method = "hot" | "card" | "paypal" | "cash";
 export const isHotOrder = (o: Order) => !o.method || o.method === "hot";
@@ -74,11 +93,39 @@ export function methodsFor(s: Store | undefined | null, p: Product): Method[] {
   if (s.wallet_address && p.price_hot) out.push("hot");
   return out;
 }
-/** Money total with 2 decimals: qty × price, less a percent discount, + shipping. */
-export function fiatTotal(price: string, qty = 1, shipping = "", percent = 0): string {
+/** Money total with 2 decimals: qty × price, less the shop sale, less a code discount, + shipping. */
+export function fiatTotal(price: string, qty = 1, shipping = "", percent = 0, sale = 0): string {
   const c = (v: string) => Math.round(Number(v || "0") * 100);
-  const items = Math.round((c(price) * qty * (100 - (percent || 0))) / 100);
+  const afterSale = Math.round((c(price) * qty * (100 - (sale || 0))) / 100);
+  const items = Math.round((afterSale * (100 - (percent || 0))) / 100);
   return ((items + c(shipping)) / 100).toFixed(2);
+}
+/** Card/PayPal total of an order. */
+export const orderFiat = (o: Order) =>
+  fiatTotal(o.price_fiat ?? "", o.quantity || 1, o.shipping_fiat ?? "", o.discount_percent ?? 0, o.sale_percent ?? 0);
+/** Shop sale in force now (0 = none). */
+export function saleNow(s: Store | undefined | null): number {
+  if (!s?.sale_percent) return 0;
+  return s.sale_until && Date.now() > s.sale_until ? 0 : s.sale_percent;
+}
+/** Index of the buyer's choice for the first option (-1 = none). */
+const firstChoice = (p: Product, choices: (string | undefined)[]) => (p.options?.[0]?.values ?? []).indexOf(choices[0] ?? "\u0000");
+/** Card/PayPal price for these choices. */
+export function priceFor(p: Product, choices: (string | undefined)[] = []): string {
+  const i = firstChoice(p, choices);
+  return i >= 0 && p.option_prices?.length ? p.option_prices[i] : p.price_fiat ?? "";
+}
+/** Items left for these choices (null = not tracked). */
+export function stockFor(p: Product, choices: (string | undefined)[] = []): number | null {
+  const i = firstChoice(p, choices);
+  return i >= 0 && p.option_stock?.length ? p.option_stock[i] : p.stock ?? null;
+}
+/** Lowest and highest card price when choices cost different amounts. */
+export function priceRange(p: Product): [string, string] | null {
+  if (!p.option_prices?.length) return null;
+  const n = p.option_prices.map(Number);
+  const lo = Math.min(...n), hi = Math.max(...n);
+  return lo === hi ? null : [lo.toFixed(2), hi.toFixed(2)];
 }
 /** The discount a code gives at a shop (0 when it is not one of the shop's codes). */
 export function discountFor(s: Store | undefined | null, code: string): number {
@@ -195,6 +242,8 @@ export function api(client: AppClient) {
     createReview: (r: Review) => call<Record>("create_review", r),
     reviewsForProduct: async (p: ActionHash) =>
       many<Review>(targets(await call<Link[]>("get_reviews_for_product", p)), "get_review"),
+    replyToReview: (review_hash: ActionHash, text: string) => call<null>("reply_to_review", { review_hash, text }),
+    reviewReply: (review_hash: ActionHash) => call<string | null>("get_review_reply", review_hash),
     reviewsForOrder: async (o: ActionHash) =>
       many<Review>(targets(await call<Link[]>("get_reviews_for_order", o)), "get_review"),
   };

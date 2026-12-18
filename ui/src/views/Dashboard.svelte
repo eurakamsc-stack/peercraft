@@ -41,7 +41,7 @@
   const units = (s: Sale) => (physical(s) ? s.order.value.quantity || 1 : 1);
   const hot = (s: Sale) => isHotOrder(s.order.value);
   const total = (s: Sale) =>
-    !hot(s) ? fiatTotal(s.order.value.price_fiat ?? "", units(s), s.order.value.shipping_fiat ?? "", s.order.value.discount_percent ?? 0)
+    !hot(s) ? fiatTotal(s.order.value.price_fiat ?? "", units(s), s.order.value.shipping_fiat ?? "", s.order.value.discount_percent ?? 0, s.order.value.sale_percent ?? 0)
     : physical(s) ? orderTotal(s.order.value.price_hot, units(s), s.order.value.shipping_hot ?? "") : s.order.value.price_hot;
   const unit = (s: Sale) => (hot(s) ? "HOT" : s.order.value.currency ?? "");
 

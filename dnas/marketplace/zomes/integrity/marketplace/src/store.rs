@@ -42,6 +42,17 @@ pub struct Store {
     /// Discount codes buyers can enter at checkout.
     #[serde(default)]
     pub discounts: Vec<Discount>,
+    /// Shop-wide sale: percent off every item (card, PayPal, pickup). 0 means no sale.
+    #[serde(default)]
+    pub sale_percent: u8,
+    /// When the sale ends (milliseconds since 1970). 0 means until the seller stops it.
+    #[serde(default)]
+    pub sale_until: i64,
+    /// Vacation mode: the shop stays visible but takes no orders.
+    #[serde(default)]
+    pub vacation: bool,
+    #[serde(default)]
+    pub vacation_note: String,
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
@@ -53,6 +64,10 @@ pub struct Discount {
 }
 
 impl Store {
+    /// Sale percent in force at this time (microseconds since 1970).
+    pub fn sale_at(&self, micros: i64) -> u8 {
+        if self.sale_percent == 0 || (self.sale_until > 0 && micros / 1000 > self.sale_until) { 0 } else { self.sale_percent }
+    }
     pub fn accepts(&self, method: &str) -> bool {
         match method {
             METHOD_CARD => !self.card_link.is_empty(),
@@ -125,6 +140,12 @@ fn validate_store_fields(store: &Store) -> ExternResult<ValidateCallbackResult> 
     }
     if char_len(&store.announcement) > 2000 || char_len(&store.policies) > 5000 {
         return invalid("Shop announcement or policies are too long");
+    }
+    if store.sale_percent > MAX_SALE_PERCENT || store.sale_until < 0 {
+        return invalid("A sale must be between 1 and 90 percent");
+    }
+    if char_len(&store.vacation_note) > 300 {
+        return invalid("Vacation message is too long");
     }
     if store.sections.len() > 20 {
         return invalid("A shop can have at most 20 sections");

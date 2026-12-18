@@ -47,7 +47,7 @@
       const q = query.trim().toLowerCase();
       const v = p.value, phys = isPhysical(v), cc = shipTo.trim().toUpperCase();
       return (!shop || b64(v.store_hash) === shop) && (cat === "all" || v.category === cat) &&
-        (!q || (v.title + " " + v.description + " " + (v.section ?? "")).toLowerCase().includes(q)) &&
+        (!q || (v.title + " " + v.description + " " + (v.section ?? "") + " " + (v.tags ?? []).join(" ")).toLowerCase().includes(q)) &&
         (!kind || (kind === "physical") === phys) &&
         (!freeShip || !phys || Number(v.shipping_fiat || v.shipping_hot || 0) === 0) &&
         (!cc || !phys || !v.ships_to?.length || v.ships_to.includes(cc)) &&
@@ -55,10 +55,13 @@
         (minP === "" || num(v) >= Number(minP)) && (maxP === "" || num(v) <= Number(maxP));
     }).sort((a, b) => sort === "low" ? num(a.value) - num(b.value) : sort === "high" ? num(b.value) - num(a.value) : b.time - a.time),
   );
-  import { b64, isPhysical } from "../lib/api";
+  import { b64, isPhysical, priceFor, priceRange, saleNow, fiatTotal } from "../lib/api";
   function price(p: Product) {
     const cur = storeInfo[b64(p.store_hash)]?.currency;
-    if (p.price_fiat && cur) { try { return Number(p.price_fiat).toLocaleString(undefined, { style: "currency", currency: cur }); } catch { return `${p.price_fiat} ${cur}`; } }
+    const st = storeInfo[b64(p.store_hash)];
+    const base = priceRange(p)?.[0] ?? priceFor(p);
+    const v = p.price_fiat ? fiatTotal(base, 1, "", 0, saleNow(st)) : "";
+    if (v && cur) { const f = (() => { try { return Number(v).toLocaleString(undefined, { style: "currency", currency: cur }); } catch { return `${v} ${cur}`; } })(); return priceRange(p) ? `${$t("from")} ${f}` : f; }
     return `${p.price_hot} HOT`;
   }
   let info = $derived(shop ? storeInfo[shop] : undefined);
@@ -103,7 +106,7 @@
         <div class="im"><Cover src={p.value.cover_image} category={p.value.category} title={p.value.title} /></div>
         <span class="title">{p.value.title}</span>
         <span class="muted small">{stores[b64(p.value.store_hash)] ?? ""}</span>
-        <span class="price">{price(p.value)}</span>
+        <span class="price">{price(p.value)}{#if saleNow(storeInfo[b64(p.value.store_hash)]) && p.value.price_fiat} <span class="sale">−{saleNow(storeInfo[b64(p.value.store_hash)])}%</span>{/if}</span>
         {#if !isPhysical(p.value)}<span class="tag">{$t("instant")}</span>{/if}
       </button></div>
     {/each}
@@ -138,5 +141,6 @@
   .filters .ck { display: flex; align-items: center; gap: 8px; min-height: 40px; font-size: 15px; }
   .filters .ck input { width: 18px; height: 18px; min-height: 0; }
   .filters input.loc { width: 150px; }
+  .sale { color: #1b6b2a; font-size: 13px; font-weight: 700; }
   .count { margin: 0 0 12px; }
 </style>

@@ -1,17 +1,17 @@
 // Shopping cart, kept on this computer only (like Etsy's basket).
 import { writable } from "svelte/store";
 
-export type CartLine = { key: string; store: string; qty: number; choices: string[] };
+export type CartLine = { key: string; store: string; qty: number; choices: string[]; personalization?: string };
 const KEY = "peercraft.cart";
 function load(): CartLine[] { try { return JSON.parse(localStorage.getItem(KEY) || "[]"); } catch { return []; } }
 
 export const cart = writable<CartLine[]>(load());
 cart.subscribe(v => { try { localStorage.setItem(KEY, JSON.stringify(v)); } catch {} });
 
-const same = (a: CartLine, key: string, choices: string[]) => a.key === key && a.choices.join("\u0001") === choices.join("\u0001");
+const same = (a: CartLine, key: string, choices: string[], pers = "") => a.key === key && a.choices.join("\u0001") === choices.join("\u0001") && (a.personalization ?? "") === pers;
 export function addToCart(line: CartLine) {
   cart.update(list => {
-    const i = list.findIndex(x => same(x, line.key, line.choices));
+    const i = list.findIndex(x => same(x, line.key, line.choices, line.personalization ?? ""));
     if (i < 0) return [...list, line];
     const next = [...list]; next[i] = { ...next[i], qty: Math.min(99, next[i].qty + line.qty) }; return next;
   });
@@ -28,7 +28,7 @@ later.subscribe(v => { try { localStorage.setItem(SKEY, JSON.stringify(v)); } ca
 export function saveForLater(i: number) {
   let line: CartLine | undefined;
   cart.update(l => { line = l[i]; return l.filter((_, j) => j !== i); });
-  if (line) later.update(l => [...l.filter(x => !same(x, line!.key, line!.choices)), line!]);
+  if (line) later.update(l => [...l.filter(x => !same(x, line!.key, line!.choices, line!.personalization ?? "")), line!]);
 }
 export function moveToCart(i: number) {
   let line: CartLine | undefined;

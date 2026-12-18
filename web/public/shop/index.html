@@ -140,6 +140,10 @@ header{position:sticky}.top{position:relative}
 .rev time{font-size:13px;color:var(--soft);margin-left:8px}
 footer.big{background:#1f3b33;color:#f3efe6;margin-top:56px}.fin{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:48px;padding-block:56px 40px}@media(max-width:860px){.fin{grid-template-columns:1fr}}.slogan{font-family:'Iowan Old Style','Palatino Linotype',Palatino,Georgia,serif;font-size:clamp(32px,3.6vw,52px);line-height:1.08;letter-spacing:-.015em;margin:0 0 18px;max-width:14ch}.ssub{margin:0;max-width:42ch;line-height:1.55;color:#c9d6cf}.fcols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px}.fcols h2{font-size:16px;margin:6px 0 14px;color:#fff;letter-spacing:0}.fcols ul{list-style:none;padding:0;margin:0;display:grid;gap:10px}.fcols a{color:#dfe7e2;text-decoration:none;font-size:15px}.fcols a:hover{color:#fff;text-decoration:underline}.fcols a:focus-visible{outline:3px solid #ffb38f;outline-offset:3px}.fbar{background:#17302a;color:#c9d6cf;font-size:14px}.fbar .w{display:flex;flex-wrap:wrap;gap:8px 22px;padding-block:14px}.fnote{flex-basis:100%;font-size:13px;opacity:.8}
 .sbanner{aspect-ratio:4/1;border-radius:16px;overflow:hidden;background:#f0efea;margin:10px 0 18px}.sbanner img{width:100%;height:100%;object-fit:cover;display:block}.stag{font-size:17px;color:#111}.sannounce{background:#f0efea;border-radius:12px;padding:12px 16px;white-space:pre-wrap}
+.now{color:#1b6b2a}.was{color:#888;font-weight:400;font-size:.7em}.salepct{background:#e8f5e9;color:#1b6b2a;font-size:13px;font-weight:700;border-radius:999px;padding:2px 9px;vertical-align:middle}
+.vacnote{background:#fff4e0;border-radius:12px;padding:12px 14px;margin:0 0 12px}.vacnote p{margin:4px 0 0}
+.ptags{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}.ptags span{border:1px solid #ddd;border-radius:999px;padding:3px 11px;font-size:13px}
+.rreply{border-left:3px solid #ddd;padding:2px 0 2px 12px;margin:8px 0}.rreply p{margin:2px 0 0}
 </style>
 </head>
 <body>
@@ -342,6 +346,7 @@ function fromBrowser() { for (const l of (navigator.languages || [navigator.lang
 let lang = (() => { let s = null; try { s = localStorage.getItem('pc-lang'); } catch {} return (s && T[s]) ? s : (fromBrowser() || 'en'); })();
 if (!manual()) fetch('/cc').then(r => r.json()).then(d => { const k = CC[d.c]; if (k && k !== lang && !manual()) { lang = k; applyLang(); } }).catch(() => {});
 let state = {products: null, demo: false, error: false, cat: '', q: '', fav: false, store: ''};
+for (const [k, v] of Object.entries({"en": {"saleOff": "{n}% off", "saleShop": "Shop sale: {n}% off", "vacation": "This shop is on a break and isn't taking orders right now.", "pers": "Personalization", "optional": "optional", "from": "From", "replyFrom": "Reply from {n}"}, "tr": {"saleOff": "%{n} indirim", "saleShop": "Mağaza indirimi: %{n}", "vacation": "Bu mağaza şu an tatilde, sipariş almıyor.", "pers": "Kişiselleştirme", "optional": "isteğe bağlı", "from": "En düşük", "replyFrom": "{n} cevap verdi"}, "de": {"saleOff": "{n} % Rabatt", "saleShop": "Shop-Sale: {n} % Rabatt", "vacation": "Dieser Shop macht gerade Pause und nimmt keine Bestellungen an.", "pers": "Personalisierung", "optional": "optional", "from": "Ab", "replyFrom": "Antwort von {n}"}, "fr": {"saleOff": "-{n} %", "saleShop": "Soldes de la boutique : -{n} %", "vacation": "Cette boutique est en pause et ne prend pas de commandes pour le moment.", "pers": "Personnalisation", "optional": "facultatif", "from": "À partir de", "replyFrom": "Réponse de {n}"}, "es": {"saleOff": "{n} % de descuento", "saleShop": "Rebajas de la tienda: {n} %", "vacation": "Esta tienda está de descanso y no acepta pedidos por ahora.", "pers": "Personalización", "optional": "opcional", "from": "Desde", "replyFrom": "Respuesta de {n}"}, "it": {"saleOff": "-{n}%", "saleShop": "Saldi del negozio: -{n}%", "vacation": "Questo negozio è in pausa e al momento non accetta ordini.", "pers": "Personalizzazione", "optional": "facoltativo", "from": "Da", "replyFrom": "Risposta di {n}"}, "pt": {"saleOff": "{n}% de desconto", "saleShop": "Promoção da loja: {n}%", "vacation": "Esta loja está de pausa e não aceita pedidos agora.", "pers": "Personalização", "optional": "opcional", "from": "A partir de", "replyFrom": "Resposta de {n}"}, "nl": {"saleOff": "{n}% korting", "saleShop": "Winkeluitverkoop: {n}% korting", "vacation": "Deze winkel heeft even pauze en neemt nu geen bestellingen aan.", "pers": "Personalisatie", "optional": "optioneel", "from": "Vanaf", "replyFrom": "Reactie van {n}"}, "pl": {"saleOff": "-{n}%", "saleShop": "Wyprzedaż w sklepie: -{n}%", "vacation": "Ten sklep ma przerwę i teraz nie przyjmuje zamówień.", "pers": "Personalizacja", "optional": "opcjonalnie", "from": "Od", "replyFrom": "Odpowiedź od {n}"}, "ja": {"saleOff": "{n}%オフ", "saleShop": "ショップセール：{n}%オフ", "vacation": "このショップは現在お休み中で、注文を受け付けていません。", "pers": "名入れ・カスタマイズ", "optional": "任意", "from": "", "replyFrom": "{n}からの返信"}})) Object.assign(T[k], v);
 const t = () => Object.assign({}, T.en, T[lang]);
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -399,10 +404,18 @@ function stars(avg, n) {
 let favs = new Set((() => { try { return JSON.parse(localStorage.getItem('pc-favs') || '[]'); } catch { return []; } })());
 function saveFavs() { try { localStorage.setItem('pc-favs', JSON.stringify([...favs])); } catch {} $('#favDot').hidden = !favs.size; }
 function favBtn(p) { const on = favs.has(p.id); return `<button class="fav" data-fav="${esc(p.id)}" aria-pressed="${on}" aria-label="${esc(t().favAdd)}"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-4.4-7.5-10.1A4.4 4.4 0 0 1 12 7.6a4.4 4.4 0 0 1 7.5 2.8c0 5.7-7.5 10.1-7.5 10.1z" fill="${on ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2"/></svg></button>`; }
-function price(p) {
+const saleOf = st => (st && st.sale_percent && !(st.sale_until && Date.now() > st.sale_until)) ? st.sale_percent : 0;
+const lowPrice = p => (p.option_prices && p.option_prices.length) ? Math.min(...p.option_prices.map(Number)).toFixed(2) : p.price_fiat;
+const unitPrice = (p, choice) => { const i = ((p.options || [])[0] || {values: []}).values.indexOf(choice); return i >= 0 && p.option_prices && p.option_prices.length ? p.option_prices[i] : p.price_fiat; };
+const varies = p => p.option_prices && p.option_prices.length && new Set(p.option_prices.map(Number)).size > 1;
+function price(p, choice) {
   const cur = p.store.currency || '';
   if (p.price_fiat && cur) {
-    try { return Number(p.price_fiat).toLocaleString(lang, {style: 'currency', currency: cur}); } catch { return `${p.price_fiat} ${cur}`; }
+    const base = choice ? unitPrice(p, choice) : lowPrice(p), sale = saleOf(p.store);
+    const now = fiatTotal(base, 1, '', 0, sale);
+    const fmt = v => { try { return Number(v).toLocaleString(lang, {style: 'currency', currency: cur}); } catch { return `${v} ${cur}`; } };
+    const pre = !choice && varies(p) && t().from ? esc(t().from) + ' ' : '';
+    return sale ? `${pre}<span class="now">${fmt(now)}</span> <s class="was">${fmt(base)}</s> <span class="salepct">${esc(t().saleOff.replace('{n}', sale))}</span>` : pre + fmt(base);
   }
   return `${Number(p.price_hot).toLocaleString(lang)} HOT`;
 }
@@ -502,6 +515,8 @@ function renderShop(note) {
       ${st.tagline ? `<p class="stag">${esc(st.tagline)}</p>` : ''}${st.location ? `<p class="sloc">${esc(st.location)}</p>` : ''}
       <p class="sstats">${n ? `<span><b>★ ${avg.toFixed(1)}</b> (${n})</span>` : ''}<span>${t().count(all.length)}</span></p></div>
       <div class="sacts"><a class="ghostbtn" href="${DOWNLOAD_URL}">${esc(T_.contactApp)}</a></div></div>
+    ${st.vacation ? `<div class="vacnote"><b>${esc(T_.vacation)}</b>${st.vacation_note ? `<p>${esc(st.vacation_note)}</p>` : ''}</div>` : ''}
+    ${saleOf(st) ? `<div class="sannounce2"><b>${esc(T_.saleShop.replace('{n}', saleOf(st)))}</b></div>` : ''}
     ${st.announcement ? `<div class="sannounce2"><b>${esc(T_.announcement)}</b><p>${esc(st.announcement)}</p></div>` : ''}
     <nav class="stabs" aria-label="Shop">${tabs}</nav>${body}`;
   fillImages(main);
@@ -538,7 +553,7 @@ async function renderProduct(id) {
     `<li><span class="ic">✓</span>${esc(shipLine)}</li>`,
     st.policies ? `<li><span class="ic">✓</span>${esc(T_.returnsNote)}</li>` : ''].join('');
   const revs = page.reviews.length ? page.reviews.map(r =>
-    `<div class="rev"><span class="stars">${'★'.repeat(r.rating)}${'☆'.repeat(5 - r.rating)}</span><time>${new Date(r.created_at / 1000).toLocaleDateString(lang)}</time>${r.comment ? `<p>${esc(r.comment)}</p>` : ''}</div>`).join('')
+    `<div class="rev"><span class="stars">${'★'.repeat(r.rating)}${'☆'.repeat(5 - r.rating)}</span><time>${new Date(r.created_at / 1000).toLocaleDateString(lang)}</time>${r.comment ? `<p>${esc(r.comment)}</p>` : ''}${r.reply ? `<div class="rreply"><b>${esc(T_.replyFrom.replace('{n}', st.name))}</b><p>${esc(r.reply)}</p></div>` : ''}</div>`).join('')
     : `<p class="shop">${T_.noReviews}</p>`;
   const others = (state.products || []).filter(x => x.id !== p.id);
   const more = others.filter(x => x.store.id === st.id).slice(0, 6);
@@ -554,14 +569,16 @@ async function renderProduct(id) {
     <div class="side">
       ${sample ? `<div class="notice" role="status">${esc(T_.sampleNote)}</div>` : ''}
       <h1 class="ptitle">${esc(p.title)}</h1>
-      <div class="price">${price(p)}</div>
+      ${st.vacation ? `<div class="vacnote"><b>${esc(T_.vacation)}</b>${st.vacation_note ? `<p>${esc(st.vacation_note)}</p>` : ''}</div>` : ''}
+      <div class="price" id="ppPrice">${price(p)}</div>
       <div class="seller"><a class="slink" href="#/s/${encodeURIComponent(st.id)}">${esc(st.name)}</a>${sn ? `<span class="stars">${'★'.repeat(Math.round(savg))}${'☆'.repeat(5 - Math.round(savg))}</span>` : ''}</div>
       <ul class="facts">${facts}</ul>
       ${buyArea(p)}
       <div class="how" ${webMethods(p).length && p.price_fiat && st.currency ? 'hidden' : ''}><strong>${T_.howTitle}</strong><ol>${T_.how.map(x => `<li>${esc(x)}</li>`).join('')}</ol></div>
       <details open><summary>${esc(T_.itemDetails)}</summary>
         <ul class="facts"><li><span class="ic">✋</span>${esc((phys ? T_.madeBy : T_.digitalBy).replace('{n}', st.name))}</li></ul>
-        <div class="desc">${esc(p.description)}</div></details>
+        <div class="desc">${esc(p.description)}</div>
+        ${(p.tags || []).length ? `<div class="ptags">${p.tags.map(x => `<span>${esc(x)}</span>`).join('')}</div>` : ''}</details>
       ${phys || st.policies ? `<details open><summary>${esc(T_.shipReturns)}</summary>
         ${phys ? `<p>${T_.shipsTo}: ${p.ships_to.length ? esc(p.ships_to.join(', ')) : T_.worldwide}</p>` : ''}
         ${st.location ? `<p>${esc(T_.shipsFrom)}: ${esc(st.location)}</p>` : ''}
@@ -595,10 +612,11 @@ async function renderProduct(id) {
 function groupOf(c) { for (const [g, list] of Object.entries(GROUPS)) if (list.includes(c)) return g; return c; }
 
 // ---- buying in the browser (card / PayPal) -----------------------------------
-const fiatTotal = (price, qty, ship, pct = 0) => { const c = v => Math.round(Number(v || '0') * 100); return ((Math.round(c(price) * qty * (100 - (pct || 0)) / 100) + c(ship)) / 100).toFixed(2); };
+const fiatTotal = (price, qty, ship, pct = 0, sale = 0) => { const c = v => Math.round(Number(v || '0') * 100); const a = Math.round(c(price) * qty * (100 - (sale || 0)) / 100); return ((Math.round(a * (100 - (pct || 0)) / 100) + c(ship)) / 100).toFixed(2); };
 const money = (v, cur) => { try { return Number(v).toLocaleString(lang, {style: 'currency', currency: cur}); } catch { return `${v} ${cur}`; } };
 const webMethods = p => (p.store.methods || []).filter(m => (m === 'card' && p.store.card_link) || (m === 'paypal' && p.store.paypal_me) || (m === 'cash' && p.store.pickup && p.kind === 'physical'));
 function buyArea(p) {
+  if (p.store.vacation) return '';
   if (!p.in_stock) return `<button class="buy" disabled>${t().soldOut}</button>`;
   const ms = p.price_fiat && p.store.currency ? webMethods(p) : [];
   if (!ms.length) return `<a class="buy" href="${DOWNLOAD_URL}">${t().buy}</a><p class="shop" style="margin-top:8px">${t().hotOnly}</p>`;
@@ -609,6 +627,7 @@ function buyArea(p) {
     ${ships}
     <fieldset><legend>${t().payBy}</legend>${ms.map((m, i) => `<label class="opt"><input type="radio" name="m" value="${m}" ${i ? '' : 'checked'}> ${t()[m]}</label>`).join('')}</fieldset>
     ${(p.options || []).map((o, i) => `<label><span>${esc(o.name)}</span><select name="opt${i}" required><option value=""></option>${o.values.map(v => `<option>${esc(v)}</option>`).join('')}</select></label>`).join('')}
+    ${p.personalization ? `<label><span>${esc(t().pers)}${p.personalization_required ? '' : ` (${esc(t().optional)})`}</span><small class="shop">${esc(p.personalization)}</small><textarea name="pers" rows="2" maxlength="500" ${p.personalization_required ? 'required' : ''}></textarea></label>` : ''}
     ${phys ? `<label><span>${t().qty}</span><input type="number" name="qty" min="1" max="99" value="1" inputmode="numeric" style="max-width:110px"></label>` : ''}
     ${p.store.has_discounts ? `<label><span>${t().code}</span><input type="text" name="dcode" maxlength="20" autocomplete="off" spellcheck="false" style="text-transform:uppercase;max-width:220px"></label><p class="shop" id="codeMsg" style="margin:0" aria-live="polite"></p>` : ''}
     <div class="sum"><span>${t().total}<span id="shipNote">${phys && Number(p.shipping_fiat) ? ` (${t().shipping} ${money(p.shipping_fiat, p.store.currency)})` : ''}</span></span><b id="coTotal"></b></div>
@@ -639,7 +658,9 @@ function wireCheckout(p) {
     const qty = phys ? Math.min(99, Math.max(1, parseInt(f.qty.value) || 1)) : 1;
     const m = f.m.value || (f.querySelector('[name=m]:checked') || {}).value;
     const pickup = m === 'cash';
-    const total = fiatTotal(p.price_fiat, qty, phys && !pickup ? p.shipping_fiat : '', pct);
+    const choice = f.opt0 ? f.opt0.value : '';
+    const total = fiatTotal(unitPrice(p, choice), qty, phys && !pickup ? p.shipping_fiat : '', pct, saleOf(p.store));
+    if ($('#ppPrice')) $('#ppPrice').innerHTML = price(p, choice);
     $('#coTotal').textContent = money(total, cur);
     $('#payStep').hidden = pickup; $('#pickStep').hidden = !pickup;
     if ($('#shipNote')) $('#shipNote').hidden = pickup;
@@ -671,7 +692,8 @@ function wireCheckout(p) {
       await call('web_place_order', {product_id: p.id, method: f.querySelector('[name=m]:checked').value, quantity: qty,
         pay_note: f.note.value.trim(), address: phys && f.querySelector('[name=m]:checked').value !== 'cash' ? f.address.value.trim() : '', email: f.email.value.trim(), code,
         choices: (p.options || []).map((_, i) => f['opt' + i].value),
-        discount_code: f.dcode && pct ? f.dcode.value.trim().toUpperCase() : ''});
+        discount_code: f.dcode && pct ? f.dcode.value.trim().toUpperCase() : '',
+        personalization: f.pers ? f.pers.value.trim() : ''});
       saveOrder({code, title: p.title, at: Date.now()});
       location.hash = '#/order/' + code;
     } catch (err) {
@@ -691,7 +713,7 @@ async function renderOrder(code) {
   if (!o) { box.innerHTML = `<div class="empty">${t().orderNotFound}</div>`; return; }
   const stat = {placed: t().st_placed, shipped: t().st_shipped, delivered: t().st_delivered}[o.status] || o.status;
   let ship = {}; try { ship = o.shipment ? JSON.parse(o.shipment) : {}; } catch {}
-  const total = fiatTotal(o.price_fiat, o.kind === 'physical' ? o.quantity : 1, o.shipping_fiat, o.discount_percent || 0);
+  const total = fiatTotal(o.price_fiat, o.kind === 'physical' ? o.quantity : 1, o.shipping_fiat, o.discount_percent || 0, o.sale_percent || 0);
   box.innerHTML = `<h1>${t().orderTitle}</h1>
     <div class="stat ${o.status === 'placed' ? '' : 'ok'}">${esc(stat)}</div>
     <dl><dt></dt><dd><a href="#/p/${encodeURIComponent(o.product_id)}">${esc(o.title)}</a></dd>

@@ -46,6 +46,10 @@ fn store() -> Store {
         sections: vec![],
         pickup: String::new(),
         discounts: vec![],
+        sale_percent: 0,
+        sale_until: 0,
+        vacation: false,
+        vacation_note: String::new(),
     }
 }
 
@@ -68,6 +72,11 @@ fn product(store_hash: ActionHash) -> Product {
         options: vec![],
         section: String::new(),
         featured: false,
+        tags: vec![],
+        personalization: String::new(),
+        personalization_required: false,
+        option_prices: vec![],
+        option_stock: vec![],
     }
 }
 
@@ -139,6 +148,8 @@ async fn buy_deliver_and_review() {
         store_rev: None,
         discount_code: String::new(),
         discount_percent: 0,
+        sale_percent: 0,
+        personalization: String::new(),
     };
     let res: Result<Record, _> = bob_c.call_fallible(&bob, "create_order", bad.clone()).await;
     assert!(res.is_err(), "order price must match");
@@ -325,6 +336,8 @@ async fn buy_after_price_change() {
         store_rev: None,
         discount_code: String::new(),
         discount_percent: 0,
+        sale_percent: 0,
+        personalization: String::new(),
             },
         )
         .await;
@@ -411,6 +424,8 @@ async fn physical_order_ship_and_track() {
         store_rev: None,
         discount_code: String::new(),
         discount_percent: 0,
+        sale_percent: 0,
+        personalization: String::new(),
     };
 
     // No address, wrong shipping or too many items: rejected.
@@ -523,6 +538,8 @@ async fn card_order_for_handmade_item() {
         store_rev: None,
         discount_code: String::new(),
         discount_percent: 0,
+        sale_percent: 0,
+        personalization: String::new(),
     };
     let place = |o: Order| PlaceOrderInput { order: o, address: Some("Bob, 1 Main St, Toronto".into()) };
 
@@ -610,6 +627,7 @@ async fn web_order_in_browser() {
         code: code.into(),
         choices: vec![],
         discount_code: String::new(),
+        personalization: String::new(),
     };
     let ring_id = ring_rec.action_address();
     let planner_id = planner_rec.action_address();
@@ -790,6 +808,8 @@ async fn options_photos_shop_page_and_messages() {
             store_rev: None,
             discount_code: String::new(),
             discount_percent: 0,
+            sale_percent: 0,
+            personalization: String::new(),
         },
         address: Some("Bob, 1 Main St".into()),
     };
@@ -886,6 +906,8 @@ async fn discounts_pickup_and_photo_reviews() {
         store_rev: None,
         discount_code: code.into(),
         discount_percent: pct,
+        sale_percent: 0,
+        personalization: String::new(),
     };
     let ship = |o: Order| PlaceOrderInput { order: o, address: Some("Bob, Paris".into()) };
     let pick = |o: Order| PlaceOrderInput { order: o, address: None };
@@ -928,4 +950,112 @@ async fn discounts_pickup_and_photo_reviews() {
     let r: Record = bob_c.call(&bob, "create_review", review(2)).await;
     let back: Review = r.entry().to_app_option().unwrap().unwrap();
     assert_eq!(back.photos.len(), 2);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn sale_vacation_personalization_choice_prices_and_replies() {
+    let (conductors, cells) = setup().await;
+    let (alice_c, bob_c) = (conductors.get(0).unwrap(), conductors.get(1).unwrap());
+    let alice = cells[0].zome("marketplace");
+    let bob = cells[1].zome("marketplace");
+    let alice_key = cells[0].agent_pubkey().clone();
+
+    let mut s = store();
+    s.wallet_address = String::new();
+    s.card_link = "https://buy.stripe.com/test_123".into();
+    s.currency = "EUR".into();
+    let res: Result<Record, _> = alice_c.call_fallible(&alice, "create_store", Store { sale_percent: 95, ..s.clone() }).await;
+    assert!(res.is_err(), "sale at most 90 percent");
+    s.sale_percent = 20;
+    let store_rec: Record = alice_c.call(&alice, "create_store", s.clone()).await;
+
+    let mut p = product(store_rec.action_address().clone());
+    p.kind = "physical".into();
+    p.category = "jewelry".into();
+    p.price_hot = String::new();
+    p.price_fiat = "40".into();
+    p.shipping_fiat = "0".into();
+    p.options = vec![ProductOption { name: "Size".into(), values: vec!["S".into(), "L".into()] }];
+    p.option_prices = vec!["40".into(), "60".into()];
+    p.option_stock = vec![1, 5];
+    p.personalization = "Name to engrave".into();
+    p.personalization_required = true;
+    p.tags = vec!["boho".into(), "ring".into()];
+    let res: Result<Record, _> = alice_c.call_fallible(&alice, "create_product", Product { tags: vec!["Boho".into()], ..p.clone() }).await;
+    assert!(res.is_err(), "tags are lowercase");
+    let res: Result<Record, _> = alice_c.call_fallible(&alice, "create_product", Product { option_prices: vec!["40".into()], ..p.clone() }).await;
+    assert!(res.is_err(), "one price per choice");
+    let prod: Record = alice_c.call(&alice, "create_product", p).await;
+    await_consistency(&cells).await.unwrap();
+
+    let order = |choice: &str, price: &str, qty: u32, text: &str| PlaceOrderInput {
+        order: Order {
+            product_hash: prod.action_address().clone(),
+            seller: alice_key.clone(),
+            price_hot: String::new(),
+            buyer_wallet: String::new(),
+            tx_hash: String::new(),
+            quantity: qty,
+            shipping_hot: String::new(),
+            ship_to: None,
+            method: "card".into(),
+            price_fiat: price.into(),
+            shipping_fiat: "0".into(),
+            currency: "EUR".into(),
+            pay_note: "Bob".into(),
+            contact: None,
+            web_ref: String::new(),
+            choices: vec![choice.into()],
+            store_rev: None,
+            discount_code: String::new(),
+            discount_percent: 0,
+            sale_percent: 0,
+            personalization: text.into(),
+        },
+        address: Some("Bob, Paris".into()),
+    };
+    let res: Result<Record, _> = bob_c.call_fallible(&bob, "place_order", order("L", "40", 1, "Bob")).await;
+    assert!(res.is_err(), "L costs 60");
+    let res: Result<Record, _> = bob_c.call_fallible(&bob, "place_order", order("L", "60", 1, "")).await;
+    assert!(res.is_err(), "personalization is required");
+    let res: Result<Record, _> = bob_c.call_fallible(&bob, "place_order", order("S", "40", 2, "Bob")).await;
+    assert!(res.is_err(), "only one S left");
+    let rec: Record = bob_c.call(&bob, "place_order", order("L", "60", 1, "Bob")).await;
+    let o: Order = rec.entry().to_app_option().unwrap().unwrap();
+    assert_eq!(o.sale_percent, 20, "the shop sale is filled in");
+    assert_eq!(o.personalization, "Bob");
+    await_consistency(&cells).await.unwrap();
+
+    // Reviews get one public reply from the seller.
+    let review = Review {
+        product_hash: prod.action_address().clone(),
+        order_hash: rec.action_address().clone(),
+        rating: 5,
+        comment: "Lovely".into(),
+        photos: vec![],
+    };
+    let r: Record = bob_c.call(&bob, "create_review", review).await;
+    await_consistency(&cells).await.unwrap();
+    let res: Result<(), _> = bob_c
+        .call_fallible(&bob, "reply_to_review", marketplace::review::ReplyInput { review_hash: r.action_address().clone(), text: "me too".into() })
+        .await;
+    assert!(res.is_err(), "only the seller replies");
+    let _: () = alice_c
+        .call(&alice, "reply_to_review", marketplace::review::ReplyInput { review_hash: r.action_address().clone(), text: "Thank you!".into() })
+        .await;
+    await_consistency(&cells).await.unwrap();
+    let reply: Option<String> = bob_c.call(&bob, "get_review_reply", r.action_address().clone()).await;
+    assert_eq!(reply.as_deref(), Some("Thank you!"));
+
+    // Vacation: no new orders.
+    let _: Record = alice_c
+        .call(&alice, "update_store", marketplace::store::UpdateStoreInput {
+            original_store_hash: store_rec.action_address().clone(),
+            previous_store_hash: store_rec.action_address().clone(),
+            updated_store: Store { vacation: true, vacation_note: "Back in May".into(), ..s },
+        })
+        .await;
+    await_consistency(&cells).await.unwrap();
+    let res: Result<Record, _> = bob_c.call_fallible(&bob, "place_order", order("L", "60", 1, "Bob")).await;
+    assert!(res.is_err(), "shop is on vacation");
 }

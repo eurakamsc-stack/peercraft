@@ -22,6 +22,16 @@ pub const MAX_EXTRA_IMAGES: usize = 4;
 pub const MAX_OPTIONS: usize = 2;
 pub const MAX_OPTION_VALUES: usize = 30;
 pub const MAX_OPTION_CHARS: usize = 40;
+/// Search tags per product, like on most marketplaces.
+pub const MAX_TAGS: usize = 13;
+pub const MAX_TAG_CHARS: usize = 20;
+/// Longest personalization request and buyer answer.
+pub const MAX_PERSONALIZATION_PROMPT: usize = 200;
+pub const MAX_PERSONALIZATION_CHARS: usize = 500;
+/// Shop-wide sale: at most 90 percent off.
+pub const MAX_SALE_PERCENT: u8 = 90;
+/// Seller reply to a review (kept in the link tag, so it stays small).
+pub const MAX_REPLY_BYTES: usize = 900;
 
 pub fn invalid(msg: &str) -> ExternResult<ValidateCallbackResult> {
     Ok(ValidateCallbackResult::Invalid(msg.to_string()))

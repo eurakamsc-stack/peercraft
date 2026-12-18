@@ -97,7 +97,7 @@
   }
 
   function amount(o: Order) {
-    if (!isHotOrder(o)) return `${fiatTotal(o.price_fiat ?? "", o.quantity || 1, o.shipping_fiat ?? "", o.discount_percent ?? 0)} ${o.currency ?? ""}`;
+    if (!isHotOrder(o)) return `${fiatTotal(o.price_fiat ?? "", o.quantity || 1, o.shipping_fiat ?? "", o.discount_percent ?? 0, o.sale_percent ?? 0)} ${o.currency ?? ""}`;
     return (o.ship_to ? orderTotal(o.price_hot, o.quantity ?? 1, o.shipping_hot ?? "") : o.price_hot) + " HOT";
   }
 
@@ -157,7 +157,7 @@
     (tab === "all" || (tab === "new") === open(r)) &&
     (when === "all" || (r.physical && open(r) && (when === "week" ? ["late", "today", "tomorrow", "week"].includes(whenOf(r)) : whenOf(r) === when))) &&
     (how === "all" || (how === "hot" ? isHotOrder(r.order.value) : r.order.value.method === how)) &&
-    (!q.trim() || [r.title, r.order.value.pay_note ?? "", r.contact, r.order.value.discount_code ?? "", (r.order.value.choices ?? []).join(" ")].join(" ").toLowerCase().includes(q.trim().toLowerCase())))
+    (!q.trim() || [r.title, r.order.value.pay_note ?? "", r.contact, r.order.value.discount_code ?? "", (r.order.value.choices ?? []).join(" "), r.order.value.personalization ?? ""].join(" ").toLowerCase().includes(q.trim().toLowerCase())))
     .sort((a, b) => tab === "new" ? a.shipBy - b.shipBy : b.order.time - a.order.time));
   /** Group open orders by ship-by day, like a to-do list. */
   let groups = $derived.by(() => {
@@ -218,7 +218,8 @@
             {#each r.reports as rep}<div class="small err">⚑ {$t(("r_" + rep.reason) as any)}: {rep.message}</div>{/each}</td>
           <td>{amount(r.order.value)}
             {#if r.physical}<div class="muted small">× {r.order.value.quantity ?? 1}</div>{/if}
-            {#if r.order.value.choices?.length}<div class="choice">{r.order.value.choices.join(" · ")}</div>{/if}</td>
+            {#if r.order.value.choices?.length}<div class="choice">{r.order.value.choices.join(" · ")}</div>{/if}
+            {#if r.order.value.personalization}<div class="choice pers">✎ {r.order.value.personalization}</div>{/if}</td>
           {#if isHotOrder(r.order.value)}
             <td><code>{short(r.order.value.buyer_wallet)}</code></td>
             <td>HOT · <a href={net.explorer + r.order.value.tx_hash} target="_blank" rel="noreferrer"><code>{short(r.order.value.tx_hash)}</code></a></td>
@@ -258,6 +259,7 @@
 {/if}
 
 <style>
+  .pers { white-space: pre-wrap; }
   .check { display: flex; gap: 8px; align-items: center; margin-bottom: 16px; }
   .check input { width: auto; margin: 0; }
   .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin: 6px 0 20px; }

@@ -5,7 +5,7 @@ set -euo pipefail
 
 : "${BOOTSTRAP_URL:=https://dev-test-bootstrap2.holochain.org}"
 : "${RELAY_URL:=$BOOTSTRAP_URL}"
-: "${NETWORK_SEED:=PeerCraft-0.4.x}"
+: "${NETWORK_SEED:=PeerCraft-0.5.x}"
 : "${HAPP_PATH:=/happ/peercraft.happ}"
 : "${CONDUCTOR_PASSPHRASE:?Set CONDUCTOR_PASSPHRASE (keeps the keys of this node encrypted)}"
 APP_ID=peercraft

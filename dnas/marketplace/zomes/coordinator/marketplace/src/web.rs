@@ -47,6 +47,16 @@ pub struct WebStore {
     /// True when the shop has discount codes (check one with web_discount).
     #[serde(default)]
     pub has_discounts: bool,
+    /// Shop-wide sale percent in force now (0 = no sale) and when it ends (ms, 0 = open).
+    #[serde(default)]
+    pub sale_percent: u8,
+    #[serde(default)]
+    pub sale_until: i64,
+    /// True when the shop takes no orders right now.
+    #[serde(default)]
+    pub vacation: bool,
+    #[serde(default)]
+    pub vacation_note: String,
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone)]
@@ -84,6 +94,19 @@ pub struct WebProduct {
     pub section: String,
     #[serde(default)]
     pub featured: bool,
+    #[serde(default)]
+    pub tags: Vec<String>,
+    /// What the seller asks the buyer to write ("" = no personalization).
+    #[serde(default)]
+    pub personalization: String,
+    #[serde(default)]
+    pub personalization_required: bool,
+    /// Card/PayPal price per choice of the first option (empty = same price).
+    #[serde(default)]
+    pub option_prices: Vec<String>,
+    /// Items left per choice of the first option (empty = not tracked per choice).
+    #[serde(default)]
+    pub option_stock: Vec<u32>,
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone)]
@@ -91,6 +114,9 @@ pub struct WebReview {
     pub rating: u32,
     pub comment: String,
     pub created_at: i64,
+    /// The seller's public answer, or "".
+    #[serde(default)]
+    pub reply: String,
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone)]
@@ -113,6 +139,7 @@ fn web_store(store_hash: &ActionHash) -> ExternResult<Option<WebStore>> {
         return Ok(None);
     };
     let methods: Vec<String> = ["hot", "card", "paypal", "cash"].iter().filter(|m| store.accepts(m)).map(|m| m.to_string()).collect();
+    let sale_percent = store.sale_at(sys_time()?.as_micros());
     Ok(Some(WebStore {
         id: store_hash.to_string(),
         name: store.name,
@@ -130,6 +157,10 @@ fn web_store(store_hash: &ActionHash) -> ExternResult<Option<WebStore>> {
         sections: store.sections,
         pickup: store.pickup,
         has_discounts: !store.discounts.is_empty(),
+        sale_percent,
+        sale_until: store.sale_until,
+        vacation: store.vacation,
+        vacation_note: store.vacation_note,
     }))
 }
 
@@ -149,6 +180,7 @@ fn reviews(original: &ActionHash) -> ExternResult<Vec<WebReview>> {
             rating: review.rating,
             comment: review.comment,
             created_at: record.action().timestamp().as_micros(),
+            reply: crate::review::review_reply(record.action_address())?.unwrap_or_default(),
         });
     }
     out.sort_by(|a, b| b.created_at.cmp(&a.created_at));
@@ -183,7 +215,7 @@ fn web_product(original: &ActionHash) -> ExternResult<Option<(WebProduct, String
         (true, true) => "0".to_string(),
         (true, false) => product.shipping_hot.clone(),
     };
-    let in_stock = product.stock.map_or(true, |n| n > 0);
+    let in_stock = product.stock.map_or(true, |n| n > 0) && (product.option_stock.is_empty() || product.option_stock.iter().any(|n| *n > 0));
     let ships_to = product.ships_to.clone();
     let shipping_fiat = match (physical, product.price_fiat.is_empty(), product.shipping_fiat.is_empty()) {
         (true, false, true) => "0".to_string(),
@@ -211,6 +243,11 @@ fn web_product(original: &ActionHash) -> ExternResult<Option<(WebProduct, String
             options: product.options,
             section: product.section,
             featured: product.featured,
+            tags: product.tags,
+            personalization: product.personalization,
+            personalization_required: product.personalization_required,
+            option_prices: product.option_prices,
+            option_stock: product.option_stock,
         },
         product.cover_image,
         reviews,

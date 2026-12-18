@@ -285,7 +285,7 @@ pub fn ship_order(input: ShipOrderInput) -> ExternResult<Record> {
         SHIPMENT_MIME.into(),
         &data,
     )?;
-    reduce_stock(&order.product_hash, order.units())?;
+    reduce_stock(&order.product_hash, order.units(), &order.choices)?;
     Ok(record)
 }
 
@@ -315,7 +315,7 @@ fn serde_json_bytes(s: &Shipment) -> ExternResult<Vec<u8>> {
     .into_bytes())
 }
 
-fn reduce_stock(product_hash: &ActionHash, units: u32) -> ExternResult<()> {
+fn reduce_stock(product_hash: &ActionHash, units: u32, choices: &[String]) -> ExternResult<()> {
     let original = original_product_hash(product_hash)?;
     let Some(latest) = crate::product::get_latest_product(original.clone())? else {
         return Ok(());
@@ -325,11 +325,17 @@ fn reduce_stock(product_hash: &ActionHash, units: u32) -> ExternResult<()> {
         .to_app_option()
         .map_err(|e| wasm_error!(e))?
         .ok_or(guest("Product has no entry"))?;
-    let Some(left) = product.stock else {
+    let choice = product.first_choice(choices).filter(|_| !product.option_stock.is_empty());
+    if product.stock.is_none() && choice.is_none() {
         return Ok(());
-    };
+    }
     let mut updated = product;
-    updated.stock = Some(left.saturating_sub(units));
+    if let Some(left) = updated.stock {
+        updated.stock = Some(left.saturating_sub(units));
+    }
+    if let Some(i) = choice {
+        updated.option_stock[i] = updated.option_stock[i].saturating_sub(units);
+    }
     crate::product::update_product(crate::product::UpdateProductInput {
         original_product_hash: original,
         previous_product_hash: latest.action_address().clone(),

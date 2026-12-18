@@ -55,6 +55,7 @@ pub enum LinkTypes {
     AllReports,
     HiddenStores,
     AgentToMessages,
+    ReviewReplies,
 }
 
 // Validation you perform during the genesis process. Nobody else on the network performs it, only you.
@@ -292,6 +293,7 @@ pub fn validate(op: Op) -> ExternResult<ValidateCallbackResult> {
             LinkTypes::AgentToOrders => validate_create_link_agent_to_orders(action),
             LinkTypes::OrderToReports | LinkTypes::AgentToReports | LinkTypes::AllReports | LinkTypes::HiddenStores => validate_create_link_reports(action),
             LinkTypes::AgentToMessages => validate_create_link_message(action),
+            LinkTypes::ReviewReplies => validate_create_link_review_replies(action),
         },
         FlatOp::Link(OpLink::DeleteLink {
             link_type,
@@ -323,7 +325,7 @@ pub fn validate(op: Op) -> ExternResult<ValidateCallbackResult> {
             LinkTypes::AgentToOrders => {
                 validate_delete_link_agent_to_orders(action, original_action)
             }
-            LinkTypes::OrderToReports | LinkTypes::AgentToReports | LinkTypes::AllReports | LinkTypes::HiddenStores | LinkTypes::AgentToMessages => validate_delete_link_own(action, original_action),
+            LinkTypes::OrderToReports | LinkTypes::AgentToReports | LinkTypes::AllReports | LinkTypes::HiddenStores | LinkTypes::AgentToMessages | LinkTypes::ReviewReplies => validate_delete_link_own(action, original_action),
         },
         FlatOp::CreateRecord(store_record) => {
             match store_record {
@@ -619,6 +621,7 @@ pub fn validate(op: Op) -> ExternResult<ValidateCallbackResult> {
                     LinkTypes::AgentToOrders => validate_create_link_agent_to_orders(action),
                     LinkTypes::OrderToReports | LinkTypes::AgentToReports | LinkTypes::AllReports | LinkTypes::HiddenStores => validate_create_link_reports(action),
             LinkTypes::AgentToMessages => validate_create_link_message(action),
+            LinkTypes::ReviewReplies => validate_create_link_review_replies(action),
                 },
                 // Complementary validation to the `Link(OpLink::DeleteLink { .. })` Op, in which the record itself is validated
                 // If you want to optimize performance, you can remove the validation for a link type here and keep it in `Link`
@@ -668,7 +671,7 @@ pub fn validate(op: Op) -> ExternResult<ValidateCallbackResult> {
                         LinkTypes::AgentToOrders => {
                             validate_delete_link_agent_to_orders(action, create_link)
                         }
-                        LinkTypes::OrderToReports | LinkTypes::AgentToReports | LinkTypes::AllReports | LinkTypes::HiddenStores | LinkTypes::AgentToMessages => validate_delete_link_own(action, create_link),
+                        LinkTypes::OrderToReports | LinkTypes::AgentToReports | LinkTypes::AllReports | LinkTypes::HiddenStores | LinkTypes::AgentToMessages | LinkTypes::ReviewReplies => validate_delete_link_own(action, create_link),
                     }
                 }
                 OpRecord::CreatePrivateEntry { .. } => Ok(ValidateCallbackResult::Valid),

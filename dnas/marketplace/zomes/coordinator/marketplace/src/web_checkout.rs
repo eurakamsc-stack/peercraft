@@ -43,6 +43,9 @@ pub struct WebOrderInput {
     /// A discount code the buyer typed, or "".
     #[serde(default)]
     pub discount_code: String,
+    /// The buyer's answer to the product's personalization request, or "".
+    #[serde(default)]
+    pub personalization: String,
 }
 
 #[derive(Serialize, Deserialize, Debug)]
@@ -64,6 +67,9 @@ pub struct WebOrderStatus {
     /// Percent off the item price from a discount code (0 when none).
     #[serde(default)]
     pub discount_percent: u8,
+    /// Shop sale in force when the order was placed.
+    #[serde(default)]
+    pub sale_percent: u8,
     pub placed_at: i64,
     /// "placed" (waiting for the seller), "shipped" or "delivered" (file ready).
     pub status: String,
@@ -196,7 +202,7 @@ pub fn web_place_order(input: WebOrderInput) -> ExternResult<WebOrderPlaced> {
         shipping_hot: String::new(),
         ship_to,
         method: input.method,
-        price_fiat: product.price_fiat.clone(),
+        price_fiat: product.fiat_price_for(&input.choices),
         shipping_fiat: if physical && !pickup { product.shipping_fiat.clone() } else { String::new() },
         currency: store.currency,
         pay_note: input.pay_note.trim().to_string(),
@@ -206,6 +212,8 @@ pub fn web_place_order(input: WebOrderInput) -> ExternResult<WebOrderPlaced> {
         store_rev: Some(store_record.action_address().clone()),
         discount_code,
         discount_percent,
+        sale_percent: 0, // set by create_order from the shop's current sale
+        personalization: input.personalization.trim().to_string(),
     };
     let record = crate::order::create_order(order)?;
     Ok(WebOrderPlaced {
@@ -242,6 +250,7 @@ pub fn web_order_status(code: String) -> ExternResult<Option<WebOrderStatus>> {
         shipping_fiat: order.shipping_fiat.clone(),
         currency: order.currency.clone(),
         discount_percent: order.discount_percent,
+        sale_percent: order.sale_percent,
         placed_at: record.action().timestamp().as_micros(),
         status: "placed".into(),
         shipment: String::new(),
