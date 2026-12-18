@@ -40,7 +40,7 @@ hc client call -p $ADMIN enable-app "$APP_ID" >/dev/null || true
 
 export HC_GW_ADMIN_WS_URL="ws://127.0.0.1:$ADMIN"
 export HC_GW_ALLOWED_APP_IDS="$APP_ID"
-export HC_GW_ALLOWED_FNS_peercraft="marketplace/web_list_products,marketplace/web_get_product,marketplace/web_product_image,marketplace/web_place_order,marketplace/web_order_status,marketplace/web_download,marketplace/web_report,marketplace/web_product_photo,marketplace/web_store_banner,marketplace/web_discount"
+export HC_GW_ALLOWED_FNS_peercraft="marketplace/web_list_products,marketplace/web_get_product,marketplace/web_product_image,marketplace/web_place_order,marketplace/web_order_status,marketplace/web_download,marketplace/web_report,marketplace/web_product_photo,marketplace/web_store_banner,marketplace/web_get_store,marketplace/web_discount"
 export HC_GW_ADDRESS="${HC_GW_ADDRESS:-0.0.0.0}"
 export HC_GW_PORT="${HC_GW_PORT:-8090}"
 # Warnings only: request logs would include the buyer details carried in order URLs.

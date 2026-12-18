@@ -325,6 +325,16 @@ pub fn web_product_photo(input: WebPhotoInput) -> ExternResult<String> {
     Ok(all.get(input.n as usize).cloned().unwrap_or_default())
 }
 
+/// One shop by id, so its page shows even before it has listings; None when unknown or hidden.
+#[hdk_extern]
+pub fn web_get_store(id: String) -> ExternResult<Option<WebStore>> {
+    let hash = parse_hash(&id)?;
+    if crate::report::hidden_stores()?.contains(&hash) {
+        return Ok(None);
+    }
+    web_store(&hash)
+}
+
 /// Shop cover photo (a data: URL); "" when there is none or the shop is hidden.
 #[hdk_extern]
 pub fn web_store_banner(id: String) -> ExternResult<String> {

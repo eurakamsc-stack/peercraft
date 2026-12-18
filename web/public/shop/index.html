@@ -482,7 +482,12 @@ const SAMPLE_LOC = {'mira-atelier':'Lisbon, Portugal','night-tape':'Berlin, Germ
 function renderShop(note) {
   const main = $('#main'), T_ = t();
   const all = (state.products || []).filter(p => p.store.id === state.store);
-  const st0 = (all[0] || {}).store || {name: '…'};
+  state.storeInfo = state.storeInfo || {};
+  if (!all.length && !state.demo && !(state.store in state.storeInfo) && !state.store.startsWith('sample-')) {
+    state.storeInfo[state.store] = null;
+    call('web_get_store', state.store).then(x => { state.storeInfo[state.store] = x; }).catch(() => {}).finally(() => { if (state.store) renderShop(note); });
+  }
+  const st0 = (all[0] || {}).store || state.storeInfo[state.store] || {name: '…'};
   const sample = st0.id && st0.id.startsWith('sample-');
   const st = sample ? {...st0, location: SAMPLE_LOC[st0.id.slice(7)] || '', tagline: T_.sampleTag, announcement: T_.sampleAnn, policies: T_.samplePol, sections: [...new Set(all.map(p => T_.cat[p.category] || p.category))]} : st0;
   const secOf = p => sample ? (T_.cat[p.category] || p.category) : (p.section || '');
