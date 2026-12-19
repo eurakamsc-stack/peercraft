@@ -167,10 +167,25 @@ export function item<T>(record: Record, hash?: ActionHash): Item<T> {
 
 const targets = (links: Link[]) => links.map(l => l.target as ActionHash);
 
+/**
+ * Copy of a value with plain arrays and objects only. The desktop shell (Kangaroo) sends each
+ * zome call to its signer through Electron IPC, which structured-clones it, and a Svelte $state
+ * proxy cannot be cloned ("An object could not be cloned"): a call carrying, for example, tags
+ * straight from component state failed in the app while working in a browser. Byte arrays
+ * (hashes, files) are kept as they are.
+ */
+export function plain<T>(v: T): T {
+  if (Array.isArray(v)) return v.map(plain) as T;
+  if (v && typeof v === "object" && Object.getPrototypeOf(v) === Object.prototype)
+    return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, plain(x)])) as T;
+  return v;
+}
+
 export function api(client: AppClient) {
   // The desktop shell (Kangaroo) opens this window a moment before its zome call
   // signer is ready, so the first calls can fail with "signer undefined": retry those.
   const call = async <T>(fn_name: string, payload: unknown = null): Promise<T> => {
+    payload = plain(payload);
     for (let i = 0; ; i++) {
       try {
         return (await client.callZome({ role_name: "marketplace", zome_name: "marketplace", fn_name, payload })) as T;

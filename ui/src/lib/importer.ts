@@ -115,8 +115,9 @@ const EXTRA_IMAGE = /^(image|bild|imagen|immagine|imagem|afbeelding) ?([2-9]|10)
 /** Search words from a tags cell: comma separated, at most 13, each up to 20 letters. */
 export function splitTags(cell: string): string[] {
   const out: string[] = [];
-  for (const t of cell.split(/[,;|]/).map(x => x.trim().toLowerCase()).filter(Boolean)) {
-    const w = t.slice(0, 20).trim();
+  // Etsy writes spaces inside a tag as "_" (gift_for_her): show them as words.
+  for (const t of cell.split(/[,;|]/).map(x => x.replace(/_/g, " ").replace(/\s+/g, " ").trim().toLowerCase()).filter(Boolean)) {
+    const w = [...t].slice(0, 20).join("").trim();
     if (w && !out.includes(w)) out.push(w);
     if (out.length >= 13) break;
   }

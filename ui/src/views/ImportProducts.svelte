@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { DIGITAL_CATEGORIES, PHYSICAL_CATEGORIES, type Api, type Item, type Store } from "../lib/api";
+  import { DIGITAL_CATEGORIES, PHYSICAL_CATEGORIES, type Api, type Item, type Product, type Store } from "../lib/api";
   import { imageToDataUrl } from "../lib/files";
   import { t } from "../lib/i18n";
   import { detectColumns, parseCsv, toDrafts, toFiat, toHot, type Draft, type Field } from "../lib/importer";
@@ -75,27 +75,36 @@
 
   async function run() {
     busy = true; progress = 0; msg = "";
-    let ok = 0, noImage = 0, updated = 0;
+    let ok = 0, noImage = 0, updated = 0, failed = 0, firstError = "";
     const ship = (shipping.trim() || "0").replace(",", ".");
-    // Listings already in the shop (same title): fill in what they miss (photos, tags) instead of adding twice.
-    const existing = new Map((await api.productsForStore(store.hash).catch(() => [])).map(p => [same_(p.value.title), p]));
+    // Listings already in the shop (same title): fill in what they miss (photos, tags) instead of
+    // adding twice. Earlier imports may have added the same listing more than once: fill every copy.
+    const existing = new Map<string, Item<Product>[]>();
+    for (const p of await api.productsForStore(store.hash).catch(() => [] as Item<Product>[])) {
+      const k = same_(p.value.title);
+      existing.set(k, [...(existing.get(k) ?? []), p]);
+    }
     for (const d of chosen) {
       try {
-        const have = existing.get(same_(d.title));
-        if (have) {
-          const v = { ...have.value };
-          let changed = false;
-          if (!v.cover_image && d.image) { v.cover_image = await cover(d.image); changed ||= !!v.cover_image; }
-          if (!(v.images?.length) && d.images.length) {
-            const imgs = (await Promise.all(d.images.map(cover))).filter(Boolean).slice(0, 4);
-            if (imgs.length) { v.images = imgs; changed = true; }
-          }
-          if (!(v.tags?.length) && d.tags.length) { v.tags = d.tags; changed = true; }
-          if ((!v.category || v.category === "other") && d.category !== "other") { v.category = d.category; changed = true; }
-          if (changed) {
-            const latest = await api.latestProduct(have.hash);
-            await api.updateProduct(have.hash, latest?.signed_action.hashed.hash ?? have.hash, v);
-            updated++;
+        const copies = existing.get(same_(d.title));
+        if (copies) {
+          // Download the photos once per row, only when some copy needs them.
+          let coverImg: string | undefined, extra: string[] | undefined;
+          for (const have of copies) {
+            const v = { ...have.value };
+            let changed = false;
+            if (!v.cover_image && d.image) { coverImg ??= await cover(d.image); v.cover_image = coverImg; changed ||= !!coverImg; }
+            if (!(v.images?.length) && d.images.length) {
+              extra ??= (await Promise.all(d.images.map(cover))).filter(Boolean).slice(0, 4);
+              if (extra.length) { v.images = extra; changed = true; }
+            }
+            if (!(v.tags?.length) && d.tags.length) { v.tags = [...d.tags]; changed = true; }
+            if ((!v.category || v.category === "other") && d.category !== "other") { v.category = d.category; changed = true; }
+            if (changed) {
+              const latest = await api.latestProduct(have.hash);
+              await api.updateProduct(have.hash, latest?.signed_action.hashed.hash ?? have.hash, v);
+              updated++;
+            }
           }
           progress++;
           continue;
@@ -106,18 +115,19 @@
         const price_fiat = fiat(d), price_hot = hot(d);
         await api.createProduct({
           store_hash: store.hash, title: d.title, description: d.description,
-          price_hot, price_fiat, category: d.category, cover_image: img, images, tags: d.tags,
+          price_hot, price_fiat, category: d.category, cover_image: img, images, tags: [...d.tags],
           ...(kind === "physical"
             ? { kind: "physical", stock: d.quantity, ships_to: [], processing_days: Math.min(90, Math.max(0, Number(days) || 0)),
                 shipping_fiat: price_fiat ? ship : "", shipping_hot: price_hot ? "0" : "" }
             : { kind: "digital", stock: null, ships_to: [], processing_days: 0, shipping_fiat: "", shipping_hot: "" }),
         });
         ok++;
-      } catch (e: any) { msg = e?.message ?? String(e); }
+      } catch (e: any) { failed++; firstError ||= `${d.title}: ${e?.message ?? String(e)}`; }
       progress++;
     }
     busy = false;
     report = $t(kind === "physical" ? "impDonePhys" : "impDone").replace("{n}", String(ok)) + (updated ? " " + $t("impUpdated").replace("{n}", String(updated)) : "") + (noImage ? " " + $t("impNoImg").replace("{n}", String(noImage)) : "");
+    if (failed) msg = $t("impFailed").replace("{n}", String(failed)) + " " + firstError;
     done();
   }
 </script>
