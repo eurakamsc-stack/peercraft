@@ -15,11 +15,8 @@
 body{margin:0;background:#fff;color:var(--ink);font:17px/1.6 "Inter Tight",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
 a{color:inherit}
 :focus-visible{outline:3px solid #1f3fbf;outline-offset:2px}
-header{display:flex;align-items:center;gap:16px;padding:14px max(16px,2.4vw);border-bottom:1px solid var(--line)}
+header{border-bottom:1px solid var(--line)}
 .logo{text-decoration:none;font-weight:600;font-size:24px;letter-spacing:-.04em}.logo span{color:var(--brand)}
-header nav{margin-left:auto;display:flex;gap:6px;align-items:center}
-header nav a{text-decoration:none;font-weight:500;padding:9px 14px;border-radius:999px}
-header nav a:hover{background:var(--card)}header nav a{white-space:nowrap}@media (max-width:480px){header{gap:8px}header nav{gap:0}header nav a{padding:8px 8px;font-size:15px}}
 select{font:inherit;font-size:14px;border:1px solid #d6d6d6;border-radius:99px;padding:8px 12px;background:#fff}
 main{max-width:1080px;margin:0 auto;padding:56px max(16px,2.4vw) 80px;display:grid;grid-template-columns:220px 1fr;gap:56px}
 h1{font-weight:600;font-size:clamp(36px,5vw,60px);letter-spacing:-.04em;line-height:1;margin:0 0 16px}
@@ -37,11 +34,7 @@ p.t{max-width:66ch;margin:0 0 12px}
 </style>
 </head>
 <body>
-<header>
-  <a class="logo" href="/">Peer<span>Craft</span></a>
-  <nav><a href="/shop/" data-t="shop">Shop</a><a href="/pricing/" data-t="price">Pricing</a><a href="/download" data-t="app">Get the app</a>
-  <select id="lang" aria-label="Language"><option value="en">English</option><option value="tr">Türkçe</option></select></nav>
-</header>
+<header id="pchead"></header>
 <main>
   <div class="intro"><h1 data-t="h1">Help</h1><p data-t="lead">PeerCraft connects buyers and makers directly. There is no company in the middle, so you pay the seller yourself and talk to them directly. Here is how it works.</p></div>
   <aside><a href="#buy" data-t="nBuy">Buying</a><a href="#pay" data-t="nPay">Payments and protection</a><a href="#sell" data-t="nSell">Selling</a><a href="#problem" data-t="nProb">If something goes wrong</a><a href="#privacy" data-t="nPriv">Your data</a></aside>
@@ -53,6 +46,7 @@ p.t{max-width:66ch;margin:0 0 12px}
     <section id="privacy"><h2 data-t="nPriv">Your data</h2><ol data-l="priv"></ol><p class="note" data-t="draft">The full terms of use are being finalised and will be published here soon.</p></section>
   </div>
 </main>
+<script src="/nav.js"></script>
 <script>
 const T={
 en:{shop:"Shop",price:"Pricing",app:"Get the app",h1:"Help",lead:"PeerCraft connects buyers and makers directly. There is no company in the middle, so you pay the seller yourself and talk to them directly. Here is how it works.",
@@ -72,11 +66,8 @@ priv:["Merkezi bir veritabanı yok. Dükkânlar ve siparişler uygulamayı kulla
 function set(l){const t=T[l]||T.en;document.documentElement.lang=l;
 document.querySelectorAll("[data-t]").forEach(e=>{if(t[e.dataset.t])e.textContent=t[e.dataset.t]});
 document.querySelectorAll("[data-l]").forEach(e=>{e.replaceChildren(...t[e.dataset.l].map(x=>{const li=document.createElement("li");li.textContent=x;return li}))});
-document.getElementById("lang").value=l;document.title=t.h1+" · PeerCraft"}
-const saved=localStorage.getItem("pc-lang");
-const l=new URLSearchParams(location.search).get("lang")||saved||(navigator.language||"en").slice(0,2);
-set(T[l]?l:"en");
-document.getElementById("lang").onchange=e=>{localStorage.setItem("pc-lang",e.target.value);set(e.target.value)};
+document.title=t.h1+" · PeerCraft"}
+pcHeader(document.getElementById("pchead"),"",set);
 </script>
 </body>
 </html>

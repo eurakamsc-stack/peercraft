@@ -48,8 +48,8 @@ body{background:#111;color:#ececec}
 .logo b{font-weight:600;font-size:24px;letter-spacing:-.04em;color:#fff}
 .logo .lp{color:#111}.logo .lc{color:#ff5b1f}
 .logo small,.where{font-family:ui-monospace,"SF Mono",Menlo,monospace;font-size:12px;letter-spacing:.12em;color:#8a8a8a;text-transform:uppercase}
-.nav{display:flex;gap:34px}
-.nav a{text-decoration:none;color:#9a9a9a;font-size:18px;padding-bottom:4px}
+.nav{display:flex;gap:clamp(14px,1.9vw,34px)}
+.nav a{text-decoration:none;color:#9a9a9a;font-size:clamp(15px,1.2vw,18px);padding-bottom:4px;white-space:nowrap}
 .nav a:first-child{color:#fff;border-bottom:2px solid #fff}
 .nav a:hover{color:#fff}
 .top .menu-btn{position:static;display:none;color:#fff;mix-blend-mode:normal}
@@ -120,7 +120,7 @@ html=f'''<!DOCTYPE html>
 <div class="head">
 <header class="top">
   <a class="logo" href="#top"><b><span class="lp">peer</span><span class="lc">craft</span></b><small data-t="sub">Handmade &amp; digital marketplace</small></a>
-  <nav class="nav"><a href="#top" data-t="idx">Home</a><a href="shop/" data-t="m3">Browse the shop</a><a href="#what" data-t="m1">What you can sell</a><a href="#how" data-t="m2">How it works</a><a href="#sellers" data-t="m4">For sellers</a><a href="#faq" data-t="m5">Questions</a></nav>
+  <nav class="nav"><a href="#top" data-t="idx">Home</a><a href="shop/" data-t="m3">Browse the shop</a><a href="#what" data-t="m1">What you can sell</a><a href="#how" data-t="m2">How it works</a><a href="#sellers" data-t="m4">For sellers</a><a href="/pricing/" data-t="m6">Pricing</a><a href="#faq" data-t="m5">Questions</a></nav>
   <select id="langSel" class="langsel" aria-label="Language"></select>
   <button class="corner menu-btn" id="menuBtn" aria-expanded="false" aria-controls="menu" data-t="menu">Menu</button>
 </header>
