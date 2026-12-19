@@ -5,7 +5,7 @@ var LINKS=[["idx","/"],["m3","/shop/"],["m1","/#what"],["m2","/#how"],["m4","/#s
 var css=".pc-top{display:flex;align-items:center;justify-content:space-between;padding:26px 3.4vw;gap:20px;background:#fff;color:#111;font-family:'Inter Tight',system-ui,sans-serif}"+
 ".pc-top .pc-logo{display:flex;flex-direction:column;gap:3px;text-decoration:none;line-height:1;flex:none}.pc-top .pc-logo b{font-weight:600;font-size:24px;letter-spacing:-.04em;color:#111}.pc-top .pc-logo .lc{color:#ff5b1f}"+
 ".pc-top .pc-logo small{font-family:ui-monospace,'SF Mono',Menlo,monospace;font-size:12px;letter-spacing:.12em;color:#8a8a8a;text-transform:uppercase}"+
-".pc-top nav{margin-right:auto;display:flex;gap:clamp(14px,1.9vw,34px);overflow-x:auto;scrollbar-width:none}.pc-top nav::-webkit-scrollbar{display:none}"+
+".pc-top nav{margin-left:auto;display:flex;gap:clamp(14px,1.9vw,34px);overflow-x:auto;scrollbar-width:none}.pc-top nav::-webkit-scrollbar{display:none}"+
 ".pc-top nav a{text-decoration:none;color:#6b6b6b;font-size:clamp(15px,1.2vw,18px);padding-bottom:4px;white-space:nowrap;border-bottom:2px solid transparent}.pc-top nav a:hover{color:#111}.pc-top nav a.on{color:#111;border-bottom-color:#111}"+
 ".pc-top select{font:inherit;font-size:14px;border:1px solid #d6d6d6;border-radius:99px;padding:7px 14px;background:#fff;color:#111;flex:none}"+
 
