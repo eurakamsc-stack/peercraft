@@ -21,6 +21,7 @@
   import { theme, isDark } from "./lib/theme";
   import Sales from "./views/Sales.svelte";
   import Settings from "./views/Settings.svelte";
+  import { startAiBridge } from "./lib/ai-bridge";
 
   const clientStore = createClientStore();
   setContext(CLIENT_CONTEXT_KEY, clientStore);
@@ -35,6 +36,8 @@
   let flash = $state("");
 
   let api = $derived($clientStore.client ? makeApi($clientStore.client) : null);
+  // Requests from the seller's own AI app (Settings > AI assistant), desktop only.
+  $effect(() => { if (api) startAiBridge(api); });
 
   function go(v: View | "import") { view = v === "import" ? "shop" : v; product = null; flash = ""; }
   const managerViews: View[] = ["dash", "shop", "editshop", "sales", "settings", "msgs", "stats", "reports", "marketing", "finances", "help"];

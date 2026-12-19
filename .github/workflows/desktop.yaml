@@ -18,7 +18,7 @@ on:
         default: false
 
 env:
-  APP_VERSION: 0.6.13
+  APP_VERSION: 0.6.14
 
 jobs:
   webhapp:
@@ -199,6 +199,15 @@ jobs:
       - env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: gh release upload "v$APP_VERSION" peercraft.happ -R "$GITHUB_REPOSITORY" --clobber
+      # The PeerCraft extension for Claude desktop (Settings > AI assistant links to it).
+      - uses: actions/checkout@v4
+        with:
+          path: src
+      - env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          (cd src/mcp && zip -X ../../peercraft.mcpb manifest.json server.mjs icon.png)
+          gh release upload "v$APP_VERSION" peercraft.mcpb -R "$GITHUB_REPOSITORY" --clobber
       - env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |

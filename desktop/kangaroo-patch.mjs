@@ -13,6 +13,7 @@ function edit(file, anchor, replacement) {
 }
 
 fs.copyFileSync(path.join(here, 'pc-network.ts'), 'src/main/pc-network.ts');
+fs.copyFileSync(path.join(here, 'pc-ai.ts'), 'src/main/pc-ai.ts');
 
 // const.ts: export the binaries folder.
 edit('src/main/const.ts', "const BINARIES_DIRECTORY = path.join(RESOURCES_DIRECTORY, 'bins');",
@@ -43,7 +44,8 @@ edit('src/main/holochainManager.ts', "    conductorConfig.network.relay_url = re
 
 // index.ts: settings calls from the app window; saving restarts the app.
 edit('src/main/index.ts', "  ipcMain.handle('get-name-and-version', () => ({",
-  `  ipcMain.handle('pc-net-get', () => pcNetInfo(BINARIES_DIRECTORY));
+  `  registerPcAi();
+  ipcMain.handle('pc-net-get', () => pcNetInfo(BINARIES_DIRECTORY));
   ipcMain.handle('pc-net-set', (_e, n: PcNet) => {
     writePcNet(n);
     app.relaunch();
@@ -52,7 +54,7 @@ edit('src/main/index.ts', "  ipcMain.handle('get-name-and-version', () => ({",
   ipcMain.handle('get-name-and-version', () => ({`);
 const idx = fs.readFileSync('src/main/index.ts', 'utf-8');
 fs.writeFileSync('src/main/index.ts',
-  "import { pcNetInfo, writePcNet, PcNet } from './pc-network';\nimport { BINARIES_DIRECTORY as PC_BINARIES_DIRECTORY } from './const';\n" +
+  "import { pcNetInfo, writePcNet, PcNet } from './pc-network';\nimport { registerPcAi } from './pc-ai';\nimport { BINARIES_DIRECTORY as PC_BINARIES_DIRECTORY } from './const';\n" +
   idx.replaceAll('pcNetInfo(BINARIES_DIRECTORY)', 'pcNetInfo(PC_BINARIES_DIRECTORY)'));
 
 // preload: expose the two calls to the PeerCraft UI.
@@ -60,6 +62,20 @@ fs.appendFileSync('src/preload/happ.ts', `
 contextBridge.exposeInMainWorld('__PEERCRAFT_NET__', {
   get: () => ipcRenderer.invoke('pc-net-get'),
   set: (n: { mode: string; host?: string }) => ipcRenderer.invoke('pc-net-set', n),
+});
+`);
+// preload: the AI assistants bridge (see pc-ai.ts and ui/src/lib/ai-bridge.ts).
+fs.appendFileSync('src/preload/happ.ts', `
+contextBridge.exposeInMainWorld('__PEERCRAFT_AI__', {
+  info: () => ipcRenderer.invoke('pc-ai-info'),
+  set: (on: boolean) => ipcRenderer.invoke('pc-ai-set', on),
+  newToken: () => ipcRenderer.invoke('pc-ai-new-token'),
+  listen: (cb: (req: { id: string; tool: string; args: unknown }) => void) => {
+    ipcRenderer.removeAllListeners('pc-ai-req');
+    ipcRenderer.on('pc-ai-req', (_e, req) => cb(req));
+    ipcRenderer.send('pc-ai-ready');
+  },
+  respond: (id: string, ok: boolean, data: unknown) => ipcRenderer.send('pc-ai-res', { id, ok, data }),
 });
 `);
 console.log('kangaroo-patch: applied');

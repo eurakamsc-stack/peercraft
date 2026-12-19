@@ -2,6 +2,7 @@
   import { isAddress } from "../lib/eth";
   import { t } from "../lib/i18n";
   import LocalNetwork from "./LocalNetwork.svelte";
+  import AiAssistants from "./AiAssistants.svelte";
   import Backup from "./Backup.svelte";
   import Schedule from "./Schedule.svelte";
   import type { Api } from "../lib/api";
@@ -28,6 +29,7 @@
 <Schedule />
 {#if api}<Backup {api} />{/if}
 <LocalNetwork />
+<AiAssistants />
 <div class="panel">
   <h2>{$t("hotSettings")}</h2>
   <p class="muted">{$t("netNote")}</p>

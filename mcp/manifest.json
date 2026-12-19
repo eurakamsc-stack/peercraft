@@ -1,0 +1,38 @@
+{
+  "manifest_version": "0.2",
+  "name": "peercraft",
+  "display_name": "PeerCraft",
+  "version": "0.1.0",
+  "description": "Add and edit listings in your PeerCraft shop from Claude.",
+  "long_description": "Works with the PeerCraft desktop app on this computer. Turn on Settings > AI assistant in PeerCraft, copy the key and paste it here. Claude can then create listings from your photos and notes and update titles, prices, stock and tags. It cannot see orders or messages, delete listings or touch money.",
+  "author": { "name": "PeerCraft", "url": "https://peer-craft.com" },
+  "homepage": "https://peer-craft.com",
+  "icon": "icon.png",
+  "server": {
+    "type": "node",
+    "entry_point": "server.mjs",
+    "mcp_config": {
+      "command": "node",
+      "args": ["${__dirname}/server.mjs"],
+      "env": { "PEERCRAFT_TOKEN": "${user_config.token}" }
+    }
+  },
+  "tools": [
+    { "name": "shop_info", "description": "Your shop: name, currency, sections, categories." },
+    { "name": "list_listings", "description": "List your listings." },
+    { "name": "get_listing", "description": "Details of one listing." },
+    { "name": "create_listing", "description": "Create a listing from your photos and notes." },
+    { "name": "update_listing", "description": "Change a listing's title, price, stock, tags or photos." }
+  ],
+  "user_config": {
+    "token": {
+      "type": "string",
+      "title": "PeerCraft key",
+      "description": "In PeerCraft: Settings > AI assistant > copy the key.",
+      "sensitive": true,
+      "required": true
+    }
+  },
+  "compatibility": { "platforms": ["darwin", "win32", "linux"], "runtimes": { "node": ">=18.0.0" } },
+  "license": "MIT"
+}
