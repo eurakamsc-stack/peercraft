@@ -196,8 +196,10 @@
   .salebar { background: var(--okbg); color: var(--oktx); font-weight: 600; }
   .rphotos { display: flex; gap: 8px; flex-wrap: wrap; margin: 6px 0; } .rphotos img { width: 96px; height: 96px; object-fit: cover; border-radius: 12px; }
   .empty { border: 1px dashed var(--line); border-radius: 16px; padding: 28px; color: var(--soft); }
-  .banner { position: relative; margin: 10px 0 0; border-radius: 16px; overflow: hidden; background: var(--card); }
-  .banner img { width: 100%; aspect-ratio: 4 / 1; object-fit: cover; display: block; }
+  /* Edge to edge, whatever padding the page has. */
+  .banner { position: relative; margin: 10px calc(50% - 50vw) 0; border-radius: 0; overflow: hidden; background: var(--card); }
+  .banner img { width: 100%; height: clamp(150px, 21vw, 400px); object-fit: cover; display: block; }
+  :global(html), :global(body) { overflow-x: clip; }
   .editb { position: absolute; left: 16px; bottom: 16px; border: 0; border-radius: 999px; background: #222; color: #fff; padding: 10px 18px; font-weight: 700; cursor: pointer; }
   .shead { display: flex; gap: 18px; align-items: center; flex-wrap: wrap; margin: 20px 0 10px; }
   .slogo { width: 96px; height: 96px; flex: none; border-radius: 10px; overflow: hidden; background: var(--card); display: grid; place-items: center; font-size: 40px; font-weight: 700; }
