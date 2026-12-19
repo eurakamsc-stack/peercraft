@@ -59,7 +59,7 @@ document.getElementById("tb-buy").textContent=t.tabBuy;document.getElementById("
 fill(document.getElementById("buy"),t.buy);fill(document.getElementById("sell"),t.sell);document.title=t.title+" · PeerCraft"}
 document.getElementById("tb-buy").onclick=()=>show("buy");document.getElementById("tb-sell").onclick=()=>show("sell");
 window.addEventListener("hashchange",()=>show(location.hash==="#sellers"?"sell":"buy"));
-pcHeader(document.getElementById("pchead"),"",set);show(side);
+pcHeader(document.getElementById("pchead"),"m5",set);show(side);
 </script>
 </body>
 </html>

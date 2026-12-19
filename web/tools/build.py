@@ -120,7 +120,7 @@ html=f'''<!DOCTYPE html>
 <div class="head">
 <header class="top">
   <a class="logo" href="#top"><b><span class="lp">peer</span><span class="lc">craft</span></b><small data-t="sub">Handmade &amp; digital marketplace</small></a>
-  <nav class="nav"><a href="#top" data-t="idx">Home</a><a href="shop/" data-t="m3">Browse the shop</a><a href="#what" data-t="m1">What you can sell</a><a href="#how" data-t="m2">How it works</a><a href="#sellers" data-t="m4">For sellers</a><a href="/pricing/" data-t="m6">Pricing</a><a href="#faq" data-t="m5">Questions</a></nav>
+  <nav class="nav"><a href="#top" data-t="idx">Home</a><a href="shop/" data-t="m3">Browse the shop</a><a href="#what" data-t="m1">What you can sell</a><a href="#how" data-t="m2">How it works</a><a href="#sellers" data-t="m4">For sellers</a><a href="/pricing/" data-t="m6">Pricing</a><a href="/faq/" data-t="m5">Questions</a></nav>
   <select id="langSel" class="langsel" aria-label="Language"></select>
   <button class="corner menu-btn" id="menuBtn" aria-expanded="false" aria-controls="menu" data-t="menu">Menu</button>
 </header>
