@@ -4,7 +4,7 @@
   import { fmtSize, imageToDataUrl, readFile } from "../lib/files";
   import { fill, t } from "../lib/i18n";
   import Cover from "./Cover.svelte";
-  import AiFill from "./AiFill.svelte";
+  import AiFill, { type AiResult } from "./AiFill.svelte";
   import ImportProducts from "./ImportProducts.svelte";
   import Backup from "./Backup.svelte";
   import ShopPreview from "./ShopPreview.svelte";
@@ -113,6 +113,22 @@
   const emptyMore = () => ({ tags: "", pers: "", persReq: false, varyPrice: false, varyStock: false, prices: {} as Record<string, string>, stocks: {} as Record<string, string> });
   let more = $state(emptyMore());
   let firstChoices = $derived([...new Set(opts[0].values.split(",").map(v => v.trim().slice(0, 40)).filter(Boolean))].slice(0, 30));
+  // "Write it for me from the photos": fill every field the AI could take from the seller's notes;
+  // empty answers leave what the seller already typed.
+  function applyAi(r: AiResult) {
+    if (!editingProduct && r.kind) kind = r.kind;
+    if (r.category && ((r.kind === "digital" ? DIGITAL_CATEGORIES : PHYSICAL_CATEGORIES) as readonly string[]).includes(r.category)) p.category = r.category;
+    if (r.title) p.title = r.title;
+    if (r.description) p.description = r.description;
+    if (r.tags.length) more.tags = r.tags.join(", ");
+    if (r.price) p.price_fiat = r.price;
+    if (r.shipping_price) ship.shipping_fiat = r.shipping_price;
+    if (r.stock) ship.stock = r.stock;
+    if (r.processing_days) ship.processing_days = r.processing_days;
+    if (r.ships_to.length) ship.ships_to = r.ships_to.join(", ");
+    if (r.options.length) opts = [0, 1].map(i => r.options[i] ? { name: r.options[i].name, values: r.options[i].values.join(", ") } : { name: "", values: "" });
+    if (r.personalization) more.pers = r.personalization;
+  }
   const cleanTags = (t: string) => [...new Set(t.split(",").map(x => x.trim().toLowerCase().slice(0, 20)).filter(Boolean))].slice(0, 13);
   /** The product being edited (original hash), or null when adding. */
   let editingProduct = $state<Item<Product> | null>(null);
@@ -626,8 +642,7 @@
     <section class="fcard" id="f-about">
       <h2>{$t("tabAbout")}</h2>
       {#if store}
-        <AiFill storeId={b64(store.hash)} photos={[p.cover_image, ...p.images].filter(Boolean)}
-          apply={r => { p.title = r.title; p.description = r.description; more.tags = r.tags.join(", "); }} />
+        <AiFill storeId={b64(store.hash)} currency={store.value.currency} photos={[p.cover_image, ...p.images].filter(Boolean)} apply={applyAi} />
       {/if}
       <label>{$t("title")}<input bind:value={p.title} maxlength="120" /></label>
       <label>{$t("description")}<textarea bind:value={p.description} rows="6" maxlength="5000"></textarea></label>

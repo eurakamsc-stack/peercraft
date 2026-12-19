@@ -1,13 +1,22 @@
+<script lang="ts" module>
+  export type AiResult = {
+    kind: "physical" | "digital"; category: string; price: string; price_hint: string; shipping_price: string;
+    stock: string; processing_days: string; ships_to: string[]; options: { name: string; values: string[] }[];
+    personalization: string; title: string; description: string; tags: string[];
+  };
+</script>
+
 <script lang="ts">
   // "Fill from photo": the seller writes what they know, peer-craft.com asks Claude
   // (web/src/ai.js) to write the title, description and tags from those notes and
   // the listing's photos. Materials and sizes come only from the notes.
   import { fill, lang, t } from "../lib/i18n";
 
-  let { storeId, photos, apply }: {
-    storeId: string; photos: string[];
-    apply: (r: { title: string; description: string; tags: string[] }) => void;
+  let { storeId, photos, currency = "", apply }: {
+    storeId: string; photos: string[]; currency?: string;
+    apply: (r: AiResult) => void;
   } = $props();
+  let hint = $state("");
 
   const SITE = "https://peer-craft.com";
   let open = $state(false);
@@ -37,7 +46,7 @@
 
   const ERR: Record<string, string> = { off: "aiFillOff", "members only": "aiFillMembers", "shop limit": "aiFillLimit", busy: "aiFillBusy", refused: "aiFillRefused" };
   async function run() {
-    err = ""; questions = [];
+    err = ""; questions = []; hint = "";
     if (!photos.length) { err = $t("aiFillNeedPhoto"); return; }
     if (facts.trim().length < 3) { err = $t("aiFillNeedFacts"); return; }
     busy = true;
@@ -45,11 +54,12 @@
       const small = await Promise.all(photos.slice(0, 3).map(shrink));
       const r = await fetch(`${SITE}/api/ai/listing`, {
         method: "POST", headers: { "content-type": "application/json" },
-        body: JSON.stringify({ store: storeId, facts, photos: small, lang: $lang }),
+        body: JSON.stringify({ store: storeId, facts, photos: small, lang: $lang, currency }),
       });
       const j = await r.json().catch(() => ({}));
       if (!r.ok) { err = $t((ERR[j.error] ?? "aiFillFailed") as any); return; }
-      apply({ title: j.title, description: j.description, tags: j.tags });
+      apply(j as AiResult);
+      hint = j.price_hint ?? "";
       questions = j.questions ?? [];
       if (status) status = { ...status, used: j.used ?? status.used };
     } catch { err = $t("aiFillFailed"); }
@@ -71,6 +81,8 @@
       {#if status?.enabled}<span class="muted small">{fill($t("aiFillUsed"), status.used, status.limit)}</span>{/if}
     </div>
     {#if err}<p class="err small">{err}</p>{/if}
+    {#if questions.length || hint}<p class="ok small">✓ {$t("aiFillDone")}</p>{/if}
+    {#if hint}<p class="hint small"><b>{$t("aiFillPriceIdea")}</b> {hint}</p>{/if}
     {#if questions.length}
       <div class="qs"><b class="small">{$t("aiFillQuestions")}</b><ul>{#each questions as q}<li>{q}</li>{/each}</ul></div>
     {/if}
@@ -82,6 +94,8 @@
   .aif textarea { width: 100%; }
   .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
   .err { color: #b91c1c; margin: 0; }
+  .ok { color: #167a3a; }
+  .hint { background: color-mix(in srgb, #3b82f6 10%, transparent); border-radius: 10px; padding: 8px 12px; }
   .qs { background: color-mix(in srgb, #f59e0b 12%, transparent); border-radius: 10px; padding: 8px 12px; }
   .qs ul { margin: 4px 0 0; padding-left: 18px; }
   p { margin: 0; }

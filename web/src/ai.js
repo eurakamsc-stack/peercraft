@@ -46,17 +46,37 @@ A photo cannot show what a stone, metal, fabric or other material is, so never n
 Title: up to 120 characters, the item's name first, then the most searched details, no shouting, no emoji.
 Description: warm and plain, 80 to 220 words, short paragraphs, no headings, no hashtags, no prices, no claims about healing or other powers.
 Tags: up to 13 search phrases buyers would type, each up to 20 characters, lower case.
-Write everything in the language you are asked for.`;
+Write everything in the language you are asked for.
 
+Also fill the rest of the listing form, but only from the seller's notes; leave a field empty ("" or []) when the notes don't say it:
+- kind: "physical" for things that are shipped, "digital" for downloads. You may decide this from the photos and notes.
+- category: the best match from the list you are given. You may decide this.
+- price, shipping_price: numbers exactly as the notes give them (no currency sign). Never invent a price. If the notes give no price, leave price empty and put a short price idea in price_hint, clearly as an idea for the seller to decide (for example "Similar handmade sets often sell for 40-60"). Otherwise price_hint is "".
+- stock: how many are available, if the notes say. processing_days: days to prepare before shipping, if the notes say.
+- ships_to: two-letter country codes the notes name (e.g. "Canada and USA" gives CA, US). Empty when not given.
+- options: at most 2 choices the buyer picks (for example Length: 40 cm, 45 cm), only when the notes list them.
+- personalization: what the buyer should tell the seller, only when the notes say the item can be personalised.`;
+
+const CATEGORIES = ["jewelry", "ceramics", "candles", "textiles", "accessories", "home", "handmade_art", "other", "templates", "ebooks", "music", "fonts", "art", "courses"];
 const SCHEMA = {
   type: "object",
   properties: {
+    kind: { type: "string", enum: ["physical", "digital"] },
+    category: { type: "string", enum: CATEGORIES },
+    price: { type: "string" },
+    price_hint: { type: "string" },
+    shipping_price: { type: "string" },
+    stock: { type: "string" },
+    processing_days: { type: "string" },
+    ships_to: { type: "array", items: { type: "string" } },
+    options: { type: "array", items: { type: "object", properties: { name: { type: "string" }, values: { type: "array", items: { type: "string" } } }, required: ["name", "values"], additionalProperties: false } },
+    personalization: { type: "string" },
     title: { type: "string" },
     description: { type: "string" },
     tags: { type: "array", items: { type: "string" } },
     questions: { type: "array", items: { type: "string" } },
   },
-  required: ["title", "description", "tags", "questions"],
+  required: ["kind", "category", "price", "price_hint", "shipping_price", "stock", "processing_days", "ships_to", "options", "personalization", "title", "description", "tags", "questions"],
   additionalProperties: false,
 };
 
@@ -65,7 +85,7 @@ export async function aiListing(env, request, ensureStore) {
   if (!env.ANTHROPIC_API_KEY || !env.MEMBERS) return json({ error: "off" }, 503);
   let body;
   try { body = await request.json(); } catch { return json({ error: "bad request" }, 400); }
-  const { store, facts = "", photos = [], lang = "en" } = body || {};
+  const { store, facts = "", photos = [], lang = "en", currency = "" } = body || {};
   if (!ID.test(store || "")) return json({ error: "bad store" }, 400);
   if (typeof facts !== "string" || facts.trim().length < 3 || facts.length > 3000) return json({ error: "facts" }, 400);
   if (!Array.isArray(photos) || !photos.length || photos.length > 4) return json({ error: "photos" }, 400);
@@ -95,7 +115,7 @@ export async function aiListing(env, request, ensureStore) {
       system: SYSTEM,
       messages: [{ role: "user", content: [
         ...images,
-        { type: "text", text: `Language: ${LANGS[lang] || "English"}\n\nSeller's notes:\n${facts.trim()}` },
+        { type: "text", text: `Language: ${LANGS[lang] || "English"}\nShop currency: ${/^[A-Z]{3}$/.test(currency) ? currency : "not set"}\nCategories: ${CATEGORIES.join(", ")}\n\nSeller's notes:\n${facts.trim()}` },
       ] }],
     });
   } catch (e) {
@@ -114,7 +134,16 @@ export async function aiListing(env, request, ensureStore) {
   now.stores[store] = (now.stores[store] || 0) + 1;
   await env.MEMBERS.put("ai:" + month(), JSON.stringify(now), { expirationTtl: 60 * 86400 });
 
+  const num = v => (/^\d+(\.\d{1,2})?$/.test(String(v || "").trim().replace(",", ".")) ? String(v).trim().replace(",", ".") : "");
+  const int = v => (/^\d{1,4}$/.test(String(v || "").trim()) ? String(v).trim() : "");
   return json({
+    kind: out.kind === "digital" ? "digital" : "physical",
+    category: CATEGORIES.includes(out.category) ? out.category : "",
+    price: num(out.price), price_hint: String(out.price_hint || "").slice(0, 200),
+    shipping_price: num(out.shipping_price), stock: int(out.stock), processing_days: int(out.processing_days),
+    ships_to: (out.ships_to || []).map(c => String(c).toUpperCase()).filter(c => /^[A-Z]{2}$/.test(c)).slice(0, 60),
+    options: (out.options || []).slice(0, 2).map(o => ({ name: String(o.name || "").slice(0, 40), values: (o.values || []).map(v => String(v).slice(0, 40)).filter(Boolean).slice(0, 30) })).filter(o => o.name && o.values.length),
+    personalization: String(out.personalization || "").slice(0, 200),
     title: String(out.title || "").slice(0, 120),
     description: String(out.description || "").slice(0, 5000),
     tags: (out.tags || []).map(t => String(t).toLowerCase().slice(0, 20)).filter(Boolean).slice(0, 13),
