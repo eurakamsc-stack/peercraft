@@ -18,55 +18,105 @@ page = """<!DOCTYPE html>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="canonical" href="https://peer-craft.com/faq/">
 <meta property="og:type" content="website"><meta property="og:site_name" content="PeerCraft"><meta property="og:title" content="PeerCraft: questions and answers"><meta property="og:description" content="__LEAD__"><meta property="og:url" content="https://peer-craft.com/faq/"><meta property="og:image" content="https://peer-craft.com/img/og.jpg"><meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;800&display=swap">
 <style>
-:root{--ink:#111;--soft:#5f5f5f;--line:#e6e6e3;--card:#f2f1ee;--brand:#ff5b1f}
-*{box-sizing:border-box}
-body{margin:0;background:#fff;color:var(--ink);font:17px/1.6 "Inter Tight",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
-a{color:inherit}
-:focus-visible{outline:3px solid #1f3fbf;outline-offset:2px}
-header{border-bottom:1px solid var(--line)}
-.logo{text-decoration:none;font-weight:600;font-size:24px;letter-spacing:-.04em}.logo span{color:var(--brand)}
-select{font:inherit;font-size:14px;border:1px solid #d6d6d6;border-radius:99px;padding:8px 12px;background:#fff}
-main{max-width:880px;margin:0 auto;padding:56px max(16px,2.4vw) 80px}
-h1{font-weight:600;font-size:clamp(36px,5vw,60px);letter-spacing:-.04em;line-height:1;margin:0 0 16px}
-.lead{color:var(--soft);max-width:60ch;margin:0 0 32px}
-.tabs{display:inline-flex;gap:4px;background:var(--card);border-radius:99px;padding:4px;margin-bottom:40px}
-.tabs button{font:inherit;font-weight:500;border:0;background:none;padding:10px 22px;border-radius:99px;cursor:pointer;color:var(--soft)}
-.tabs button[aria-selected=true]{background:#111;color:#fff}
-section{margin-bottom:44px}
-h2{font-weight:600;font-size:26px;letter-spacing:-.03em;margin:0 0 10px}
-details{border-bottom:1px solid var(--line)}
-summary{list-style:none;cursor:pointer;padding:18px 40px 18px 0;font-weight:500;font-size:18px;position:relative}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"Inter Tight",system-ui,sans-serif;background:#111;color:#ececec;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+a{color:inherit}img{display:block;max-width:100%}
+:focus-visible{outline:2px solid #ff3d7f;outline-offset:3px}
+.mono{font-family:ui-monospace,"SF Mono",Menlo,monospace;font-size:12px;letter-spacing:.12em;text-transform:uppercase}
+.head{background:#fff;color:#111;padding-bottom:56px}
+select{font:inherit;font-size:14px;border:1px solid #d6d6d6;border-radius:99px;padding:7px 14px;background:#fff;color:#111}
+.strip{display:grid;grid-template-columns:repeat(10,1fr);gap:14px;padding:8px 3.4vw 0}
+.tile{aspect-ratio:1;border-radius:10px;overflow:hidden;opacity:0;transform:scale(.96);animation:in .7s cubic-bezier(.2,.7,.2,1) forwards;animation-delay:var(--d,0ms)}
+@keyframes in{to{opacity:1;transform:none}}
+.tile img{width:100%;height:100%;object-fit:cover}
+.empty{background:#2b2b2d}.gap{animation:none}
+.card{background:#ff5b1f;color:#fff;padding:14px 16px;display:flex;flex-direction:column;justify-content:space-between}
+.card b{font-weight:800;font-size:clamp(34px,4.4vw,72px);letter-spacing:-.04em;line-height:.9}
+.hero{display:flex;justify-content:space-between;align-items:flex-end;gap:30px;padding:48px 3.4vw 0}
+.hero h1{font-weight:600;font-size:clamp(40px,5.6vw,88px);line-height:.98;letter-spacing:-.045em;max-width:12ch}
+.hero p{max-width:40ch;color:#6b6b6b;font-size:18px;line-height:1.5}
+/* big switch */
+.switch{display:grid;grid-template-columns:1fr 1fr;gap:14px;padding:0 3.4vw;margin-top:-1px;background:#fff}
+.switch button{font:inherit;text-align:left;border:0;cursor:pointer;border-radius:22px 22px 0 0;padding:26px 30px 30px;background:#efefec;color:#6b6b6b;transition:background .2s,color .2s}
+.switch button .mono{display:block;margin-bottom:10px}
+.switch button b{display:block;font-weight:800;font-size:clamp(30px,4.4vw,68px);letter-spacing:-.045em;line-height:.95;text-transform:uppercase}
+.switch button:hover{color:#111}
+.switch button[aria-selected=true]{background:#111;color:#ececec}
+.switch button[aria-selected=true] .mono{color:#ff5b1f}
+/* body */
+.panel{padding:clamp(48px,6vw,90px) 3.4vw clamp(60px,8vw,120px)}
+.group{display:grid;grid-template-columns:minmax(260px,1fr) 2fr;gap:clamp(24px,4vw,70px);padding:clamp(36px,4vw,56px) 0;border-top:1px solid #2a2a2a}
+.group:first-child{border-top:0;padding-top:0}
+.gh{position:sticky;top:24px;align-self:start}
+.gh .n{display:block;font-weight:800;font-size:clamp(64px,8vw,120px);letter-spacing:-.05em;line-height:1;color:#ff5b1f}
+.gh h2{font-weight:800;font-size:clamp(26px,2.8vw,44px);letter-spacing:-.04em;line-height:1;text-transform:uppercase;margin-top:12px}
+.qs{display:flex;flex-direction:column;gap:12px}
+details{background:#1b1b1d;border-radius:20px;transition:background .2s}
+details:hover{background:#222225}
+details[open]{background:#fff;color:#111}
+summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:20px;padding:24px 26px;font-weight:600;font-size:clamp(18px,1.6vw,23px);letter-spacing:-.02em;line-height:1.25}
 summary::-webkit-details-marker{display:none}
-summary::after{content:"+";position:absolute;right:6px;top:14px;font-size:26px;font-weight:400;color:var(--soft);transition:transform .2s}
-details[open] summary::after{transform:rotate(45deg)}
-details p{margin:0 0 20px;color:#333;max-width:66ch}
-.more{background:var(--card);border-radius:16px;padding:18px 22px}
-@media (max-width:560px){.tabs{display:flex}.tabs button{flex:1;padding:10px 8px}}
+summary::after{content:"+";flex:none;display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:#2b2b2d;color:#fff;font-weight:500;font-size:22px;transition:transform .25s,background .2s}
+details[open] summary::after{transform:rotate(45deg);background:#ff5b1f}
+details p{padding:0 26px 26px;color:#444;font-size:17px;line-height:1.6;max-width:72ch}
+.cta{background:#ff5b1f;color:#111;padding:clamp(60px,8vw,110px) 3.4vw;display:flex;justify-content:space-between;align-items:flex-end;gap:30px;flex-wrap:wrap}
+.cta b{font-weight:800;font-size:clamp(40px,7vw,110px);letter-spacing:-.045em;line-height:.92;text-transform:uppercase;max-width:12ch}
+.btn{display:inline-block;border-radius:99px;padding:16px 28px;font-weight:600;font-size:16px;text-decoration:none;background:#111;color:#fff}
+footer{padding:60px 3.4vw 26px;overflow:hidden}
+footer .big{font-weight:800;font-size:clamp(60px,17.5vw,300px);letter-spacing:-.06em;line-height:.8;text-transform:uppercase;white-space:nowrap}
+.foot{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-top:26px;font-size:14px;color:#777}.foot a{text-decoration:none}
+@media (max-width:1000px){.strip{grid-template-columns:repeat(5,1fr)}.strip .x{display:none}.hero{flex-direction:column;align-items:flex-start}.group{grid-template-columns:1fr}.gh{position:static}}
+@media (max-width:560px){.strip,.hero,.switch,.panel,.cta,footer{padding-left:18px;padding-right:18px}.strip{gap:8px}.card .mono{display:none}.card{justify-content:center}.switch{gap:8px}.switch button{padding:18px 16px 22px;border-radius:16px 16px 0 0}.switch .mono{display:none}summary{padding:18px}details p{padding:0 18px 20px}}
+@media (prefers-reduced-motion:reduce){.tile{animation:none;opacity:1;transform:none}}
 </style>
 </head>
 <body>
+<div class="head">
 <header id="pchead"></header>
+<div class="strip" aria-hidden="true">
+<span class="tile" style="--d:0ms"><img src="/img/necklace.jpg" alt=""></span>
+<span class="tile empty" style="--d:90ms"></span>
+<span class="tile card" style="--d:160ms"><span class="mono">FAQ</span><b>?</b></span>
+<span class="tile gap"></span>
+<span class="tile" style="--d:240ms"><img src="/img/bowl.jpg" alt=""></span>
+<span class="tile empty x" style="--d:300ms"></span>
+<span class="tile x" style="--d:360ms"><img src="/img/earrings.jpg" alt=""></span>
+<span class="tile gap x"></span>
+<span class="tile empty x" style="--d:420ms"></span>
+<span class="tile x" style="--d:480ms"><img src="/img/yarn.jpg" alt=""></span>
+</div>
+<div class="hero"><h1 id="h1">__TITLE__</h1><p id="lead">__LEAD__</p></div>
+</div>
+<div class="switch" role="tablist"><button role="tab" id="tb-buy" aria-controls="buy" aria-selected="true"><span class="mono">01</span><b></b></button><button role="tab" id="tb-sell" aria-controls="sell" aria-selected="false"><span class="mono">02</span><b></b></button></div>
 <main>
-  <h1 id="h1">__TITLE__</h1>
-  <p class="lead" id="lead">__LEAD__</p>
-  <div class="tabs" role="tablist"><button role="tab" id="tb-buy" aria-controls="buy" aria-selected="true"></button><button role="tab" id="tb-sell" aria-controls="sell" aria-selected="false"></button></div>
-  <div id="buy" role="tabpanel"></div>
-  <div id="sell" role="tabpanel" hidden></div>
+<div id="buy" class="panel" role="tabpanel"></div>
+<div id="sell" class="panel" role="tabpanel" hidden></div>
 </main>
+<div class="cta"><b id="ctaB"></b><a class="btn" id="ctaA"></a></div>
+<footer><div class="big">PeerCraft</div><div class="foot"><span>Built on Holochain</span><a href="/help/" id="helpA">Help</a><span>© 2026 PeerCraft</span></div></footer>
 <script src="/nav.js"></script>
 <script>
 const F=__DATA__;
-let side=location.hash==="#sellers"?"sell":"buy";
+const SHOP={en:"Browse the shop",tr:"Mağazaya göz at",de:"Zum Shop",fr:"Voir la boutique",es:"Ver la tienda",it:"Sfoglia il negozio",pt:"Ver a loja",nl:"Naar de winkel",pl:"Przeglądaj sklep",ja:"ショップを見る"};
+const HELP={en:"Help",tr:"Yardım",de:"Hilfe",fr:"Aide",es:"Ayuda",it:"Aiuto",pt:"Ajuda",nl:"Hulp",pl:"Pomoc",ja:"ヘルプ"};
+const APP={en:"Get the app",tr:"Uygulamayı indir",de:"App laden",fr:"Télécharger l'app",es:"Descargar la app",it:"Scarica l'app",pt:"Baixar o app",nl:"Download de app",pl:"Pobierz aplikację",ja:"アプリを入手"};
+let side=location.hash==="#sellers"?"sell":"buy",lang="en";
+function cta(){const a=document.getElementById("ctaA");
+const t=F[lang]||F.en;document.getElementById("ctaB").textContent=side==="sell"?t.tabSell:t.tabBuy;
+if(side==="sell"){a.href="/download";a.textContent=APP[lang]||APP.en}else{a.href="/shop/";a.textContent=SHOP[lang]||SHOP.en}document.getElementById("helpA").textContent=HELP[lang]||HELP.en}
 function show(s){side=s;for(const k of["buy","sell"]){document.getElementById(k).hidden=k!==s;document.getElementById("tb-"+k).setAttribute("aria-selected",k===s)}
-history.replaceState(null,"",s==="sell"?"#sellers":"#buyers")}
-function fill(el,groups){el.replaceChildren(...groups.map(g=>{const sec=document.createElement("section"),h=document.createElement("h2");h.textContent=g.h;sec.append(h);
-for(const [q,a] of g.qa){const d=document.createElement("details"),su=document.createElement("summary"),p=document.createElement("p");su.textContent=q;p.textContent=a;d.append(su,p);sec.append(d)}return sec}))}
-function set(l){const t=F[l]||F.en;document.documentElement.lang=F[l]?l:"en";
+history.replaceState(null,"",s==="sell"?"#sellers":"#buyers");cta()}
+function fill(el,groups){el.replaceChildren(...groups.map((g,i)=>{const sec=document.createElement("section");sec.className="group";
+const gh=document.createElement("div");gh.className="gh";const n=document.createElement("span");n.className="n";n.textContent=String(i+1).padStart(2,"0");
+const h=document.createElement("h2");h.textContent=g.h;gh.append(n,h);const qs=document.createElement("div");qs.className="qs";
+for(const [q,a] of g.qa){const d=document.createElement("details"),su=document.createElement("summary"),p=document.createElement("p");su.textContent=q;p.textContent=a;d.append(su,p);qs.append(d)}
+sec.append(gh,qs);return sec}))}
+function set(l){lang=F[l]?l:"en";const t=F[lang];document.documentElement.lang=lang;
 document.getElementById("h1").textContent=t.title;document.getElementById("lead").textContent=t.lead;
-document.getElementById("tb-buy").textContent=t.tabBuy;document.getElementById("tb-sell").textContent=t.tabSell;
-fill(document.getElementById("buy"),t.buy);fill(document.getElementById("sell"),t.sell);document.title=t.title+" · PeerCraft"}
+document.querySelector("#tb-buy b").textContent=t.tabBuy;document.querySelector("#tb-sell b").textContent=t.tabSell;
+fill(document.getElementById("buy"),t.buy);fill(document.getElementById("sell"),t.sell);document.title=t.title+" · PeerCraft";cta()}
 document.getElementById("tb-buy").onclick=()=>show("buy");document.getElementById("tb-sell").onclick=()=>show("sell");
 window.addEventListener("hashchange",()=>show(location.hash==="#sellers"?"sell":"buy"));
 pcHeader(document.getElementById("pchead"),"m5",set);show(side);
