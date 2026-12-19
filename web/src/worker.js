@@ -6,6 +6,9 @@
 //               page shows its sample products.
 //  /download    sends the visitor to the installer for their computer from the
 //               latest public GitHub release (falls back to the releases page).
+import { filterList, loadMembers, memberInfo, ownerApi, shown, stripeWebhook } from "./members.js";
+//  /api/member/<shop>, /api/stripe-webhook, /api/owner
+//               web showcase membership (see members.js).
 const NODE_PATHS = ["/api-health", "/dna_hash"];
 const REPO = "eurakamsc-stack/peercraft";
 
@@ -49,13 +52,19 @@ async function relayImage(url) {
 // Orders, downloads and anything private are never cached.
 const PUBLIC_FNS = ["web_list_products", "web_get_store", "web_product_photo", "web_store_banner"];
 const FRESH_MS = 60_000;
-async function fromNode(target, fn) {
+async function fromNode(target, fn, env) {
   const res = await fetch(target, { headers: { accept: "application/json" }, cf: { cacheTtl: 0 } });
   if (!res.ok) return null;
   let body = await res.text();
-  if (fn === "web_list_products") body = slimList(body);
+  if (fn === "web_list_products") body = slimList(await membersFilter(env, body));
+  if (fn === "web_get_store" && env.MEMBERSHIP_ENFORCE && env.MEMBERSHIP_ENFORCE !== "0") {
+    try { const st = JSON.parse(body); if (st && st.id && !shown(env, (await loadMembers(env)).stores[st.id])) body = "null"; } catch {}
+  }
   return new Response(body, { headers: { "content-type": res.headers.get("content-type") || "application/json",
     "cache-control": "public, max-age=86400", "x-pc-fetched": String(Date.now()) } });
+}
+async function membersFilter(env, text) {
+  try { return JSON.stringify(await filterList(env, JSON.parse(text))); } catch { return text; }
 }
 // Each product carries its shop, logo included (often 10-20 KB): send each logo once.
 // The shop page fills the others back in (fillLogos in shop/index.html).
@@ -72,11 +81,11 @@ function slimList(text) {
     return JSON.stringify(list);
   } catch { return text; }
 }
-async function cachedPublic(request, target, fn, ctx) {
+async function cachedPublic(request, target, fn, ctx, env) {
   const cache = caches.default;
   const key = new Request(new URL(request.url).toString(), { method: "GET" });
   const hit = await cache.match(key);
-  const refresh = async () => { const r = await fromNode(target, fn); if (r) await cache.put(key, r.clone()); return r; };
+  const refresh = async () => { const r = await fromNode(target, fn, env); if (r) await cache.put(key, r.clone()); return r; };
   let res = hit;
   if (hit) {
     const age = Date.now() - Number(hit.headers.get("x-pc-fetched") || 0);
@@ -89,6 +98,19 @@ async function cachedPublic(request, target, fn, ctx) {
   out.headers.set("cache-control", "no-store");
   return out;
 }
+// True when the node knows this shop (so the app cannot start trials for made-up ids).
+async function storeExists(env, id) {
+  if (!env.NODE_ORIGIN) return false;
+  try {
+    const dna = (await (await fetch(new URL("/dna_hash", env.NODE_ORIGIN))).text()).trim();
+    const bytes = new TextEncoder().encode(JSON.stringify(id));
+    const payload = btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_");
+    const res = await fetch(new URL(`/gw/${dna}/peercraft/marketplace/web_get_store?payload=${encodeURIComponent(payload)}`, env.NODE_ORIGIN));
+    if (!res.ok) return false;
+    const st = await res.json();
+    return !!(st && st.id === id);
+  } catch { return false; }
+}
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
@@ -98,13 +120,19 @@ export default {
       });
     }
     if (url.pathname === "/download") return download(request);
+    if (url.pathname.startsWith("/api/member/") && request.method === "GET")
+      return memberInfo(env, decodeURIComponent(url.pathname.slice(12)), id => storeExists(env, id));
+    if (url.pathname === "/api/member" && request.method === "OPTIONS")
+      return new Response(null, { headers: { "access-control-allow-origin": "*" } });
+    if (url.pathname === "/api/stripe-webhook" && request.method === "POST") return stripeWebhook(env, request);
+    if (url.pathname === "/api/owner") return ownerApi(env, request);
     if (url.pathname === "/img" && request.method === "GET") return relayImage(url);
     if (url.pathname.startsWith("/gw/") || NODE_PATHS.includes(url.pathname)) {
       if (!env.NODE_ORIGIN) return new Response("No node yet", { status: 503 });
       if (request.method !== "GET") return new Response("Method not allowed", { status: 405 });
       const target = new URL(url.pathname + url.search, env.NODE_ORIGIN);
       const fn = url.pathname.split("/").pop();
-      if (PUBLIC_FNS.includes(fn)) return cachedPublic(request, target, fn, ctx);
+      if (PUBLIC_FNS.includes(fn)) return cachedPublic(request, target, fn, ctx, env);
       const res = await fetch(target, { headers: { accept: request.headers.get("accept") || "*/*" }, cf: { cacheTtl: 0 } });
       const out = new Response(res.body, res);
       out.headers.set("cache-control", "no-store");

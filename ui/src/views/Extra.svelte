@@ -72,6 +72,29 @@
   });
   let showAllFixes = $state(false);
 
+  // Web showcase membership: status and Stripe links come from peer-craft.com (web/src/members.js).
+  type Member = { status: string; trial_ends: number; paid_until: number; links: { month: string; year: string; portal: string } };
+  let member: Member | null = $state(null);
+  let memberErr = $state(false);
+  async function loadMember() {
+    if (!store) return;
+    try {
+      const r = await fetch(`https://peer-craft.com/api/member/${encodeURIComponent(b64(store.hash))}`, { cache: "no-store" });
+      member = r.ok ? await r.json() : null; memberErr = !r.ok;
+    } catch { memberErr = true; }
+  }
+  $effect(() => { if (page === "marketing" && loaded && store) loadMember(); });
+  const day = (ms: number) => new Date(ms).toLocaleDateString();
+  let memberLine = $derived.by(() => {
+    const m = member;
+    if (!m) return "";
+    if (m.status === "active") return fill($t("vitActive"), day(m.paid_until));
+    if (m.status === "free") return $t("vitFree");
+    if (m.status === "canceled") return fill($t("vitCanceled"), day(m.paid_until));
+    if (m.status === "expired") return $t("vitExpired");
+    return fill($t("vitTrial"), day(m.trial_ends));
+  });
+
   async function copy() { await navigator.clipboard.writeText(shopUrl); copied = true; setTimeout(() => (copied = false), 1500); }
 </script>
 
@@ -102,6 +125,24 @@
       <div class="row share">
         {#each shares as [name, href]}<a class="ghost pill" {href} target="_blank" rel="noreferrer">{name}</a>{/each}
       </div>
+    </div>
+
+    <div class="card vit">
+      <div class="row between"><b>{$t("vitTitle")}</b><a class="link" href="https://peer-craft.com/pricing/" target="_blank" rel="noreferrer">{$t("vitMore")}</a></div>
+      <p class="muted">{$t("vitHelp")}</p>
+      {#if memberErr}<p class="muted">{$t("vitOffline")}</p>
+      {:else if member}
+        <p class={"st " + member.status}>{memberLine}</p>
+        <div class="row">
+          {#if member.status !== "active" && member.status !== "free"}
+            {#if member.links.month}<a class="btn" href={member.links.month} target="_blank" rel="noreferrer" onclick={() => setTimeout(loadMember, 60000)}>{$t("vitMonth")}</a>{/if}
+            {#if member.links.year}<a class="ghost pill" href={member.links.year} target="_blank" rel="noreferrer" onclick={() => setTimeout(loadMember, 60000)}>{$t("vitYear")}</a>{/if}
+            {#if !member.links.month && !member.links.year}<span class="muted">{$t("vitSoon")}</span>{/if}
+          {/if}
+          {#if (member.status === "active" || member.status === "canceled") && member.links.portal}<a class="ghost pill" href={member.links.portal} target="_blank" rel="noreferrer">{$t("vitManage")}</a>{/if}
+        </div>
+        {#if member.links.month && member.status !== "active" && member.status !== "free"}<p class="muted small">{$t("vitAfterPay")}</p>{/if}
+      {:else}<p class="muted">…</p>{/if}
     </div>
 
     <div class="card">
@@ -146,6 +187,9 @@
   .card { border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; margin-bottom: 12px; }
   .card p { margin: 8px 0; }
   .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .st { font-weight: 600; }
+  .st.expired { color: #b91c1c; }
+  .st.active, .st.free { color: #167a3a; }
   .row code { overflow-wrap: anywhere; }
   summary { cursor: pointer; }
   .between { justify-content: space-between; }

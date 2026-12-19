@@ -6,11 +6,24 @@
   "main": "src/worker.js",
   "compatibility_date": "2026-12-01",
   // Set NODE_ORIGIN (e.g. "https://node.peer-craft.com") once the always-on node runs.
-  "vars": { "NODE_ORIGIN": "https://node.peer-craft.com" },
+  // Web showcase membership (web/src/members.js): Stripe links go in MEMBER_LINK_*;
+  // MEMBERSHIP_ENFORCE "1" hides unpaid shops after their trial. Secrets
+  // STRIPE_WEBHOOK_SECRET and OWNER_KEY are set in the Cloudflare dashboard.
+  "vars": {
+    "NODE_ORIGIN": "https://node.peer-craft.com",
+    "MEMBER_LINK_MONTH": "",
+    "MEMBER_LINK_YEAR": "",
+    "MEMBER_PORTAL": "",
+    "MEMBERSHIP_ENFORCE": "0",
+    "TRIAL_DAYS": "90"
+  },
+  "kv_namespaces": [{ "binding": "MEMBERS", "id": "cf680bd06cb34b75882692c31ea9d4a4" }],
+  // Keep secrets set in the dashboard when deploying.
+  "keep_vars": true,
   "assets": {
     "directory": "./public",
     "binding": "ASSETS",
     "not_found_handling": "404-page",
-    "run_worker_first": ["/cc", "/download", "/img", "/gw/*", "/api-health", "/dna_hash"]
+    "run_worker_first": ["/cc", "/download", "/img", "/gw/*", "/api-health", "/dna_hash", "/api/*"]
   }
 }
