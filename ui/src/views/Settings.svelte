@@ -6,6 +6,7 @@
   import Backup from "./Backup.svelte";
   import Schedule from "./Schedule.svelte";
   import ShipProfiles from "./ShipProfiles.svelte";
+  import OrderMail from "./OrderMail.svelte";
   import type { Api } from "../lib/api";
   import { theme, type Theme } from "../lib/theme";
   const themes: [Theme, "themeSystem" | "themeLight" | "themeDark"][] = [["system", "themeSystem"], ["light", "themeLight"], ["dark", "themeDark"]];
@@ -29,6 +30,7 @@
 </div>
 <Schedule />
 {#if api}<ShipProfiles {api} />{/if}
+{#if api}<OrderMail {api} />{/if}
 {#if api}<Backup {api} />{/if}
 <LocalNetwork />
 <AiAssistants />

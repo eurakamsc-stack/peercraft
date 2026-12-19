@@ -7,6 +7,7 @@
 //  /download    sends the visitor to the installer for their computer from the
 //               latest public GitHub release (falls back to the releases page).
 import { aiListing, aiPreflight, aiStatus } from "./ai.js";
+import { mailPreflight, notifyConfirm, notifyInfo, notifyStart, notifyStop, orderMails } from "./mail.js";
 import { filterList, loadMembers, memberInfo, ownerApi, shown, stripeWebhook } from "./members.js";
 //  /api/member/<shop>, /api/stripe-webhook, /api/owner
 //               web showcase membership (see members.js).
@@ -99,7 +100,7 @@ async function cachedPublic(request, target, fn, ctx, env) {
   out.headers.set("cache-control", "no-store");
   return out;
 }
-// True when the node knows this shop (so the app cannot start trials for made-up ids).
+// The shop (truthy) when the node knows it (so the app cannot start trials for made-up ids).
 async function storeExists(env, id) {
   if (!env.NODE_ORIGIN) return false;
   try {
@@ -109,10 +110,27 @@ async function storeExists(env, id) {
     const res = await fetch(new URL(`/gw/${dna}/peercraft/marketplace/web_get_store?payload=${encodeURIComponent(payload)}`, env.NODE_ORIGIN));
     if (!res.ok) return false;
     const st = await res.json();
-    return !!(st && st.id === id);
-  } catch { return false; }
+    return st && st.id === id ? st : null;
+  } catch { return null; }
+}
+// After a web order: confirmation to the buyer, note to the seller (see mail.js).
+async function afterOrder(env, url, target, lang) {
+  if (!env.RESEND_API_KEY) return;
+  const raw = url.searchParams.get("payload") || "";
+  const input = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(raw.replace(/-/g, "+").replace(/_/g, "/")), c => c.charCodeAt(0))));
+  const bytes = new TextEncoder().encode(JSON.stringify(input.product_id));
+  const payload = btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_");
+  const pr = await fetch(new URL(target.pathname.replace(/web_place_order$/, "web_get_product") + "?payload=" + encodeURIComponent(payload), env.NODE_ORIGIN));
+  if (!pr.ok) return;
+  await orderMails(env, url.origin, input, await pr.json(), lang);
 }
 export default {
+  // Daily copy of the membership records (kept 35 days), in case one is overwritten by mistake.
+  async scheduled(event, env, ctx) {
+    if (!env.MEMBERS) return;
+    const v = await env.MEMBERS.get("members");
+    if (v) await env.MEMBERS.put("backup:members:" + new Date().toISOString().slice(0, 10), v, { expirationTtl: 35 * 86400 });
+  },
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
     if (url.pathname === "/cc") {
@@ -128,16 +146,24 @@ export default {
     if (url.pathname === "/api/stripe-webhook" && request.method === "POST") return stripeWebhook(env, request);
     if (url.pathname === "/api/owner") return ownerApi(env, request);
     if (url.pathname.startsWith("/api/ai/") && request.method === "OPTIONS") return aiPreflight();
+    if (url.pathname.startsWith("/api/notify/") && request.method === "OPTIONS") return mailPreflight();
+    if (url.pathname === "/api/notify/start" && request.method === "POST") return notifyStart(env, request, id => storeExists(env, id), url.origin);
+    if (url.pathname === "/api/notify/confirm" && request.method === "GET") return notifyConfirm(env, url);
+    if (url.pathname === "/api/notify/stop" && request.method === "GET") return notifyStop(env, url);
+    if (url.pathname.startsWith("/api/notify/") && request.method === "GET") return notifyInfo(env, decodeURIComponent(url.pathname.slice(12)));
     if (url.pathname === "/api/ai/status" && request.method === "GET") return aiStatus(env, url);
     if (url.pathname === "/api/ai/listing" && request.method === "POST") return aiListing(env, request, id => storeExists(env, id));
     if (url.pathname === "/img" && request.method === "GET") return relayImage(url);
     if (url.pathname.startsWith("/gw/") || NODE_PATHS.includes(url.pathname)) {
       if (!env.NODE_ORIGIN) return new Response("No node yet", { status: 503 });
       if (request.method !== "GET") return new Response("Method not allowed", { status: 405 });
+      const lang = url.searchParams.get("pclang") || "en";
+      url.searchParams.delete("pclang");
       const target = new URL(url.pathname + url.search, env.NODE_ORIGIN);
       const fn = url.pathname.split("/").pop();
       if (PUBLIC_FNS.includes(fn)) return cachedPublic(request, target, fn, ctx, env);
       const res = await fetch(target, { headers: { accept: request.headers.get("accept") || "*/*" }, cf: { cacheTtl: 0 } });
+      if (fn === "web_place_order" && res.ok) ctx.waitUntil(afterOrder(env, url, target, lang).catch(() => {}));
       const out = new Response(res.body, res);
       out.headers.set("cache-control", "no-store");
       return out;

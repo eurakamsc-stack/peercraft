@@ -1,0 +1,130 @@
+// Order e-mails. Nothing is sent until a sending service is set up:
+//   secret RESEND_API_KEY (resend.com, domain peer-craft.com verified there)
+//   var    MAIL_FROM, e.g. "PeerCraft <orders@peer-craft.com>"
+//
+// - Buyer: after an order placed on peer-craft.com, a confirmation with the link to
+//   their order page (the link is their order key; they typed this e-mail themselves).
+// - Seller: opts in from the app (Settings > Order e-mails) with an e-mail address
+//   that must be confirmed by clicking a link. The seller e-mail only says that a new
+//   order arrived and which listing: no buyer details (those stay in the app).
+//
+// KV (binding MEMBERS): notify:<store> = {email, stop}   notifytok:<token> = {store, email}
+const ID = /^[A-Za-z0-9_-]{20,120}$/;
+const EMAIL = /^[^\s@<>"]{1,64}@[^\s@<>"]{1,190}\.[A-Za-z]{2,24}$/;
+const cors = { "access-control-allow-origin": "*", "access-control-allow-headers": "content-type", "access-control-allow-methods": "GET, POST, OPTIONS" };
+const json = (v, status = 200) => new Response(JSON.stringify(v), { status, headers: { "content-type": "application/json", "cache-control": "no-store", ...cors } });
+export const mailPreflight = () => new Response(null, { headers: cors });
+const on = env => !!(env.RESEND_API_KEY && env.MEMBERS);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const token = () => [...crypto.getRandomValues(new Uint8Array(24))].map(b => b.toString(16).padStart(2, "0")).join("");
+const mask = e => e.replace(/^(.)(.*)(@.*)$/, (_, a, b, c) => a + "•".repeat(Math.min(6, b.length)) + c);
+
+const TXT = {
+  en: {
+    buySubj: "Your PeerCraft order: {t}", buyHi: "Thank you for your order!",
+    buyBody: "You ordered <b>{t}</b>{q}. The seller has your order and will confirm your payment. Follow your order here, and keep this e-mail: the link is the only key to your order.",
+    buyBtn: "See my order", buyFoot: "The payment went straight to the seller. Questions about your order? Reply to the seller from the order page.",
+    selSubj: "New order: {t}", selBody: "You have a new order for <b>{t}</b>{q} on peer-craft.com. Open the PeerCraft app to see the buyer's details and confirm the payment.",
+    selStop: "Don't want these e-mails? Stop them", verSubj: "Confirm your e-mail for PeerCraft orders",
+    verBody: "Click the button to get an e-mail when someone orders from your shop <b>{s}</b> on peer-craft.com. If you didn't ask for this, ignore this e-mail.",
+    verBtn: "Confirm my e-mail", ok: "Done. Order e-mails will go to {e}.", stopped: "Done. You won't get order e-mails any more.", bad: "This link has expired. Ask again from the app.",
+  },
+  tr: {
+    buySubj: "PeerCraft siparişin: {t}", buyHi: "Siparişin için teşekkürler!",
+    buyBody: "<b>{t}</b>{q} sipariş ettin. Satıcı siparişini aldı ve ödemeni onaylayacak. Siparişini buradan takip edebilirsin. Bu e-postayı sakla: bu bağlantı siparişinin tek anahtarı.",
+    buyBtn: "Siparişimi gör", buyFoot: "Ödeme doğrudan satıcıya gitti. Siparişinle ilgili sorun varsa sipariş sayfasından satıcıya yazabilirsin.",
+    selSubj: "Yeni sipariş: {t}", selBody: "peer-craft.com'dan <b>{t}</b>{q} için yeni bir siparişin var. Alıcının bilgilerini görmek ve ödemeyi onaylamak için PeerCraft uygulamasını aç.",
+    selStop: "Bu e-postaları istemiyor musun? Durdur", verSubj: "PeerCraft sipariş e-postalarını onayla",
+    verBody: "peer-craft.com'da <b>{s}</b> mağazandan biri sipariş verince e-posta almak için düğmeye bas. Bunu sen istemediysen bu e-postayı görmezden gel.",
+    verBtn: "E-postamı onayla", ok: "Tamam. Sipariş e-postaları {e} adresine gidecek.", stopped: "Tamam. Artık sipariş e-postası almayacaksın.", bad: "Bu bağlantının süresi dolmuş. Uygulamadan tekrar iste.",
+  },
+};
+const tx = lang => TXT[lang] || TXT.en;
+const fillT = (s, m) => s.replace(/\{(\w)\}/g, (_, k) => m[k] ?? "");
+
+function page(title, body) {
+  return `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title>
+<body style="margin:0;background:#f6f6f3;font-family:system-ui,-apple-system,Segoe UI,sans-serif;color:#111">
+<div style="max-width:560px;margin:0 auto;padding:28px 20px"><p style="font-weight:800;font-size:20px;margin:0 0 18px">peer<span style="color:#ff5b1f">craft</span></p>
+<div style="background:#fff;border:1px solid #e6e6e3;border-radius:14px;padding:22px 22px;font-size:15px;line-height:1.55">${body}</div></div></body>`;
+}
+const button = (href, label) => `<p style="margin:20px 0"><a href="${esc(href)}" style="background:#111;color:#fff;text-decoration:none;font-weight:700;padding:12px 22px;border-radius:999px;display:inline-block">${esc(label)}</a></p>`;
+
+async function send(env, to, subject, html) {
+  const res = await fetch("https://api.resend.com/emails", {
+    method: "POST",
+    headers: { authorization: `Bearer ${env.RESEND_API_KEY}`, "content-type": "application/json" },
+    body: JSON.stringify({ from: env.MAIL_FROM || "PeerCraft <orders@peer-craft.com>", to: [to], subject, html }),
+  });
+  return res.ok;
+}
+
+// GET /api/notify/<store>: what the seller's app shows.
+export async function notifyInfo(env, id) {
+  if (!ID.test(id)) return json({ error: "bad id" }, 400);
+  const rec = env.MEMBERS ? await env.MEMBERS.get("notify:" + id, { type: "json" }) : null;
+  return json({ enabled: on(env), email: rec ? mask(rec.email) : "" });
+}
+
+// POST /api/notify/start {store, email, lang}: sends the confirmation e-mail.
+export async function notifyStart(env, request, ensureStore, origin) {
+  if (!on(env)) return json({ error: "off" }, 503);
+  let b; try { b = await request.json(); } catch { return json({ error: "bad request" }, 400); }
+  const { store, email, lang = "en" } = b || {};
+  if (!ID.test(store || "") || !EMAIL.test(email || "")) return json({ error: "bad request" }, 400);
+  const limitKey = "notifylim:" + store;
+  if (await env.MEMBERS.get(limitKey)) return json({ error: "wait" }, 429);
+  const st = await ensureStore(store);
+  if (!st) return json({ error: "unknown shop" }, 404);
+  const tok = token();
+  await env.MEMBERS.put("notifytok:" + tok, JSON.stringify({ store, email, lang }), { expirationTtl: 86400 });
+  await env.MEMBERS.put(limitKey, "1", { expirationTtl: 120 });
+  const T = tx(lang);
+  const ok = await send(env, email, T.verSubj, page(T.verSubj,
+    `<p>${fillT(T.verBody, { s: esc(st.name || "") })}</p>${button(`${origin}/api/notify/confirm?t=${tok}`, T.verBtn)}`));
+  return ok ? json({ ok: true }) : json({ error: "send failed" }, 502);
+}
+
+// GET /api/notify/confirm?t=  and  GET /api/notify/stop?s=<store>&k=<stop key>
+export async function notifyConfirm(env, url) {
+  const html = (t, b) => new Response(page(t, `<p>${b}</p>`), { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" } });
+  if (!env.MEMBERS) return html("PeerCraft", "Not available.");
+  const tok = url.searchParams.get("t") || "";
+  const rec = /^[0-9a-f]{48}$/.test(tok) ? await env.MEMBERS.get("notifytok:" + tok, { type: "json" }) : null;
+  if (!rec) return html("PeerCraft", TXT.en.bad + "<br>" + TXT.tr.bad);
+  await env.MEMBERS.put("notify:" + rec.store, JSON.stringify({ email: rec.email, stop: token(), lang: rec.lang }));
+  await env.MEMBERS.delete("notifytok:" + tok);
+  const T = tx(rec.lang);
+  return html("PeerCraft", fillT(T.ok, { e: esc(rec.email) }));
+}
+export async function notifyStop(env, url) {
+  const html = b => new Response(page("PeerCraft", `<p>${b}</p>`), { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" } });
+  const store = url.searchParams.get("s") || "", k = url.searchParams.get("k") || "";
+  const rec = env.MEMBERS && ID.test(store) ? await env.MEMBERS.get("notify:" + store, { type: "json" }) : null;
+  if (!rec || !k || rec.stop !== k) return html(TXT.en.bad);
+  await env.MEMBERS.delete("notify:" + store);
+  return html(tx(rec.lang).stopped);
+}
+
+// Called (in the background) after the node accepted a web order.
+// input = the WebOrderInput the buyer's page sent; product = web_get_product's answer.
+export async function orderMails(env, origin, input, product, lang) {
+  if (!on(env) || !input || !product) return;
+  const p = product.product || product;
+  const title = String(p.title || "").slice(0, 120);
+  const qty = Number(input.quantity) > 1 ? ` × ${Number(input.quantity)}` : "";
+  const jobs = [];
+  if (EMAIL.test(input.email || "") && /^[0-9a-f]{32,128}$/.test(input.code || "")) {
+    const T = tx(lang);
+    jobs.push(send(env, input.email, fillT(T.buySubj, { t: title }), page(T.buySubj,
+      `<p style="font-size:18px;font-weight:700;margin-top:0">${T.buyHi}</p><p>${fillT(T.buyBody, { t: esc(title), q: esc(qty) })}</p>${button(`${origin}/shop/#/order/${input.code}`, T.buyBtn)}<p style="color:#666;font-size:13px">${T.buyFoot}</p>`)));
+  }
+  const store = p.store && p.store.id;
+  const rec = store ? await env.MEMBERS.get("notify:" + store, { type: "json" }) : null;
+  if (rec && rec.email) {
+    const T = tx(rec.lang);
+    jobs.push(send(env, rec.email, fillT(T.selSubj, { t: title }), page(T.selSubj,
+      `<p style="margin-top:0">${fillT(T.selBody, { t: esc(title), q: esc(qty) })}</p><p style="color:#666;font-size:13px"><a href="${origin}/api/notify/stop?s=${encodeURIComponent(store)}&k=${rec.stop}" style="color:#666">${T.selStop}</a></p>`)));
+  }
+  await Promise.allSettled(jobs);
+}

@@ -372,7 +372,10 @@ function b64url(json) {
 }
 const fold = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 async function call(fn, payload) {
-  const url = API + fn + (payload === undefined ? '' : '?payload=' + encodeURIComponent(b64url(payload)));
+  // _lang is not sent to the node: it tells the site which language the order e-mail uses.
+  let extra = '';
+  if (payload && payload._lang) { extra = '&pclang=' + encodeURIComponent(payload._lang); payload = {...payload}; delete payload._lang; }
+  const url = API + fn + (payload === undefined ? '' : '?payload=' + encodeURIComponent(b64url(payload)) + extra);
   const res = await fetch(url, {headers: {accept: 'application/json'}});
   if (!res.ok) throw new Error(fn + ' ' + res.status);
   return res.json();
@@ -738,7 +741,7 @@ function wireCheckout(p) {
     const code = [...crypto.getRandomValues(new Uint8Array(24))].map(b => b.toString(16).padStart(2, '0')).join('');
     const btn = $('#coPlace'); btn.disabled = true; btn.textContent = t().placing;
     try {
-      await call('web_place_order', {product_id: p.id, method: f.querySelector('[name=m]:checked').value, quantity: qty,
+      await call('web_place_order', {_lang: lang,product_id: p.id, method: f.querySelector('[name=m]:checked').value, quantity: qty,
         pay_note: f.note.value.trim(), address: phys && f.querySelector('[name=m]:checked').value !== 'cash' ? f.address.value.trim() : '', email: f.email.value.trim(), code,
         choices: (p.options || []).map((_, i) => f['opt' + i] ? f['opt' + i].value : ''),
         discount_code: f.dcode && pct ? f.dcode.value.trim().toUpperCase() : '',
