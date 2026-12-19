@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pricing · PeerCraft</title>
+<meta name="description" content="PeerCraft pricing: 0% commission. The app is free; the website showcase is $5 a month after 3 free months.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="canonical" href="https://peer-craft.com/pricing/">
+<meta property="og:type" content="website"><meta property="og:site_name" content="PeerCraft"><meta property="og:title" content="PeerCraft pricing"><meta property="og:description" content="0% commission. Free app, $5/month website showcase."><meta property="og:url" content="https://peer-craft.com/pricing/"><meta property="og:image" content="https://peer-craft.com/img/og.jpg"><meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600&display=swap">
+<style>
+:root{--ink:#111;--soft:#5f5f5f;--line:#e6e6e3;--card:#f2f1ee;--brand:#ff5b1f}
+*{box-sizing:border-box}
+body{margin:0;background:#fff;color:var(--ink);font:17px/1.6 "Inter Tight",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+a{color:inherit}
+:focus-visible{outline:3px solid #1f3fbf;outline-offset:2px}
+header{display:flex;align-items:center;gap:16px;padding:14px max(16px,2.4vw);border-bottom:1px solid var(--line)}
+.logo{text-decoration:none;font-weight:600;font-size:24px;letter-spacing:-.04em}.logo span{color:var(--brand)}
+header nav{margin-left:auto;display:flex;gap:6px;align-items:center}
+header nav a{text-decoration:none;font-weight:500;padding:9px 14px;border-radius:999px}
+header nav a:hover{background:var(--card)}header nav a{white-space:nowrap}@media (max-width:480px){header{gap:8px}header nav{gap:0}header nav a{padding:8px 8px;font-size:15px}}
+select{font:inherit;font-size:14px;border:1px solid #d6d6d6;border-radius:99px;padding:8px 12px;background:#fff}
+main{max-width:1080px;margin:0 auto;padding:56px max(16px,2.4vw) 80px}
+h1{font-weight:600;font-size:clamp(36px,5vw,60px);letter-spacing:-.04em;line-height:1;margin:0 0 16px}
+.intro{grid-column:1/-1}.intro p{color:var(--soft);max-width:60ch;margin:0}
+aside{position:sticky;top:24px;align-self:start;display:flex;flex-direction:column;gap:2px}
+aside a{text-decoration:none;padding:8px 12px;border-radius:10px;color:var(--soft)}
+aside a:hover{background:var(--card);color:var(--ink)}
+section{padding-bottom:40px;margin-bottom:40px;border-bottom:1px solid var(--line);scroll-margin-top:24px}
+section:last-child{border-bottom:0}
+h2{font-weight:600;font-size:28px;letter-spacing:-.03em;margin:0 0 18px}
+ol{margin:0;padding-left:1.3em;max-width:66ch}ol li{margin-bottom:12px}ol li::marker{font-weight:600}
+p.t{max-width:66ch;margin:0 0 12px}
+.note{background:var(--card);border-radius:16px;padding:18px 22px;max-width:66ch}
+@media (max-width:760px){main{grid-template-columns:1fr;gap:24px}aside{position:static;flex-direction:row;flex-wrap:wrap}}
+
+.intro{margin-bottom:48px}.intro .big{display:inline-block;background:var(--brand);color:#fff;font-weight:600;border-radius:999px;padding:6px 16px;margin-bottom:18px;font-size:15px}
+.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;list-style:none;padding:0;margin:0;max-width:none;counter-reset:s}
+.steps li{background:var(--card);border-radius:18px;padding:20px;margin:0;counter-increment:s}
+.steps li::before{content:counter(s);display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:#111;color:#fff;font-weight:600;font-size:14px;margin-bottom:12px}
+.plans{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;align-items:stretch}
+.plan{border:1px solid var(--line);border-radius:22px;padding:26px;display:flex;flex-direction:column}
+.plan.main{border:2px solid #111}
+.plan h3{margin:0 0 4px;font-size:22px;letter-spacing:-.02em}
+.price{font-size:40px;font-weight:600;letter-spacing:-.04em;line-height:1.1;margin:10px 0 2px}.price small{font-size:16px;font-weight:500;color:var(--soft);letter-spacing:0}
+.sub{color:var(--soft);font-size:15px;margin:0 0 16px}
+.tag{align-self:flex-start;font-size:13px;font-weight:600;border-radius:999px;padding:4px 10px;background:var(--card);margin-bottom:12px}.plan.main .tag{background:var(--brand);color:#fff}
+.plan ul{list-style:none;padding:0;margin:0;font-size:15.5px}.plan li{padding:6px 0 6px 26px;position:relative}
+.plan li::before{content:"✓";position:absolute;left:0;font-weight:600;color:#1a7f4b}.plan li.no{color:var(--soft)}.plan li.no::before{content:"–";color:var(--soft)}
+.never{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}.never div{background:#111;color:#fff;border-radius:18px;padding:20px;font-weight:500}
+.price.soon{font-size:24px;margin:16px 0 6px}
+.never div::before{content:"✕  ";color:var(--brand)}
+dl{max-width:70ch;margin:0}dt{font-weight:600;margin-top:18px}dd{margin:4px 0 0;color:var(--soft)}
+@media (max-width:860px){.steps,.plans,.never{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header>
+  <a class="logo" href="/">Peer<span>Craft</span></a>
+  <nav><a href="/shop/" data-t="shop">Shop</a><a href="/help/" data-t="help">Help</a><a href="/download" data-t="app">Get the app</a>
+  <select id="lang" aria-label="Language"><option value="en">English</option><option value="tr">Türkçe</option></select></nav>
+</header>
+<main>
+  <div class="intro"><span class="big" data-t="badge">0% commission</span><h1 data-t="h1">Pricing</h1><p data-t="lead"></p></div>
+  <section id="how"><h2 data-t="hHow">How it works</h2><ol class="steps" data-l="how"></ol></section>
+  <section id="plans"><h2 data-t="hPlans">Plans</h2>
+    <div class="plans">
+      <div class="plan"><span class="tag" data-t="tFree"></span><h3 data-t="pFree"></h3><div class="price">$0</div><p class="sub" data-t="sFree"></p><ul data-l="free"></ul></div>
+      <div class="plan main"><span class="tag" data-t="tShow"></span><h3 data-t="pShow"></h3><div class="price">$5 <small data-t="month"></small></div><p class="sub" data-t="sShow"></p><ul data-l="show"></ul></div>
+      <div class="plan"><span class="tag" data-t="tPromo"></span><h3 data-t="pPromo"></h3><div class="price soon" data-t="promoPrice"></div><p class="sub" data-t="sPromo"></p><ul data-l="promo"></ul></div>
+    </div>
+  </section>
+  <section id="never"><h2 data-t="hNever">What we never do</h2><div class="never" data-g="never"></div></section>
+  <section id="faq"><h2 data-t="hFaq">Questions</h2><dl data-q="faq"></dl></section>
+</main>
+<script>
+const T={
+en:{shop:"Shop",help:"Help",app:"Get the app",badge:"0% commission, always",h1:"Pricing",
+lead:"Selling on PeerCraft costs nothing per sale. The app is free forever. If you want your shop on the peer-craft.com website too, that is a small monthly fee, and the first 3 months are free.",
+hHow:"How it works",how:["Download the free PeerCraft app and open your shop.","Add your listings by hand or import them from a CSV file.","Buyers order and pay you directly by card, PayPal or in person. The money never passes through us.","With the Website showcase, your shop also appears on peer-craft.com, where anyone can buy from a browser without installing anything."],
+hPlans:"Plans",
+tFree:"Always free",pFree:"App",sFree:"Everything you need to run a shop.",
+free:["Your own shop with banner, sections and policies","Unlimited listings","0% commission on every sale","Paid directly by card, PayPal, pickup or HOT","Messages, orders, statistics, discount codes","Import from a CSV file, backup and restore","Your shop and customer data stay on your computer","Not shown on the peer-craft.com website after the free months"],
+tShow:"First 3 months free",pShow:"Website showcase",month:"/ month",sShow:"or $48 a year (2 months free). Everything in App, plus:",
+show:["Your shop and listings on peer-craft.com","Buyers order from any browser, no app needed","Found in the website search and on Google","A shop link to share on Instagram, Facebook and Pinterest","Still 0% commission","Cancel any time: your shop keeps working in the app"],
+tPromo:"Coming soon",pPromo:"Promoted listings",promoPrice:"Small weekly fee",sPromo:"For shops that want extra attention.",
+promo:["Put a listing at the top of the website for a week","Always marked \"Promoted\", so buyers know","A fixed price you see before you pay, no bidding","Optional: you never need it to sell"],
+hNever:"What we never do",never:["Take a cut of your sales","Charge per listing","Hold your money","Sell your data"],
+hFaq:"Questions",faq:[["Why is there a fee at all?","The website and the always-on server that shows your shop to buyers cost money to run. A small flat fee pays for them without taking anything from your sales."],["What happens when the 3 free months end?","You choose: keep the showcase for $5 a month or $48 a year, or stop. If you stop, your shop disappears from the website but keeps working in the app, with all your listings and orders."],["Do card and PayPal charge fees?","Yes, your own card provider (for example Stripe) and PayPal charge their usual small fee on each payment. That goes to them, not to PeerCraft."],["Do buyers pay anything to PeerCraft?","No. Buyers pay only the seller's price and shipping."],["Is the price going to change?","Shops that join early keep their price. If prices ever change for new shops, we will announce it here first."]]},
+tr:{shop:"Mağaza",help:"Yardım",app:"Uygulamayı indir",badge:"%0 komisyon, her zaman",h1:"Fiyatlar",
+lead:"PeerCraft'ta satış başına hiçbir ücret yok. Uygulama sonsuza kadar ücretsiz. Dükkânının peer-craft.com sitesinde de görünmesini istersen küçük bir aylık ücret var ve ilk 3 ay bedava.",
+hHow:"Nasıl çalışır",how:["Ücretsiz PeerCraft uygulamasını indir ve dükkânını aç.","Ürünlerini elle ekle ya da bir CSV dosyasından aktar.","Alıcılar sipariş verir ve sana doğrudan kartla, PayPal ile ya da elden öder. Para hiç bizden geçmez.","Web vitrini ile dükkânın peer-craft.com'da da görünür; herkes bir şey kurmadan tarayıcıdan alışveriş yapabilir."],
+hPlans:"Paketler",
+tFree:"Her zaman ücretsiz",pFree:"Uygulama",sFree:"Dükkân işletmek için gereken her şey.",
+free:["Kapak resmi, bölümler ve kurallarıyla kendi dükkânın","Sınırsız ürün","Hiçbir satıştan komisyon yok","Kartla, PayPal ile, elden ya da HOT ile doğrudan ödeme","Mesajlar, siparişler, istatistikler, indirim kodları","CSV dosyasından aktarma, yedekleme ve geri yükleme","Dükkânın ve müşteri bilgilerin senin bilgisayarında kalır","Bedava aylardan sonra peer-craft.com sitesinde görünmez"],
+tShow:"İlk 3 ay bedava",pShow:"Web vitrini",month:"/ ay",sShow:"ya da yılda 48 $ (2 ay bedava). Uygulamadaki her şey, artı:",
+show:["Dükkânın ve ürünlerin peer-craft.com'da","Alıcılar uygulama kurmadan, tarayıcıdan sipariş verir","Site aramasında ve Google'da bulunur","Instagram, Facebook ve Pinterest'te paylaşacağın dükkân bağlantısı","Yine %0 komisyon","İstediğin zaman bırak: dükkânın uygulamada çalışmaya devam eder"],
+tPromo:"Yakında",pPromo:"Öne çıkan ürünler",promoPrice:"Küçük haftalık ücret",sPromo:"Daha çok görünmek isteyen dükkânlar için.",
+promo:["Bir ürününü bir hafta boyunca sitenin en üstüne koy","Alıcılar bilsin diye hep \"Öne çıkan\" diye işaretlenir","Ödemeden önce gördüğün sabit fiyat, açık artırma yok","İsteğe bağlı: satış yapmak için hiç gerekmez"],
+hNever:"Asla yapmadıklarımız",never:["Satışından pay almak","Ürün başına ücret almak","Paranı tutmak","Verini satmak"],
+hFaq:"Sorular",faq:[["Neden bir ücret var?","Dükkânını alıcılara gösteren web sitesi ve sürekli açık sunucu para tutuyor. Küçük sabit bir ücret, satışlarından hiçbir şey almadan bunları karşılıyor."],["3 bedava ay bitince ne olur?","Sen seçersin: vitrini ayda 5 $ ya da yılda 48 $ ile sürdürürsün veya bırakırsın. Bırakırsan dükkânın siteden kalkar ama uygulamada tüm ürünlerin ve siparişlerinle çalışmaya devam eder."],["Kart ve PayPal ücret alıyor mu?","Evet, kendi kart hizmetin (örneğin Stripe) ve PayPal her ödemede olağan küçük ücretlerini alır. O para onlara gider, PeerCraft'a değil."],["Alıcılar PeerCraft'a bir şey öder mi?","Hayır. Alıcılar sadece satıcının fiyatını ve kargoyu öder."],["Fiyat değişecek mi?","Erken katılan dükkânlar fiyatlarını korur. Yeni dükkânlar için fiyat değişirse önce burada duyururuz."]]}};
+function set(l){const t=T[l]||T.en;document.documentElement.lang=l;
+document.querySelectorAll("[data-t]").forEach(e=>{if(t[e.dataset.t]!=null)e.textContent=t[e.dataset.t]});
+document.querySelector(".intro p").textContent=t.lead;
+document.querySelectorAll("[data-l]").forEach(e=>{const k=e.dataset.l;e.replaceChildren(...t[k].map((x,i)=>{const li=document.createElement("li");li.textContent=x;if(k==="free"&&i===t[k].length-1)li.className="no";return li}))});
+document.querySelectorAll("[data-g]").forEach(e=>{e.replaceChildren(...t[e.dataset.g].map(x=>{const d=document.createElement("div");d.textContent=x;return d}))});
+document.querySelectorAll("[data-q]").forEach(e=>{e.replaceChildren(...t[e.dataset.q].flatMap(([q,a])=>{const dt=document.createElement("dt");dt.textContent=q;const dd=document.createElement("dd");dd.textContent=a;return [dt,dd]}))});
+document.getElementById("lang").value=l;document.title=t.h1+" · PeerCraft"}
+const saved=localStorage.getItem("pc-lang");
+const l=new URLSearchParams(location.search).get("lang")||saved||(navigator.language||"en").slice(0,2);
+set(T[l]?l:"en");
+document.getElementById("lang").onchange=e=>{localStorage.setItem("pc-lang",e.target.value);set(e.target.value)};
+</script>
+</body>
+</html>

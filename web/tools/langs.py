@@ -1,7 +1,7 @@
 L = {}
 L['de'] = dict(cardTop="Jetzt offen", cardT="Gründungs-Verkäufer", cardB="Vor dem Start dabei sein",
  h1="Ein Marktplatz, auf dem dein Shop dir gehört", h1p="Verkaufe Schmuck, Keramik, Kunst, Vorlagen, Musik und mehr direkt an Käufer. Ohne Firma dazwischen.",
- sub="Handgemachtes & Digitales", idx="Start", menu="Menü", close="Schließen", m1="Was du verkaufen kannst", m2="So funktioniert's", m3="Zum Shop", m4="Für Verkäufer", m5="Fragen",
+ sub="Handgemachtes & Digitales", idx="Start", menu="Menü", close="Schließen", m1="Was du verkaufen kannst", m2="So funktioniert's", m3="Zum Shop", m4="Für Verkäufer", m5="Fragen", m6="Preise",
  mnote="Auf Holochain gebaut. Keine Firma dazwischen.", tag="Der Peer-to-Peer-Marktplatz für Handgemachtes und Digitales", open="Shop eröffnen", browse="Zum Shop",
  st="Ein Shop, der dir gehört. <span>Keine Firma verwaltet deine Kunden, deine Dateien oder deine Einnahmen. Käufer zahlen dir direkt, ohne dass jemand dazwischen mitverdient.</span>",
  whatH="Was du verkaufen kannst", g1="Schmuck", g2="Musik", g3="Keramik", g4="Vorlagen", g5="Kerzen", g6="E-Books", g7="Strickwaren", g8="Kunstdrucke", hm="Handgemacht", dg="Digital",
@@ -23,7 +23,7 @@ L['de'] = dict(cardTop="Jetzt offen", cardT="Gründungs-Verkäufer", cardB="Vor 
 
 L['fr'] = dict(cardTop="Ouvert", cardT="Vendeurs fondateurs", cardB="Rejoignez avant le lancement",
  h1="Une place de marché où votre boutique vous appartient", h1p="Vendez bijoux, céramiques, art, modèles, musique et plus directement aux acheteurs. Sans entreprise au milieu.",
- sub="Fait main & numérique", idx="Accueil", menu="Menu", close="Fermer", m1="Ce que vous pouvez vendre", m2="Comment ça marche", m3="Voir la boutique", m4="Pour les vendeurs", m5="Questions",
+ sub="Fait main & numérique", idx="Accueil", menu="Menu", close="Fermer", m1="Ce que vous pouvez vendre", m2="Comment ça marche", m3="Voir la boutique", m4="Pour les vendeurs", m5="Questions", m6="Tarifs",
  mnote="Construit sur Holochain. Aucune entreprise au milieu.", tag="La place de marché pair-à-pair pour le fait main et le numérique", open="Ouvrir ma boutique", browse="Voir la boutique",
  st="Une boutique qui vous appartient. <span>Aucune entreprise ne détient vos clients, vos fichiers ou vos revenus. Les acheteurs vous paient directement, sans commission au passage.</span>",
  whatH="Ce que vous pouvez vendre", g1="Bijoux", g2="Musique", g3="Céramique", g4="Modèles", g5="Bougies", g6="E-books", g7="Tricot", g8="Art imprimable", hm="Fait main", dg="Numérique",
@@ -45,7 +45,7 @@ L['fr'] = dict(cardTop="Ouvert", cardT="Vendeurs fondateurs", cardB="Rejoignez a
 
 L['es'] = dict(cardTop="Ya abierto", cardT="Vendedores fundadores", cardB="Únete antes del lanzamiento",
  h1="Un mercado donde tu tienda es tuya", h1p="Vende joyería, cerámica, arte, plantillas, música y más directamente a los compradores. Sin empresa en medio.",
- sub="Hecho a mano y digital", idx="Inicio", menu="Menú", close="Cerrar", m1="Qué puedes vender", m2="Cómo funciona", m3="Ver la tienda", m4="Para vendedores", m5="Preguntas",
+ sub="Hecho a mano y digital", idx="Inicio", menu="Menú", close="Cerrar", m1="Qué puedes vender", m2="Cómo funciona", m3="Ver la tienda", m4="Para vendedores", m5="Preguntas", m6="Precios",
  mnote="Construido sobre Holochain. Sin empresa en medio.", tag="El mercado entre personas para lo hecho a mano y lo digital", open="Abre tu tienda", browse="Ver la tienda",
  st="Una tienda que te pertenece. <span>Ninguna empresa guarda tus clientes, tus archivos ni tus ganancias. Los compradores te pagan directamente, sin nadie que se quede una comisión.</span>",
  whatH="Qué puedes vender", g1="Joyería", g2="Música", g3="Cerámica", g4="Plantillas", g5="Velas", g6="E-books", g7="Tejidos", g8="Arte imprimible", hm="Hecho a mano", dg="Digital",
@@ -67,7 +67,7 @@ L['es'] = dict(cardTop="Ya abierto", cardT="Vendedores fundadores", cardB="Únet
 
 L['it'] = dict(cardTop="Aperto ora", cardT="Venditori fondatori", cardB="Unisciti prima del lancio",
  h1="Un marketplace dove il tuo negozio è tuo", h1p="Vendi gioielli, ceramiche, arte, modelli, musica e altro direttamente agli acquirenti. Nessuna azienda nel mezzo.",
- sub="Fatto a mano e digitale", idx="Home", menu="Menu", close="Chiudi", m1="Cosa puoi vendere", m2="Come funziona", m3="Sfoglia il negozio", m4="Per chi vende", m5="Domande",
+ sub="Fatto a mano e digitale", idx="Home", menu="Menu", close="Chiudi", m1="Cosa puoi vendere", m2="Come funziona", m3="Sfoglia il negozio", m4="Per chi vende", m5="Domande", m6="Prezzi",
  mnote="Costruito su Holochain. Nessuna azienda nel mezzo.", tag="Il marketplace peer-to-peer per il fatto a mano e il digitale", open="Apri il tuo negozio", browse="Sfoglia il negozio",
  st="Un negozio che ti appartiene. <span>Nessuna azienda custodisce i tuoi clienti, i tuoi file o i tuoi guadagni. Gli acquirenti ti pagano direttamente, senza nessuno che trattenga una commissione.</span>",
  whatH="Cosa puoi vendere", g1="Gioielli", g2="Musica", g3="Ceramica", g4="Modelli", g5="Candele", g6="E-book", g7="Maglieria", g8="Stampe d'arte", hm="Fatto a mano", dg="Digitale",
@@ -89,7 +89,7 @@ L['it'] = dict(cardTop="Aperto ora", cardT="Venditori fondatori", cardB="Uniscit
 
 L['pt'] = dict(cardTop="Aberto agora", cardT="Vendedores fundadores", cardB="Entre antes do lançamento",
  h1="Um marketplace onde a sua loja é sua", h1p="Venda joias, cerâmica, arte, modelos, música e mais diretamente aos compradores. Sem empresa no meio.",
- sub="Feito à mão e digital", idx="Início", menu="Menu", close="Fechar", m1="O que você pode vender", m2="Como funciona", m3="Ver a loja", m4="Para vendedores", m5="Perguntas",
+ sub="Feito à mão e digital", idx="Início", menu="Menu", close="Fechar", m1="O que você pode vender", m2="Como funciona", m3="Ver a loja", m4="Para vendedores", m5="Perguntas", m6="Preços",
  mnote="Construído no Holochain. Sem empresa no meio.", tag="O marketplace peer-to-peer para o feito à mão e o digital", open="Abra sua loja", browse="Ver a loja",
  st="Uma loja que pertence a você. <span>Nenhuma empresa guarda seus clientes, seus arquivos ou seus ganhos. Os compradores pagam diretamente a você, sem ninguém ficando com uma comissão.</span>",
  whatH="O que você pode vender", g1="Joias", g2="Música", g3="Cerâmica", g4="Modelos", g5="Velas", g6="E-books", g7="Tricô", g8="Arte para imprimir", hm="Feito à mão", dg="Digital",
@@ -111,7 +111,7 @@ L['pt'] = dict(cardTop="Aberto agora", cardT="Vendedores fundadores", cardB="Ent
 
 L['nl'] = dict(cardTop="Nu open", cardT="Oprichtende verkopers", cardB="Doe mee vóór de lancering",
  h1="Een marktplaats waar je winkel van jou is", h1p="Verkoop sieraden, keramiek, kunst, templates, muziek en meer rechtstreeks aan kopers. Geen bedrijf ertussen.",
- sub="Handgemaakt & digitaal", idx="Home", menu="Menu", close="Sluiten", m1="Wat je kunt verkopen", m2="Hoe het werkt", m3="Naar de winkel", m4="Voor verkopers", m5="Vragen",
+ sub="Handgemaakt & digitaal", idx="Home", menu="Menu", close="Sluiten", m1="Wat je kunt verkopen", m2="Hoe het werkt", m3="Naar de winkel", m4="Voor verkopers", m5="Vragen", m6="Prijzen",
  mnote="Gebouwd op Holochain. Geen bedrijf ertussen.", tag="De peer-to-peer-marktplaats voor handgemaakt en digitaal", open="Open je winkel", browse="Naar de winkel",
  st="Een winkel die van jou is. <span>Geen bedrijf beheert je klanten, je bestanden of je inkomsten. Kopers betalen jou rechtstreeks, zonder dat iemand ertussen meeverdient.</span>",
  whatH="Wat je kunt verkopen", g1="Sieraden", g2="Muziek", g3="Keramiek", g4="Templates", g5="Kaarsen", g6="E-books", g7="Breiwerk", g8="Printbare kunst", hm="Handgemaakt", dg="Digitaal",
@@ -133,7 +133,7 @@ L['nl'] = dict(cardTop="Nu open", cardT="Oprichtende verkopers", cardB="Doe mee 
 
 L['pl'] = dict(cardTop="Już otwarte", cardT="Sprzedawcy założyciele", cardB="Dołącz przed startem",
  h1="Marketplace, w którym twój sklep należy do ciebie", h1p="Sprzedawaj biżuterię, ceramikę, sztukę, szablony, muzykę i więcej bezpośrednio kupującym. Bez firmy pośrodku.",
- sub="Rękodzieło i produkty cyfrowe", idx="Start", menu="Menu", close="Zamknij", m1="Co możesz sprzedawać", m2="Jak to działa", m3="Przeglądaj sklep", m4="Dla sprzedawców", m5="Pytania",
+ sub="Rękodzieło i produkty cyfrowe", idx="Start", menu="Menu", close="Zamknij", m1="Co możesz sprzedawać", m2="Jak to działa", m3="Przeglądaj sklep", m4="Dla sprzedawców", m5="Pytania", m6="Cennik",
  mnote="Zbudowane na Holochain. Bez firmy pośrodku.", tag="Marketplace peer-to-peer dla rękodzieła i produktów cyfrowych", open="Otwórz sklep", browse="Przeglądaj sklep",
  st="Sklep, który należy do ciebie. <span>Żadna firma nie trzyma twoich klientów, plików ani zarobków. Kupujący płacą ci bezpośrednio, bez nikogo, kto bierze prowizję po drodze.</span>",
  whatH="Co możesz sprzedawać", g1="Biżuteria", g2="Muzyka", g3="Ceramika", g4="Szablony", g5="Świece", g6="E-booki", g7="Dzianina", g8="Grafiki do druku", hm="Rękodzieło", dg="Cyfrowe",
@@ -155,7 +155,7 @@ L['pl'] = dict(cardTop="Już otwarte", cardT="Sprzedawcy założyciele", cardB="
 
 L['ja'] = dict(cardTop="受付中", cardT="創設セラー募集", cardB="ローンチ前に参加",
  h1="あなたのショップが、あなたのものであるマーケットプレイス", h1p="ジュエリー、陶器、アート、テンプレート、音楽などを購入者へ直接販売。間に企業は入りません。",
- sub="ハンドメイド＆デジタル", idx="ホーム", menu="メニュー", close="閉じる", m1="販売できるもの", m2="しくみ", m3="ショップを見る", m4="セラーの方へ", m5="よくある質問",
+ sub="ハンドメイド＆デジタル", idx="ホーム", menu="メニュー", close="閉じる", m1="販売できるもの", m2="しくみ", m3="ショップを見る", m4="セラーの方へ", m5="よくある質問", m6="料金",
  mnote="Holochain上で構築。間に企業はいません。", tag="ハンドメイドとデジタル作品のためのP2Pマーケットプレイス", open="ショップを開く", browse="ショップを見る",
  st="あなたのものになるショップ。<span>顧客もファイルも売上も、どの企業にも預けません。購入者はあなたに直接支払い、間で手数料を取る人はいません。</span>",
  whatH="販売できるもの", g1="ジュエリー", g2="音楽", g3="陶器", g4="テンプレート", g5="キャンドル", g6="電子書籍", g7="ニット", g8="アートプリント", hm="ハンドメイド", dg="デジタル",
