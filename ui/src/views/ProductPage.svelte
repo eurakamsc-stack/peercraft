@@ -462,7 +462,7 @@
   .im { position: relative; border-radius: 14px; overflow: hidden; background: var(--card); aspect-ratio: 1 / 1; display: grid; }
   .im :global(img), .im :global(svg) { width: 100%; height: 100%; object-fit: cover; display: block; }
   .buy { display: grid; gap: 12px; }
-  .buy h1 { font-family: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif; font-weight: 400; font-size: clamp(21px, 1.7vw, 26px); letter-spacing: -.01em; line-height: 1.25; margin: 0; text-wrap: pretty; }
+  .buy h1 { font-family: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif; font-weight: 700; font-size: clamp(21px, 1.7vw, 26px); letter-spacing: -.01em; line-height: 1.25; margin: 0; text-wrap: pretty; }
   .buy h1.long { font-size: clamp(19px, 1.35vw, 22px); }
   .big { font-size: 28px; font-weight: 700; margin: 0; }
   .or { color: var(--soft); font-weight: 500; }
