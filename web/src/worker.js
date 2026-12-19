@@ -43,8 +43,54 @@ async function relayImage(url) {
   if (!res.ok || !type.startsWith("image/") || len > 10 * 1024 * 1024) return new Response("Not an image", { status: 415 });
   return new Response(res.body, { headers: { "content-type": type, "access-control-allow-origin": "*", "cache-control": "public, max-age=86400" } });
 }
+// Public shop data (same for every visitor) is kept at Cloudflare's edge so pages open
+// at once: the node takes several seconds to build the product list. A copy older than
+// FRESH_MS is still served immediately and refreshed in the background.
+// Orders, downloads and anything private are never cached.
+const PUBLIC_FNS = ["web_list_products", "web_get_store", "web_product_photo", "web_store_banner"];
+const FRESH_MS = 60_000;
+async function fromNode(target, fn) {
+  const res = await fetch(target, { headers: { accept: "application/json" }, cf: { cacheTtl: 0 } });
+  if (!res.ok) return null;
+  let body = await res.text();
+  if (fn === "web_list_products") body = slimList(body);
+  return new Response(body, { headers: { "content-type": res.headers.get("content-type") || "application/json",
+    "cache-control": "public, max-age=86400", "x-pc-fetched": String(Date.now()) } });
+}
+// Each product carries its shop, logo included (often 10-20 KB): send each logo once.
+// The shop page fills the others back in (fillLogos in shop/index.html).
+function slimList(text) {
+  try {
+    const list = JSON.parse(text);
+    if (!Array.isArray(list)) return text;
+    const seen = new Set();
+    for (const p of list) {
+      const st = p && p.store;
+      if (!st || !st.logo) continue;
+      if (seen.has(st.id)) st.logo = ""; else seen.add(st.id);
+    }
+    return JSON.stringify(list);
+  } catch { return text; }
+}
+async function cachedPublic(request, target, fn, ctx) {
+  const cache = caches.default;
+  const key = new Request(new URL(request.url).toString(), { method: "GET" });
+  const hit = await cache.match(key);
+  const refresh = async () => { const r = await fromNode(target, fn); if (r) await cache.put(key, r.clone()); return r; };
+  let res = hit;
+  if (hit) {
+    const age = Date.now() - Number(hit.headers.get("x-pc-fetched") || 0);
+    if (age > FRESH_MS) ctx.waitUntil(refresh().catch(() => {}));
+  } else {
+    res = await refresh();
+    if (!res) return new Response("Node error", { status: 502, headers: { "cache-control": "no-store" } });
+  }
+  const out = new Response(res.body, res);
+  out.headers.set("cache-control", "no-store");
+  return out;
+}
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const url = new URL(request.url);
     if (url.pathname === "/cc") {
       return new Response(JSON.stringify({ c: request.cf?.country || "" }), {
@@ -57,6 +103,8 @@ export default {
       if (!env.NODE_ORIGIN) return new Response("No node yet", { status: 503 });
       if (request.method !== "GET") return new Response("Method not allowed", { status: 405 });
       const target = new URL(url.pathname + url.search, env.NODE_ORIGIN);
+      const fn = url.pathname.split("/").pop();
+      if (PUBLIC_FNS.includes(fn)) return cachedPublic(request, target, fn, ctx);
       const res = await fetch(target, { headers: { accept: request.headers.get("accept") || "*/*" }, cf: { cacheTtl: 0 } });
       const out = new Response(res.body, res);
       out.headers.set("cache-control", "no-store");

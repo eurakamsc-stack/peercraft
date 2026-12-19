@@ -81,7 +81,7 @@ header{position:sticky}.top{position:relative}
 .sbody{max-width:75ch;padding-bottom:40px}
 
 .crumbs{display:flex;justify-content:center;flex-wrap:wrap;gap:8px;margin:22px 0 22px;font-size:15px}.crumbs a{color:inherit}
-.pp2{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(300px,1fr);gap:clamp(24px,4vw,64px);align-items:start;padding-bottom:40px}
+.pp2{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(340px,1fr);gap:clamp(24px,4vw,64px);align-items:start;padding-bottom:40px}
 @media(max-width:900px){.pp2{grid-template-columns:1fr}}
 .gal{display:grid;gap:14px;align-content:start}
 .thumbs{order:2;display:flex;flex-wrap:wrap;gap:10px;padding-left:56px}@media(max-width:600px){.thumbs{padding-left:0}}.thumbs button{padding:0;border:0;border-radius:8px;overflow:hidden;cursor:pointer;outline:2px solid transparent;outline-offset:2px;background:var(--tint);width:72px;height:72px;flex:none}
@@ -89,7 +89,7 @@ header{position:sticky}.top{position:relative}
 .stage{display:grid;grid-template-columns:48px minmax(0,1fr) 48px;gap:8px;align-items:center}.gal.one .stage{grid-template-columns:1fr}
 .stage .im{aspect-ratio:1;border-radius:14px;position:relative}.stage .im img{width:100%;height:100%;object-fit:cover;display:block}
 .arrow{width:46px;height:46px;border-radius:50%;border:0;background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.15);font-size:26px;line-height:1;cursor:pointer}
-.side{display:grid;gap:12px}.ptitle{font-family:'Iowan Old Style','Palatino Linotype',Palatino,Georgia,serif;font-weight:400;font-size:clamp(24px,2.2vw,32px);line-height:1.2;margin:0;letter-spacing:-.01em}
+.side{display:grid;gap:12px}.ptitle{font-family:'Iowan Old Style','Palatino Linotype',Palatino,Georgia,serif;font-weight:400;font-size:clamp(21px,1.7vw,26px);line-height:1.25;margin:0;letter-spacing:-.01em;text-wrap:pretty}.ptitle.long{font-size:clamp(19px,1.35vw,22px)}
 .side .price{font-size:28px;margin:0}.seller{display:flex;gap:10px;align-items:center}.seller .stars{margin:0}
 .facts{list-style:none;padding:0;margin:0;display:grid;gap:6px}.facts li{display:flex;gap:10px;align-items:baseline}.ic{width:16px;flex:none;text-align:center;color:#1f5fd1;font-weight:700}.ic.dot::before{content:'●';font-size:11px}
 .side details{border-top:1px solid var(--line);padding:14px 0 4px}.side summary{cursor:pointer;font-weight:700;font-size:18px}.side details>*:not(summary){margin-top:10px}.side details .desc{margin-top:10px}
@@ -594,7 +594,7 @@ async function renderProduct(id) {
     </div>
     <div class="side">
       ${sample ? `<div class="notice" role="status">${esc(T_.sampleNote)}</div>` : ''}
-      <h1 class="ptitle">${esc(p.title)}</h1>
+      <h1 class="ptitle${p.title.length > 70 ? " long" : ""}">${esc(p.title)}</h1>
       ${st.vacation ? `<div class="vacnote"><b>${esc(T_.vacation)}</b>${st.vacation_note ? `<p>${esc(st.vacation_note)}</p>` : ''}</div>` : ''}
       <div class="price" id="ppPrice">${price(p)}</div>
       <div class="seller"><a class="slink" href="#/s/${encodeURIComponent(st.id)}">${esc(st.name)}</a>${sn ? `<span class="stars">${'★'.repeat(Math.round(savg))}${'☆'.repeat(5 - Math.round(savg))}</span>` : ''}</div>
@@ -729,6 +729,8 @@ function wireCheckout(p) {
 }
 function myOrders() { try { return JSON.parse(localStorage.getItem('pc-orders') || '[]'); } catch { return []; } }
 function saveOrder(o) { try { localStorage.setItem('pc-orders', JSON.stringify([o, ...myOrders()].slice(0, 50))); } catch {} }
+// The site sends each shop's logo once (worker.js slimList): give it back to every product.
+function fillLogos(list) { const L = {}; for (const p of list || []) if (p.store && p.store.logo) L[p.store.id] = p.store.logo; for (const p of list || []) if (p.store && !p.store.logo && L[p.store.id]) p.store.logo = L[p.store.id]; return list; }
 async function renderOrder(code) {
   const main = $('#main');
   document.title = t().orderTitle + ' · PeerCraft';
@@ -862,7 +864,7 @@ applyLang(); saveFavs();
   } catch (e) {
     state.demo = true; state.products = SAMPLES; route(); return;
   }
-  try { state.products = await call('web_list_products'); }
+  try { state.products = fillLogos(await call('web_list_products')); }
   catch (e) { state.error = true; state.products = []; }
   route();
 })();

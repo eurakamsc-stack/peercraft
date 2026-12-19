@@ -213,7 +213,7 @@
   </div>
 
   <div class="buy">
-    <h1>{product.value.title}</h1>
+    <h1 class:long={product.value.title.length > 70}>{product.value.title}</h1>
     {#if vacation}<div class="vac"><b>{$t("vacationBadge")}</b>{#if store?.value.vacation_note}<p>{store.value.vacation_note}</p>{/if}</div>{/if}
     {#if sale && product.value.price_fiat}<p class="saleline"><span class="salepct">{fill($t("salePct"), sale)}</span>{#if store?.value.sale_until}<span class="muted small"> · {fill($t("saleEnds"), new Date(store.value.sale_until).toLocaleDateString(undefined, { day: "numeric", month: "long" }))}</span>{/if}</p>{/if}
     <p class="big">{#if product.value.price_fiat}{#if range && !choices[0]}{$t("from")} {/if}{#if sale}<span class="now">{money({ ...product.value, price_hot: "", price_fiat: saleMoney(range && !choices[0] ? range[0] : unitFiat) })}</span> <s class="was">{money({ ...product.value, price_hot: "", price_fiat: range && !choices[0] ? range[0] : unitFiat })}</s>{:else}{money({ ...product.value, price_hot: "", price_fiat: range && !choices[0] ? range[0] : unitFiat })}{/if}{/if}{#if product.value.price_fiat && product.value.price_hot}<span class="or"> · </span>{/if}{#if product.value.price_hot}{product.value.price_hot} HOT{/if}</p>
@@ -444,7 +444,7 @@
   .crumbs { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; align-items: center; margin: 6px 0 24px; font-size: 15px; }
   .crumbs button { all: unset; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
   .crumbs button:focus-visible { outline: 3px solid var(--blue); }
-  .wrap { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(320px, 1fr); gap: clamp(24px, 4vw, 64px); max-width: 1400px; margin: 0 auto 48px; align-items: start; }
+  .wrap { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(340px, 1fr); gap: clamp(24px, 4vw, 64px); max-width: 1400px; margin: 0 auto 48px; align-items: start; }
   @media (max-width: 900px) { .wrap { grid-template-columns: 1fr; } }
   .gal { display: grid; gap: 14px; align-content: start; position: sticky; top: 90px; }
   @media (max-width: 900px) { .gal { position: static; } }
@@ -462,7 +462,8 @@
   .im { position: relative; border-radius: 14px; overflow: hidden; background: var(--card); aspect-ratio: 1 / 1; display: grid; }
   .im :global(img), .im :global(svg) { width: 100%; height: 100%; object-fit: cover; display: block; }
   .buy { display: grid; gap: 12px; }
-  .buy h1 { font-family: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif; font-weight: 400; font-size: clamp(24px, 2.2vw, 32px); letter-spacing: -.01em; line-height: 1.2; margin: 0; }
+  .buy h1 { font-family: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif; font-weight: 400; font-size: clamp(21px, 1.7vw, 26px); letter-spacing: -.01em; line-height: 1.25; margin: 0; text-wrap: pretty; }
+  .buy h1.long { font-size: clamp(19px, 1.35vw, 22px); }
   .big { font-size: 28px; font-weight: 700; margin: 0; }
   .or { color: var(--soft); font-weight: 500; }
   .seller { margin: 0; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
