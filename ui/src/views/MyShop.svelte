@@ -286,6 +286,7 @@
       cover_image: v.cover_image, images: [...(v.images ?? [])], section: v.section ?? "", featured: !!v.featured };
     ship = { shipping_hot: v.shipping_hot || "0", shipping_fiat: v.shipping_fiat || "0", stock: v.stock == null ? "" : String(v.stock),
       ships_to: (v.ships_to ?? []).join(", "), processing_days: String(v.processing_days ?? 3) };
+    profilePick = readLS<Record<string, string>>("peercraft.shipProfileOf", {})[b64(pr.hash)] ?? "";
     opts = [0, 1].map(i => ({ name: v.options?.[i]?.name ?? "", values: (v.options?.[i]?.values ?? []).join(", ") }));
     const vals = v.options?.[0]?.values ?? [];
     more = { tags: (v.tags ?? []).join(", "), pers: v.personalization ?? "", persReq: !!v.personalization_required,
@@ -378,12 +379,22 @@
       const ch = value.options?.[0]?.values ?? [];
       if (ch.length && more.varyPrice && value.price_fiat) value.option_prices = ch.map(c => (more.prices[c] ?? "").trim() || value.price_fiat!);
       if (ch.length && more.varyStock && kind === "physical") value.option_stock = ch.map(c => Math.max(0, Math.round(Number(more.stocks[c]) || 0)));
+      // Remember which shipping profile this listing uses (Settings > Shipping profiles updates them together).
+      const prof = profiles.find(x => x.name === profilePick);
+      const sameAsProfile = !!prof && kind === "physical" && prof.shipping_fiat === ship.shipping_fiat && prof.ships_to === ship.ships_to && prof.processing_days === ship.processing_days;
+      const rememberProfile = (h: Item<Product>["hash"]) => {
+        const m = readLS<Record<string, string>>("peercraft.shipProfileOf", {});
+        if (sameAsProfile) m[b64(h)] = prof!.name; else delete m[b64(h)];
+        writeLS("peercraft.shipProfileOf", m);
+      };
       if (editingProduct) {
+        rememberProfile(editingProduct.hash);
         const latest = await api.latestProduct(editingProduct.hash);
         await api.updateProduct(editingProduct.hash, latest?.signed_action.hashed.hash ?? editingProduct.hash, value);
         if (kind === "digital" && pFile) await api.setFile(editingProduct.hash, await readFile(pFile));
       } else {
         const created = await api.createProduct(value);
+        rememberProfile(created.hash);
         if (kind === "digital" && pFile) await api.setFile(created.hash, await readFile(pFile));
       }
       if (draftId) dropDraft(draftId);
