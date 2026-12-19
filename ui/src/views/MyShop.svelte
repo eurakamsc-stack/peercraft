@@ -223,6 +223,35 @@
     catch (e: any) { msg = e?.message ?? String(e); }
     busy = false;
   }
+  // Earlier Etsy imports could add the same listing more than once: offer to keep one copy of each.
+  const titleKey = (x: string) => x.normalize("NFC").trim().toLowerCase();
+  const richness = (v: Product) => (v.cover_image ? 100 : 0) + 10 * (v.images?.length ?? 0) + (v.tags?.length ?? 0) + (v.featured ? 1000 : 0);
+  let extraCopies = $derived.by(() => {
+    const groups = new Map<string, Item<Product>[]>();
+    for (const pr of products) groups.set(titleKey(pr.value.title), [...(groups.get(titleKey(pr.value.title)) ?? []), pr]);
+    const out: Item<Product>[] = [];
+    for (const g of groups.values()) {
+      if (g.length < 2) continue;
+      // Keep the copy with the most photos and tags (newest on a tie); the rest are extra.
+      const keep = [...g].sort((a, b) => richness(b.value) - richness(a.value) || b.time - a.time)[0];
+      out.push(...g.filter(x => x !== keep));
+    }
+    return out;
+  });
+  let dedupeDone = $state(0);
+  async function removeDuplicates() {
+    const extra = extraCopies;
+    if (!extra.length || !confirm(fill($t("dupConfirm"), extra.length))) return;
+    msg = ""; busy = true; dedupeDone = 0;
+    let failed = 0;
+    for (const pr of extra) {
+      try { await api.deleteProduct(pr.hash); } catch (e: any) { failed++; msg ||= e?.message ?? String(e); }
+      dedupeDone++;
+    }
+    picked = [];
+    await load();
+    busy = false;
+  }
   async function removePicked() {
     if (!confirm(fill($t("confirmDeleteN"), picked.length))) return;
     msg = ""; busy = true;
@@ -462,9 +491,15 @@
     <button class="ghost impb" aria-expanded={showImport} onclick={() => (showImport = !showImport)}>⇪ {$t("importEtsy")}</button>
     <button class="btn" onclick={newListing}>+ {$t("addListing")}</button>
   </div>
-  {#if showImport}<div class="imptop"><ImportProducts {api} {store} done={() => { showImport = false; load(); }} /></div>{/if}
+  {#if showImport}<div class="imptop"><ImportProducts {api} {store} done={load} /></div>{/if}
   <div class="lbody">
     <div>
+      {#if extraCopies.length}
+        <div class="dupbar">
+          <span>{fill($t("dupFound"), extraCopies.length)}</span>
+          <button class="btn sm" disabled={busy} onclick={removeDuplicates}>{busy && dedupeDone ? `${dedupeDone} / ${extraCopies.length}` : $t("dupRemove")}</button>
+        </div>
+      {/if}
       <div class="bulk">
         <label class="selall"><input type="checkbox" checked={visible.length > 0 && visible.every(x => picked.includes(x.key))} onchange={e => (picked = (e.target as HTMLInputElement).checked ? visible.map(x => x.key) : [])} aria-label={$t("selectAll")} /></label>
         <button class="ghost sm" disabled={!picked.length} onclick={() => setFeatured(true)}>★ {$t("feature")}</button>
@@ -694,6 +729,7 @@
 {/if}
 
 <style>
+  .dupbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; background: var(--warnbg); border-radius: 12px; padding: 12px 16px; margin-bottom: 14px; font-weight: 600; }
   .impb { min-height: 46px; }
   .imptop { margin: 0 0 20px; }
   .row.cen { justify-content: center; }
