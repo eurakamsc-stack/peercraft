@@ -18,7 +18,7 @@ on:
         default: false
 
 env:
-  APP_VERSION: 0.6.14
+  APP_VERSION: 0.6.15
 
 jobs:
   webhapp:
@@ -160,6 +160,11 @@ jobs:
           APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
         run: |
+          # Unset signing variables that are empty (no secret): electron-builder treats an
+          # empty CSC_LINK as a path and fails ("not a file").
+          for v in CSC_LINK CSC_KEY_PASSWORD APPLE_ID APPLE_APP_SPECIFIC_PASSWORD APPLE_TEAM_ID AZURE_TENANT_ID AZURE_CLIENT_ID AZURE_CLIENT_SECRET; do
+            if [ -z "${!v}" ]; then unset "$v"; fi
+          done
           corepack enable
           yarn setup
           cp ~/.cargo/bin/kitsune2-bootstrap-srv* resources/bins/ 2>/dev/null && ls -la resources/bins || echo "no local meeting point binary"

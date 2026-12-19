@@ -332,7 +332,7 @@
       </div>
     {/if}
 
-    <details open>
+    <details>
       <summary>{$t("itemDetails")}</summary>
       <ul class="facts">
         <li><span class="ic" aria-hidden="true">✋</span>{physical ? fill($t("madeBy"), store?.value.name ?? "…") : fill($t("digitalBy"), store?.value.name ?? "…")}</li>
@@ -343,7 +343,7 @@
       {#if product.value.tags?.length}<div class="tags">{#each product.value.tags as tg}<button onclick={() => search(tg)}>{tg}</button>{/each}</div>{/if}
     </details>
     {#if physical || store?.value.policies}
-      <details open>
+      <details>
         <summary>{$t("shipReturns")}</summary>
         {#if physical}
           <ul class="facts">

@@ -601,11 +601,11 @@ async function renderProduct(id) {
       <ul class="facts">${facts}</ul>
       ${buyArea(p)}
       <div class="how" ${webMethods(p).length && p.price_fiat && st.currency ? 'hidden' : ''}><strong>${T_.howTitle}</strong><ol>${T_.how.map(x => `<li>${esc(x)}</li>`).join('')}</ol></div>
-      <details open><summary>${esc(T_.itemDetails)}</summary>
+      <details><summary>${esc(T_.itemDetails)}</summary>
         <ul class="facts"><li><span class="ic">✋</span>${esc((phys ? T_.madeBy : T_.digitalBy).replace('{n}', st.name))}</li></ul>
         <div class="desc">${esc(p.description)}</div>
         ${(p.tags || []).length ? `<div class="ptags">${p.tags.map(x => `<span>${esc(x)}</span>`).join('')}</div>` : ''}</details>
-      ${phys || st.policies ? `<details open><summary>${esc(T_.shipReturns)}</summary>
+      ${phys || st.policies ? `<details><summary>${esc(T_.shipReturns)}</summary>
         ${phys ? `<p>${T_.shipsTo}: ${p.ships_to.length ? esc(p.ships_to.join(', ')) : T_.worldwide}</p>` : ''}
         ${st.location ? `<p>${esc(T_.shipsFrom)}: ${esc(st.location)}</p>` : ''}
         ${st.policies ? `<div class="desc">${esc(st.policies)}</div>` : ''}</details>` : ''}
