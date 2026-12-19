@@ -1,0 +1,100 @@
+{
+"pt": {"title": "Perguntas e respostas", "lead": "Tudo o que compradores e vendedores devem saber: o que muda com o modelo ponto a ponto, como os compradores são protegidos e como funciona vender.", "tabBuy": "Para compradores", "tabSell": "Para vendedores",
+ "buy": [
+  {"h": "Por que ponto a ponto (peer-to-peer)?", "qa": [
+   ["O que quer dizer ponto a ponto?", "Cada loja pertence a quem a cria e fica no computador dessa pessoa, no app PeerCraft. Os apps compartilham lojas e pedidos diretamente entre si. Não existe uma grande empresa no meio dona de todas as lojas e de todos os dados dos clientes."],
+   ["O que é melhor para quem compra?", "Seu dinheiro vai para o artesão, não para uma plataforma que fica com uma parte. Seu endereço e seu e-mail vão só para o vendedor, trancados para que só ele possa ler. Ninguém junta suas compras para mostrar anúncios ou vender seus dados."],
+   ["Se não há empresa no meio, como o site funciona?", "Mantemos um computador de apoio sempre ligado para que o peer-craft.com mostre as lojas mesmo com os computadores dos vendedores desligados. Ele só guarda o que as lojas já publicam e dados de pedidos trancados para o vendedor. Não consegue ler seu endereço nem seu pagamento."]
+  ]},
+  {"h": "Comprar com segurança", "qa": [
+   ["Como pago?", "Com cartão na página de pagamento do próprio vendedor, com PayPal ou em dinheiro na retirada (se a loja oferecer). O dinheiro vai direto para o vendedor. O PeerCraft nunca guarda seu dinheiro nem vê o número do seu cartão."],
+   ["Como estou protegido se algo der errado?", "Se você pagar com cartão e o item não chegar ou não for como descrito, seu banco pode devolver o dinheiro (estorno, «chargeback»). O PayPal tem sua própria Proteção ao Comprador para compras de produtos. Pagando em dinheiro na retirada, você vê o item antes de pagar. Guarde o recibo e o link do pedido."],
+   ["As avaliações podem ser falsas?", "Só quem realmente pediu o item pode avaliá-lo: a própria rede confere que a avaliação vem do comprador de um pedido real. Cada avaliação é assinada pelo app do comprador, então ninguém pode alterá-la nem escrevê-la em nome de outra pessoa."],
+   ["E se uma loja for golpe?", "Use «Relatar um problema» na página do seu pedido. O relato vai para o vendedor e para o PeerCraft. Lojas que enganam compradores são retiradas do peer-craft.com. Avise também seu banco ou o PayPal para proteger seu pagamento."],
+   ["Quem é responsável pelo meu pedido?", "A venda é entre você e o vendedor, como numa feira de artesanato. O PeerCraft não guarda o dinheiro nem o produto, mas acompanhamos os relatos e tiramos do site as lojas ruins."]
+  ]},
+  {"h": "Bom saber antes de pedir", "qa": [
+   ["Guarde o link do seu pedido", "Depois de pedir, você recebe um link privado para a página do pedido. Ele é a única chave do seu pedido: salve-o ou adicione aos favoritos. No mesmo navegador ele também fica em «Seus pedidos»."],
+   ["Olhe a loja primeiro", "Veja as avaliações, a localização e as políticas. Se algo não estiver claro, escreva ao vendedor antes de comprar. Os artesãos gostam de responder."],
+   ["Envio e rastreio", "O vendedor envia o item e coloca o código de rastreio na página do seu pedido. O anúncio mostra de onde a loja envia e quantos dias precisa para preparar."],
+   ["Trocas e devoluções", "Cada loja define suas próprias regras. Leia «Políticas de envio e devolução» na página do produto antes de comprar."],
+   ["Arquivos digitais", "Os itens digitais chegam ao app PeerCraft, trancados para que só você possa abrir."],
+   ["Seus dados pessoais", "Só o vendedor do seu pedido pode ler seu endereço e seu e-mail. Seu carrinho e seus favoritos ficam no seu próprio navegador."]
+  ]}
+ ],
+ "sell": [
+  {"h": "Por que vender no PeerCraft?", "qa": [
+   ["Quanto custa?", "O app é grátis e o PeerCraft fica com 0 % das suas vendas. Aparecer no peer-craft.com é grátis nos 3 primeiros meses, depois custa US$ 5 por mês (ou um preço anual). Sem isso, sua loja continua funcionando no app."],
+   ["De quem é a minha loja?", "Sua. Sua loja, seus anúncios e seus clientes ficam no seu computador, não no banco de dados de uma empresa. Ninguém pode mudar as regras da noite para o dia, aumentar taxas ou fechar sua loja. Faça um backup quando quiser em Configurações."],
+   ["Funciona sem internet?", "Sim. Na mesma rede Wi-Fi, os apps PeerCraft se encontram sem internet, por exemplo numa feira de artesanato. O que você fizer ali é compartilhado com todos quando voltar a ficar online."]
+  ]},
+  {"h": "Primeiros passos", "qa": [
+   ["Como abro uma loja?", "Baixe o app em peer-craft.com/download, abra o Gerenciador da loja e dê um nome à sua loja. Depois adicione logo, capa, localização e suas políticas de envio e devolução."],
+   ["Posso trazer meus anúncios da Etsy?", "Sim. Baixe o arquivo CSV dos seus anúncios na Etsy e escolha «Importar da Etsy» em Anúncios. Fotos, tags, preços e estoque vêm junto."],
+   ["A IA pode escrever meus anúncios?", "Sim. Adicione fotos, escreva o que você sabe (pedra, material, tamanho, preço) e toque em «Escrever por mim a partir das fotos». Ela preenche o formulário inteiro e nunca adivinha materiais: pergunta a você. Você também pode deixar seu próprio app de IA, como o Claude, cuidar dos anúncios (Configurações > Assistente de IA)."],
+   ["Meu computador precisa ficar ligado?", "Não. O peer-craft.com mostra sua loja pelo nosso computador de apoio mesmo com o seu desligado. Para ver pedidos novos e confirmar pagamentos, abra o app; quanto mais ele ficar aberto, melhor."]
+  ]},
+  {"h": "Receber pagamentos", "qa": [
+   ["Como os compradores me pagam?", "Pelo seu próprio link de pagamento com cartão (por exemplo um Stripe Payment Link), pelo seu nome PayPal.me ou em dinheiro na retirada. O dinheiro vem direto para você, o PeerCraft nunca toca nele."],
+   ["Como sei que o comprador pagou?", "O comprador escreve no pedido o nome ou o número do recibo do pagamento. Confira na sua conta Stripe ou PayPal e depois confirme o pedido em Vendas."],
+   ["E se um comprador pedir o dinheiro de volta ao banco?", "Responda pelo seu serviço de pagamento (Stripe ou PayPal) mostrando o código de rastreio e as mensagens. Por isso vale colocar rastreio em todo envio."]
+  ]},
+  {"h": "Pedidos e envios", "qa": [
+   ["Como configuro o envio?", "Em cada anúncio informe o preço do frete, os países para onde envia e os dias de preparo. Salve uma vez como perfil de envio (Configurações > Perfis de envio) e use em vários anúncios."],
+   ["O que faço quando chega um pedido?", "Confira o pagamento, prepare o item, envie e adicione a transportadora e o código de rastreio em Vendas. O comprador vê isso na página do pedido."]
+  ]},
+  {"h": "Regras", "qa": [
+   ["O que posso vender?", "O que você mesmo faz, cria ou monta: itens feitos à mão e arquivos digitais. Itens ilegais, perigosos ou copiados de outras marcas não são permitidos e são retirados do site."],
+   ["O que acontece se compradores denunciarem minha loja?", "Você vê cada relato em Relatos de problemas. Converse com o comprador e resolva. Lojas que continuam enganando compradores são retiradas do peer-craft.com."]
+  ]}
+ ]},
+"nl": {"title": "Vragen en antwoorden", "lead": "Alles wat kopers en verkopers moeten weten: wat peer-to-peer anders maakt, hoe kopers beschermd zijn en hoe verkopen werkt.", "tabBuy": "Voor kopers", "tabSell": "Voor verkopers",
+ "buy": [
+  {"h": "Waarom peer-to-peer?", "qa": [
+   ["Wat betekent peer-to-peer?", "Elke winkel is van de maker en staat op diens eigen computer, in de PeerCraft-app. De apps delen winkels en bestellingen rechtstreeks met elkaar. Er zit geen groot bedrijf tussen dat alle winkels en alle klantgegevens bezit."],
+   ["Wat is er beter voor kopers?", "Je geld gaat naar de maker, niet naar een platform dat een deel inhoudt. Je adres en e-mail gaan alleen naar de verkoper, zo afgesloten dat alleen hij ze kan lezen. Niemand verzamelt je aankopen om je advertenties te tonen of je gegevens te verkopen."],
+   ["Als er geen bedrijf tussen zit, hoe werkt de website dan?", "We laten één hulpcomputer altijd draaien, zodat peer-craft.com winkels kan tonen ook als de computers van verkopers uit staan. Daar staat alleen wat winkels toch al publiceren en bestelgegevens die voor de verkoper zijn afgesloten. Je adres of betaling kan hij niet lezen."]
+  ]},
+  {"h": "Veilig kopen", "qa": [
+   ["Hoe betaal ik?", "Met je kaart via de eigen betaalpagina van de verkoper, met PayPal of contant bij afhalen (als de winkel dat aanbiedt). Het geld gaat rechtstreeks naar de verkoper. PeerCraft houdt nooit je geld vast en ziet nooit je kaartnummer."],
+   ["Hoe ben ik beschermd als er iets misgaat?", "Als je met je kaart betaalt en het artikel komt nooit aan of is niet zoals beschreven, kan je bank je geld terugboeken (chargeback). PayPal heeft een eigen Kopersbescherming voor aankopen van goederen. Bij contant betalen bij afhalen zie je het artikel voordat je betaalt. Bewaar je bon en je bestellink."],
+   ["Kunnen reviews nep zijn?", "Alleen wie het artikel echt heeft besteld, kan een review schrijven: het netwerk controleert zelf dat de review van de koper van een echte bestelling komt. Elke review is ondertekend door de app van de koper, dus niemand kan hem veranderen of in naam van een ander schrijven."],
+   ["En als een winkel oplicht?", "Gebruik «Probleem melden» op je bestelpagina. De melding gaat naar de verkoper en naar PeerCraft. Winkels die kopers bedriegen, worden van peer-craft.com gehaald. Laat het ook je bank of PayPal weten, zodat je betaling beschermd is."],
+   ["Wie is verantwoordelijk voor mijn bestelling?", "De koop is tussen jou en de verkoper, zoals op een ambachtsmarkt. PeerCraft houdt geen geld of spullen vast, maar we volgen de meldingen en halen slechte winkels van de website."]
+  ]},
+  {"h": "Goed om te weten voor je bestelt", "qa": [
+   ["Bewaar je bestellink", "Na je bestelling krijg je een privélink naar je bestelpagina. Het is de enige sleutel tot je bestelling: bewaar hem of zet er een bladwijzer op. In dezelfde browser vind je hem ook onder «Je bestellingen»."],
+   ["Bekijk eerst de winkel", "Kijk naar de reviews, de locatie en de voorwaarden. Is iets niet duidelijk, schrijf de verkoper dan voor je koopt. Makers antwoorden graag."],
+   ["Verzending en track & trace", "De verkoper verstuurt het artikel en zet het trackingnummer op je bestelpagina. In de advertentie staat vanwaar de winkel verstuurt en hoeveel dagen hij nodig heeft om het klaar te maken."],
+   ["Retourneren en ruilen", "Elke winkel bepaalt zijn eigen regels. Lees «Verzend- en retourbeleid» op de productpagina voor je koopt."],
+   ["Digitale bestanden", "Digitale artikelen komen in de PeerCraft-app, zo afgesloten dat alleen jij ze kunt openen."],
+   ["Je persoonlijke gegevens", "Alleen de verkoper van je bestelling kan je adres en e-mail lezen. Je winkelmandje en favorieten blijven in je eigen browser."]
+  ]}
+ ],
+ "sell": [
+  {"h": "Waarom verkopen op PeerCraft?", "qa": [
+   ["Wat kost het?", "De app is gratis en PeerCraft neemt 0% van je verkopen. Getoond worden op peer-craft.com is de eerste 3 maanden gratis, daarna $5 per maand (of een jaarprijs). Zonder dat werkt je winkel gewoon in de app."],
+   ["Van wie is mijn winkel?", "Van jou. Je winkel, advertenties en klanten staan op je eigen computer, niet in de database van een bedrijf. Niemand kan van de ene op de andere dag de regels veranderen, de kosten verhogen of je winkel sluiten. Maak wanneer je wilt een back-up via Instellingen."],
+   ["Werkt het zonder internet?", "Ja. Op dezelfde wifi vinden PeerCraft-apps elkaar zonder internet, bijvoorbeeld op een ambachtsmarkt. Wat je daar doet, wordt met iedereen gedeeld zodra je weer online bent."]
+  ]},
+  {"h": "Aan de slag", "qa": [
+   ["Hoe open ik een winkel?", "Download de app via peer-craft.com/download, open Winkelbeheer en geef je winkel een naam. Voeg daarna een logo, een banner, je locatie en je verzend- en retourbeleid toe."],
+   ["Kan ik mijn advertenties van Etsy meenemen?", "Ja. Download het CSV-bestand van je advertenties bij Etsy en kies «Importeren uit Etsy» bij Advertenties. Foto's, tags, prijzen en voorraad komen mee."],
+   ["Kan AI mijn advertenties schrijven?", "Ja. Voeg foto's toe, schrijf wat je weet (steen, materiaal, maat, prijs) en druk op «Schrijf het voor mij vanuit de foto's». Het vult het hele formulier in en raadt nooit materialen: het vraagt het jou. Je kunt ook je eigen AI-app, zoals Claude, je advertenties laten beheren (Instellingen > AI-assistent)."],
+   ["Moet mijn computer aan blijven?", "Nee. peer-craft.com toont je winkel via onze hulpcomputer, ook als de jouwe uit staat. Open de app om nieuwe bestellingen te zien en betalingen te bevestigen; hoe vaker hij open is, hoe beter."]
+  ]},
+  {"h": "Betaald worden", "qa": [
+   ["Hoe betalen kopers mij?", "Via je eigen kaartbetaallink (bijvoorbeeld een Stripe Payment Link), je PayPal.me-naam of contant bij afhalen. Het geld komt rechtstreeks bij jou, PeerCraft komt er nooit aan."],
+   ["Hoe weet ik dat een koper heeft betaald?", "De koper schrijft de naam of het bonnummer van de betaling bij de bestelling. Controleer dat in je Stripe- of PayPal-account en bevestig dan de bestelling bij Verkopen."],
+   ["En als een koper zijn geld bij de bank terugvraagt?", "Reageer via je betaaldienst (Stripe of PayPal) en laat het trackingnummer en je berichten zien. Daarom is een trackingnummer bij elke zending belangrijk."]
+  ]},
+  {"h": "Bestellingen en verzending", "qa": [
+   ["Hoe stel ik de verzending in?", "Geef per advertentie de verzendprijs, de landen waarheen je verstuurt en de voorbereidingsdagen op. Sla ze één keer op als verzendprofiel (Instellingen > Verzendprofielen) en gebruik ze voor veel advertenties."],
+   ["Wat doe ik als er een bestelling binnenkomt?", "Controleer de betaling, maak het artikel klaar, verstuur het en voeg vervoerder en trackingnummer toe bij Verkopen. De koper ziet het op zijn bestelpagina."]
+  ]},
+  {"h": "Regels", "qa": [
+   ["Wat mag ik verkopen?", "Wat je zelf maakt, ontwerpt of samenstelt: handgemaakte artikelen en digitale bestanden. Illegale, gevaarlijke of van andere merken gekopieerde artikelen zijn niet toegestaan en worden van de website gehaald."],
+   ["Wat gebeurt er als kopers mijn winkel melden?", "Je ziet elke melding bij Probleemmeldingen. Praat met de koper en los het op. Winkels die kopers blijven bedriegen, worden van peer-craft.com gehaald."]
+  ]}
+ ]}
+}

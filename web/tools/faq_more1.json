@@ -1,0 +1,100 @@
+{
+"de": {"title": "Fragen und Antworten", "lead": "Alles, was Käufer und Verkäufer wissen sollten: was Peer-to-Peer anders macht, wie Käufer geschützt sind und wie Verkaufen funktioniert.", "tabBuy": "Für Käufer", "tabSell": "Für Verkäufer",
+ "buy": [
+  {"h": "Warum Peer-to-Peer?", "qa": [
+   ["Was bedeutet Peer-to-Peer?", "Jeder Shop gehört seinem Macher und liegt auf dessen eigenem Computer, in der PeerCraft-App. Die Apps teilen Shops und Bestellungen direkt miteinander. Es gibt keine große Firma in der Mitte, der alle Shops und alle Kundendaten gehören."],
+   ["Was ist besser für Käufer?", "Dein Geld geht an den Macher, nicht an eine Plattform, die mitverdient. Deine Adresse und E-Mail gehen nur an den Verkäufer, so verschlossen, dass nur er sie lesen kann. Niemand sammelt deine Einkäufe, um dir Werbung zu zeigen oder deine Daten zu verkaufen."],
+   ["Wenn es keine Firma in der Mitte gibt, wie funktioniert die Website?", "Wir betreiben einen ständig laufenden Hilfscomputer, damit peer-craft.com Shops auch zeigen kann, wenn die Computer der Verkäufer aus sind. Er enthält nur, was Shops ohnehin veröffentlichen, und für den Verkäufer verschlossene Bestelldaten. Deine Adresse oder Zahlung kann er nicht lesen."]
+  ]},
+  {"h": "Sicher einkaufen", "qa": [
+   ["Wie bezahle ich?", "Per Karte über die eigene Zahlungsseite des Verkäufers, mit PayPal oder bar bei Abholung (wenn der Shop das anbietet). Das Geld geht direkt an den Verkäufer. PeerCraft hält nie dein Geld und sieht nie deine Kartennummer."],
+   ["Wie bin ich geschützt, wenn etwas schiefgeht?", "Wenn du per Karte zahlst und der Artikel nie ankommt oder nicht der Beschreibung entspricht, kann deine Bank dir das Geld zurückgeben (Rückbuchung, „Chargeback“). PayPal hat für Warenkäufe einen eigenen Käuferschutz. Bei Barzahlung bei Abholung siehst du den Artikel, bevor du zahlst. Bewahre Beleg und Bestelllink auf."],
+   ["Können Bewertungen gefälscht sein?", "Nur wer den Artikel wirklich bestellt hat, kann ihn bewerten: Das Netzwerk selbst prüft, dass die Bewertung vom Käufer einer echten Bestellung kommt. Jede Bewertung wird von der App des Käufers signiert, sodass niemand sie ändern oder in fremdem Namen schreiben kann."],
+   ["Was, wenn ein Shop betrügt?", "Nutze „Problem melden“ auf deiner Bestellseite. Die Meldung geht an den Verkäufer und an PeerCraft. Shops, die Käufer betrügen, werden von peer-craft.com entfernt. Informiere auch deine Bank oder PayPal, damit deine Zahlung geschützt ist."],
+   ["Wer ist für meine Bestellung verantwortlich?", "Der Kauf findet zwischen dir und dem Verkäufer statt, wie auf einem Kunsthandwerkermarkt. PeerCraft hält weder Geld noch Ware, aber wir verfolgen die Meldungen und nehmen schlechte Shops von der Website."]
+  ]},
+  {"h": "Gut zu wissen vor der Bestellung", "qa": [
+   ["Bewahre deinen Bestelllink auf", "Nach der Bestellung bekommst du einen privaten Link zu deiner Bestellseite. Er ist der einzige Schlüssel zu deiner Bestellung: speichere ihn oder setze ein Lesezeichen. Im selben Browser findest du ihn auch unter „Deine Bestellungen“."],
+   ["Schau dir zuerst den Shop an", "Sieh dir Bewertungen, Standort und Richtlinien an. Wenn etwas unklar ist, schreib dem Verkäufer vor dem Kauf. Macher antworten gern."],
+   ["Versand und Sendungsverfolgung", "Der Verkäufer verschickt den Artikel und trägt die Sendungsnummer auf deiner Bestellseite ein. Im Angebot steht, von wo der Shop versendet und wie viele Tage er zur Vorbereitung braucht."],
+   ["Rückgabe und Umtausch", "Jeder Shop legt eigene Regeln fest. Lies vor dem Kauf „Versand- und Rückgaberichtlinien“ auf der Produktseite."],
+   ["Digitale Dateien", "Digitale Artikel kommen in der PeerCraft-App an, so verschlossen, dass nur du sie öffnen kannst."],
+   ["Deine persönlichen Daten", "Nur der Verkäufer deiner Bestellung kann deine Adresse und E-Mail lesen. Warenkorb und Favoriten bleiben in deinem eigenen Browser."]
+  ]}
+ ],
+ "sell": [
+  {"h": "Warum auf PeerCraft verkaufen?", "qa": [
+   ["Was kostet es?", "Die App ist kostenlos und PeerCraft nimmt 0 % deiner Verkäufe. Auf peer-craft.com gezeigt zu werden ist die ersten 3 Monate kostenlos, dann 5 $ im Monat (oder ein Jahrespreis). Ohne das funktioniert dein Shop weiter in der App."],
+   ["Wem gehört mein Shop?", "Dir. Dein Shop, deine Angebote und deine Kunden liegen auf deinem eigenen Computer, nicht in der Datenbank einer Firma. Niemand kann über Nacht die Regeln ändern, Gebühren erhöhen oder deinen Shop schließen. Unter Einstellungen kannst du jederzeit eine Sicherung speichern."],
+   ["Funktioniert es ohne Internet?", "Ja. Im selben WLAN finden sich PeerCraft-Apps ohne Internet, zum Beispiel auf einem Kunsthandwerkermarkt. Was du dort machst, wird mit allen geteilt, sobald du wieder online bist."]
+  ]},
+  {"h": "Erste Schritte", "qa": [
+   ["Wie eröffne ich einen Shop?", "Lade die App von peer-craft.com/download, öffne den Shop-Manager und gib deinem Shop einen Namen. Füge dann Logo, Titelbild, Standort und deine Versand- und Rückgaberichtlinien hinzu."],
+   ["Kann ich meine Angebote von Etsy mitbringen?", "Ja. Lade die CSV-Datei deiner Angebote bei Etsy herunter und wähle unter Angebote „Von Etsy importieren“. Fotos, Tags, Preise und Bestand kommen mit."],
+   ["Kann KI meine Angebote schreiben?", "Ja. Füge Fotos hinzu, schreib, was du weißt (Stein, Material, Größe, Preis), und drücke „Aus den Fotos für mich schreiben“. Es füllt das ganze Formular aus und rät nie Materialien, sondern fragt dich. Du kannst auch deine eigene KI-App wie Claude deine Angebote verwalten lassen (Einstellungen > KI-Assistent)."],
+   ["Muss mein Computer an bleiben?", "Nein. peer-craft.com zeigt deinen Shop über unseren Hilfscomputer, auch wenn deiner aus ist. Um neue Bestellungen zu sehen und Zahlungen zu bestätigen, öffne die App; je öfter sie offen ist, desto besser."]
+  ]},
+  {"h": "Bezahlt werden", "qa": [
+   ["Wie bezahlen mich Käufer?", "Über deinen eigenen Kartenzahlungslink (zum Beispiel einen Stripe Payment Link), deinen PayPal.me-Namen oder bar bei Abholung. Das Geld kommt direkt zu dir, PeerCraft berührt es nie."],
+   ["Woher weiß ich, dass ein Käufer bezahlt hat?", "Der Käufer schreibt den Namen oder die Belegnummer seiner Zahlung in die Bestellung. Prüfe das in deinem Stripe- oder PayPal-Konto und bestätige dann die Bestellung unter Verkäufe."],
+   ["Was, wenn ein Käufer sein Geld bei der Bank zurückfordert?", "Antworte über deinen Zahlungsdienst (Stripe oder PayPal) und zeige Sendungsnummer und Nachrichten. Darum ist eine Sendungsnummer bei jedem Versand wichtig."]
+  ]},
+  {"h": "Bestellungen und Versand", "qa": [
+   ["Wie stelle ich den Versand ein?", "Lege für jedes Angebot Versandpreis, Lieferländer und Vorbereitungstage fest. Speichere sie einmal als Versandprofil (Einstellungen > Versandprofile) und nutze sie für viele Angebote."],
+   ["Was mache ich, wenn eine Bestellung kommt?", "Prüfe die Zahlung, bereite den Artikel vor, verschicke ihn und trage Versanddienst und Sendungsnummer unter Verkäufe ein. Der Käufer sieht es auf seiner Bestellseite."]
+  ]},
+  {"h": "Regeln", "qa": [
+   ["Was darf ich verkaufen?", "Dinge, die du selbst machst, entwirfst oder zusammenstellst: Handgemachtes und digitale Dateien. Illegale, gefährliche oder von anderen Marken kopierte Artikel sind nicht erlaubt und werden von der Website entfernt."],
+   ["Was passiert, wenn Käufer meinen Shop melden?", "Du siehst jede Meldung unter Problemmeldungen. Sprich mit dem Käufer und löse es. Shops, die Käufer immer wieder betrügen, werden von peer-craft.com entfernt."]
+  ]}
+ ]},
+"fr": {"title": "Questions et réponses", "lead": "Tout ce que les acheteurs et les vendeurs doivent savoir : ce que le pair-à-pair change, comment les acheteurs sont protégés et comment vendre.", "tabBuy": "Pour les acheteurs", "tabSell": "Pour les vendeurs",
+ "buy": [
+  {"h": "Pourquoi le pair-à-pair ?", "qa": [
+   ["Que veut dire pair-à-pair ?", "Chaque boutique appartient à son créateur et vit sur son propre ordinateur, dans l'app PeerCraft. Les apps se partagent directement les boutiques et les commandes. Il n'y a pas de grande entreprise au milieu qui possède toutes les boutiques et toutes les données des clients."],
+   ["Qu'est-ce qui est mieux pour les acheteurs ?", "Votre argent va au créateur, pas à une plateforme qui prend sa part. Votre adresse et votre e-mail ne sont envoyés qu'au vendeur, verrouillés pour que lui seul puisse les lire. Personne ne collecte vos achats pour vous montrer des pubs ou vendre vos données."],
+   ["S'il n'y a pas d'entreprise au milieu, comment fonctionne le site ?", "Nous faisons tourner un ordinateur d'appoint toujours allumé pour que peer-craft.com affiche les boutiques même quand les ordinateurs des vendeurs sont éteints. Il ne contient que ce que les boutiques publient déjà et des détails de commande verrouillés pour le vendeur. Il ne peut lire ni votre adresse ni votre paiement."]
+  ]},
+  {"h": "Acheter en sécurité", "qa": [
+   ["Comment je paie ?", "Par carte via la page de paiement du vendeur, par PayPal, ou en espèces au retrait (si la boutique le propose). L'argent va directement au vendeur. PeerCraft ne détient jamais votre argent et ne voit jamais votre numéro de carte."],
+   ["Comment suis-je protégé en cas de problème ?", "Si vous payez par carte et que l'article n'arrive jamais ou ne correspond pas à la description, votre banque peut vous rembourser (rétrofacturation, « chargeback »). PayPal a sa propre Protection des achats pour les biens. En espèces au retrait, vous voyez l'article avant de payer. Gardez votre reçu et le lien de votre commande."],
+   ["Les avis peuvent-ils être faux ?", "Seule une personne qui a vraiment commandé l'article peut le noter : le réseau vérifie lui-même que l'avis vient de l'acheteur d'une vraie commande. Chaque avis est signé par l'app de l'acheteur, personne ne peut le modifier ni l'écrire au nom d'un autre."],
+   ["Et si une boutique est une arnaque ?", "Utilisez « Signaler un problème » sur la page de votre commande. Le signalement va au vendeur et à PeerCraft. Les boutiques qui trompent les acheteurs sont retirées de peer-craft.com. Prévenez aussi votre banque ou PayPal pour protéger votre paiement."],
+   ["Qui est responsable de ma commande ?", "La vente se fait entre vous et le vendeur, comme sur un marché d'artisans. PeerCraft ne détient ni l'argent ni l'article, mais nous suivons les signalements et retirons les mauvaises boutiques du site."]
+  ]},
+  {"h": "Bon à savoir avant de commander", "qa": [
+   ["Gardez le lien de votre commande", "Après la commande, vous recevez un lien privé vers votre page de commande. C'est la seule clé de votre commande : enregistrez-le ou ajoutez-le à vos favoris. Dans le même navigateur, il est aussi dans « Vos commandes »."],
+   ["Regardez d'abord la boutique", "Consultez ses avis, sa localisation et ses conditions. Si quelque chose n'est pas clair, écrivez au vendeur avant d'acheter. Les créateurs répondent volontiers."],
+   ["Livraison et suivi", "Le vendeur expédie l'article et ajoute le numéro de suivi sur votre page de commande. L'annonce indique d'où la boutique expédie et combien de jours il lui faut pour préparer."],
+   ["Retours et échanges", "Chaque boutique fixe ses propres règles. Lisez « Conditions de livraison et de retour » sur la page du produit avant d'acheter."],
+   ["Fichiers numériques", "Les articles numériques arrivent dans l'app PeerCraft, verrouillés pour que vous seul puissiez les ouvrir."],
+   ["Vos données personnelles", "Seul le vendeur de votre commande peut lire votre adresse et votre e-mail. Votre panier et vos favoris restent dans votre propre navigateur."]
+  ]}
+ ],
+ "sell": [
+  {"h": "Pourquoi vendre sur PeerCraft ?", "qa": [
+   ["Combien ça coûte ?", "L'app est gratuite et PeerCraft prend 0 % de vos ventes. Être affiché sur peer-craft.com est gratuit les 3 premiers mois, puis 5 $ par mois (ou un prix annuel). Sans cela, votre boutique fonctionne toujours dans l'app."],
+   ["À qui appartient ma boutique ?", "À vous. Votre boutique, vos annonces et vos clients sont sur votre propre ordinateur, pas dans la base de données d'une entreprise. Personne ne peut changer les règles du jour au lendemain, augmenter les frais ou fermer votre boutique. Faites une sauvegarde quand vous voulez dans Paramètres."],
+   ["Ça marche sans internet ?", "Oui. Sur un même Wi-Fi, les apps PeerCraft se trouvent sans internet, par exemple sur un salon d'artisans. Ce que vous y faites est partagé avec tous dès que vous êtes de nouveau en ligne."]
+  ]},
+  {"h": "Pour commencer", "qa": [
+   ["Comment ouvrir une boutique ?", "Téléchargez l'app sur peer-craft.com/download, ouvrez le Gestionnaire de boutique et donnez un nom à votre boutique. Ajoutez ensuite un logo, une bannière, votre localisation et vos conditions de livraison et de retour."],
+   ["Puis-je importer mes annonces d'Etsy ?", "Oui. Téléchargez le fichier CSV de vos annonces sur Etsy et choisissez « Importer depuis Etsy » dans Annonces. Photos, mots-clés, prix et stock suivent."],
+   ["L'IA peut-elle écrire mes annonces ?", "Oui. Ajoutez des photos, écrivez ce que vous savez (pierre, matière, taille, prix) et appuyez sur « Rédiger à partir des photos ». Elle remplit tout le formulaire et ne devine jamais les matières : elle vous pose la question. Vous pouvez aussi laisser votre propre app d'IA, comme Claude, gérer vos annonces (Paramètres > Assistant IA)."],
+   ["Mon ordinateur doit-il rester allumé ?", "Non. peer-craft.com affiche votre boutique via notre ordinateur d'appoint même quand le vôtre est éteint. Pour voir les nouvelles commandes et confirmer les paiements, ouvrez l'app ; plus elle est ouverte, mieux c'est."]
+  ]},
+  {"h": "Être payé", "qa": [
+   ["Comment les acheteurs me paient-ils ?", "Par votre propre lien de paiement par carte (par exemple un Stripe Payment Link), votre nom PayPal.me, ou en espèces au retrait. L'argent vient directement à vous, PeerCraft n'y touche jamais."],
+   ["Comment savoir qu'un acheteur a payé ?", "L'acheteur indique le nom ou le numéro de reçu de son paiement sur la commande. Vérifiez-le dans votre compte Stripe ou PayPal, puis confirmez la commande dans Ventes."],
+   ["Et si un acheteur demande un remboursement à sa banque ?", "Répondez via votre service de paiement (Stripe ou PayPal) en montrant le numéro de suivi et vos messages. C'est pour cela qu'il faut un numéro de suivi pour chaque envoi."]
+  ]},
+  {"h": "Commandes et livraison", "qa": [
+   ["Comment régler la livraison ?", "Pour chaque annonce, indiquez le prix de livraison, les pays desservis et les jours de préparation. Enregistrez-les une fois comme profil de livraison (Paramètres > Profils de livraison) et utilisez-les pour beaucoup d'annonces."],
+   ["Que faire quand une commande arrive ?", "Vérifiez le paiement, préparez l'article, expédiez-le et ajoutez le transporteur et le numéro de suivi dans Ventes. L'acheteur le voit sur sa page de commande."]
+  ]},
+  {"h": "Règles", "qa": [
+   ["Que puis-je vendre ?", "Ce que vous fabriquez, concevez ou assemblez vous-même : articles faits main et fichiers numériques. Les articles illégaux, dangereux ou copiés d'autres marques sont interdits et retirés du site."],
+   ["Que se passe-t-il si des acheteurs signalent ma boutique ?", "Vous voyez chaque signalement dans Signalements. Parlez à l'acheteur et réglez le problème. Les boutiques qui continuent de tromper les acheteurs sont retirées de peer-craft.com."]
+  ]}
+ ]}
+}

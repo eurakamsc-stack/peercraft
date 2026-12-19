@@ -1,0 +1,326 @@
+{
+ "en": {
+  "title": "Questions and answers",
+  "lead": "Everything buyers and sellers should know: what makes peer-to-peer different, how buyers are protected and how selling works.",
+  "buy": [
+   {
+    "h": "Why peer-to-peer?",
+    "qa": [
+     [
+      "What does peer-to-peer mean?",
+      "Each shop belongs to its maker and lives on their own computer, in the PeerCraft app. The apps share shops and orders directly with each other. There is no big company in the middle that owns all the shops and all the customer data."
+     ],
+     [
+      "What is better for buyers?",
+      "Your money goes to the maker, not to a platform taking a cut. Your address and e-mail are sent only to the seller, locked so that only they can read them. Nobody collects your shopping to show you ads or sell your data."
+     ],
+     [
+      "If there is no company in the middle, how does the website work?",
+      "We run one always-on helper computer so peer-craft.com can show shops even when the sellers' computers are off. It only holds what shops publish anyway, plus order details locked for the seller. It cannot read your address or your payment."
+     ]
+    ]
+   },
+   {
+    "h": "Buying safely",
+    "qa": [
+     [
+      "How do I pay?",
+      "By card through the seller's own payment page, by PayPal, or in cash when you pick the item up (if the shop offers it). The money goes straight to the seller. PeerCraft never holds your money and never sees your card number."
+     ],
+     [
+      "How am I protected if something goes wrong?",
+      "If you pay by card and the item never arrives or is not as described, your bank can give your money back (this is called a chargeback). PayPal has its own Buyer Protection for purchases of goods. With cash on pickup you see the item before you pay. Keep your receipt and your order link."
+     ],
+     [
+      "Can reviews be fake?",
+      "Only someone who really ordered the item can review it: the network itself checks that the review comes from the buyer of a real order. Each review is signed by the buyer's app, so no one can change it or write one in someone else's name."
+     ],
+     [
+      "What if a shop is a scam?",
+      "Use Report a problem on your order page. The report goes to the seller and to PeerCraft. Shops that cheat buyers are removed from peer-craft.com. Also tell your bank or PayPal, so your payment is protected."
+     ],
+     [
+      "Who is responsible for my order?",
+      "The sale is between you and the seller, like at a craft market. PeerCraft does not hold the money or the item, but we watch the reports and take bad shops off the website."
+     ]
+    ]
+   },
+   {
+    "h": "Good to know before you order",
+    "qa": [
+     [
+      "Keep your order link",
+      "After you order, you get a private link to your order page. It is the only key to your order: save it or bookmark it. In the same browser you also find it under Your orders."
+     ],
+     [
+      "Check the shop first",
+      "Look at its reviews, location and policies. If something is not clear, write to the seller before you buy. Makers are happy to answer."
+     ],
+     [
+      "Shipping and tracking",
+      "The seller ships the item and adds a tracking number to your order page. The listing shows where the shop ships from and how many days it needs to prepare."
+     ],
+     [
+      "Returns and exchanges",
+      "Each shop sets its own rules. Read Shipping and return policies on the product page before you buy."
+     ],
+     [
+      "Digital files",
+      "Digital items arrive in the PeerCraft app, locked so that only you can open them."
+     ],
+     [
+      "Your personal data",
+      "Only the seller of your order can read your address and e-mail. Your basket and favourites stay in your own browser."
+     ]
+    ]
+   }
+  ],
+  "sell": [
+   {
+    "h": "Why sell on PeerCraft?",
+    "qa": [
+     [
+      "What does it cost?",
+      "The app is free and PeerCraft takes 0% of your sales. Being shown on peer-craft.com is free for the first 3 months, then $5 a month (or a yearly price). Without it, your shop still works in the app."
+     ],
+     [
+      "Who owns my shop?",
+      "You do. Your shop, listings and customers live on your own computer, not in a company's database. No one can change the rules overnight, raise fees or close your shop. Save a backup any time in Settings."
+     ],
+     [
+      "Does it work without internet?",
+      "Yes. On a shared Wi-Fi, PeerCraft apps can find each other with no internet, for example at a craft fair. What you do there is shared with everyone when you are back online."
+     ]
+    ]
+   },
+   {
+    "h": "Getting started",
+    "qa": [
+     [
+      "How do I open a shop?",
+      "Download the app from peer-craft.com/download, open the Shop Manager and give your shop a name. Then add a logo, a banner, your location and your shipping and return policies."
+     ],
+     [
+      "Can I bring my listings from Etsy?",
+      "Yes. Download the CSV file of your listings from Etsy and choose Import from Etsy in Listings. Photos, tags, prices and stock come in too."
+     ],
+     [
+      "Can AI write my listings?",
+      "Yes. Add photos, write what you know (stone, material, size, price) and press Write it for me from the photos. It fills in the whole form and never guesses materials: it asks you instead. You can also let your own AI app, like Claude, manage your listings (Settings > AI assistant)."
+     ],
+     [
+      "Does my computer need to stay on?",
+      "No. peer-craft.com shows your shop through our helper computer even when yours is off. To see new orders and confirm payments, open the app; the more often it is open, the better."
+     ]
+    ]
+   },
+   {
+    "h": "Getting paid",
+    "qa": [
+     [
+      "How do buyers pay me?",
+      "Through your own card payment link (for example a Stripe Payment Link), your PayPal.me name, or in cash when they pick the item up. The money comes straight to you, PeerCraft never touches it."
+     ],
+     [
+      "How do I know a buyer paid?",
+      "The buyer writes the name or receipt number of their payment on the order. Check it in your Stripe or PayPal account, then confirm the order in Sales."
+     ],
+     [
+      "What if a buyer asks their bank for the money back?",
+      "Answer through your payment service (Stripe or PayPal) and show the tracking number and your messages. This is why adding tracking to every shipment matters."
+     ]
+    ]
+   },
+   {
+    "h": "Orders and shipping",
+    "qa": [
+     [
+      "How do I set shipping?",
+      "For each listing set the shipping price, the countries you ship to and the days you need to prepare. Save them once as a shipping profile (Settings > Shipping profiles) and use them on many listings."
+     ],
+     [
+      "What do I do when an order arrives?",
+      "Check the payment, prepare the item, ship it and add the carrier and tracking number in Sales. The buyer sees it on their order page."
+     ]
+    ]
+   },
+   {
+    "h": "Rules",
+    "qa": [
+     [
+      "What can I sell?",
+      "Things you make, design or put together yourself: handmade items and digital files. Items that are illegal, dangerous or copied from other brands are not allowed and are removed from the website."
+     ],
+     [
+      "What happens if buyers report my shop?",
+      "You see every report in Problem reports. Talk to the buyer and solve it. Shops that keep cheating buyers are removed from peer-craft.com."
+     ]
+    ]
+   }
+  ],
+  "tabBuy": "For buyers",
+  "tabSell": "For sellers"
+ },
+ "tr": {
+  "title": "Sorular ve cevaplar",
+  "lead": "Alıcıların ve satıcıların bilmesi gereken her şey: eşten eşenin farkı, alıcıların nasıl korunduğu ve satışın nasıl işlediği.",
+  "buy": [
+   {
+    "h": "Neden eşten eşe (peer-to-peer)?",
+    "qa": [
+     [
+      "Eşten eşe ne demek?",
+      "Her mağaza kendi üreticisine aittir ve onun bilgisayarında, PeerCraft uygulamasında durur. Uygulamalar mağazaları ve siparişleri birbirleriyle doğrudan paylaşır. Ortada bütün mağazalara ve bütün müşteri bilgilerine sahip büyük bir şirket yoktur."
+     ],
+     [
+      "Alıcı için ne daha iyi?",
+      "Paran komisyon kesen bir platforma değil, üreticiye gider. Adresin ve e-postan sadece satıcıya gönderilir ve kilitlidir, onu sadece satıcı okuyabilir. Kimse alışverişlerini toplayıp sana reklam göstermez ya da verini satmaz."
+     ],
+     [
+      "Ortada şirket yoksa web sitesi nasıl çalışıyor?",
+      "Satıcıların bilgisayarları kapalıyken de peer-craft.com mağazaları gösterebilsin diye sürekli açık bir yardımcı bilgisayar çalıştırıyoruz. Orada sadece mağazaların zaten herkese açık yayınladıkları ve satıcı için kilitlenmiş sipariş bilgileri durur. Adresini ya da ödemeni okuyamaz."
+     ]
+    ]
+   },
+   {
+    "h": "Güvenli alışveriş",
+    "qa": [
+     [
+      "Nasıl öderim?",
+      "Satıcının kendi ödeme sayfasından kartla, PayPal ile ya da (mağaza sunuyorsa) ürünü teslim alırken nakit. Para doğrudan satıcıya gider. PeerCraft paranı hiçbir zaman tutmaz, kart numaranı görmez."
+     ],
+     [
+      "Bir sorun olursa nasıl korunurum?",
+      "Kartla ödediysen ve ürün hiç gelmezse ya da anlatıldığı gibi değilse, bankan paranı geri verebilir (buna ters ibraz, \"chargeback\" denir). PayPal'ın da ürün alımları için kendi Alıcı Koruması var. Teslimde nakit ödemede ürünü ödemeden önce görürsün. Makbuzunu ve sipariş bağlantını sakla."
+     ],
+     [
+      "Yorumlar sahte olabilir mi?",
+      "Bir ürüne sadece onu gerçekten sipariş eden kişi yorum yazabilir: yorumun gerçek bir siparişin alıcısından geldiğini ağın kendisi kontrol eder. Her yorum alıcının uygulamasıyla imzalanır; kimse onu değiştiremez ya da başkası adına yazamaz."
+     ],
+     [
+      "Bir mağaza dolandırıcıysa ne olur?",
+      "Sipariş sayfandaki Sorun bildir'i kullan. Bildirim satıcıya ve PeerCraft'a gider. Alıcıları kandıran mağazalar peer-craft.com'dan kaldırılır. Ödemen korunsun diye bankana ya da PayPal'a da haber ver."
+     ],
+     [
+      "Siparişimden kim sorumlu?",
+      "Satış, el sanatları pazarındaki gibi senle satıcı arasındadır. PeerCraft parayı ya da ürünü tutmaz, ama bildirimleri takip eder ve kötü mağazaları siteden kaldırırız."
+     ]
+    ]
+   },
+   {
+    "h": "Sipariş vermeden önce bilmen iyi olur",
+    "qa": [
+     [
+      "Sipariş bağlantını sakla",
+      "Sipariş verince sipariş sayfana özel bir bağlantı alırsın. Siparişinin tek anahtarı odur: kaydet ya da yer imlerine ekle. Aynı tarayıcıda Siparişlerin bölümünde de bulursun."
+     ],
+     [
+      "Önce mağazaya bak",
+      "Yorumlarına, konumuna ve kurallarına bak. Bir şey net değilse almadan önce satıcıya yaz. Üreticiler cevap vermekten mutlu olur."
+     ],
+     [
+      "Kargo ve takip",
+      "Satıcı ürünü kargolar ve sipariş sayfana takip numarasını ekler. İlanda mağazanın nereden gönderdiği ve hazırlamak için kaç gün gerektiği yazar."
+     ],
+     [
+      "İade ve değişim",
+      "Her mağaza kendi kurallarını belirler. Almadan önce ürün sayfasındaki Kargo ve iade kuralları kısmını oku."
+     ],
+     [
+      "Dijital dosyalar",
+      "Dijital ürünler PeerCraft uygulamasına, sadece senin açabileceğin şekilde kilitli olarak gelir."
+     ],
+     [
+      "Kişisel bilgilerin",
+      "Adresini ve e-postanı sadece siparişinin satıcısı okuyabilir. Sepetin ve favorilerin kendi tarayıcında kalır."
+     ]
+    ]
+   }
+  ],
+  "sell": [
+   {
+    "h": "Neden PeerCraft'ta satmalı?",
+    "qa": [
+     [
+      "Ne kadar tutar?",
+      "Uygulama ücretsizdir ve PeerCraft satışlarından %0 alır. peer-craft.com'da görünmek ilk 3 ay bedava, sonra ayda $5 (ya da yıllık bir fiyat). O olmadan da mağazan uygulamada çalışmaya devam eder."
+     ],
+     [
+      "Mağazam kimin?",
+      "Senin. Mağazan, ilanların ve müşterilerin bir şirketin veritabanında değil, kendi bilgisayarında durur. Kimse bir gecede kuralları değiştiremez, ücretleri artıramaz ya da mağazanı kapatamaz. İstediğin zaman Ayarlar'dan yedek alabilirsin."
+     ],
+     [
+      "İnternetsiz çalışır mı?",
+      "Evet. Aynı Wi-Fi'da PeerCraft uygulamaları internet olmadan birbirini bulabilir, örneğin bir el sanatları fuarında. Orada yaptıkların internete dönünce herkesle paylaşılır."
+     ]
+    ]
+   },
+   {
+    "h": "Başlarken",
+    "qa": [
+     [
+      "Mağazamı nasıl açarım?",
+      "Uygulamayı peer-craft.com/download adresinden indir, Dükkân Yönetimi'ni aç ve mağazana bir isim ver. Sonra logo, kapak resmi, konumunu ve kargo ve iade kurallarını ekle."
+     ],
+     [
+      "İlanlarımı Etsy'den getirebilir miyim?",
+      "Evet. İlanlarının CSV dosyasını Etsy'den indir ve Ürünler'de Etsy'den aktar'ı seç. Fotoğraflar, etiketler, fiyatlar ve stok da gelir."
+     ],
+     [
+      "İlanlarımı yapay zeka yazabilir mi?",
+      "Evet. Fotoğrafları ekle, bildiklerini yaz (taş, malzeme, ölçü, fiyat) ve Fotoğraflardan benim için yaz'a bas. Bütün formu doldurur ve malzemeyi asla tahmin etmez, onun yerine sana sorar. İstersen kendi yapay zeka uygulamana da (Claude gibi) ilanlarını yönettirebilirsin (Ayarlar > Yapay zekâ asistanı)."
+     ],
+     [
+      "Bilgisayarımın açık kalması gerekiyor mu?",
+      "Hayır. Seninki kapalıyken de peer-craft.com mağazanı yardımcı bilgisayarımız üzerinden gösterir. Yeni siparişleri görmek ve ödemeleri onaylamak için uygulamayı aç; ne kadar sık açık olursa o kadar iyi."
+     ]
+    ]
+   },
+   {
+    "h": "Ödeme almak",
+    "qa": [
+     [
+      "Alıcılar bana nasıl öder?",
+      "Kendi kart ödeme bağlantınla (örneğin Stripe Payment Link), PayPal.me adınla ya da ürünü teslim alırken nakit. Para doğrudan sana gelir, PeerCraft ona hiç dokunmaz."
+     ],
+     [
+      "Alıcının ödediğini nasıl anlarım?",
+      "Alıcı ödemesindeki adı ya da makbuz numarasını siparişe yazar. Bunu Stripe ya da PayPal hesabında kontrol et, sonra Satışlarım'da siparişi onayla."
+     ],
+     [
+      "Alıcı bankasından parasını geri isterse?",
+      "Ödeme servisin (Stripe ya da PayPal) üzerinden cevap ver ve takip numarasını ve yazışmalarını göster. Her gönderiye takip numarası eklemek bu yüzden önemli."
+     ]
+    ]
+   },
+   {
+    "h": "Siparişler ve kargo",
+    "qa": [
+     [
+      "Kargoyu nasıl ayarlarım?",
+      "Her ilan için kargo ücretini, gönderdiğin ülkeleri ve hazırlamak için gereken günleri gir. Bunları bir kere kargo profili olarak kaydet (Ayarlar > Kargo profilleri) ve birçok ilanda kullan."
+     ],
+     [
+      "Sipariş gelince ne yaparım?",
+      "Ödemeyi kontrol et, ürünü hazırla, kargola ve Satışlarım'da kargo firmasını ve takip numarasını ekle. Alıcı bunu sipariş sayfasında görür."
+     ]
+    ]
+   },
+   {
+    "h": "Kurallar",
+    "qa": [
+     [
+      "Neler satabilirim?",
+      "Kendin yaptığın, tasarladığın ya da bir araya getirdiğin şeyler: el yapımı ürünler ve dijital dosyalar. Yasa dışı, tehlikeli ya da başka markalardan kopyalanmış ürünlere izin yok, bunlar siteden kaldırılır."
+     ],
+     [
+      "Alıcılar mağazamı bildirirse ne olur?",
+      "Her bildirimi Şikâyetler bölümünde görürsün. Alıcıyla konuş ve çöz. Alıcıları kandırmaya devam eden mağazalar peer-craft.com'dan kaldırılır."
+     ]
+    ]
+   }
+  ],
+  "tabBuy": "Alıcılar için",
+  "tabSell": "Satıcılar için"
+ }
+}
