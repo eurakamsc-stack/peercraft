@@ -4,76 +4,116 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Pricing · PeerCraft</title>
-<meta name="description" content="PeerCraft pricing: 0% commission. The app is free; the website showcase is $5 a month after 3 free months.">
+<meta name="description" content="PeerCraft pricing: 0% commission, always. The app is free; the website showcase is $5 a month after 3 free months.">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="canonical" href="https://peer-craft.com/pricing/">
-<meta property="og:type" content="website"><meta property="og:site_name" content="PeerCraft"><meta property="og:title" content="PeerCraft pricing"><meta property="og:description" content="0% commission. Free app, $5/month website showcase."><meta property="og:url" content="https://peer-craft.com/pricing/"><meta property="og:image" content="https://peer-craft.com/img/og.jpg"><meta name="twitter:card" content="summary_large_image">
+<meta property="og:type" content="website"><meta property="og:site_name" content="PeerCraft"><meta property="og:title" content="PeerCraft pricing: 0% commission"><meta property="og:description" content="Free app. $5/month website showcase after 3 free months. No cut of your sales."><meta property="og:url" content="https://peer-craft.com/pricing/"><meta property="og:image" content="https://peer-craft.com/img/og.jpg"><meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;800&display=swap">
 <style>
-:root{--ink:#111;--soft:#5f5f5f;--line:#e6e6e3;--card:#f2f1ee;--brand:#ff5b1f}
-*{box-sizing:border-box}
-body{margin:0;background:#fff;color:var(--ink);font:17px/1.6 "Inter Tight",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
-a{color:inherit}
-:focus-visible{outline:3px solid #1f3fbf;outline-offset:2px}
-header{display:flex;align-items:center;gap:16px;padding:14px max(16px,2.4vw);border-bottom:1px solid var(--line)}
-.logo{text-decoration:none;font-weight:600;font-size:24px;letter-spacing:-.04em}.logo span{color:var(--brand)}
-header nav{margin-left:auto;display:flex;gap:6px;align-items:center}
-header nav a{text-decoration:none;font-weight:500;padding:9px 14px;border-radius:999px}
-header nav a:hover{background:var(--card)}header nav a{white-space:nowrap}@media (max-width:480px){header{gap:8px}header nav{gap:0}header nav a{padding:8px 8px;font-size:15px}}
-select{font:inherit;font-size:14px;border:1px solid #d6d6d6;border-radius:99px;padding:8px 12px;background:#fff}
-main{max-width:1080px;margin:0 auto;padding:56px max(16px,2.4vw) 80px}
-h1{font-weight:600;font-size:clamp(36px,5vw,60px);letter-spacing:-.04em;line-height:1;margin:0 0 16px}
-.intro{grid-column:1/-1}.intro p{color:var(--soft);max-width:60ch;margin:0}
-aside{position:sticky;top:24px;align-self:start;display:flex;flex-direction:column;gap:2px}
-aside a{text-decoration:none;padding:8px 12px;border-radius:10px;color:var(--soft)}
-aside a:hover{background:var(--card);color:var(--ink)}
-section{padding-bottom:40px;margin-bottom:40px;border-bottom:1px solid var(--line);scroll-margin-top:24px}
-section:last-child{border-bottom:0}
-h2{font-weight:600;font-size:28px;letter-spacing:-.03em;margin:0 0 18px}
-ol{margin:0;padding-left:1.3em;max-width:66ch}ol li{margin-bottom:12px}ol li::marker{font-weight:600}
-p.t{max-width:66ch;margin:0 0 12px}
-.note{background:var(--card);border-radius:16px;padding:18px 22px;max-width:66ch}
-@media (max-width:760px){main{grid-template-columns:1fr;gap:24px}aside{position:static;flex-direction:row;flex-wrap:wrap}}
-
-.intro{margin-bottom:48px}.intro .big{display:inline-block;background:var(--brand);color:#fff;font-weight:600;border-radius:999px;padding:6px 16px;margin-bottom:18px;font-size:15px}
-.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;list-style:none;padding:0;margin:0;max-width:none;counter-reset:s}
-.steps li{background:var(--card);border-radius:18px;padding:20px;margin:0;counter-increment:s}
-.steps li::before{content:counter(s);display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:#111;color:#fff;font-weight:600;font-size:14px;margin-bottom:12px}
-.plans{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;align-items:stretch}
-.plan{border:1px solid var(--line);border-radius:22px;padding:26px;display:flex;flex-direction:column}
-.plan.main{border:2px solid #111}
-.plan h3{margin:0 0 4px;font-size:22px;letter-spacing:-.02em}
-.price{font-size:40px;font-weight:600;letter-spacing:-.04em;line-height:1.1;margin:10px 0 2px}.price small{font-size:16px;font-weight:500;color:var(--soft);letter-spacing:0}
-.sub{color:var(--soft);font-size:15px;margin:0 0 16px}
-.tag{align-self:flex-start;font-size:13px;font-weight:600;border-radius:999px;padding:4px 10px;background:var(--card);margin-bottom:12px}.plan.main .tag{background:var(--brand);color:#fff}
-.plan ul{list-style:none;padding:0;margin:0;font-size:15.5px}.plan li{padding:6px 0 6px 26px;position:relative}
-.plan li::before{content:"✓";position:absolute;left:0;font-weight:600;color:#1a7f4b}.plan li.no{color:var(--soft)}.plan li.no::before{content:"–";color:var(--soft)}
-.never{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}.never div{background:#111;color:#fff;border-radius:18px;padding:20px;font-weight:500}
-.price.soon{font-size:24px;margin:16px 0 6px}
-.never div::before{content:"✕  ";color:var(--brand)}
-dl{max-width:70ch;margin:0}dt{font-weight:600;margin-top:18px}dd{margin:4px 0 0;color:var(--soft)}
-@media (max-width:860px){.steps,.plans,.never{grid-template-columns:1fr}}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"Inter Tight",system-ui,sans-serif;background:#111;color:#ececec;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+a{color:inherit}img{display:block;max-width:100%}
+:focus-visible{outline:2px solid #ff3d7f;outline-offset:3px}
+.mono{font-family:ui-monospace,"SF Mono",Menlo,monospace;font-size:12px;letter-spacing:.12em;text-transform:uppercase}
+/* white head, like the home page */
+.head{background:#fff;color:#111;padding-bottom:56px}
+.top{display:flex;align-items:center;justify-content:space-between;padding:26px 3.4vw;gap:20px}
+.logo{display:flex;flex-direction:column;gap:3px;text-decoration:none;line-height:1}
+.logo b{font-weight:600;font-size:24px;letter-spacing:-.04em}.logo .lc{color:#ff5b1f}
+.logo small{color:#8a8a8a}
+.nav{display:flex;gap:34px;margin-left:auto}
+.nav a{text-decoration:none;color:#6b6b6b;font-size:18px;padding-bottom:4px}
+.nav a.on{color:#111;border-bottom:2px solid #111}.nav a:hover{color:#111}
+select{font:inherit;font-size:14px;border:1px solid #d6d6d6;border-radius:99px;padding:7px 14px;background:#fff;color:#111}
+.strip{display:grid;grid-template-columns:repeat(10,1fr);gap:14px;padding:8px 3.4vw 0}
+.tile{aspect-ratio:1;border-radius:10px;overflow:hidden;opacity:0;transform:scale(.96);animation:in .7s cubic-bezier(.2,.7,.2,1) forwards;animation-delay:var(--d,0ms)}
+@keyframes in{to{opacity:1;transform:none}}
+.tile img{width:100%;height:100%;object-fit:cover}
+.empty{background:#2b2b2d}.gap{animation:none}
+.card{background:#ff5b1f;color:#fff;padding:14px 16px;display:flex;flex-direction:column;justify-content:space-between}
+.card b{font-weight:800;font-size:clamp(22px,2.6vw,40px);letter-spacing:-.04em;line-height:.95}
+.hero{display:flex;justify-content:space-between;align-items:flex-end;gap:30px;padding:48px 3.4vw 0}
+.hero h1{font-weight:600;font-size:clamp(40px,5.6vw,88px);line-height:.98;letter-spacing:-.045em;max-width:14ch}
+.hero p{max-width:38ch;color:#6b6b6b;font-size:18px;line-height:1.5}
+.btn{display:inline-block;border-radius:99px;padding:14px 24px;font-weight:600;font-size:15px;text-decoration:none;margin-top:18px}
+.btn.k{background:#111;color:#fff}.btn.o{border:1px solid #cfcfcf;color:#111;margin-left:8px}
+/* dark body */
+section{padding:clamp(80px,11vw,150px) 3.4vw}
+h2{font-weight:800;font-size:clamp(44px,8vw,128px);letter-spacing:-.045em;line-height:.95;text-transform:uppercase;margin-bottom:clamp(36px,5vw,64px)}
+.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:32px;border-top:1px solid #2a2a2a;list-style:none}
+.steps li{padding-top:22px;color:#a5a5a5;font-size:16px;line-height:1.5}
+.steps li b{display:block;color:#ececec;font-weight:800;font-size:clamp(64px,8vw,120px);letter-spacing:-.05em;line-height:1;margin-bottom:16px}
+.plans{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.plan{border-radius:22px;padding:30px 28px 34px;background:#1b1b1d;display:flex;flex-direction:column}
+.plan.main{background:#fff;color:#111}
+.plan .mono{color:#8a8a8a}.plan.main .mono{color:#ff5b1f}
+.plan h3{font-size:24px;font-weight:600;letter-spacing:-.02em;margin:14px 0 6px}
+.price{font-weight:800;font-size:clamp(80px,9vw,140px);letter-spacing:-.06em;line-height:.9;margin:8px 0 10px}
+.price small{font-size:20px;font-weight:600;letter-spacing:-.01em;color:#8a8a8a;margin-left:4px}
+.price.soon{font-size:clamp(44px,4.6vw,72px);line-height:1;color:#3f3f3f;padding:24px 0 14px}
+.sub{color:#8a8a8a;font-size:15px;line-height:1.45;margin-bottom:22px;min-height:44px}.plan.main .sub{color:#555}
+.plan ul{list-style:none;border-top:1px solid #2a2a2a}.plan.main ul{border-color:#e6e6e6}
+.plan li{padding:11px 0 11px 28px;border-bottom:1px solid #2a2a2a;position:relative;font-size:15.5px;line-height:1.4;color:#cfcfcf}
+.plan.main li{border-color:#e6e6e6;color:#222}
+.plan li::before{content:"✓";position:absolute;left:2px;font-weight:600;color:#46c37b}
+.plan li.no{color:#6b6b6b}.plan li.no::before{content:"—";color:#6b6b6b}
+.never{background:#ff5b1f;color:#111}
+.never h2{color:#111}
+.nlist{list-style:none;border-top:2px solid #111}
+.nlist li{font-weight:800;font-size:clamp(30px,5vw,76px);letter-spacing:-.045em;line-height:1;text-transform:uppercase;padding:18px 0;border-bottom:2px solid #111;display:flex;justify-content:space-between;gap:20px}
+.nlist li::after{content:"✕";font-weight:500}
+.faq details{border-top:1px solid #2a2a2a;padding:24px 0}.faq details:last-child{border-bottom:1px solid #2a2a2a}
+.faq summary{cursor:pointer;list-style:none;font-weight:600;font-size:clamp(20px,2.2vw,28px);letter-spacing:-.025em;display:flex;justify-content:space-between;gap:20px}
+.faq summary::-webkit-details-marker{display:none}.faq summary::after{content:"+";font-weight:500}.faq details[open] summary::after{content:"–"}
+.faq p{margin-top:14px;color:#a5a5a5;line-height:1.55;font-size:17px;max-width:68ch}
+footer{padding:60px 3.4vw 26px;overflow:hidden}
+footer .big{font-weight:800;font-size:clamp(60px,17.5vw,300px);letter-spacing:-.06em;line-height:.8;text-transform:uppercase;white-space:nowrap}
+.foot{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-top:26px;font-size:14px;color:#777}.foot a{text-decoration:none}
+@media (max-width:1000px){.nav{display:none}.plans{grid-template-columns:1fr}.steps{grid-template-columns:1fr 1fr}.strip{grid-template-columns:repeat(5,1fr)}.strip .x{display:none}.hero{flex-direction:column;align-items:flex-start}}
+@media (max-width:560px){.steps{grid-template-columns:1fr}section{padding-left:18px;padding-right:18px}.top,.hero{padding-left:18px;padding-right:18px}.strip{padding-left:18px;padding-right:18px;gap:8px}}
+@media (prefers-reduced-motion:reduce){.tile{animation:none;opacity:1;transform:none}}
 </style>
 </head>
 <body>
-<header>
-  <a class="logo" href="/">Peer<span>Craft</span></a>
-  <nav><a href="/shop/" data-t="shop">Shop</a><a href="/help/" data-t="help">Help</a><a href="/download" data-t="app">Get the app</a>
-  <select id="lang" aria-label="Language"><option value="en">English</option><option value="tr">Türkçe</option></select></nav>
+<div class="head">
+<header class="top">
+  <a class="logo" href="/"><b><span>peer</span><span class="lc">craft</span></b><small class="mono" data-t="subt">Handmade &amp; digital marketplace</small></a>
+  <nav class="nav"><a href="/" data-t="home">Home</a><a href="/shop/" data-t="shop">Browse the shop</a><a href="/pricing/" class="on" data-t="h1">Pricing</a><a href="/help/" data-t="help">Help</a></nav>
+  <select id="lang" aria-label="Language"><option value="en">English</option><option value="tr">Türkçe</option></select>
 </header>
-<main>
-  <div class="intro"><span class="big" data-t="badge">0% commission</span><h1 data-t="h1">Pricing</h1><p data-t="lead"></p></div>
-  <section id="how"><h2 data-t="hHow">How it works</h2><ol class="steps" data-l="how"></ol></section>
-  <section id="plans"><h2 data-t="hPlans">Plans</h2>
-    <div class="plans">
-      <div class="plan"><span class="tag" data-t="tFree"></span><h3 data-t="pFree"></h3><div class="price">$0</div><p class="sub" data-t="sFree"></p><ul data-l="free"></ul></div>
-      <div class="plan main"><span class="tag" data-t="tShow"></span><h3 data-t="pShow"></h3><div class="price">$5 <small data-t="month"></small></div><p class="sub" data-t="sShow"></p><ul data-l="show"></ul></div>
-      <div class="plan"><span class="tag" data-t="tPromo"></span><h3 data-t="pPromo"></h3><div class="price soon" data-t="promoPrice"></div><p class="sub" data-t="sPromo"></p><ul data-l="promo"></ul></div>
-    </div>
-  </section>
-  <section id="never"><h2 data-t="hNever">What we never do</h2><div class="never" data-g="never"></div></section>
-  <section id="faq"><h2 data-t="hFaq">Questions</h2><dl data-q="faq"></dl></section>
-</main>
+<div class="strip" aria-hidden="true">
+<span class="tile" style="--d:0ms"><img src="/img/ring.jpg" alt=""></span>
+<span class="tile empty" style="--d:90ms"></span>
+<span class="tile gap"></span>
+<span class="tile" style="--d:160ms"><img src="/img/vinyl.jpg" alt=""></span>
+<span class="tile card" style="--d:240ms"><span class="mono" data-t="cardTop">Always</span><b data-t="cardB">0%</b></span>
+<span class="tile empty x" style="--d:300ms"></span>
+<span class="tile x" style="--d:360ms"><img src="/img/candle.jpg" alt=""></span>
+<span class="tile gap x"></span>
+<span class="tile empty x" style="--d:420ms"></span>
+<span class="tile x" style="--d:480ms"><img src="/img/mug.jpg" alt=""></span>
+</div>
+<div class="hero">
+  <h1 data-t="heroH">We take nothing from your sales.</h1>
+  <div><p data-t="lead"></p><a class="btn k" href="/download" data-t="app">Get the app</a><a class="btn o" href="#plans" data-t="seePlans">See plans</a></div>
+</div>
+</div>
+
+<section id="how"><h2 data-t="hHow">How it works</h2><ol class="steps" data-l="how"></ol></section>
+
+<section id="plans"><h2 data-t="hPlans">Plans</h2>
+  <div class="plans">
+    <div class="plan"><span class="mono" data-t="tFree"></span><h3 data-t="pFree"></h3><div class="price">$0</div><p class="sub" data-t="sFree"></p><ul data-l="free"></ul></div>
+    <div class="plan main"><span class="mono" data-t="tShow"></span><h3 data-t="pShow"></h3><div class="price">$5<small data-t="month"></small></div><p class="sub" data-t="sShow"></p><ul data-l="show"></ul></div>
+    <div class="plan"><span class="mono" data-t="tPromo"></span><h3 data-t="pPromo"></h3><div class="price soon" data-t="promoPrice"></div><p class="sub" data-t="sPromo"></p><ul data-l="promo"></ul></div>
+  </div>
+</section>
+
+<section class="never"><h2 data-t="hNever">What we never do</h2><ul class="nlist" data-l="never"></ul></section>
+
+<section id="faq" class="faq"><h2 data-t="hFaq">Questions</h2><div data-q="faq"></div></section>
+
+<footer><div class="big">PeerCraft</div><div class="foot"><span data-t="built">Built on Holochain</span><a href="/shop/" data-t="shop">Browse the shop</a><span>© 2026 PeerCraft</span></div></footer>
 <script>
 const T={
 en:{shop:"Shop",help:"Help",app:"Get the app",badge:"0% commission, always",h1:"Pricing",
@@ -82,7 +122,7 @@ hHow:"How it works",how:["Download the free PeerCraft app and open your shop.","
 hPlans:"Plans",
 tFree:"Always free",pFree:"App",sFree:"Everything you need to run a shop.",
 free:["Your own shop with banner, sections and policies","Unlimited listings","0% commission on every sale","Paid directly by card, PayPal, pickup or HOT","Messages, orders, statistics, discount codes","Import from a CSV file, backup and restore","Your shop and customer data stay on your computer","Not shown on the peer-craft.com website after the free months"],
-tShow:"First 3 months free",pShow:"Website showcase",month:"/ month",sShow:"or $48 a year (2 months free). Everything in App, plus:",
+tShow:"First 3 months free",pShow:"Website showcase",month:"/mo",sShow:"or $48 a year (2 months free). Everything in App, plus:",
 show:["Your shop and listings on peer-craft.com","Buyers order from any browser, no app needed","Found in the website search and on Google","A shop link to share on Instagram, Facebook and Pinterest","Still 0% commission","Cancel any time: your shop keeps working in the app"],
 tPromo:"Coming soon",pPromo:"Promoted listings",promoPrice:"Small weekly fee",sPromo:"For shops that want extra attention.",
 promo:["Put a listing at the top of the website for a week","Always marked \"Promoted\", so buyers know","A fixed price you see before you pay, no bidding","Optional: you never need it to sell"],
@@ -94,18 +134,18 @@ hHow:"Nasıl çalışır",how:["Ücretsiz PeerCraft uygulamasını indir ve dük
 hPlans:"Paketler",
 tFree:"Her zaman ücretsiz",pFree:"Uygulama",sFree:"Dükkân işletmek için gereken her şey.",
 free:["Kapak resmi, bölümler ve kurallarıyla kendi dükkânın","Sınırsız ürün","Hiçbir satıştan komisyon yok","Kartla, PayPal ile, elden ya da HOT ile doğrudan ödeme","Mesajlar, siparişler, istatistikler, indirim kodları","CSV dosyasından aktarma, yedekleme ve geri yükleme","Dükkânın ve müşteri bilgilerin senin bilgisayarında kalır","Bedava aylardan sonra peer-craft.com sitesinde görünmez"],
-tShow:"İlk 3 ay bedava",pShow:"Web vitrini",month:"/ ay",sShow:"ya da yılda 48 $ (2 ay bedava). Uygulamadaki her şey, artı:",
+tShow:"İlk 3 ay bedava",pShow:"Web vitrini",month:"/ay",sShow:"ya da yılda 48 $ (2 ay bedava). Uygulamadaki her şey, artı:",
 show:["Dükkânın ve ürünlerin peer-craft.com'da","Alıcılar uygulama kurmadan, tarayıcıdan sipariş verir","Site aramasında ve Google'da bulunur","Instagram, Facebook ve Pinterest'te paylaşacağın dükkân bağlantısı","Yine %0 komisyon","İstediğin zaman bırak: dükkânın uygulamada çalışmaya devam eder"],
 tPromo:"Yakında",pPromo:"Öne çıkan ürünler",promoPrice:"Küçük haftalık ücret",sPromo:"Daha çok görünmek isteyen dükkânlar için.",
 promo:["Bir ürününü bir hafta boyunca sitenin en üstüne koy","Alıcılar bilsin diye hep \"Öne çıkan\" diye işaretlenir","Ödemeden önce gördüğün sabit fiyat, açık artırma yok","İsteğe bağlı: satış yapmak için hiç gerekmez"],
 hNever:"Asla yapmadıklarımız",never:["Satışından pay almak","Ürün başına ücret almak","Paranı tutmak","Verini satmak"],
 hFaq:"Sorular",faq:[["Neden bir ücret var?","Dükkânını alıcılara gösteren web sitesi ve sürekli açık sunucu para tutuyor. Küçük sabit bir ücret, satışlarından hiçbir şey almadan bunları karşılıyor."],["3 bedava ay bitince ne olur?","Sen seçersin: vitrini ayda 5 $ ya da yılda 48 $ ile sürdürürsün veya bırakırsın. Bırakırsan dükkânın siteden kalkar ama uygulamada tüm ürünlerin ve siparişlerinle çalışmaya devam eder."],["Kart ve PayPal ücret alıyor mu?","Evet, kendi kart hizmetin (örneğin Stripe) ve PayPal her ödemede olağan küçük ücretlerini alır. O para onlara gider, PeerCraft'a değil."],["Alıcılar PeerCraft'a bir şey öder mi?","Hayır. Alıcılar sadece satıcının fiyatını ve kargoyu öder."],["Fiyat değişecek mi?","Erken katılan dükkânlar fiyatlarını korur. Yeni dükkânlar için fiyat değişirse önce burada duyururuz."]]}};
+Object.assign(T.en,{subt:"Handmade & digital marketplace",home:"Home",shop:"Browse the shop",cardTop:"Commission",cardB:"0%",heroH:"We take nothing from your sales.",seePlans:"See plans",built:"Built on Holochain",month:"/mo"});
+Object.assign(T.tr,{subt:"El yapımı & dijital pazar yeri",home:"Ana sayfa",shop:"Mağazaya göz at",cardTop:"Komisyon",cardB:"%0",heroH:"Satışlarından hiçbir pay almayız.",seePlans:"Paketleri gör",built:"Holochain üzerinde",month:"/ay"});
 function set(l){const t=T[l]||T.en;document.documentElement.lang=l;
 document.querySelectorAll("[data-t]").forEach(e=>{if(t[e.dataset.t]!=null)e.textContent=t[e.dataset.t]});
-document.querySelector(".intro p").textContent=t.lead;
-document.querySelectorAll("[data-l]").forEach(e=>{const k=e.dataset.l;e.replaceChildren(...t[k].map((x,i)=>{const li=document.createElement("li");li.textContent=x;if(k==="free"&&i===t[k].length-1)li.className="no";return li}))});
-document.querySelectorAll("[data-g]").forEach(e=>{e.replaceChildren(...t[e.dataset.g].map(x=>{const d=document.createElement("div");d.textContent=x;return d}))});
-document.querySelectorAll("[data-q]").forEach(e=>{e.replaceChildren(...t[e.dataset.q].flatMap(([q,a])=>{const dt=document.createElement("dt");dt.textContent=q;const dd=document.createElement("dd");dd.textContent=a;return [dt,dd]}))});
+document.querySelectorAll("[data-l]").forEach(e=>{const k=e.dataset.l;e.replaceChildren(...t[k].map((x,i)=>{const li=document.createElement("li");if(k==="how"){const b=document.createElement("b");b.textContent=i+1;li.append(b,x)}else li.textContent=x;if(k==="free"&&i===t[k].length-1)li.className="no";return li}))});
+document.querySelectorAll("[data-q]").forEach(e=>{e.replaceChildren(...t.faq.map(([q,a])=>{const d=document.createElement("details");const s=document.createElement("summary");s.textContent=q;const p=document.createElement("p");p.textContent=a;d.append(s,p);return d}))});
 document.getElementById("lang").value=l;document.title=t.h1+" · PeerCraft"}
 const saved=localStorage.getItem("pc-lang");
 const l=new URLSearchParams(location.search).get("lang")||saved||(navigator.language||"en").slice(0,2);
