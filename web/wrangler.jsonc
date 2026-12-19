@@ -15,7 +15,10 @@
     "MEMBER_LINK_YEAR": "",
     "MEMBER_PORTAL": "",
     "MEMBERSHIP_ENFORCE": "0",
-    "TRIAL_DAYS": "90"
+    "TRIAL_DAYS": "90",
+    // "Fill from photo" (web/src/ai.js): needs the secret ANTHROPIC_API_KEY.
+    "AI_PER_SHOP": "30",
+    "AI_TOTAL": "300"
   },
   "kv_namespaces": [{ "binding": "MEMBERS", "id": "cf680bd06cb34b75882692c31ea9d4a4" }],
   // Keep secrets set in the dashboard when deploying.

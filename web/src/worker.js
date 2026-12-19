@@ -6,6 +6,7 @@
 //               page shows its sample products.
 //  /download    sends the visitor to the installer for their computer from the
 //               latest public GitHub release (falls back to the releases page).
+import { aiListing, aiPreflight, aiStatus } from "./ai.js";
 import { filterList, loadMembers, memberInfo, ownerApi, shown, stripeWebhook } from "./members.js";
 //  /api/member/<shop>, /api/stripe-webhook, /api/owner
 //               web showcase membership (see members.js).
@@ -126,6 +127,9 @@ export default {
       return new Response(null, { headers: { "access-control-allow-origin": "*" } });
     if (url.pathname === "/api/stripe-webhook" && request.method === "POST") return stripeWebhook(env, request);
     if (url.pathname === "/api/owner") return ownerApi(env, request);
+    if (url.pathname.startsWith("/api/ai/") && request.method === "OPTIONS") return aiPreflight();
+    if (url.pathname === "/api/ai/status" && request.method === "GET") return aiStatus(env, url);
+    if (url.pathname === "/api/ai/listing" && request.method === "POST") return aiListing(env, request, id => storeExists(env, id));
     if (url.pathname === "/img" && request.method === "GET") return relayImage(url);
     if (url.pathname.startsWith("/gw/") || NODE_PATHS.includes(url.pathname)) {
       if (!env.NODE_ORIGIN) return new Response("No node yet", { status: 503 });

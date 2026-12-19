@@ -1,9 +1,10 @@
 <script lang="ts">
-  import { CURRENCIES, DIGITAL_CATEGORIES, PHYSICAL_CATEGORIES, isPhysical, sameHash, type Api, type FileInfo, type Item, type Product, type Store } from "../lib/api";
+  import { CURRENCIES, DIGITAL_CATEGORIES, PHYSICAL_CATEGORIES, b64, isPhysical, sameHash, type Api, type FileInfo, type Item, type Product, type Store } from "../lib/api";
   import { connectWallet, injected, isAddress } from "../lib/eth";
   import { fmtSize, imageToDataUrl, readFile } from "../lib/files";
   import { fill, t } from "../lib/i18n";
   import Cover from "./Cover.svelte";
+  import AiFill from "./AiFill.svelte";
   import ImportProducts from "./ImportProducts.svelte";
   import Backup from "./Backup.svelte";
   import ShopPreview from "./ShopPreview.svelte";
@@ -624,6 +625,10 @@
     </section>
     <section class="fcard" id="f-about">
       <h2>{$t("tabAbout")}</h2>
+      {#if store}
+        <AiFill storeId={b64(store.hash)} photos={[p.cover_image, ...p.images].filter(Boolean)}
+          apply={r => { p.title = r.title; p.description = r.description; more.tags = r.tags.join(", "); }} />
+      {/if}
       <label>{$t("title")}<input bind:value={p.title} maxlength="120" /></label>
       <label>{$t("description")}<textarea bind:value={p.description} rows="6" maxlength="5000"></textarea></label>
       <label>{$t("category")}<select bind:value={p.category}>{#each cats as c}<option value={c}>{$t(c)}</option>{/each}</select></label>
