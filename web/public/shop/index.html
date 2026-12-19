@@ -660,7 +660,7 @@ function buyArea(p) {
   const ships = phys ? `<p class="shop" style="margin:0">${t().shipsTo}: ${p.ships_to.length ? esc(p.ships_to.join(', ')) : t().worldwide}</p>` : '';
   // Choices, personalization and quantity are shown right away (before "Buy now"); they belong to the form via form="co".
   const pick = `<div class="pick" id="pick">
-    ${(p.options || []).map((o, i) => `<label><span>${esc(o.name)}</span><select name="opt${i}" form="co" required><option value="">${esc(t().selOpt)}</option>${o.values.map(v => `<option>${esc(v)}</option>`).join('')}</select><p class="need" hidden>${esc(t().selOpt)}</p></label>`).join('')}
+    ${(p.options || []).map((o, i) => !(o.values || []).length ? '' : `<label><span>${esc(o.name)}</span><select name="opt${i}" form="co" required><option value="">${esc(t().selOpt)}</option>${o.values.map(v => `<option>${esc(v)}</option>`).join('')}</select><p class="need" hidden>${esc(t().selOpt)}</p></label>`).join('')}
     ${p.personalization ? `<label><span>${esc(t().pers)}${p.personalization_required ? '' : ` (${esc(t().optional)})`}</span><small class="shop">${esc(p.personalization)}</small><textarea name="pers" form="co" rows="2" maxlength="500" ${p.personalization_required ? 'required' : ''}></textarea></label>` : ''}
     ${phys ? `<label><span>${t().qty}</span><select name="qty" form="co">${Array.from({length: 10}, (_, i) => `<option value="${i + 1}">${i + 1}</option>`).join('')}</select></label>` : ''}
   </div>`;
@@ -740,7 +740,7 @@ function wireCheckout(p) {
     try {
       await call('web_place_order', {product_id: p.id, method: f.querySelector('[name=m]:checked').value, quantity: qty,
         pay_note: f.note.value.trim(), address: phys && f.querySelector('[name=m]:checked').value !== 'cash' ? f.address.value.trim() : '', email: f.email.value.trim(), code,
-        choices: (p.options || []).map((_, i) => f['opt' + i].value),
+        choices: (p.options || []).map((_, i) => f['opt' + i] ? f['opt' + i].value : ''),
         discount_code: f.dcode && pct ? f.dcode.value.trim().toUpperCase() : '',
         personalization: f.pers ? f.pers.value.trim() : ''});
       saveOrder({code, title: p.title, at: Date.now()});
