@@ -22,7 +22,7 @@ pub fn create_order(mut order: Order) -> ExternResult<Record> {
                 order.sale_percent = if hot { 0 } else { store.sale_at(sys_time()?.as_micros()) };
                 if !hot {
                     // Shipping for the buyer's country and quantity, and the best buy-more offer.
-                    if product.is_physical() && order.method != rules::METHOD_CASH && !order.ship_country.is_empty() {
+                    if product.is_physical() && order.method != rules::METHOD_CASH {
                         if let Some(c) = product.shipping_cents(&order.ship_country, order.units()) {
                             order.shipping_fiat = rules::format_cents(c);
                         }

@@ -243,7 +243,9 @@ pub fn validate_create_order(
                 return invalid("Order shipping must match the product shipping price");
             }
             if !order.is_hot() {
-                if !is_country(&order.ship_country) {
+                // The country may be left out only when the item has one price for everywhere.
+                let needs_country = !product.ship_rates.is_empty() || !product.ships_to.is_empty();
+                if (needs_country || !order.ship_country.is_empty()) && !is_country(&order.ship_country) {
                     return invalid("Choose the country the item is shipped to");
                 }
                 if !product.ships_to.is_empty() && !product.ships_to.contains(&order.ship_country) {

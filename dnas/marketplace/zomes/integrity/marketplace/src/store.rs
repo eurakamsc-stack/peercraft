@@ -159,7 +159,7 @@ pub fn validate_store_payment(store: &Store) -> ExternResult<ValidateCallbackRes
     }
     for b in &store.bundles {
         let by_amount = !b.min_amount.is_empty();
-        if (b.min_items == 0) == by_amount || b.min_items > 1000 || (by_amount && !is_fiat_price(&b.min_amount)) {
+        if (b.min_items != 0) == by_amount || b.min_items > 1000 || (by_amount && !is_fiat_price(&b.min_amount)) {
             return invalid("A buy-more offer needs a number of items or a basket amount");
         }
         if b.percent == 0 || b.percent > MAX_DISCOUNT_PERCENT {
