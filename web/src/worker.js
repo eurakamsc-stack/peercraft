@@ -9,7 +9,8 @@
 import { fx } from "./fx.js";
 import { aiListing, aiPreflight, aiStatus } from "./ai.js";
 import { mailPreflight, notifyConfirm, notifyInfo, notifyStart, notifyStop, orderMails } from "./mail.js";
-import { filterList, loadMembers, memberInfo, ownerApi, shown, stripeWebhook } from "./members.js";
+import { checkOwner, filterList, loadMembers, memberInfo, ownerApi, shown, stripeWebhook } from "./members.js";
+import { founderJoin, founderSeats, ownerFounders } from "./founders.js";
 //  /api/member/<shop>, /api/stripe-webhook, /api/owner
 //               web showcase membership (see members.js).
 const NODE_PATHS = ["/api-health", "/dna_hash"];
@@ -53,7 +54,7 @@ async function relayImage(url) {
 // at once: the node takes several seconds to build the product list. A copy older than
 // FRESH_MS is still served immediately and refreshed in the background.
 // Orders, downloads and anything private are never cached.
-const PUBLIC_FNS = ["web_list_products", "web_get_store", "web_product_photo", "web_store_banner"];
+const PUBLIC_FNS = ["web_list_products", "web_get_store", "web_product_photo", "web_store_banner", "web_product_video"];
 const FRESH_MS = 60_000;
 async function fromNode(target, fn, env) {
   const res = await fetch(target, { headers: { accept: "application/json" }, cf: { cacheTtl: 0 } });
@@ -131,6 +132,8 @@ export default {
     if (!env.MEMBERS) return;
     const v = await env.MEMBERS.get("members");
     if (v) await env.MEMBERS.put("backup:members:" + new Date().toISOString().slice(0, 10), v, { expirationTtl: 35 * 86400 });
+    const fv = await env.MEMBERS.get("founders");
+    if (fv) await env.MEMBERS.put("backup:founders:" + new Date().toISOString().slice(0, 10), fv, { expirationTtl: 35 * 86400 });
   },
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
@@ -147,6 +150,9 @@ export default {
       return new Response(null, { headers: { "access-control-allow-origin": "*" } });
     if (url.pathname === "/api/stripe-webhook" && request.method === "POST") return stripeWebhook(env, request);
     if (url.pathname === "/api/owner") return ownerApi(env, request);
+    if (url.pathname === "/api/owner/founders") return ownerFounders(env, request, r => checkOwner(env, r));
+    if (url.pathname === "/api/founders/seats" && request.method === "GET") return founderSeats(env);
+    if (url.pathname === "/api/founders" && request.method === "POST") return founderJoin(env, request);
     if (url.pathname.startsWith("/api/ai/") && request.method === "OPTIONS") return aiPreflight();
     if (url.pathname.startsWith("/api/notify/") && request.method === "OPTIONS") return mailPreflight();
     if (url.pathname === "/api/notify/start" && request.method === "POST") return notifyStart(env, request, id => storeExists(env, id), url.origin);

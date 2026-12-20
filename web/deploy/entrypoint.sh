@@ -5,7 +5,7 @@ set -euo pipefail
 
 : "${BOOTSTRAP_URL:=https://node.peer-craft.com}"
 : "${RELAY_URL:=$BOOTSTRAP_URL}"
-: "${NETWORK_SEED:=PeerCraft-0.6.x}"
+: "${NETWORK_SEED:=PeerCraft-0.7.x}"
 : "${HAPP_PATH:=/happ/peercraft.happ}"
 # The apps' own hApp from the latest release: the node must run the very same file
 # to be on the same network (a hApp compiled elsewhere has a different DNA hash).
@@ -58,7 +58,7 @@ hc client call -p $ADMIN enable-app "$APP_ID" >/dev/null || true
 
 export HC_GW_ADMIN_WS_URL="ws://127.0.0.1:$ADMIN"
 export HC_GW_ALLOWED_APP_IDS="$APP_ID"
-export HC_GW_ALLOWED_FNS_peercraft="marketplace/web_list_products,marketplace/web_get_product,marketplace/web_product_image,marketplace/web_place_order,marketplace/web_order_status,marketplace/web_download,marketplace/web_report,marketplace/web_product_photo,marketplace/web_store_banner,marketplace/web_get_store,marketplace/web_discount"
+export HC_GW_ALLOWED_FNS_peercraft="marketplace/web_list_products,marketplace/web_get_product,marketplace/web_product_image,marketplace/web_place_order,marketplace/web_order_status,marketplace/web_download,marketplace/web_report,marketplace/web_product_photo,marketplace/web_store_banner,marketplace/web_get_store,marketplace/web_discount,marketplace/web_product_video"
 export HC_GW_ADDRESS="${HC_GW_ADDRESS:-0.0.0.0}"
 export HC_GW_PORT="${HC_GW_PORT:-8090}"
 # Warnings only: request logs would include the buyer details carried in order URLs.

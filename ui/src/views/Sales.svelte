@@ -3,7 +3,7 @@
   import { fiatTotal, isHotOrder, item, methodKey, sameHash, isPhysical, shipByDate, markShippedAt } from "../lib/api";
   import { checkPayment, orderTotal } from "../lib/eth";
   import { short } from "../lib/files";
-  import { t } from "../lib/i18n";
+  import { fill, t } from "../lib/i18n";
   import type { NetSettings } from "../lib/settings";
 
   let { api, net }: { api: Api; net: NetSettings } = $props();
@@ -99,7 +99,7 @@
   }
 
   function amount(o: Order) {
-    if (!isHotOrder(o)) return `${fiatTotal(o.price_fiat ?? "", o.quantity || 1, o.shipping_fiat ?? "", o.discount_percent ?? 0, o.sale_percent ?? 0)} ${o.currency ?? ""}`;
+    if (!isHotOrder(o)) return `${fiatTotal(o.price_fiat ?? "", o.quantity || 1, o.shipping_fiat ?? "", o.discount_percent || o.bundle_percent || 0, o.sale_percent ?? 0)} ${o.currency ?? ""}`;
     return (o.ship_to ? orderTotal(o.price_hot, o.quantity ?? 1, o.shipping_hot ?? "") : o.price_hot) + " HOT";
   }
 
@@ -245,7 +245,8 @@
           <td>{amount(r.order.value)}
             {#if r.physical}<div class="muted small">× {r.order.value.quantity ?? 1}</div>{/if}
             {#if r.order.value.choices?.length}<div class="choice">{r.order.value.choices.join(" · ")}</div>{/if}
-            {#if r.order.value.personalization}<div class="choice pers">✎ {r.order.value.personalization}</div>{/if}</td>
+            {#if r.order.value.personalization}<div class="choice pers">✎ {[r.order.value.personalization, ...(r.order.value.extra_personalization ?? []).filter(Boolean)].join(" · ")}</div>{/if}
+            {#if r.order.value.ship_country}<div class="muted small">→ {r.order.value.ship_country}</div>{/if}</td>
           {#if isHotOrder(r.order.value)}
             <td><code>{short(r.order.value.buyer_wallet)}</code></td>
             <td>HOT · <a href={net.explorer + r.order.value.tx_hash} target="_blank" rel="noreferrer"><code>{short(r.order.value.tx_hash)}</code></a></td>
@@ -254,7 +255,9 @@
               {#if r.contact}<div><a href={"mailto:" + r.contact}>{r.contact}</a></div>{/if}
               {#if r.order.value.web_ref}<div class="muted">{$t("webOrder")}</div>{/if}</td>
             <td>{$t(methodKey(r.order.value.method) as any)}
-              {#if r.order.value.discount_code}<div class="muted small">{r.order.value.discount_code} −{r.order.value.discount_percent}%</div>{/if}</td>
+              {#if r.order.value.discount_code}<div class="muted small">{r.order.value.discount_code} −{r.order.value.discount_percent}%</div>{/if}
+              {#if r.order.value.bundle_percent}<div class="muted small">{$t("pBundleT")} −{r.order.value.bundle_percent}%</div>{/if}
+              {#if (r.order.value.basket_items ?? 0) > 1}<div class="muted small">{fill($t("basketOf"), r.order.value.basket_items ?? 0, `${r.order.value.basket_total} ${r.order.value.currency ?? ""}`)}</div>{/if}</td>
           {/if}
           <td>
             {#if r.delivered}<span class="ok">✓ {r.order.value.method === "cash" ? $t("handedOver") : r.physical ? $t("shipped") : $t("delivered")}</span>

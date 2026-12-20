@@ -56,6 +56,25 @@ pub struct Order {
     /// The buyer's answer to the product's personalization request.
     #[serde(default)]
     pub personalization: String,
+    /// Answers to the product's extra personalization boxes, same order.
+    #[serde(default)]
+    pub extra_personalization: Vec<String>,
+    /// Country the item is shipped to (two letters, physical non-pickup card/PayPal orders):
+    /// the shipping price depends on it. The full address stays boxed in `ship_to`.
+    #[serde(default)]
+    pub ship_country: String,
+    /// One checkout can make several orders (one per item). They share this id,
+    /// and carry the number of items and the items total (shop currency) bought
+    /// from this shop in that checkout: the seller can check minimums and offers.
+    #[serde(default)]
+    pub basket: String,
+    #[serde(default)]
+    pub basket_items: u32,
+    #[serde(default)]
+    pub basket_total: String,
+    /// "Buy more, save more" percent off the item price (instead of a code).
+    #[serde(default)]
+    pub bundle_percent: u8,
 }
 
 impl Order {
@@ -125,6 +144,20 @@ pub fn validate_create_order(
             return invalid("This item needs your personalization");
         }
     }
+    if order.extra_personalization.len() != product.extra_personalization.len() {
+        return invalid("Answer each personalization box of this item");
+    }
+    for (f, a) in product.extra_personalization.iter().zip(&order.extra_personalization) {
+        if char_len(a) > MAX_PERSONALIZATION_CHARS {
+            return invalid("Personalization is too long");
+        }
+        if f.required && a.trim().is_empty() {
+            return invalid("This item needs your personalization");
+        }
+    }
+    if char_len(&order.basket) > 64 || order.basket_items > 10_000 || cents(&order.basket_total).is_none() {
+        return invalid("Basket details are not valid");
+    }
     if order.is_hot() {
         if !is_price(&product.price_hot) || order.price_hot != product.price_hot {
             return invalid("Order price must match the product price");
@@ -138,7 +171,7 @@ pub fn validate_create_order(
         if !order.price_fiat.is_empty() || !order.shipping_fiat.is_empty() {
             return invalid("HOT orders have no card price");
         }
-        if !order.discount_code.is_empty() || order.discount_percent != 0 || order.sale_percent != 0 {
+        if !order.discount_code.is_empty() || order.discount_percent != 0 || order.sale_percent != 0 || order.bundle_percent != 0 {
             return invalid("Discount codes and sales work with card, PayPal and pickup payments");
         }
     } else {
@@ -164,8 +197,23 @@ pub fn validate_create_order(
             if order.discount_percent != 0 {
                 return invalid("A discount needs a code");
             }
-        } else if !store.discounts.iter().any(|d| d.code == order.discount_code && d.percent == order.discount_percent) {
+        } else if store.code_percent(&order.discount_code) != Some(order.discount_percent) {
             return invalid("This discount code is not valid for this shop");
+        }
+        // The basket covers at least this order's items.
+        let units = if product.is_physical() { order.units() } else { 1 };
+        let own = cents(&order.price_fiat).unwrap_or(0) * units as u64;
+        let (items, total) = (order.basket_items.max(units), cents(&order.basket_total).unwrap_or(0).max(own));
+        if order.bundle_percent != 0 {
+            if !order.discount_code.is_empty() {
+                return invalid("Use either a discount code or a buy-more offer");
+            }
+            if store.bundle_for(items, total) != order.bundle_percent {
+                return invalid("This buy-more offer does not apply to this basket");
+            }
+        }
+        if !store.min_order.is_empty() && cents(&store.min_order).map_or(false, |m| total < m) {
+            return invalid("This shop has a minimum order amount");
         }
         if order.sale_percent != store.sale_at(action.timestamp().as_micros()) {
             return invalid("The sale percent does not match the shop's sale");
@@ -187,15 +235,25 @@ pub fn validate_create_order(
             return invalid("Not enough items in stock");
         }
         if order.is_pickup() {
-            if !order.shipping_fiat.is_empty() || order.ship_to.is_some() {
+            if !order.shipping_fiat.is_empty() || order.ship_to.is_some() || !order.ship_country.is_empty() {
                 return invalid("Pickup orders have no shipping or address");
             }
         } else {
             if order.is_hot() && normalize_amount(&order.shipping_hot) != normalize_amount(&product.shipping_hot) {
                 return invalid("Order shipping must match the product shipping price");
             }
-            if !order.is_hot() && normalize_amount(&order.shipping_fiat) != normalize_amount(&product.shipping_fiat) {
-                return invalid("Order shipping must match the product shipping price");
+            if !order.is_hot() {
+                // The country may be left out only when the item has one price for everywhere.
+                let needs_country = !product.ship_rates.is_empty() || !product.ships_to.is_empty();
+                if (needs_country || !order.ship_country.is_empty()) && !is_country(&order.ship_country) {
+                    return invalid("Choose the country the item is shipped to");
+                }
+                if !product.ships_to.is_empty() && !product.ships_to.contains(&order.ship_country) {
+                    return invalid("This item doesn't ship to that country");
+                }
+                if cents(&order.shipping_fiat).is_none() || cents(&order.shipping_fiat) != product.shipping_cents(&order.ship_country, order.units()) {
+                    return invalid("Order shipping must match the product shipping price");
+                }
             }
             if order.ship_to.is_none() {
                 return invalid("Physical orders need a delivery address");
@@ -203,7 +261,7 @@ pub fn validate_create_order(
         }
     } else if order.is_pickup() {
         return invalid("Pickup is for handmade items, not digital files");
-    } else if order.quantity > 1 || !order.shipping_hot.is_empty() || !order.shipping_fiat.is_empty() || order.ship_to.is_some() {
+    } else if order.quantity > 1 || !order.shipping_hot.is_empty() || !order.shipping_fiat.is_empty() || order.ship_to.is_some() || !order.ship_country.is_empty() {
         return invalid("Digital orders have no quantity, shipping or address");
     }
     Ok(ValidateCallbackResult::Valid)

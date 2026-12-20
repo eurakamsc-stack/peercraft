@@ -7,7 +7,7 @@ pub fn create_order(mut order: Order) -> ExternResult<Record> {
     let product: Option<Product> = get(order.product_hash.clone(), GetOptions::default())?
         .and_then(|r| r.entry().to_app_option().ok().flatten());
     if let Some(product) = product {
-        if let Some(latest) = crate::store::get_latest_store(product.store_hash)? {
+        if let Some(latest) = crate::store::get_latest_store(product.store_hash.clone())? {
             if order.store_rev.is_none() {
                 order.store_rev = Some(latest.action_address().clone());
             }
@@ -20,6 +20,25 @@ pub fn create_order(mut order: Order) -> ExternResult<Record> {
                 }
                 let hot = order.method.is_empty() || order.method == rules::METHOD_HOT;
                 order.sale_percent = if hot { 0 } else { store.sale_at(sys_time()?.as_micros()) };
+                if !hot {
+                    // Shipping for the buyer's country and quantity, and the best buy-more offer.
+                    if product.is_physical() && order.method != rules::METHOD_CASH {
+                        if let Some(c) = product.shipping_cents(&order.ship_country, order.units()) {
+                            order.shipping_fiat = rules::format_cents(c);
+                        }
+                    }
+                    let units = if product.is_physical() { order.units() } else { 1 };
+                    let own = rules::cents(&order.price_fiat).unwrap_or(0) * units as u64;
+                    if rules::cents(&order.basket_total).unwrap_or(0) < own {
+                        order.basket_total = rules::format_cents(own);
+                    }
+                    order.basket_items = order.basket_items.max(units);
+                    order.bundle_percent = if order.discount_code.is_empty() {
+                        store.bundle_for(order.basket_items, rules::cents(&order.basket_total).unwrap_or(0))
+                    } else {
+                        0
+                    };
+                }
             }
         }
     }

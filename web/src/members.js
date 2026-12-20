@@ -133,12 +133,19 @@ export async function stripeWebhook(env, request) {
 }
 
 // Owner page API: GET list, POST {store, action: "free" | "unfree" | "extend", days}.
-export async function ownerApi(env, request) {
+// null when the request carries the owner key, else the error response.
+export async function checkOwner(env, request) {
   const auth = (request.headers.get("authorization") || "").replace(/^Bearer /, "");
   if (!env.OWNER_KEY) return json({ error: "OWNER_KEY not set" }, 503);
   if (!env.MEMBERS) return json({ error: "no storage" }, 503);
   const a = new TextEncoder().encode(auth), b = new TextEncoder().encode(env.OWNER_KEY);
   if (a.length !== b.length || !crypto.subtle.timingSafeEqual(a, b)) return json({ error: "wrong key" }, 401);
+  return null;
+}
+
+export async function ownerApi(env, request) {
+  const bad = await checkOwner(env, request);
+  if (bad) return bad;
   const m = await loadMembers(env);
   if (request.method === "POST") {
     const { store, action, days } = await request.json();

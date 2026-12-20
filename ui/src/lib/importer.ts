@@ -85,11 +85,24 @@ const CATEGORY_WORDS: [string, RegExp][] = [
 const PHYSICAL_WORDS: [string, RegExp][] = [
   ["jewelry", /\b(necklace|bracelet|earrings?|ring|pendant|anklet|jewel(le)?ry|choker|brooch|charm|beads?|colliers?|bagues?|boucles? d.oreilles?|pendentifs?|bijoux?|perles?|halskette|armband|ohrringe?|schmuck|collares?|pulseras?|pendientes|anillos?|collana|orecchini|anello|kolye|bileklik|küpe|yüzük)\b/i],
   ["ceramics", /\b(céramique|ceramique|keramik|cerámica|ceramic|pottery|mug|bowl|vase|plate|stoneware|porcelain|clay)\b/i],
-  ["candles", /\b(bougies?|kerzen?|velas?|candle|wax melt|soap|incense)\b/i],
-  ["textiles", /\b(knit|crochet|yarn|scarf|blanket|quilt|embroider(y|ed)|macrame|tote|cotton|linen|wool)\b/i],
-  ["accessories", /\b(bag|wallet|keychain|hair clip|scrunchie|hat|belt|purse|pouch)\b/i],
+  ["candles", /\b(bougies?|kerzen?|velas?|candle|wax melt|incense)\b/i],
+  ["textiles", /\b(knit|crochet|yarn|scarf|blanket|quilt|embroider(y|ed)|macrame|cotton|linen|wool)\b/i],
+  ["accessories", /\b(keychain|hair clip|scrunchie|hat|belt|sunglasses|scarf)\b/i],
   ["home", /\b(decor|pillow|cushion|coaster|planter|wall hanging|ornament|frame|basket)\b/i],
   ["handmade_art", /\b(painting|original art|canvas|watercolou?r|sculpture|drawing)\b/i],
+  ["vintage", /\b(vintage|antique|retro|antik|ancien|brocante)\b/i],
+  ["wedding", /\b(wedding|bridal|bride|groom|mariage|hochzeit|boda|matrimonio|düğün|gelin)\b/i],
+  ["shoes", /\b(shoes?|sandals?|boots?|slippers?|sneakers?|chaussures?|schuhe|zapatos|ayakkabı|terlik)\b/i],
+  ["clothing", /\b(dress|shirt|t-?shirt|sweater|jumper|hoodie|skirt|pants|trousers|jacket|robe|kimono|vêtements?|kleid|vestido|elbise|gömlek)\b/i],
+  ["bath", /\b(soap|bath|lotion|balm|skincare|skin care|serum|body oil|bath bomb|savon|seife|jabón|sabun)\b/i],
+  ["kids", /\b(baby|toddler|kids?|children|nursery|bébé|enfant|kinder|bebek|çocuk)\b/i],
+  ["toys", /\b(toy|plush|puzzle|board game|doll|teddy|jouet|spielzeug|juguete|oyuncak)\b/i],
+  ["pets", /\b(dog|cat|pet|collar|leash|chien|chat|hund|katze|perro|gato|köpek|kedi)\b/i],
+  ["paper", /\b(greeting card|card|stationery|sticker|notebook|party|invitation|papeterie|karte|tarjeta|kartpostal)\b/i],
+  ["craft", /\b(supplies|pattern|bead kit|charms? lot|findings|fabric|craft|fournitures|bastel|materiales)\b/i],
+  ["books", /\b(book|vinyl|record|zine|comic|livre|buch|libro|kitap)\b/i],
+  ["electronics", /\b(phone case|charger|cable|headphones?|speaker|laptop sleeve|airpods?|electronic)\b/i],
+  ["bags", /\b(bag|tote|backpack|purse|handbag|pouch|wallet|sac|tasche|bolso|çanta|cüzdan)\b/i],
 ];
 
 export function guessCategory(text: string, fallback = "templates", kind: "digital" | "physical" = "digital"): string {

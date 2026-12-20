@@ -58,6 +58,33 @@ pub struct Product {
     /// Items left for each choice of the first option. Empty means not tracked per choice.
     #[serde(default)]
     pub option_stock: Vec<u32>,
+    /// Card/PayPal shipping for each additional item (default rate); empty or "0" is free.
+    #[serde(default)]
+    pub shipping_extra_fiat: String,
+    /// Shipping prices for single countries; other countries use the default rate.
+    #[serde(default)]
+    pub ship_rates: Vec<ShipRate>,
+    /// More personalization boxes after the first one.
+    #[serde(default)]
+    pub extra_personalization: Vec<PersonalizationField>,
+}
+
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
+pub struct ShipRate {
+    /// Two-letter country code, like "US".
+    pub country: String,
+    /// First item, in the shop currency ("0" = free).
+    pub price: String,
+    /// Each additional item ("0" or "" = free).
+    #[serde(default)]
+    pub extra: String,
+}
+
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
+pub struct PersonalizationField {
+    pub prompt: String,
+    #[serde(default)]
+    pub required: bool,
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
@@ -81,6 +108,14 @@ impl Product {
             Some(i) if !self.option_prices.is_empty() => self.option_prices[i].clone(),
             _ => self.price_fiat.clone(),
         }
+    }
+    /// Card/PayPal shipping in cents for this many items sent to this country.
+    pub fn shipping_cents(&self, country: &str, units: u32) -> Option<u64> {
+        let (first, extra) = match self.ship_rates.iter().find(|r| r.country == country) {
+            Some(r) => (cents(&r.price)?, cents(&r.extra)?),
+            None => (cents(&self.shipping_fiat)?, cents(&self.shipping_extra_fiat)?),
+        };
+        first.checked_add(extra.checked_mul(units.max(1) as u64 - 1)?)
     }
     /// Items left for these choices, if tracked.
     pub fn stock_for(&self, choices: &[String]) -> Option<u32> {
@@ -160,6 +195,18 @@ fn validate_extras(product: &Product) -> ExternResult<ValidateCallbackResult> {
     if product.personalization_required && product.personalization.is_empty() {
         return invalid("Write what the buyer should personalize");
     }
+    if product.extra_personalization.len() > MAX_EXTRA_PERSONALIZATION {
+        return invalid("A product can have at most 5 personalization boxes");
+    }
+    if !product.extra_personalization.is_empty() && product.personalization.is_empty() {
+        return invalid("Fill in the first personalization box first");
+    }
+    for f in &product.extra_personalization {
+        let n = char_len(&f.prompt);
+        if n == 0 || n > MAX_PERSONALIZATION_PROMPT || f.prompt.trim() != f.prompt {
+            return invalid("Personalization instructions must be 1 to 200 characters");
+        }
+    }
     let first = product.options.first().map_or(0, |o| o.values.len());
     if !product.option_prices.is_empty() {
         if product.option_prices.len() != first {
@@ -228,7 +275,9 @@ fn validate_product_shipping(product: &Product) -> ExternResult<ValidateCallback
         return invalid("Product kind must be digital or physical");
     }
     if !product.is_physical() {
-        if !product.shipping_hot.is_empty() || !product.shipping_fiat.is_empty() || !product.ships_to.is_empty() {
+        if !product.shipping_hot.is_empty() || !product.shipping_fiat.is_empty() || !product.ships_to.is_empty()
+            || !product.shipping_extra_fiat.is_empty() || !product.ship_rates.is_empty()
+        {
             return invalid("Only physical products have shipping");
         }
         return Ok(ValidateCallbackResult::Valid);
@@ -244,6 +293,23 @@ fn validate_product_shipping(product: &Product) -> ExternResult<ValidateCallback
     }
     if product.stock.map_or(false, |n| n > 1_000_000) {
         return invalid("Stock is too large");
+    }
+    if !product.shipping_extra_fiat.is_empty() && cents(&product.shipping_extra_fiat).is_none() {
+        return invalid("Additional item shipping must be zero or an amount with at most 2 decimals");
+    }
+    if product.ship_rates.len() > MAX_SHIP_RATES {
+        return invalid("A product can have at most 60 country shipping prices");
+    }
+    for (i, r) in product.ship_rates.iter().enumerate() {
+        if !is_country(&r.country) || product.ship_rates[..i].iter().any(|o| o.country == r.country) {
+            return invalid("Each country shipping price needs a different two-letter country code");
+        }
+        if !product.ships_to.is_empty() && !product.ships_to.contains(&r.country) {
+            return invalid("You don't ship to one of the countries that has its own price");
+        }
+        if r.price.is_empty() || cents(&r.price).is_none() || cents(&r.extra).is_none() {
+            return invalid("Country shipping prices must be zero or amounts with at most 2 decimals");
+        }
     }
     Ok(ValidateCallbackResult::Valid)
 }

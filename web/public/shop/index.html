@@ -88,7 +88,7 @@ header{position:sticky}.top{position:relative}
 @media(max-width:900px){.pp2{grid-template-columns:1fr}}
 .gal{display:grid;gap:14px;align-content:start}
 .thumbs{order:2;display:flex;flex-wrap:wrap;gap:10px;padding-left:56px}@media(max-width:600px){.thumbs{padding-left:0}}.thumbs button{padding:0;border:0;border-radius:8px;overflow:hidden;cursor:pointer;outline:2px solid transparent;outline-offset:2px;background:var(--tint);width:72px;height:72px;flex:none}
-.thumbs button.on{outline-color:var(--ink)}.thumbs img{width:100%;height:100%;object-fit:cover;display:block}
+.thumbs button.on{outline-color:var(--ink)}.thumbs .vt{background:#111;color:#fff;font-size:22px}.pvid{width:100%;height:100%;object-fit:contain;background:#000;display:block}.offer{background:#fff1e8;color:#222;border-radius:10px;padding:10px 12px;font-size:14px;margin:6px 0}.thumbs img{width:100%;height:100%;object-fit:cover;display:block}
 .stage{display:grid;grid-template-columns:48px minmax(0,1fr) 48px;gap:8px;align-items:center}.gal.one .stage{grid-template-columns:1fr}
 .stage .im{aspect-ratio:1;border-radius:14px;position:relative}.stage .im img{width:100%;height:100%;object-fit:cover;display:block}
 .arrow{width:46px;height:46px;border-radius:50%;border:0;background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.15);font-size:26px;line-height:1;cursor:pointer}
@@ -187,7 +187,7 @@ footer.big{background:#1f3b33;color:#f3efe6;margin-top:56px}.fin{display:grid;gr
     <nav class="fcols" aria-label="Footer">
       <div><h2 data-t="fShop"></h2><ul><li><a href="#/" data-t="all"></a></li><li><a href="#/orders" data-t="myOrders"></a></li><li><a href="#/favorites" data-t="favs"></a></li></ul></div>
       <div><h2 data-t="fAbout"></h2><ul><li><a href="/#how" data-t="fHow"></a></li><li><a href="https://github.com/eurakamsc-stack/peercraft" data-t="fCode"></a></li><li><a href="https://www.holochain.org/">Holochain</a></li></ul></div>
-      <div><h2 data-t="fHelp"></h2><ul><li><a href="/help/" data-t="fFaq"></a></li><li><a href="https://forum.holochain.org/" data-t="fForum"></a></li><li><a href="/download" data-t="fDl"></a></li></ul></div>
+      <div><h2 data-t="fHelp"></h2><ul><li><a href="/help/" data-t="fFaq"></a></li><li><a href="https://forum.holochain.org/" data-t="fForum"></a></li><li><a href="#founders" data-founders></a></li></ul></div>
     </nav>
   </div>
   <div class="fbar"><div class="w"><span>© <span id="yr"></span> PeerCraft</span><span data-t="fNoMiddle"></span><span class="fnote" data-t="footer"></span></div></div>
@@ -204,10 +204,10 @@ const T = {
   en: {
     search: 'Search for jewelry, ceramics, templates, music…',
     sub: 'Handmade & digital marketplace', cats: 'Categories',
-    grp: {accessories:'Accessories',art:'Art & collectibles',bags:'Bags & purses',bath:'Bath & beauty',books:'Books, movies & music',clothing:'Clothing',craft:'Craft supplies & tools',digital:'Digital downloads',gifts:'Gifts',home:'Home & living',jewelry:'Jewelry',kids:'Kids & baby',paper:'Paper & party supplies',pets:'Pet supplies',toys:'Toys & games',wedding:'Weddings'},
+    grp: {accessories:'Accessories',art:'Art & collectibles',bags:'Bags & purses',bath:'Bath & beauty',books:'Books, movies & music',clothing:'Clothing',craft:'Craft supplies & tools',digital:'Digital downloads',gifts:'Gifts',home:'Home & living',jewelry:'Jewelry',kids:'Kids & baby',paper:'Paper & party supplies',pets:'Pet supplies',toys:'Toys & games',wedding:'Weddings',shoes:'Shoes',electronics:'Electronics & accessories',vintage:'Vintage'},
     getApp: 'Get the app',
     all: 'All',
-    cat: {jewelry:'Jewelry',ceramics:'Ceramics',candles:'Candles',textiles:'Textiles',accessories:'Accessories',home:'Home',handmade_art:'Art & prints',templates:'Templates',ebooks:'E-books',music:'Music',fonts:'Fonts',art:'Digital art',courses:'Courses',other:'Other'},
+    cat: {jewelry:'Jewelry',ceramics:'Ceramics',candles:'Candles',textiles:'Textiles',accessories:'Accessories',home:'Home',handmade_art:'Art & prints',templates:'Templates',ebooks:'E-books',music:'Music',fonts:'Fonts',art:'Digital art',courses:'Courses',other:'Other',clothing:'Clothing',shoes:'Shoes',bags:'Bags & purses',bath:'Bath & beauty',books:'Books, films & music',craft:'Craft supplies',paper:'Paper & party',wedding:'Weddings',kids:'Kids & baby',toys:'Toys & games',pets:'Pet supplies',electronics:'Electronics',vintage:'Vintage'},
     title: 'Handmade and digital goods, straight from the people who make them',
     lead: 'Every shop here belongs to its maker. No middleman holds the data, and you pay the seller directly in HOT.',
     count: n => n === 1 ? '1 item' : `${n} items`,
@@ -226,10 +226,10 @@ const T = {
   tr: {
     search: 'Takı, seramik, şablon, müzik ara…',
     sub: 'El yapımı & dijital pazar yeri', cats: 'Kategoriler',
-    grp: {accessories:'Aksesuarlar',art:'Sanat ve koleksiyon',bags:'Çanta ve cüzdan',bath:'Banyo ve güzellik',books:'Kitap, film ve müzik',clothing:'Giyim',craft:'Hobi malzemeleri ve aletler',digital:'Dijital indirmeler',gifts:'Hediyeler',home:'Ev ve yaşam',jewelry:'Takı',kids:'Çocuk ve bebek',paper:'Kırtasiye ve parti',pets:'Evcil hayvan',toys:'Oyun ve oyuncak',wedding:'Düğün'},
+    grp: {accessories:'Aksesuarlar',art:'Sanat ve koleksiyon',bags:'Çanta ve cüzdan',bath:'Banyo ve güzellik',books:'Kitap, film ve müzik',clothing:'Giyim',craft:'Hobi malzemeleri ve aletler',digital:'Dijital indirmeler',gifts:'Hediyeler',home:'Ev ve yaşam',jewelry:'Takı',kids:'Çocuk ve bebek',paper:'Kırtasiye ve parti',pets:'Evcil hayvan',toys:'Oyun ve oyuncak',wedding:'Düğün',shoes:'Ayakkabı',electronics:'Elektronik ve aksesuar',vintage:'Vintage'},
     getApp: 'Uygulamayı indir',
     all: 'Tümü',
-    cat: {jewelry:'Takı',ceramics:'Seramik',candles:'Mum',textiles:'Tekstil',accessories:'Aksesuar',home:'Ev',handmade_art:'Sanat & baskı',templates:'Şablonlar',ebooks:'E-kitaplar',music:'Müzik',fonts:'Yazı tipleri',art:'Dijital sanat',courses:'Kurslar',other:'Diğer'},
+    cat: {jewelry:'Takı',ceramics:'Seramik',candles:'Mum',textiles:'Tekstil',accessories:'Aksesuar',home:'Ev',handmade_art:'Sanat & baskı',templates:'Şablonlar',ebooks:'E-kitaplar',music:'Müzik',fonts:'Yazı tipleri',art:'Dijital sanat',courses:'Kurslar',other:'Diğer',clothing:'Giyim',shoes:'Ayakkabı',bags:'Çanta ve cüzdan',bath:'Banyo ve güzellik',books:'Kitap, film ve müzik',craft:'Hobi malzemeleri',paper:'Kırtasiye ve parti',wedding:'Düğün',kids:'Çocuk ve bebek',toys:'Oyun ve oyuncak',pets:'Evcil hayvan',electronics:'Elektronik',vintage:'Vintage'},
     title: 'El yapımı ve dijital ürünler, doğrudan üreticisinden',
     lead: 'Buradaki her mağaza sahibine ait. Verileri tutan bir aracı yok, ödemeyi doğrudan satıcıya HOT ile yaparsın.',
     count: n => `${n} ürün`,
@@ -246,61 +246,61 @@ const T = {
     footer: 'PeerCraft, Holochain üzerinde eşten eşe bir pazar yeridir. Bu sayfa sadece mağazaların yayınladıklarını gösterir; siparişleri veya dosyaları göremez.'
   }
 };
-const G=(a)=>{const k=['accessories','art','bags','bath','books','clothing','craft','digital','gifts','home','jewelry','kids','paper','pets','toys','wedding'];return Object.fromEntries(k.map((x,i)=>[x,a[i]]))};
-const C=(a)=>{const k=['jewelry','ceramics','candles','textiles','accessories','home','handmade_art','templates','ebooks','music','fonts','art','courses','other'];return Object.fromEntries(k.map((x,i)=>[x,a[i]]))};
+const G=(a)=>{const k=['accessories','art','bags','bath','books','clothing','craft','digital','gifts','home','jewelry','kids','paper','pets','toys','wedding','shoes','electronics','vintage'];return Object.fromEntries(k.map((x,i)=>[x,a[i]]))};
+const C=(a)=>{const k=['jewelry','ceramics','candles','textiles','accessories','home','handmade_art','templates','ebooks','music','fonts','art','courses','other','clothing','shoes','bags','bath','books','craft','paper','wedding','kids','toys','pets','electronics','vintage'];return Object.fromEntries(k.map((x,i)=>[x,a[i]]))};
 Object.assign(T,{
 de:{search:'Suche nach Schmuck, Keramik, Vorlagen, Musik…',sub:'Handgemachtes & Digitales',cats:'Kategorien',getApp:'App holen',all:'Alle',
-grp:G(['Accessoires','Kunst & Sammlerstücke','Taschen & Geldbörsen','Bad & Beauty','Bücher, Filme & Musik','Kleidung','Bastelbedarf & Werkzeug','Digitale Downloads','Geschenke','Haus & Wohnen','Schmuck','Kinder & Baby','Papier & Partybedarf','Tierbedarf','Spielzeug & Spiele','Hochzeit']),
-cat:C(['Schmuck','Keramik','Kerzen','Textilien','Accessoires','Wohnen','Kunst & Drucke','Vorlagen','E-Books','Musik','Schriften','Digitale Kunst','Kurse','Sonstiges']),
+grp:G(['Accessoires','Kunst & Sammlerstücke','Taschen & Geldbörsen','Bad & Beauty','Bücher, Filme & Musik','Kleidung','Bastelbedarf & Werkzeug','Digitale Downloads','Geschenke','Haus & Wohnen','Schmuck','Kinder & Baby','Papier & Partybedarf','Tierbedarf','Spielzeug & Spiele','Hochzeit','Schuhe','Elektronik & Zubehör','Vintage']),
+cat:C(['Schmuck','Keramik','Kerzen','Textilien','Accessoires','Wohnen','Kunst & Drucke','Vorlagen','E-Books','Musik','Schriften','Digitale Kunst','Kurse','Sonstiges','Kleidung','Schuhe','Taschen','Bad & Beauty','Bücher, Filme & Musik','Bastelbedarf','Papier & Party','Hochzeit','Kinder & Baby','Spielzeug','Tierbedarf','Elektronik','Vintage']),
 title:'Handgemachtes und Digitales, direkt von den Menschen, die es machen',lead:'Jeder Shop hier gehört seinem Macher. Kein Mittelsmann hält die Daten, und du bezahlst den Verkäufer direkt in HOT.',
 count:n=>n===1?'1 Artikel':`${n} Artikel`,none:'Nichts gefunden. Versuche ein anderes Wort oder eine andere Kategorie.',offline:'Das Live-Schaufenster ist noch nicht verbunden. Du siehst Beispielprodukte.',error:'Das Schaufenster erreicht das Netzwerk gerade nicht. Bitte versuche es in einer Minute erneut.',
 by:'von',back:'← Alle Produkte',buy:'In der PeerCraft-App kaufen',howTitle:'So funktioniert der Kauf',how:['Installiere die kostenlose PeerCraft-App (Windows, Mac, Linux).','Finde dieses Produkt in der App und tippe auf Kaufen.','Bezahle den Verkäufer in HOT. Handgemachtes wird mit Sendungsverfolgung verschickt, digitale Dateien kommen nur für dich verschlüsselt in deiner App an.'],
 reviews:'Bewertungen',noReviews:'Noch keine Bewertungen.',notFound:'Dieses Produkt ist nicht mehr verfügbar.',sample:'Beispiel',footer:'PeerCraft ist ein Peer-to-Peer-Marktplatz auf Holochain. Diese Seite zeigt nur, was Shops veröffentlichen; Bestellungen und Dateien sieht sie nicht.'},
 fr:{search:'Rechercher bijoux, céramiques, modèles, musique…',sub:'Fait main & numérique',cats:'Catégories',getApp:"Obtenir l'app",all:'Tout',
-grp:G(['Accessoires','Art et collections','Sacs et bagages','Bain et beauté','Livres, films et musique','Vêtements','Fournitures créatives et outils','Téléchargements numériques','Cadeaux','Maison et déco','Bijoux','Enfants et bébés','Papeterie et fête','Animaux','Jeux et jouets','Mariage']),
-cat:C(['Bijoux','Céramique','Bougies','Textile','Accessoires','Maison','Art et tirages','Modèles','E-books','Musique','Polices','Art numérique','Cours','Autre']),
+grp:G(['Accessoires','Art et collections','Sacs et bagages','Bain et beauté','Livres, films et musique','Vêtements','Fournitures créatives et outils','Téléchargements numériques','Cadeaux','Maison et déco','Bijoux','Enfants et bébés','Papeterie et fête','Animaux','Jeux et jouets','Mariage','Chaussures','Électronique et accessoires','Vintage']),
+cat:C(['Bijoux','Céramique','Bougies','Textile','Accessoires','Maison','Art et tirages','Modèles','E-books','Musique','Polices','Art numérique','Cours','Autre','Vêtements','Chaussures','Sacs','Bain et beauté','Livres, films et musique','Fournitures créatives','Papeterie et fête','Mariage','Enfants et bébés','Jeux et jouets','Animaux','Électronique','Vintage']),
 title:'Du fait main et du numérique, directement de ceux qui les créent',lead:"Chaque boutique ici appartient à son créateur. Aucun intermédiaire ne détient les données, et vous payez le vendeur directement en HOT.",
 count:n=>n===1?'1 article':`${n} articles`,none:'Aucun résultat. Essayez un autre mot ou une autre catégorie.',offline:"La vitrine en direct n'est pas encore connectée. Vous voyez des exemples de produits.",error:"La vitrine n'arrive pas à joindre le réseau pour le moment. Réessayez dans une minute.",
 by:'par',back:'← Tous les produits',buy:"Acheter dans l'app PeerCraft",howTitle:"Comment acheter",how:["Installez l'app gratuite PeerCraft (Windows, Mac, Linux).","Trouvez ce produit dans l'app et appuyez sur Acheter.","Payez le vendeur en HOT. Les articles faits main sont expédiés avec suivi ; les fichiers numériques arrivent dans votre app, chiffrés pour vous seul."],
 reviews:'Avis',noReviews:"Pas encore d'avis.",notFound:"Ce produit n'est plus disponible.",sample:'Exemple',footer:"PeerCraft est une place de marché pair-à-pair sur Holochain. Cette page montre seulement ce que les boutiques publient ; elle ne voit ni commandes ni fichiers."},
 es:{search:'Busca joyas, cerámica, plantillas, música…',sub:'Hecho a mano y digital',cats:'Categorías',getApp:'Descargar la app',all:'Todo',
-grp:G(['Accesorios','Arte y coleccionables','Bolsos y monederos','Baño y belleza','Libros, películas y música','Ropa','Materiales y herramientas','Descargas digitales','Regalos','Hogar','Joyería','Niños y bebés','Papelería y fiestas','Mascotas','Juguetes y juegos','Bodas']),
-cat:C(['Joyería','Cerámica','Velas','Textiles','Accesorios','Hogar','Arte y láminas','Plantillas','E-books','Música','Tipografías','Arte digital','Cursos','Otros']),
+grp:G(['Accesorios','Arte y coleccionables','Bolsos y monederos','Baño y belleza','Libros, películas y música','Ropa','Materiales y herramientas','Descargas digitales','Regalos','Hogar','Joyería','Niños y bebés','Papelería y fiestas','Mascotas','Juguetes y juegos','Bodas','Zapatos','Electrónica y accesorios','Vintage']),
+cat:C(['Joyería','Cerámica','Velas','Textiles','Accesorios','Hogar','Arte y láminas','Plantillas','E-books','Música','Tipografías','Arte digital','Cursos','Otros','Ropa','Zapatos','Bolsos','Baño y belleza','Libros, películas y música','Materiales','Papelería y fiestas','Bodas','Niños y bebés','Juguetes','Mascotas','Electrónica','Vintage']),
 title:'Productos hechos a mano y digitales, directamente de quien los crea',lead:'Cada tienda aquí pertenece a quien la creó. Ningún intermediario guarda los datos y pagas al vendedor directamente en HOT.',
 count:n=>n===1?'1 artículo':`${n} artículos`,none:'No se encontró nada. Prueba otra palabra o categoría.',offline:'El escaparate en vivo aún no está conectado. Estás viendo productos de ejemplo.',error:'El escaparate no puede conectar con la red ahora. Inténtalo de nuevo en un minuto.',
 by:'de',back:'← Todos los productos',buy:'Comprar en la app PeerCraft',howTitle:'Cómo comprar',how:['Instala la app gratuita PeerCraft (Windows, Mac, Linux).','Busca este producto en la app y pulsa Comprar.','Paga al vendedor en HOT. Lo hecho a mano se envía con seguimiento; los archivos digitales llegan a tu app cifrados solo para ti.'],
 reviews:'Reseñas',noReviews:'Aún no hay reseñas.',notFound:'Este producto ya no está disponible.',sample:'Ejemplo',footer:'PeerCraft es un mercado entre personas sobre Holochain. Esta página solo muestra lo que publican las tiendas; no ve pedidos ni archivos.'},
 it:{search:'Cerca gioielli, ceramiche, modelli, musica…',sub:'Fatto a mano e digitale',cats:'Categorie',getApp:"Scarica l'app",all:'Tutto',
-grp:G(['Accessori','Arte e collezionismo','Borse e portafogli','Bagno e bellezza','Libri, film e musica','Abbigliamento','Materiali e strumenti','Download digitali','Regali','Casa','Gioielli','Bambini','Cartoleria e feste','Animali','Giochi e giocattoli','Matrimonio']),
-cat:C(['Gioielli','Ceramica','Candele','Tessuti','Accessori','Casa','Arte e stampe','Modelli','E-book','Musica','Font','Arte digitale','Corsi','Altro']),
+grp:G(['Accessori','Arte e collezionismo','Borse e portafogli','Bagno e bellezza','Libri, film e musica','Abbigliamento','Materiali e strumenti','Download digitali','Regali','Casa','Gioielli','Bambini','Cartoleria e feste','Animali','Giochi e giocattoli','Matrimonio','Scarpe','Elettronica e accessori','Vintage']),
+cat:C(['Gioielli','Ceramica','Candele','Tessuti','Accessori','Casa','Arte e stampe','Modelli','E-book','Musica','Font','Arte digitale','Corsi','Altro','Abbigliamento','Scarpe','Borse','Bagno e bellezza','Libri, film e musica','Materiali','Cartoleria e feste','Matrimonio','Bambini','Giocattoli','Animali','Elettronica','Vintage']),
 title:'Fatto a mano e digitale, direttamente da chi lo crea',lead:"Ogni negozio qui appartiene a chi lo crea. Nessun intermediario conserva i dati e paghi il venditore direttamente in HOT.",
 count:n=>n===1?'1 articolo':`${n} articoli`,none:"Nessun risultato. Prova un'altra parola o categoria.",offline:'La vetrina dal vivo non è ancora collegata. Stai vedendo prodotti di esempio.',error:'La vetrina non riesce a raggiungere la rete in questo momento. Riprova tra un minuto.',
 by:'di',back:'← Tutti i prodotti',buy:"Acquista nell'app PeerCraft",howTitle:'Come si acquista',how:["Installa l'app gratuita PeerCraft (Windows, Mac, Linux).","Trova questo prodotto nell'app e premi Acquista.","Paga il venditore in HOT. Gli articoli fatti a mano vengono spediti con tracciamento; i file digitali arrivano nell'app cifrati solo per te."],
 reviews:'Recensioni',noReviews:'Ancora nessuna recensione.',notFound:'Questo prodotto non è più disponibile.',sample:'Esempio',footer:'PeerCraft è un marketplace peer-to-peer su Holochain. Questa pagina mostra solo ciò che i negozi pubblicano; non vede ordini né file.'},
 pt:{search:'Procure joias, cerâmica, modelos, música…',sub:'Feito à mão e digital',cats:'Categorias',getApp:'Baixar o app',all:'Tudo',
-grp:G(['Acessórios','Arte e colecionáveis','Bolsas e carteiras','Banho e beleza','Livros, filmes e música','Roupas','Materiais e ferramentas','Downloads digitais','Presentes','Casa e decoração','Joias','Crianças e bebês','Papelaria e festas','Pets','Brinquedos e jogos','Casamento']),
-cat:C(['Joias','Cerâmica','Velas','Têxteis','Acessórios','Casa','Arte e impressões','Modelos','E-books','Música','Fontes','Arte digital','Cursos','Outros']),
+grp:G(['Acessórios','Arte e colecionáveis','Bolsas e carteiras','Banho e beleza','Livros, filmes e música','Roupas','Materiais e ferramentas','Downloads digitais','Presentes','Casa e decoração','Joias','Crianças e bebês','Papelaria e festas','Pets','Brinquedos e jogos','Casamento','Sapatos','Eletrônicos e acessórios','Vintage']),
+cat:C(['Joias','Cerâmica','Velas','Têxteis','Acessórios','Casa','Arte e impressões','Modelos','E-books','Música','Fontes','Arte digital','Cursos','Outros','Roupas','Sapatos','Bolsas','Banho e beleza','Livros, filmes e música','Materiais','Papelaria e festas','Casamento','Crianças e bebês','Brinquedos','Pets','Eletrônicos','Vintage']),
 title:'Produtos feitos à mão e digitais, direto de quem os cria',lead:'Cada loja aqui pertence a quem a criou. Nenhum intermediário guarda os dados, e você paga o vendedor diretamente em HOT.',
 count:n=>n===1?'1 item':`${n} itens`,none:'Nada encontrado. Tente outra palavra ou categoria.',offline:'A vitrine ao vivo ainda não está conectada. Você está vendo produtos de exemplo.',error:'A vitrine não conseguiu acessar a rede agora. Tente de novo em um minuto.',
 by:'por',back:'← Todos os produtos',buy:'Comprar no app PeerCraft',howTitle:'Como comprar',how:['Instale o app gratuito PeerCraft (Windows, Mac, Linux).','Encontre este produto no app e toque em Comprar.','Pague o vendedor em HOT. Itens feitos à mão são enviados com rastreamento; arquivos digitais chegam ao seu app, criptografados só para você.'],
 reviews:'Avaliações',noReviews:'Ainda sem avaliações.',notFound:'Este produto não está mais disponível.',sample:'Exemplo',footer:'PeerCraft é um marketplace peer-to-peer no Holochain. Esta página mostra apenas o que as lojas publicam; ela não vê pedidos nem arquivos.'},
 nl:{search:'Zoek sieraden, keramiek, templates, muziek…',sub:'Handgemaakt & digitaal',cats:'Categorieën',getApp:'Download de app',all:'Alles',
-grp:G(['Accessoires','Kunst & verzamelobjecten','Tassen & portemonnees','Bad & beauty','Boeken, films & muziek','Kleding','Hobbymaterialen & gereedschap','Digitale downloads','Cadeaus','Wonen','Sieraden','Kinderen & baby','Papier & feestartikelen','Huisdieren','Speelgoed & spellen','Bruiloft']),
-cat:C(['Sieraden','Keramiek','Kaarsen','Textiel','Accessoires','Wonen','Kunst & prints','Templates','E-books','Muziek','Lettertypen','Digitale kunst','Cursussen','Overig']),
+grp:G(['Accessoires','Kunst & verzamelobjecten','Tassen & portemonnees','Bad & beauty','Boeken, films & muziek','Kleding','Hobbymaterialen & gereedschap','Digitale downloads','Cadeaus','Wonen','Sieraden','Kinderen & baby','Papier & feestartikelen','Huisdieren','Speelgoed & spellen','Bruiloft','Schoenen','Elektronica & accessoires','Vintage']),
+cat:C(['Sieraden','Keramiek','Kaarsen','Textiel','Accessoires','Wonen','Kunst & prints','Templates','E-books','Muziek','Lettertypen','Digitale kunst','Cursussen','Overig','Kleding','Schoenen','Tassen','Bad & beauty','Boeken, films & muziek','Hobbymaterialen','Papier & feest','Bruiloft','Kinderen & baby','Speelgoed','Huisdieren','Elektronica','Vintage']),
 title:'Handgemaakt en digitaal, rechtstreeks van de mensen die het maken',lead:'Elke winkel hier is van de maker. Geen tussenpersoon bewaart de gegevens, en je betaalt de verkoper rechtstreeks in HOT.',
 count:n=>n===1?'1 artikel':`${n} artikelen`,none:'Niets gevonden. Probeer een ander woord of een andere categorie.',offline:'De live etalage is nog niet verbonden. Je ziet voorbeeldproducten.',error:'De etalage kan het netwerk nu niet bereiken. Probeer het over een minuut opnieuw.',
 by:'door',back:'← Alle producten',buy:'Koop in de PeerCraft-app',howTitle:'Zo werkt kopen',how:['Installeer de gratis PeerCraft-app (Windows, Mac, Linux).','Zoek dit product in de app en druk op Kopen.','Betaal de verkoper in HOT. Handgemaakte artikelen worden met track & trace verstuurd; digitale bestanden komen versleuteld, alleen voor jou, in je app.'],
 reviews:'Reviews',noReviews:'Nog geen reviews.',notFound:'Dit product is niet meer beschikbaar.',sample:'Voorbeeld',footer:'PeerCraft is een peer-to-peer-marktplaats op Holochain. Deze pagina toont alleen wat winkels publiceren; bestellingen en bestanden ziet ze niet.'},
 pl:{search:'Szukaj biżuterii, ceramiki, szablonów, muzyki…',sub:'Rękodzieło i produkty cyfrowe',cats:'Kategorie',getApp:'Pobierz aplikację',all:'Wszystko',
-grp:G(['Akcesoria','Sztuka i kolekcje','Torby i portfele','Kąpiel i uroda','Książki, filmy i muzyka','Odzież','Materiały i narzędzia','Pliki cyfrowe','Prezenty','Dom i wnętrza','Biżuteria','Dzieci i niemowlęta','Papeteria i przyjęcia','Zwierzęta','Zabawki i gry','Ślub']),
-cat:C(['Biżuteria','Ceramika','Świece','Tekstylia','Akcesoria','Dom','Sztuka i grafiki','Szablony','E-booki','Muzyka','Czcionki','Sztuka cyfrowa','Kursy','Inne']),
+grp:G(['Akcesoria','Sztuka i kolekcje','Torby i portfele','Kąpiel i uroda','Książki, filmy i muzyka','Odzież','Materiały i narzędzia','Pliki cyfrowe','Prezenty','Dom i wnętrza','Biżuteria','Dzieci i niemowlęta','Papeteria i przyjęcia','Zwierzęta','Zabawki i gry','Ślub','Buty','Elektronika i akcesoria','Vintage']),
+cat:C(['Biżuteria','Ceramika','Świece','Tekstylia','Akcesoria','Dom','Sztuka i grafiki','Szablony','E-booki','Muzyka','Czcionki','Sztuka cyfrowa','Kursy','Inne','Odzież','Buty','Torby','Kąpiel i uroda','Książki, filmy i muzyka','Materiały','Papeteria i przyjęcia','Ślub','Dzieci','Zabawki','Zwierzęta','Elektronika','Vintage']),
 title:'Rękodzieło i produkty cyfrowe prosto od ich twórców',lead:'Każdy sklep tutaj należy do twórcy. Żaden pośrednik nie trzyma danych, a sprzedawcy płacisz bezpośrednio w HOT.',
 count:n=>`${n} szt.`,none:'Nic nie znaleziono. Spróbuj innego słowa lub kategorii.',offline:'Witryna na żywo nie jest jeszcze podłączona. Widzisz przykładowe produkty.',error:'Witryna nie może teraz połączyć się z siecią. Spróbuj ponownie za minutę.',
 by:'od',back:'← Wszystkie produkty',buy:'Kup w aplikacji PeerCraft',howTitle:'Jak kupować',how:['Zainstaluj darmową aplikację PeerCraft (Windows, Mac, Linux).','Znajdź ten produkt w aplikacji i naciśnij Kup.','Zapłać sprzedawcy w HOT. Rękodzieło jest wysyłane z numerem śledzenia; pliki cyfrowe trafiają do aplikacji zaszyfrowane tylko dla ciebie.'],
 reviews:'Opinie',noReviews:'Brak opinii.',notFound:'Ten produkt nie jest już dostępny.',sample:'Przykład',footer:'PeerCraft to marketplace peer-to-peer na Holochain. Ta strona pokazuje tylko to, co publikują sklepy; nie widzi zamówień ani plików.'},
 ja:{search:'ジュエリー、陶器、テンプレート、音楽を検索…',sub:'ハンドメイド＆デジタル',cats:'カテゴリー',getApp:'アプリを入手',all:'すべて',
-grp:G(['アクセサリー','アート・コレクション','バッグ・財布','バス・ビューティー','本・映画・音楽','服','クラフト用品・道具','デジタルダウンロード','ギフト','ホーム・インテリア','ジュエリー','キッズ・ベビー','紙もの・パーティー用品','ペット用品','おもちゃ・ゲーム','ウェディング']),
-cat:C(['ジュエリー','陶器','キャンドル','テキスタイル','アクセサリー','ホーム','アート・プリント','テンプレート','電子書籍','音楽','フォント','デジタルアート','講座','その他']),
+grp:G(['アクセサリー','アート・コレクション','バッグ・財布','バス・ビューティー','本・映画・音楽','服','クラフト用品・道具','デジタルダウンロード','ギフト','ホーム・インテリア','ジュエリー','キッズ・ベビー','紙もの・パーティー用品','ペット用品','おもちゃ・ゲーム','ウェディング','靴','電子機器・アクセサリー','ヴィンテージ']),
+cat:C(['ジュエリー','陶器','キャンドル','テキスタイル','アクセサリー','ホーム','アート・プリント','テンプレート','電子書籍','音楽','フォント','デジタルアート','講座','その他','服','靴','バッグ','バス・ビューティー','本・映画・音楽','クラフト用品','紙もの・パーティー','ウェディング','キッズ・ベビー','おもちゃ','ペット用品','電子機器','ヴィンテージ']),
 title:'ハンドメイドとデジタル作品を、作り手から直接',lead:'ここにあるショップはすべて作り手のものです。データを預かる仲介者はおらず、代金はHOTで販売者に直接支払います。',
 count:n=>`${n}点`,none:'見つかりませんでした。別のキーワードやカテゴリーをお試しください。',offline:'ライブのショーウィンドウはまだ接続されていません。サンプル商品を表示しています。',error:'ショーウィンドウが現在ネットワークに接続できません。少し待ってからもう一度お試しください。',
 by:'',back:'← すべての商品',buy:'PeerCraftアプリで購入',howTitle:'購入の流れ',how:['無料のPeerCraftアプリをインストール（Windows、Mac、Linux）。','アプリでこの商品を見つけて「購入」を押します。','HOTで販売者に支払います。ハンドメイド品は追跡番号付きで発送され、デジタルファイルはあなた専用に暗号化されてアプリに届きます。'],
@@ -348,10 +348,10 @@ ja:{items:'商品',aboutTab:'ショップについて',policiesTab:'ショップ
 };
 for (const l in PP) Object.assign(T[l], PP[l]);
 const GROUPS = {
-  accessories:['accessories'], art:['handmade_art','art'], bags:['bags'], bath:['bath'], books:['ebooks','music'],
-  clothing:['clothing'], craft:['textiles'], digital:['templates','ebooks','music','fonts','art','courses'],
-  gifts:['jewelry','candles','ceramics','handmade_art'], home:['home','ceramics','candles'], jewelry:['jewelry'],
-  kids:['kids'], paper:['templates'], pets:['pets'], toys:['toys'], wedding:['wedding']
+  accessories:['accessories'], art:['handmade_art','art'], bags:['bags'], bath:['bath'], books:['books','ebooks','music'],
+  clothing:['clothing'], craft:['craft','textiles'], digital:['templates','ebooks','music','fonts','art','courses'],
+  electronics:['electronics'], gifts:['jewelry','candles','ceramics','handmade_art'], home:['home','ceramics','candles','textiles'], jewelry:['jewelry'],
+  kids:['kids'], paper:['paper','templates'], pets:['pets'], shoes:['shoes'], toys:['toys'], vintage:['vintage'], wedding:['wedding']
 };
 const CATS = Object.keys(GROUPS);
 const BAR = ['jewelry','home','art','craft','accessories','gifts','digital','books','paper'];
@@ -377,7 +377,7 @@ const fmtCur = (v, cur) => { try { return Number(v).toLocaleString(lang, {style:
 const show = (v, cur) => { const c = conv(v, cur); return c == null ? fmtCur(v, cur) : fmtCur(c, viewCur()); };
 // "≈ €41.20" next to a total that is charged in the shop's currency.
 const approx = (v, cur) => { const c = conv(v, cur); return c == null ? '' : '≈ ' + fmtCur(c, viewCur()); };
-fetch('/api/fx').then(r => r.json()).then(d => { if (d && d.rates && d.rates.USD) { FX = {rates: d.rates, cur: d.cur || ''}; fillCurSel(); if (viewCur()) applyLang(); } }).catch(() => {});
+fetch('/api/fx').then(r => r.json()).then(d => { if (d && d.rates && d.rates.USD) { FX = {rates: d.rates, cur: d.cur || ''}; if (d.c) state.cc = d.c; fillCurSel(); if (viewCur()) applyLang(); } }).catch(() => {});
 function fillCurSel() {
   const sel = $('#curSel'); if (!sel) return;
   const list = [...new Set([FX.cur, ...CURS].filter(Boolean))].filter(c => !FX.rates || FX.rates[c]);
@@ -388,6 +388,15 @@ function fillCurSel() {
 for (const [k, v] of Object.entries({"en": {"curShop": "Shop's currency", "fxNote": "Approximate price in {c}. You pay the seller in {s}."}, "tr": {"curShop": "Mağazanın para birimi", "fxNote": "{c} cinsinden yaklaşık fiyat. Satıcıya {s} olarak ödersin."}, "de": {"curShop": "Währung des Shops", "fxNote": "Ungefährer Preis in {c}. Du bezahlst den Verkäufer in {s}."}, "fr": {"curShop": "Devise de la boutique", "fxNote": "Prix approximatif en {c}. Vous payez le vendeur en {s}."}, "es": {"curShop": "Moneda de la tienda", "fxNote": "Precio aproximado en {c}. Pagas al vendedor en {s}."}, "it": {"curShop": "Valuta del negozio", "fxNote": "Prezzo indicativo in {c}. Paghi il venditore in {s}."}, "pt": {"curShop": "Moeda da loja", "fxNote": "Preço aproximado em {c}. Você paga ao vendedor em {s}."}, "nl": {"curShop": "Valuta van de winkel", "fxNote": "Geschatte prijs in {c}. Je betaalt de verkoper in {s}."}, "pl": {"curShop": "Waluta sklepu", "fxNote": "Przybliżona cena w {c}. Płacisz sprzedawcy w {s}."}, "ja": {"curShop": "ショップの通貨", "fxNote": "{c}での目安の価格です。お支払いは出品者の通貨（{s}）です。"}})) Object.assign(T[k], v);
 let state = {products: null, demo: false, error: false, cat: '', q: '', fav: false, store: ''};
 for (const [k, v] of Object.entries({"en": {"saleOff": "{n}% off", "saleShop": "Shop sale: {n}% off", "vacation": "This shop is on a break and isn't taking orders right now.", "pers": "Personalization", "optional": "optional", "from": "From", "replyFrom": "Reply from {n}"}, "tr": {"saleOff": "%{n} indirim", "saleShop": "Mağaza indirimi: %{n}", "vacation": "Bu mağaza şu an tatilde, sipariş almıyor.", "pers": "Kişiselleştirme", "optional": "isteğe bağlı", "from": "En düşük", "replyFrom": "{n} cevap verdi"}, "de": {"saleOff": "{n} % Rabatt", "saleShop": "Shop-Sale: {n} % Rabatt", "vacation": "Dieser Shop macht gerade Pause und nimmt keine Bestellungen an.", "pers": "Personalisierung", "optional": "optional", "from": "Ab", "replyFrom": "Antwort von {n}"}, "fr": {"saleOff": "-{n} %", "saleShop": "Soldes de la boutique : -{n} %", "vacation": "Cette boutique est en pause et ne prend pas de commandes pour le moment.", "pers": "Personnalisation", "optional": "facultatif", "from": "À partir de", "replyFrom": "Réponse de {n}"}, "es": {"saleOff": "{n} % de descuento", "saleShop": "Rebajas de la tienda: {n} %", "vacation": "Esta tienda está de descanso y no acepta pedidos por ahora.", "pers": "Personalización", "optional": "opcional", "from": "Desde", "replyFrom": "Respuesta de {n}"}, "it": {"saleOff": "-{n}%", "saleShop": "Saldi del negozio: -{n}%", "vacation": "Questo negozio è in pausa e al momento non accetta ordini.", "pers": "Personalizzazione", "optional": "facoltativo", "from": "Da", "replyFrom": "Risposta di {n}"}, "pt": {"saleOff": "{n}% de desconto", "saleShop": "Promoção da loja: {n}%", "vacation": "Esta loja está de pausa e não aceita pedidos agora.", "pers": "Personalização", "optional": "opcional", "from": "A partir de", "replyFrom": "Resposta de {n}"}, "nl": {"saleOff": "{n}% korting", "saleShop": "Winkeluitverkoop: {n}% korting", "vacation": "Deze winkel heeft even pauze en neemt nu geen bestellingen aan.", "pers": "Personalisatie", "optional": "optioneel", "from": "Vanaf", "replyFrom": "Reactie van {n}"}, "pl": {"saleOff": "-{n}%", "saleShop": "Wyprzedaż w sklepie: -{n}%", "vacation": "Ten sklep ma przerwę i teraz nie przyjmuje zamówień.", "pers": "Personalizacja", "optional": "opcjonalnie", "from": "Od", "replyFrom": "Odpowiedź od {n}"}, "ja": {"saleOff": "{n}%オフ", "saleShop": "ショップセール：{n}%オフ", "vacation": "このショップは現在お休み中で、注文を受け付けていません。", "pers": "名入れ・カスタマイズ", "optional": "任意", "from": "", "replyFrom": "{n}からの返信"}})) Object.assign(T[k], v);
+const T7 = {
+  en: {shipCountry: 'Country it ships to', chooseCountry: 'Choose a country', bundleOk: 'Buy-more offer: {n}% off', minNeed: "This shop's minimum order is {n} (before shipping).",
+    favOffer: 'You favourited this item: the shop gives you {n}% off with the code', thanksOffer: 'Thank-you gift: {n}% off your next order from this shop with the code',
+    video: 'Video', customNote: 'This shop makes custom orders: send them a message in the PeerCraft app.', bundleItems: 'Buy {n} items, save {m}%', bundleAmount: 'Spend {n}, save {m}%'},
+  tr: {shipCountry: 'Gönderileceği ülke', chooseCountry: 'Bir ülke seç', bundleOk: 'Çok alana indirim: %{n}', minNeed: 'Bu dükkânda en az sipariş tutarı {n} (kargo hariç).',
+    favOffer: 'Bu ürünü favorilere ekledin: dükkân bu kodla %{n} indirim veriyor', thanksOffer: 'Teşekkür hediyesi: bu dükkândan bir sonraki siparişinde bu kodla %{n} indirim',
+    video: 'Video', customNote: 'Bu dükkân özel sipariş alıyor: PeerCraft uygulamasından mesaj gönder.', bundleItems: '{n} ürün al, %{m} kazan', bundleAmount: '{n} harca, %{m} kazan'},
+};
+for (const l in T7) Object.assign(T[l], T7[l]);
 const t = () => Object.assign({}, T.en, T[lang]);
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -610,7 +619,8 @@ async function renderProduct(id) {
   const phys = p.kind === 'physical';
   const nPh = Math.max(1, p.photos || 1);
   const photo0 = sample ? sample._img : (page.cover_image && page.cover_image.startsWith('data:image/') ? page.cover_image : '');
-  const thumbs = nPh > 1 ? `<div class="thumbs">${Array.from({length: nPh}, (_, i) => `<button data-ph="${i}" aria-label="${i + 1} / ${nPh}" ${i ? '' : 'class="on"'}><img alt="" ${i === 0 && photo0 ? `src="${esc(photo0)}"` : ''}></button>`).join('')}</div>` : '';
+  const vthumb = page.has_video ? `<button class="vt" id="vidBtn" aria-label="${esc(t().video)}">▶</button>` : '';
+  const thumbs = nPh > 1 || vthumb ? `<div class="thumbs">${Array.from({length: nPh}, (_, i) => `<button data-ph="${i}" aria-label="${i + 1} / ${nPh}" ${i ? '' : 'class="on"'}><img alt="" ${i === 0 && photo0 ? `src="${esc(photo0)}"` : ''}></button>`).join('')}${vthumb}</div>` : '';
   const arrows = nPh > 1;
   const rated = (state.products || []).filter(x => x.store.id === st.id && x.rating_count);
   const sn = rated.reduce((a, x) => a + x.rating_count, 0), savg = sn ? rated.reduce((a, x) => a + x.rating_avg * x.rating_count, 0) / sn : 0;
@@ -667,11 +677,22 @@ async function renderProduct(id) {
   const show = async n => {
     cur = (n + nPh) % nPh;
     const src = await loadPh(cur);
-    const im = $('#mainPh'); const img = im.querySelector('img') || im.insertBefore(document.createElement('img'), im.firstChild);
+    const im = $('#mainPh'); const v = im.querySelector('video'); if (v) v.remove();
+    const img = im.querySelector('img') || im.insertBefore(document.createElement('img'), im.firstChild); img.hidden = false;
+    const vb = $('#vidBtn'); if (vb) vb.classList.remove('on');
     if (src) { img.src = src; img.alt = p.title; }
-    main.querySelectorAll('.thumbs button').forEach((b, i) => b.classList.toggle('on', i === cur));
+    main.querySelectorAll('.thumbs button[data-ph]').forEach((b, i) => b.classList.toggle('on', i === cur));
   };
-  main.querySelectorAll('.thumbs button').forEach(async (b, i) => { b.onclick = () => show(i); if (i) { const src = await loadPh(i); if (src) b.querySelector('img').src = src; } });
+  let vsrc = null;
+  const vb = $('#vidBtn');
+  if (vb) vb.onclick = async () => {
+    if (vsrc === null) vsrc = await call('web_product_video', p.id).catch(() => '');
+    if (!vsrc) return;
+    const im = $('#mainPh'); const img = im.querySelector('img'); if (img) img.hidden = true;
+    if (!im.querySelector('video')) { const v = document.createElement('video'); Object.assign(v, {src: vsrc, controls: true, autoplay: true, muted: true, loop: true, playsInline: true}); v.className = 'pvid'; im.insertBefore(v, im.firstChild); }
+    main.querySelectorAll('.thumbs button').forEach(b => b.classList.toggle('on', b === vb));
+  };
+  main.querySelectorAll('.thumbs button[data-ph]').forEach(async (b, i) => { b.onclick = () => show(i); if (i) { const src = await loadPh(i); if (src) b.querySelector('img').src = src; } });
   main.querySelectorAll('.arrow').forEach(b => b.onclick = () => show(cur + Number(b.dataset.step)));
   window.scrollTo(0, 0);
   wireCheckout(p);
@@ -681,6 +702,13 @@ function groupOf(c) { for (const [g, list] of Object.entries(GROUPS)) if (list.i
 // ---- buying in the browser (card / PayPal) -----------------------------------
 const fiatTotal = (price, qty, ship, pct = 0, sale = 0) => { const c = v => Math.round(Number(v || '0') * 100); const a = Math.round(c(price) * qty * (100 - (sale || 0)) / 100); return ((Math.round(a * (100 - (pct || 0)) / 100) + c(ship)) / 100).toFixed(2); };
 const money = (v, cur) => { try { return Number(v).toLocaleString(lang, {style: 'currency', currency: cur}); } catch { return `${v} ${cur}`; } };
+const cents = v => Math.round(Number(v || '0') * 100);
+// Shipping for this many items to this country: the country's own price, or the default one.
+const shipFor = (p, country, qty) => { const r = (p.ship_rates || []).find(x => x.country === country); const c = cents(r ? r.price : p.shipping_fiat) + cents(r ? r.extra : p.shipping_extra_fiat) * Math.max(0, qty - 1); return c ? (c / 100).toFixed(2) : '0'; };
+const bundleOf = (st, items, total) => Math.max(0, ...(st.bundles || []).filter(b => (b.min_items > 0 && items >= b.min_items) || (b.min_amount && cents(total) >= cents(b.min_amount))).map(b => b.percent));
+const COUNTRIES = 'AD AE AF AG AI AL AM AO AR AT AU AW AZ BA BB BD BE BF BG BH BI BJ BM BN BO BR BS BT BW BY BZ CA CD CF CG CH CI CL CM CN CO CR CU CV CY CZ DE DJ DK DM DO DZ EC EE EG ER ES ET FI FJ FO FR GA GB GD GE GH GI GL GM GN GQ GR GT GW GY HK HN HR HT HU ID IE IL IN IQ IR IS IT JM JO JP KE KG KH KM KN KR KW KY KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MG MK ML MM MN MO MR MT MU MV MW MX MY MZ NA NC NE NG NI NL NO NP NZ OM PA PE PF PG PH PK PL PR PS PT PY QA RE RO RS RU RW SA SB SC SD SE SG SI SK SL SM SN SO SR SS ST SV SY SZ TD TG TH TJ TL TM TN TO TR TT TW TZ UA UG US UY UZ VA VC VE VN VU WS XK YE ZA ZM ZW'.split(' ');
+const cname = c => { try { return new Intl.DisplayNames([lang], {type: 'region'}).of(c) || c; } catch { return c; } };
+const myCountry = () => { try { return localStorage.getItem('pc-country') || state.cc || ''; } catch { return state.cc || ''; } };
 const webMethods = p => (p.store.methods || []).filter(m => (m === 'card' && p.store.card_link) || (m === 'paypal' && p.store.paypal_me) || (m === 'cash' && p.store.pickup && p.kind === 'physical'));
 function buyArea(p) {
   if (p.store.vacation) return '';
@@ -693,13 +721,24 @@ function buyArea(p) {
   const pick = `<div class="pick" id="pick">
     ${(p.options || []).map((o, i) => !(o.values || []).length ? '' : `<label><span>${esc(o.name)}</span><select name="opt${i}" form="co" required><option value="">${esc(t().selOpt)}</option>${o.values.map(v => `<option>${esc(v)}</option>`).join('')}</select><p class="need" hidden>${esc(t().selOpt)}</p></label>`).join('')}
     ${p.personalization ? `<label><span>${esc(t().pers)}${p.personalization_required ? '' : ` (${esc(t().optional)})`}</span><small class="shop">${esc(p.personalization)}</small><textarea name="pers" form="co" rows="2" maxlength="500" ${p.personalization_required ? 'required' : ''}></textarea></label>` : ''}
+    ${p.personalization ? (p.extra_personalization || []).map((x, i) => `<label><span>${esc(x.prompt)}${x.required ? '' : ` (${esc(t().optional)})`}</span><textarea name="pers${i + 1}" form="co" rows="2" maxlength="500" ${x.required ? 'required' : ''}></textarea></label>`).join('') : ''}
     ${phys ? `<label><span>${t().qty}</span><select name="qty" form="co">${Array.from({length: 10}, (_, i) => `<option value="${i + 1}">${i + 1}</option>`).join('')}</select></label>` : ''}
   </div>`;
-  return `${pick}<button class="buy" id="buyNow" aria-expanded="false" aria-controls="co">${t().buyNow}</button>
+  const st = p.store;
+  const fav = favs.has(p.id) && (st.offers || []).find(o => o.kind === 'favorite');
+  const offers = `${fav ? `<p class="offer">♥ ${esc(t().favOffer.replace('{n}', fav.percent))} <code>${esc(fav.code)}</code></p>` : ''}
+    ${(st.bundles || []).length ? `<p class="shop" style="margin:0">${st.bundles.map(b => esc(b.min_items ? t().bundleItems.replace('{n}', b.min_items).replace('{m}', b.percent) : t().bundleAmount.replace('{n}', money(b.min_amount, st.currency)).replace('{m}', b.percent))).join(' · ')}</p>` : ''}
+    ${st.custom_orders ? `<p class="shop" style="margin:0">✎ ${esc(t().customNote)}</p>` : ''}`;
+  const allowed = p.ships_to.length ? p.ships_to : COUNTRIES;
+  const mc = myCountry();
+  const countrySel = phys ? `<label id="ctyBox"><span>${t().shipCountry}</span><select name="country" required><option value="">${esc(t().chooseCountry)}</option>${allowed.map(c => [c, cname(c)]).sort((a, b) => a[1].localeCompare(b[1])).map(([c, n]) => `<option value="${c}" ${c === mc ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></label>` : '';
+  return `${pick}${offers}<button class="buy" id="buyNow" aria-expanded="false" aria-controls="co">${t().buyNow}</button>
   <form class="co" id="co" hidden novalidate>
     ${ships}
     <fieldset><legend>${t().payBy}</legend>${ms.map((m, i) => `<label class="opt"><input type="radio" name="m" value="${m}" ${i ? '' : 'checked'}> ${t()[m]}</label>`).join('')}</fieldset>
-    ${p.store.has_discounts ? `<label><span>${t().code}</span><input type="text" name="dcode" maxlength="20" autocomplete="off" spellcheck="false" style="text-transform:uppercase;max-width:220px"></label><p class="shop" id="codeMsg" style="margin:0" aria-live="polite"></p>` : ''}
+    ${countrySel}
+    ${p.store.has_discounts || (p.store.offers || []).length ? `<label><span>${t().code}</span><input type="text" name="dcode" maxlength="20" autocomplete="off" spellcheck="false" style="text-transform:uppercase;max-width:220px"></label><p class="shop" id="codeMsg" style="margin:0" aria-live="polite"></p>` : ''}
+    <p class="shop" id="bundleMsg" style="margin:0" hidden></p><p class="msg" id="minMsg" hidden></p>
     <div class="sum"><span>${t().total}<span id="shipNote">${phys && Number(p.shipping_fiat) ? ` (${t().shipping} ${money(p.shipping_fiat, p.store.currency)})` : ''}</span></span><b id="coTotal"></b></div>
     <div class="step" id="payStep"><h3>${t().step1}</h3><a class="paylink" id="payLink" target="_blank" rel="noopener noreferrer"></a><p>${t().step1note}</p><p class="prot" id="payProt"></p></div>
     <div class="step" id="pickStep" hidden><p>${esc(t().pickupAt.replace('{p}', p.store.pickup || ''))}</p><p class="prot">${t().protCash}</p></div>
@@ -715,7 +754,7 @@ function buyArea(p) {
 function wireCheckout(p) {
   const f = $('#co'); if (!f) return;
   const cur = p.store.currency, phys = p.kind === 'physical';
-  let pct = 0, checked = '';
+  let pct = 0, checked = '', bundle = 0, below = false, basket = {items: 1, total: '0'};
   const checkCode = async () => {
     if (!f.dcode) return;
     const c = f.dcode.value.trim().toUpperCase(); if (c === checked) return; checked = c;
@@ -729,7 +768,18 @@ function wireCheckout(p) {
     const m = f.m.value || (f.querySelector('[name=m]:checked') || {}).value;
     const pickup = m === 'cash';
     const choice = f.opt0 ? f.opt0.value : '';
-    const total = fiatTotal(unitPrice(p, choice), qty, phys && !pickup ? p.shipping_fiat : '', pct, saleOf(p.store));
+    const country = f.country ? f.country.value : '';
+    const ship = phys && !pickup ? shipFor(p, country, qty) : '';
+    const items = fiatTotal(unitPrice(p, choice), qty, '', 0, saleOf(p.store));
+    bundle = bundleOf(p.store, qty, items);
+    const usePct = Math.max(pct, bundle);
+    const total = fiatTotal(unitPrice(p, choice), qty, ship, usePct, saleOf(p.store));
+    basket = {items: qty, total: items};
+    const bm = $('#bundleMsg'); if (bm) { bm.hidden = !(bundle && bundle > pct); bm.textContent = '✓ ' + t().bundleOk.replace('{n}', bundle); }
+    const mm = $('#minMsg'); below = !!p.store.min_order && Number(items) < Number(p.store.min_order);
+    if (mm) { mm.hidden = !below; mm.textContent = t().minNeed.replace('{n}', money(p.store.min_order, cur)); }
+    if ($('#shipNote')) $('#shipNote').textContent = phys && Number(ship) ? ` (${t().shipping} ${money(ship, cur)})` : '';
+    const cb = $('#ctyBox'); if (cb) { cb.hidden = pickup; f.country.required = !pickup; }
     if ($('#ppPrice')) $('#ppPrice').innerHTML = price(p, choice);
     $('#coTotal').textContent = money(total, cur) + (approx(total, cur) ? '  (' + approx(total, cur) + ')' : '');
     $('#payStep').hidden = pickup; $('#pickStep').hidden = !pickup;
@@ -766,14 +816,20 @@ function wireCheckout(p) {
     await checkCode();
     if (f.dcode && f.dcode.value.trim() && !pct) { msg.textContent = t().codeBad; msg.hidden = false; f.dcode.focus(); return; }
     const qty = update();
+    if (below) { msg.textContent = t().minNeed.replace('{n}', money(p.store.min_order, cur)); msg.hidden = false; return; }
+    const country = f.country && f.querySelector('[name=m]:checked').value !== 'cash' ? f.country.value : '';
+    if (country) { try { localStorage.setItem('pc-country', country); } catch {} }
     const code = [...crypto.getRandomValues(new Uint8Array(24))].map(b => b.toString(16).padStart(2, '0')).join('');
     const btn = $('#coPlace'); btn.disabled = true; btn.textContent = t().placing;
     try {
       await call('web_place_order', {_lang: lang,product_id: p.id, method: f.querySelector('[name=m]:checked').value, quantity: qty,
         pay_note: f.note.value.trim(), address: phys && f.querySelector('[name=m]:checked').value !== 'cash' ? f.address.value.trim() : '', email: f.email.value.trim(), code,
         choices: (p.options || []).map((_, i) => f['opt' + i] ? f['opt' + i].value : ''),
-        discount_code: f.dcode && pct ? f.dcode.value.trim().toUpperCase() : '',
-        personalization: f.pers ? f.pers.value.trim() : ''});
+        discount_code: f.dcode && pct && pct >= bundle ? f.dcode.value.trim().toUpperCase() : '',
+        personalization: f.pers ? f.pers.value.trim() : '',
+        extra_personalization: p.personalization ? (p.extra_personalization || []).map((_, i) => f['pers' + (i + 1)] ? f['pers' + (i + 1)].value.trim() : '') : [],
+        country: phys && f.querySelector('[name=m]:checked').value !== 'cash' ? country : '',
+        basket: 'w' + code.slice(0, 16), basket_items: basket.items, basket_total: basket.total});
       saveOrder({code, title: p.title, at: Date.now()});
       location.hash = '#/order/' + code;
     } catch (err) {
@@ -795,7 +851,7 @@ async function renderOrder(code) {
   if (!o) { box.innerHTML = `<div class="empty">${t().orderNotFound}</div>`; return; }
   const stat = {placed: t().st_placed, shipped: t().st_shipped, delivered: t().st_delivered}[o.status] || o.status;
   let ship = {}; try { ship = o.shipment ? JSON.parse(o.shipment) : {}; } catch {}
-  const total = fiatTotal(o.price_fiat, o.kind === 'physical' ? o.quantity : 1, o.shipping_fiat, o.discount_percent || 0, o.sale_percent || 0);
+  const total = fiatTotal(o.price_fiat, o.kind === 'physical' ? o.quantity : 1, o.shipping_fiat, o.discount_percent || o.bundle_percent || 0, o.sale_percent || 0);
   box.innerHTML = `<h1>${t().orderTitle}</h1>
     <div class="stat ${o.status === 'placed' ? '' : 'ok'}">${esc(stat)}</div>
     <dl><dt></dt><dd><a href="#/p/${encodeURIComponent(o.product_id)}">${esc(o.title)}</a></dd>
@@ -807,6 +863,7 @@ async function renderOrder(code) {
       ${ship.note ? `<dt></dt><dd>${esc(ship.note)}</dd>` : ''}</dl>
     ${o.status === 'delivered' ? `<button class="buy" id="dl">${t().download}</button>` : ''}
     <p class="keep">${t().keepLink}</p>
+    ${o.thanks_code ? `<p class="offer">🎁 ${esc(t().thanksOffer.replace('{n}', o.thanks_percent))} <code>${esc(o.thanks_code)}</code></p>` : ''}
     ${o.reported ? `<p class="keep">${t().repDone}</p>` : `<button class="paylink" id="repBtn" type="button">${t().rep}</button>
     <form class="co" id="repForm" hidden novalidate><h2 style="margin:0">${t().repTitle}</h2>
       <fieldset style="flex-direction:column">${['not_received','not_as_described','file_problem','other'].map((r, i) => `<label class="opt"><input type="radio" name="r" value="${r}" ${i ? '' : 'checked'}> ${t()['r_' + r]}</label>`).join('')}</fieldset>
@@ -926,5 +983,6 @@ applyLang(); saveFavs();
   route();
 })();
 </script>
+<script src="/founders.js" defer></script>
 </body>
 </html>

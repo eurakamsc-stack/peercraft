@@ -57,7 +57,7 @@ Also fill the rest of the listing form, but only from the seller's notes; leave 
 - options: at most 2 choices the buyer picks (for example Length: 40 cm, 45 cm), only when the notes list them.
 - personalization: what the buyer should tell the seller, only when the notes say the item can be personalised.`;
 
-const CATEGORIES = ["jewelry", "ceramics", "candles", "textiles", "accessories", "home", "handmade_art", "other", "templates", "ebooks", "music", "fonts", "art", "courses"];
+const CATEGORIES = ["jewelry", "ceramics", "candles", "textiles", "accessories", "home", "handmade_art", "clothing", "shoes", "bags", "bath", "books", "craft", "paper", "wedding", "kids", "toys", "pets", "electronics", "vintage", "other", "templates", "ebooks", "music", "fonts", "art", "courses"];
 const SCHEMA = {
   type: "object",
   properties: {

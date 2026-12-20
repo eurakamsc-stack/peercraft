@@ -19,7 +19,18 @@ export type Store = {
   /** Vacation mode: shop visible, no orders. */
   vacation?: boolean;
   vacation_note?: string;
+  /** Buyers may ask for a custom item by message. */
+  custom_orders?: boolean;
+  /** Smallest items total per checkout ("" = none). */
+  min_order?: string;
+  bundles?: Bundle[];
+  offers?: Offer[];
 };
+export type Bundle = { min_items: number; min_amount: string; percent: number };
+export type OfferKind = "cart" | "favorite" | "thanks";
+export type Offer = { kind: OfferKind; code: string; percent: number };
+export type ShipRate = { country: string; price: string; extra: string };
+export type PersonalizationField = { prompt: string; required: boolean };
 export type Discount = { code: string; percent: number };
 export type ProductOption = { name: string; values: string[] };
 export type ChatMessage = { hash: ActionHash; from: AgentPubKey; to: AgentPubKey; about: ActionHash | null; text: string; time: number };
@@ -53,6 +64,12 @@ export type Product = {
   option_prices?: string[];
   /** Items left per choice of the first option (empty = not tracked). */
   option_stock?: number[];
+  /** Shipping for each additional item (default rate). */
+  shipping_extra_fiat?: string;
+  /** Per-country shipping (first item + each additional). */
+  ship_rates?: ShipRate[];
+  /** More personalization boxes after the first. */
+  extra_personalization?: PersonalizationField[];
 };
 export type Order = {
   product_hash: ActionHash;
@@ -80,6 +97,15 @@ export type Order = {
   /** Shop sale in force when ordered (filled in by the zome). */
   sale_percent?: number;
   personalization?: string;
+  extra_personalization?: string[];
+  /** Two-letter country (physical card/PayPal orders): sets the shipping price. */
+  ship_country?: string;
+  /** Checkout id, items and items total from this shop in that checkout. */
+  basket?: string;
+  basket_items?: number;
+  basket_total?: string;
+  /** Buy-more percent (filled in by the zome). */
+  bundle_percent?: number;
 };
 export type Method = "hot" | "card" | "paypal" | "cash";
 export const isHotOrder = (o: Order) => !o.method || o.method === "hot";
@@ -102,7 +128,25 @@ export function fiatTotal(price: string, qty = 1, shipping = "", percent = 0, sa
 }
 /** Card/PayPal total of an order. */
 export const orderFiat = (o: Order) =>
-  fiatTotal(o.price_fiat ?? "", o.quantity || 1, o.shipping_fiat ?? "", o.discount_percent ?? 0, o.sale_percent ?? 0);
+  fiatTotal(o.price_fiat ?? "", o.quantity || 1, o.shipping_fiat ?? "", o.discount_percent || o.bundle_percent || 0, o.sale_percent ?? 0);
+const toCents = (v?: string) => Math.round(Number(v || "0") * 100);
+/** Card/PayPal shipping for this many items to this country ("" country = default rate). */
+export function shippingFor(p: Product, country = "", qty = 1): string {
+  const r = country ? p.ship_rates?.find(x => x.country === country) : undefined;
+  const first = toCents(r ? r.price : p.shipping_fiat), extra = toCents(r ? r.extra : p.shipping_extra_fiat);
+  const c = first + extra * Math.max(0, qty - 1);
+  return c ? (c / 100).toFixed(2) : "0";
+}
+/** Best buy-more percent for a basket from one shop. */
+export function bundleFor(s: Store | undefined | null, items: number, total: string): number {
+  let best = 0;
+  for (const b of s?.bundles ?? []) {
+    if ((b.min_items > 0 && items >= b.min_items) || (b.min_amount && toCents(total) >= toCents(b.min_amount))) best = Math.max(best, b.percent);
+  }
+  return best;
+}
+/** The shop's automatic offer of a kind, if it has one. */
+export const offerOf = (s: Store | undefined | null, kind: OfferKind) => s?.offers?.find(o => o.kind === kind) ?? null;
 /** Shop sale in force now (0 = none). */
 export function saleNow(s: Store | undefined | null): number {
   if (!s?.sale_percent) return 0;
@@ -130,7 +174,7 @@ export function priceRange(p: Product): [string, string] | null {
 /** The discount a code gives at a shop (0 when it is not one of the shop's codes). */
 export function discountFor(s: Store | undefined | null, code: string): number {
   const c = code.trim().toUpperCase();
-  return (c && s?.discounts?.find(d => d.code === c)?.percent) || 0;
+  return (c && (s?.discounts?.find(d => d.code === c)?.percent || s?.offers?.find(d => d.code === c)?.percent)) || 0;
 }
 /** Label key for a payment method. */
 export const methodKey = (m?: string) =>
@@ -146,7 +190,7 @@ export type FileInfo = { file_name: string; mime: string; size: number };
 export type OpenedFile = { file_name: string; mime: string; data: Uint8Array };
 
 export const DIGITAL_CATEGORIES = ["templates", "ebooks", "music", "fonts", "art", "courses"] as const;
-export const PHYSICAL_CATEGORIES = ["jewelry", "ceramics", "candles", "textiles", "accessories", "home", "handmade_art", "other"] as const;
+export const PHYSICAL_CATEGORIES = ["jewelry", "ceramics", "candles", "textiles", "accessories", "home", "handmade_art", "clothing", "shoes", "bags", "bath", "books", "craft", "paper", "wedding", "kids", "toys", "pets", "electronics", "vintage", "other"] as const;
 export const CATEGORIES = [...DIGITAL_CATEGORIES, ...PHYSICAL_CATEGORIES] as const;
 
 /** An entry together with the hashes that identify it. */
@@ -223,6 +267,9 @@ export function api(client: AppClient) {
     deleteProduct: (h: ActionHash) => call("delete_product", h),
     originalProduct: (h: ActionHash) => call<ActionHash>("get_original_product_hash", h),
     latestProduct: (h: ActionHash) => call<Record | null>("get_latest_product", h),
+    /** Listing video (data: URL) of a product's original hash; "" removes it. */
+    setVideo: (product_hash: ActionHash, video: string) => call<null>("set_product_video", { product_hash, video }),
+    getVideo: (product_hash: ActionHash) => call<string | null>("get_product_video", product_hash),
     allProducts: async () => many<Product>(targets(await call<Link[]>("get_all_products")), "get_latest_product"),
     productsForStore: async (s: ActionHash) =>
       many<Product>(targets(await call<Link[]>("get_products_for_store", s)), "get_latest_product"),

@@ -101,11 +101,11 @@ footer .big{font-weight:800;font-size:clamp(60px,17.5vw,300px);letter-spacing:-.
 const F=__DATA__;
 const SHOP={en:"Browse the shop",tr:"Mağazaya göz at",de:"Zum Shop",fr:"Voir la boutique",es:"Ver la tienda",it:"Sfoglia il negozio",pt:"Ver a loja",nl:"Naar de winkel",pl:"Przeglądaj sklep",ja:"ショップを見る"};
 const HELP={en:"Help",tr:"Yardım",de:"Hilfe",fr:"Aide",es:"Ayuda",it:"Aiuto",pt:"Ajuda",nl:"Hulp",pl:"Pomoc",ja:"ヘルプ"};
-const APP={en:"Get the app",tr:"Uygulamayı indir",de:"App laden",fr:"Télécharger l'app",es:"Descargar la app",it:"Scarica l'app",pt:"Baixar o app",nl:"Download de app",pl:"Pobierz aplikację",ja:"アプリを入手"};
+const APP={en:"Become a founding seller",tr:"Kurucu satıcı ol",de:"Gründungsverkäufer werden",fr:"Devenir vendeur fondateur",es:"Hazte vendedor fundador",it:"Diventa venditore fondatore",pt:"Seja um vendedor fundador",nl:"Word oprichtende verkoper",pl:"Zostań sprzedawcą-założycielem",ja:"創業セラーになる"};
 let side=location.hash==="#sellers"?"sell":"buy",lang="en";
 function cta(){const a=document.getElementById("ctaA");
 const t=F[lang]||F.en;document.getElementById("ctaB").textContent=side==="sell"?t.tabSell:t.tabBuy;
-if(side==="sell"){a.href="/download";a.textContent=APP[lang]||APP.en}else{a.href="/shop/";a.textContent=SHOP[lang]||SHOP.en}document.getElementById("helpA").textContent=HELP[lang]||HELP.en}
+if(side==="sell"){a.href="#founders";a.textContent=APP[lang]||APP.en}else{a.href="/shop/";a.textContent=SHOP[lang]||SHOP.en}document.getElementById("helpA").textContent=HELP[lang]||HELP.en}
 function show(s){side=s;for(const k of["buy","sell"]){document.getElementById(k).hidden=k!==s;document.getElementById("tb-"+k).setAttribute("aria-selected",k===s)}
 history.replaceState(null,"",s==="sell"?"#sellers":"#buyers");cta()}
 function fill(el,groups){el.replaceChildren(...groups.map((g,i)=>{const sec=document.createElement("section");sec.className="group";
@@ -121,6 +121,7 @@ document.getElementById("tb-buy").onclick=()=>show("buy");document.getElementByI
 window.addEventListener("hashchange",()=>show(location.hash==="#sellers"?"sell":"buy"));
 pcHeader(document.getElementById("pchead"),"m5",set);show(side);
 </script>
+<script src="/founders.js" defer></script>
 </body>
 </html>
 """

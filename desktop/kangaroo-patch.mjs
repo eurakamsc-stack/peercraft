@@ -14,6 +14,7 @@ function edit(file, anchor, replacement) {
 
 fs.copyFileSync(path.join(here, 'pc-network.ts'), 'src/main/pc-network.ts');
 fs.copyFileSync(path.join(here, 'pc-ai.ts'), 'src/main/pc-ai.ts');
+fs.copyFileSync(path.join(here, 'pc-carry.ts'), 'src/main/pc-carry.ts');
 
 // const.ts: export the binaries folder.
 edit('src/main/const.ts', "const BINARIES_DIRECTORY = path.join(RESOURCES_DIRECTORY, 'bins');",
@@ -45,6 +46,7 @@ edit('src/main/holochainManager.ts', "    conductorConfig.network.relay_url = re
 // index.ts: settings calls from the app window; saving restarts the app.
 edit('src/main/index.ts', "  ipcMain.handle('get-name-and-version', () => ({",
   `  registerPcAi();
+  registerPcCarry();
   ipcMain.handle('pc-net-get', () => pcNetInfo(BINARIES_DIRECTORY));
   ipcMain.handle('pc-net-set', (_e, n: PcNet) => {
     writePcNet(n);
@@ -54,7 +56,7 @@ edit('src/main/index.ts', "  ipcMain.handle('get-name-and-version', () => ({",
   ipcMain.handle('get-name-and-version', () => ({`);
 const idx = fs.readFileSync('src/main/index.ts', 'utf-8');
 fs.writeFileSync('src/main/index.ts',
-  "import { pcNetInfo, writePcNet, PcNet } from './pc-network';\nimport { registerPcAi } from './pc-ai';\nimport { BINARIES_DIRECTORY as PC_BINARIES_DIRECTORY } from './const';\n" +
+  "import { pcNetInfo, writePcNet, PcNet } from './pc-network';\nimport { registerPcAi } from './pc-ai';\nimport { registerPcCarry } from './pc-carry';\nimport { BINARIES_DIRECTORY as PC_BINARIES_DIRECTORY } from './const';\n" +
   idx.replaceAll('pcNetInfo(BINARIES_DIRECTORY)', 'pcNetInfo(PC_BINARIES_DIRECTORY)'));
 
 // preload: expose the two calls to the PeerCraft UI.
@@ -62,6 +64,13 @@ fs.appendFileSync('src/preload/happ.ts', `
 contextBridge.exposeInMainWorld('__PEERCRAFT_NET__', {
   get: () => ipcRenderer.invoke('pc-net-get'),
   set: (n: { mode: string; host?: string }) => ipcRenderer.invoke('pc-net-set', n),
+});
+`);
+// preload: shop carry-over between big versions (see pc-carry.ts and ui/src/lib/carry.ts).
+fs.appendFileSync('src/preload/happ.ts', `
+contextBridge.exposeInMainWorld('__PEERCRAFT_CARRY__', {
+  get: () => ipcRenderer.invoke('pc-carry-get'),
+  save: (text: string) => ipcRenderer.invoke('pc-carry-save', text),
 });
 `);
 // preload: the AI assistants bridge (see pc-ai.ts and ui/src/lib/ai-bridge.ts).

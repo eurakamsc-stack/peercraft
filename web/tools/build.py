@@ -144,6 +144,7 @@ function litSt(){{const ws=st.querySelectorAll('.w');if(matchMedia('(prefers-red
 const _setLang=setLang; setLang=function(l){{_setLang(l);wrapSt();}};
 wrapSt(); addEventListener('scroll',litSt,{{passive:true}}); addEventListener('resize',litSt);
 </script>
+<script src="/founders.js" defer></script>
 </body></html>'''
 html=html.replace('</footer>\n<script>','</footer>\n<script>')
 open(__import__('sys').argv[1] if len(__import__('sys').argv)>1 else __import__('os').path.join(__import__('os').path.dirname(__file__), '..', 'public', 'index.html'),'w').write(html)

@@ -20,7 +20,8 @@
     "AI_PER_SHOP": "30",
     "AI_TOTAL": "300",
     // Order e-mails (web/src/mail.js): need the secret RESEND_API_KEY.
-    "MAIL_FROM": "PeerCraft <orders@peer-craft.com>"
+    "MAIL_FROM": "PeerCraft <orders@peer-craft.com>",
+    "OWNER_EMAIL": "info@aillo.ca"
   },
   // Daily backup of the membership records (see scheduled() in worker.js).
   "triggers": { "crons": ["17 3 * * *"] },

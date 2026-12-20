@@ -3,6 +3,7 @@ use holochain::prelude::*;
 use holochain::sweettest::*;
 use marketplace::sales::*;
 use marketplace::order::PlaceOrderInput;
+use marketplace::product::SetVideoInput;
 use marketplace::web::*;
 use marketplace::web_checkout::*;
 use marketplace::message::*;
@@ -50,6 +51,10 @@ fn store() -> Store {
         sale_until: 0,
         vacation: false,
         vacation_note: String::new(),
+        custom_orders: false,
+        min_order: String::new(),
+        bundles: vec![],
+        offers: vec![],
     }
 }
 
@@ -77,6 +82,9 @@ fn product(store_hash: ActionHash) -> Product {
         personalization_required: false,
         option_prices: vec![],
         option_stock: vec![],
+        shipping_extra_fiat: String::new(),
+        ship_rates: vec![],
+        extra_personalization: vec![],
     }
 }
 
@@ -150,6 +158,12 @@ async fn buy_deliver_and_review() {
         discount_percent: 0,
         sale_percent: 0,
         personalization: String::new(),
+        extra_personalization: vec![],
+        ship_country: String::new(),
+        basket: String::new(),
+        basket_items: 0,
+        basket_total: String::new(),
+        bundle_percent: 0,
     };
     let res: Result<Record, _> = bob_c.call_fallible(&bob, "create_order", bad.clone()).await;
     assert!(res.is_err(), "order price must match");
@@ -338,6 +352,12 @@ async fn buy_after_price_change() {
         discount_percent: 0,
         sale_percent: 0,
         personalization: String::new(),
+        extra_personalization: vec![],
+        ship_country: String::new(),
+        basket: String::new(),
+        basket_items: 0,
+        basket_total: String::new(),
+        bundle_percent: 0,
             },
         )
         .await;
@@ -426,6 +446,12 @@ async fn physical_order_ship_and_track() {
         discount_percent: 0,
         sale_percent: 0,
         personalization: String::new(),
+        extra_personalization: vec![],
+        ship_country: String::new(),
+        basket: String::new(),
+        basket_items: 0,
+        basket_total: String::new(),
+        bundle_percent: 0,
     };
 
     // No address, wrong shipping or too many items: rejected.
@@ -542,6 +568,12 @@ async fn card_order_for_handmade_item() {
         discount_percent: 0,
         sale_percent: 0,
         personalization: String::new(),
+        extra_personalization: vec![],
+        ship_country: if method == "cash" { String::new() } else { "CA".into() },
+        basket: String::new(),
+        basket_items: 0,
+        basket_total: String::new(),
+        bundle_percent: 0,
     };
     let place = |o: Order| PlaceOrderInput { order: o, address: Some("Bob, 1 Main St, Toronto".into()) };
 
@@ -630,6 +662,11 @@ async fn web_order_in_browser() {
         choices: vec![],
         discount_code: String::new(),
         personalization: String::new(),
+        extra_personalization: vec![],
+        country: if address.is_empty() { String::new() } else { "FR".into() },
+        basket: String::new(),
+        basket_items: 0,
+        basket_total: String::new(),
     };
     let ring_id = ring_rec.action_address();
     let planner_id = planner_rec.action_address();
@@ -812,6 +849,12 @@ async fn options_photos_shop_page_and_messages() {
             discount_percent: 0,
             sale_percent: 0,
             personalization: String::new(),
+            extra_personalization: vec![],
+            ship_country: String::new(),
+            basket: String::new(),
+            basket_items: 0,
+            basket_total: String::new(),
+            bundle_percent: 0,
         },
         address: Some("Bob, 1 Main St".into()),
     };
@@ -910,6 +953,12 @@ async fn discounts_pickup_and_photo_reviews() {
         discount_percent: pct,
         sale_percent: 0,
         personalization: String::new(),
+        extra_personalization: vec![],
+        ship_country: if method == "cash" { String::new() } else { "FR".into() },
+        basket: String::new(),
+        basket_items: 0,
+        basket_total: String::new(),
+        bundle_percent: 0,
     };
     let ship = |o: Order| PlaceOrderInput { order: o, address: Some("Bob, Paris".into()) };
     let pick = |o: Order| PlaceOrderInput { order: o, address: None };
@@ -1013,6 +1062,12 @@ async fn sale_vacation_personalization_choice_prices_and_replies() {
             discount_percent: 0,
             sale_percent: 0,
             personalization: text.into(),
+            extra_personalization: vec![],
+            ship_country: String::new(),
+            basket: String::new(),
+            basket_items: 0,
+            basket_total: String::new(),
+            bundle_percent: 0,
         },
         address: Some("Bob, Paris".into()),
     };
@@ -1060,4 +1115,111 @@ async fn sale_vacation_personalization_choice_prices_and_replies() {
     await_consistency(&cells).await.unwrap();
     let res: Result<Record, _> = bob_c.call_fallible(&bob, "place_order", order("L", "60", 1, "Bob")).await;
     assert!(res.is_err(), "shop is on vacation");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn country_shipping_offers_bundles_minimum_and_video() {
+    let (conductors, cells) = setup().await;
+    let (alice_c, bob_c) = (conductors.get(0).unwrap(), conductors.get(1).unwrap());
+    let alice = cells[0].zome("marketplace");
+    let bob = cells[1].zome("marketplace");
+    let alice_key = cells[0].agent_pubkey().clone();
+
+    let mut s = store();
+    s.wallet_address = String::new();
+    s.currency = "CAD".into();
+    s.card_link = "https://buy.stripe.com/test_1".into();
+    s.discounts = vec![Discount { code: "WELCOME10".into(), percent: 10 }];
+    s.offers = vec![Offer { kind: "thanks".into(), code: "WELCOME10".into(), percent: 15 }];
+    let res: Result<Record, _> = alice_c.call_fallible(&alice, "create_store", s.clone()).await;
+    assert!(res.is_err(), "offer codes must differ from discount codes");
+    s.offers = vec![Offer { kind: "thanks".into(), code: "THANKS15".into(), percent: 15 }];
+    s.bundles = vec![Bundle { min_items: 3, min_amount: String::new(), percent: 20 }];
+    s.min_order = "30".into();
+    let store_rec: Record = alice_c.call(&alice, "create_store", s).await;
+
+    let mut p = product(store_rec.action_address().clone());
+    p.kind = "physical".into();
+    p.category = "jewelry".into();
+    p.price_hot = String::new();
+    p.price_fiat = "20".into();
+    p.shipping_fiat = "5".into();
+    p.shipping_extra_fiat = "1.50".into();
+    p.ship_rates = vec![ShipRate { country: "US".into(), price: "12".into(), extra: "3".into() }];
+    p.personalization = "Name".into();
+    p.extra_personalization = vec![PersonalizationField { prompt: "Date".into(), required: true }];
+    let res: Result<Record, _> = alice_c
+        .call_fallible(&alice, "create_product", Product { ship_rates: vec![ShipRate { country: "us".into(), price: "1".into(), extra: String::new() }], ..p.clone() })
+        .await;
+    assert!(res.is_err(), "country codes are two capital letters");
+    let prod: Record = alice_c.call(&alice, "create_product", p).await;
+    let pid = prod.action_address().clone();
+
+    // Listing video.
+    let _: () = alice_c.call(&alice, "set_product_video", SetVideoInput { product_hash: pid.clone(), video: "data:video/mp4;base64,AAAA".into() }).await;
+    let res: Result<(), _> = bob_c.call_fallible(&bob, "set_product_video", SetVideoInput { product_hash: pid.clone(), video: "data:video/mp4;base64,BBBB".into() }).await;
+    assert!(res.is_err(), "only the seller adds a video");
+    await_consistency(&cells).await.unwrap();
+    let v: Option<String> = bob_c.call(&bob, "get_product_video", pid.clone()).await;
+    assert_eq!(v.as_deref(), Some("data:video/mp4;base64,AAAA"));
+
+    let order = |qty: u32, country: &str, shipping: &str, pers2: Vec<String>, bundle: u8, items: u32, total: &str| Order {
+        product_hash: pid.clone(),
+        seller: alice_key.clone(),
+        price_hot: String::new(),
+        buyer_wallet: String::new(),
+        tx_hash: String::new(),
+        quantity: qty,
+        shipping_hot: String::new(),
+        ship_to: None,
+        method: "card".into(),
+        price_fiat: "20".into(),
+        shipping_fiat: shipping.into(),
+        currency: "CAD".into(),
+        pay_note: "Bob".into(),
+        contact: None,
+        web_ref: String::new(),
+        choices: vec![],
+        store_rev: None,
+        discount_code: String::new(),
+        discount_percent: 0,
+        sale_percent: 0,
+        personalization: "Bob".into(),
+        extra_personalization: pers2,
+        ship_country: country.into(),
+        basket: "b1".into(),
+        basket_items: items,
+        basket_total: total.into(),
+        bundle_percent: bundle,
+    };
+    let place = |o: Order| PlaceOrderInput { order: o, address: Some("Bob, 1 Main St".into()) };
+
+    // Below the minimum order (one item = 20 < 30).
+    let res: Result<Record, _> = bob_c.call_fallible(&bob, "place_order", place(order(1, "FR", "5", vec!["May".into()], 0, 1, "20"))).await;
+    assert!(res.is_err(), "minimum order");
+    // The required second personalization box.
+    let res: Result<Record, _> = bob_c.call_fallible(&bob, "place_order", place(order(2, "FR", "6.50", vec!["".into()], 0, 2, "40"))).await;
+    assert!(res.is_err(), "second box is required");
+    // Two to France: default 5 + 1.50. The zome fills the right shipping even if the app sent another.
+    let rec: Record = bob_c.call(&bob, "place_order", place(order(2, "FR", "0", vec!["May".into()], 0, 2, "40"))).await;
+    let o: Order = rec.entry().to_app_option().unwrap().unwrap();
+    assert_eq!(o.shipping_fiat, "6.50");
+    assert_eq!(o.bundle_percent, 0);
+    // Three to the US: 12 + 2 × 3, and the buy-more offer (3 items → 20%).
+    let rec: Record = bob_c.call(&bob, "place_order", place(order(3, "US", "", vec!["May".into()], 0, 3, "60"))).await;
+    let o: Order = rec.entry().to_app_option().unwrap().unwrap();
+    assert_eq!(o.shipping_fiat, "18.00");
+    assert_eq!(o.bundle_percent, 20);
+    // A country it doesn't ship to.
+    let mut no_us = order(1, "DE", "5", vec!["May".into()], 0, 2, "40");
+    no_us.ship_country = String::new();
+    let res: Result<Record, _> = bob_c.call_fallible(&bob, "place_order", place(no_us)).await;
+    assert!(res.is_err(), "card orders need a country");
+    // The thank-you offer code works like a discount code.
+    let mut thanks = order(2, "FR", "", vec!["May".into()], 0, 2, "40");
+    thanks.discount_code = "THANKS15".into();
+    thanks.discount_percent = 15;
+    let rec: Record = bob_c.call(&bob, "place_order", place(thanks)).await;
+    let o: Order = rec.entry().to_app_option().unwrap().unwrap();
+    assert_eq!((o.discount_percent, o.bundle_percent), (15, 0));
 }

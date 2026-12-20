@@ -57,6 +57,17 @@ pub struct WebStore {
     pub vacation: bool,
     #[serde(default)]
     pub vacation_note: String,
+    /// Buyers can ask for a custom item by message.
+    #[serde(default)]
+    pub custom_orders: bool,
+    /// Smallest items total for an order from this shop ("" = none).
+    #[serde(default)]
+    pub min_order: String,
+    #[serde(default)]
+    pub bundles: Vec<Bundle>,
+    /// Automatic offers ("cart", "favorite", "thanks") with their codes.
+    #[serde(default)]
+    pub offers: Vec<Offer>,
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone)]
@@ -107,6 +118,13 @@ pub struct WebProduct {
     /// Items left per choice of the first option (empty = not tracked per choice).
     #[serde(default)]
     pub option_stock: Vec<u32>,
+    /// Shipping for each additional item (default rate) and per-country prices.
+    #[serde(default)]
+    pub shipping_extra_fiat: String,
+    #[serde(default)]
+    pub ship_rates: Vec<ShipRate>,
+    #[serde(default)]
+    pub extra_personalization: Vec<PersonalizationField>,
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone)]
@@ -124,6 +142,9 @@ pub struct WebProductPage {
     pub product: WebProduct,
     pub cover_image: String,
     pub reviews: Vec<WebReview>,
+    /// True when the listing has a video (fetch it with web_product_video).
+    #[serde(default)]
+    pub has_video: bool,
 }
 
 fn parse_hash(id: &str) -> ExternResult<ActionHash> {
@@ -161,6 +182,10 @@ fn web_store(store_hash: &ActionHash) -> ExternResult<Option<WebStore>> {
         sale_until: store.sale_until,
         vacation: store.vacation,
         vacation_note: store.vacation_note,
+        custom_orders: store.custom_orders,
+        min_order: store.min_order,
+        bundles: store.bundles,
+        offers: store.offers,
     }))
 }
 
@@ -248,6 +273,9 @@ fn web_product(original: &ActionHash) -> ExternResult<Option<(WebProduct, String
             personalization_required: product.personalization_required,
             option_prices: product.option_prices,
             option_stock: product.option_stock,
+            shipping_extra_fiat: product.shipping_extra_fiat,
+            ship_rates: product.ship_rates,
+            extra_personalization: product.extra_personalization,
         },
         product.cover_image,
         reviews,
@@ -297,11 +325,29 @@ pub fn web_get_product(id: String) -> ExternResult<Option<WebProductPage>> {
     if !listed {
         return Ok(None);
     }
+    let has_video = crate::product::video_link(&original)?.is_some();
     Ok(web_product(&original)?.map(|(product, cover_image, reviews)| WebProductPage {
         product,
         cover_image,
         reviews,
+        has_video,
     }))
+}
+
+/// A listed product's video (a data: URL); "" when there is none or the shop is hidden.
+#[hdk_extern]
+pub fn web_product_video(id: String) -> ExternResult<String> {
+    let original = parse_hash(&id)?;
+    let Some(record) = get_latest_product(original.clone())? else {
+        return Ok(String::new());
+    };
+    let Some(p) = record.entry().to_app_option::<Product>().ok().flatten() else {
+        return Ok(String::new());
+    };
+    if crate::report::hidden_stores()?.contains(&p.store_hash) {
+        return Ok(String::new());
+    }
+    Ok(crate::product::get_product_video(original)?.unwrap_or_default())
 }
 
 #[derive(Serialize, Deserialize, Debug)]

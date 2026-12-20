@@ -4,6 +4,7 @@
   import type { Api, Item, Order, Store } from "../lib/api";
   import { orderFiat, saleNow, sameHash } from "../lib/api";
   import { fill, t } from "../lib/i18n";
+  import StoreExtras from "./StoreExtras.svelte";
 
   let { api }: { api: Api } = $props();
   let store = $state<Item<Store> | null>(null);
@@ -62,9 +63,15 @@
       <div class="card"><b>{$t("pCodeT")}</b><p>{$t("pCodeP")}</p>
         <span class="state">{fill($t("pActiveN"), (store.value.discounts ?? []).length)}</span>
         <button class="btn sm" onclick={() => goTo("pc-codes")}>{$t("pSetup")}</button></div>
-      <div class="card soon"><b>{$t("pThanksT")}</b><p>{$t("pThanksP")}</p><span class="tag">{$t("pSoon")}</span></div>
-      <div class="card soon"><b>{$t("pCartT")}</b><p>{$t("pCartP")}</p><span class="tag">{$t("pSoon")}</span></div>
-      <div class="card soon"><b>{$t("pFavT")}</b><p>{$t("pFavP")}</p><span class="tag">{$t("pSoon")}</span></div>
+      <div class="card"><b>{$t("pThanksT")}</b><p>{$t("pThanksP")}</p>
+        <span class="state">{store.value.offers?.some(o => o.kind === "thanks") ? $t("pRunning") : $t("notRunning")}</span>
+        <button class="btn sm" onclick={() => goTo("pc-offers")}>{$t("pSetup")}</button></div>
+      <div class="card"><b>{$t("pCartT")}</b><p>{$t("pCartP")}</p>
+        <span class="state">{store.value.offers?.some(o => o.kind === "cart") ? $t("pRunning") : $t("notRunning")}</span>
+        <button class="btn sm" onclick={() => goTo("pc-offers")}>{$t("pSetup")}</button></div>
+      <div class="card"><b>{$t("pFavT")}</b><p>{$t("pFavP")}</p>
+        <span class="state">{store.value.offers?.some(o => o.kind === "favorite") ? $t("pRunning") : $t("notRunning")}</span>
+        <button class="btn sm" onclick={() => goTo("pc-offers")}>{$t("pSetup")}</button></div>
     </div>
   </section>
 
@@ -82,10 +89,15 @@
     <h2>{$t("pOrderTitle")}</h2>
     <p class="muted">{$t("pOrderP")}</p>
     <div class="cards">
-      <div class="card soon"><b>{$t("pMinT")}</b><p>{$t("pMinP")}</p><span class="tag">{$t("pSoon")}</span></div>
-      <div class="card soon"><b>{$t("pBundleT")}</b><p>{$t("pBundleP")}</p><span class="tag">{$t("pSoon")}</span></div>
+      <div class="card"><b>{$t("pMinT")}</b><p>{$t("pMinP")}</p>
+        <span class="state">{store.value.min_order ? `${store.value.min_order} ${store.value.currency}` : $t("notRunning")}</span>
+        <button class="btn sm" onclick={() => goTo("pc-min")}>{$t("pSetup")}</button></div>
+      <div class="card"><b>{$t("pBundleT")}</b><p>{$t("pBundleP")}</p>
+        <span class="state">{fill($t("pActiveN"), (store.value.bundles ?? []).length)}</span>
+        <button class="btn sm" onclick={() => goTo("pc-bundles")}>{$t("pSetup")}</button></div>
     </div>
   </section>
+  <StoreExtras {api} part="offers" />
   <hr />
 {/if}
 
@@ -101,8 +113,6 @@
   .card p { margin: 0; color: var(--soft); }
   .card .btn { justify-self: start; }
   .state { font-weight: 600; font-size: 14px; }
-  .soon { background: var(--card); }
-  .tag { justify-self: start; font-size: 12px; font-weight: 700; border-radius: 999px; padding: 3px 10px; border: 1px solid var(--line); color: var(--soft); }
   .empty { border: 1px dashed var(--line); border-radius: 12px; padding: 18px; color: var(--soft); margin-top: 10px; }
   hr { border: 0; border-top: 1px solid var(--line); margin: 8px 0 24px; }
 </style>
