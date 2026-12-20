@@ -61,7 +61,7 @@
 </section>
 
 <style>
-  .panel { display: grid; gap: 12px; max-width: 560px; margin-bottom: 34px; }
+  .panel { display: grid; gap: 12px; max-width: none; margin-bottom: 34px; }
   h2 { margin: 0; }
   .opt { display: flex; gap: 12px; align-items: flex-start; border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; cursor: pointer; }
   .opt.on { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }

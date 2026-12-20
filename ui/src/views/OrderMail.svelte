@@ -48,7 +48,7 @@
 </div>
 
 <style>
-  .panel { display: grid; gap: 12px; max-width: 560px; margin-bottom: 28px; }
+  .panel { display: grid; gap: 12px; max-width: none; margin-bottom: 28px; }
   .row { display: flex; gap: 8px; flex-wrap: wrap; }
   .row input { flex: 1; min-width: 220px; }
   p { margin: 0; }

@@ -1083,7 +1083,8 @@
   .okm { color: var(--ok); font-weight: 600; }
   .miss { flex-basis: 100%; }
   .editcols { display: grid; grid-template-columns: minmax(0, 560px) minmax(0, 1fr); gap: 28px; align-items: start; }
-  .editcols.one { grid-template-columns: minmax(0, 880px); }
+  .editcols.one { grid-template-columns: minmax(0, 1fr); }
+  .editcols.one .panel { max-width: none; }
   .vedit { display: grid; gap: 12px; }
   .vhead { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
   .vhead h1 { margin: 0; }

@@ -28,7 +28,7 @@
 </div>
 
 <style>
-  .panel { display: grid; gap: 12px; max-width: 560px; margin-bottom: 28px; }
+  .panel { display: grid; gap: 12px; max-width: none; margin-bottom: 28px; }
   .days { display: flex; gap: 6px; flex-wrap: wrap; }
   .days button { border: 1px solid var(--line); background: none; color: var(--ink); font: inherit; font-weight: 600; padding: 8px 14px; border-radius: 999px; cursor: pointer; }
   .days button.on { background: var(--ink); color: var(--bg); border-color: var(--ink); }

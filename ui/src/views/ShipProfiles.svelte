@@ -142,7 +142,7 @@
   .ic:hover { background: var(--hover); }
   .link { all: unset; cursor: pointer; text-decoration: underline; font-size: 14px; margin-left: 6px; }
   .emptyp { border: 1px dashed var(--line); border-radius: 12px; padding: 16px; color: var(--soft); }
-  .form { max-width: 560px; }
+  .form { max-width: none; }
   .form { border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; display: grid; gap: 10px; }
   .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
   .ok { color: #167a3a; }

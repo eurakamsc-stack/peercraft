@@ -172,7 +172,7 @@
   .crumb { color: var(--soft); font-size: 14px; margin-bottom: 4px; }
   .netline { font-size: 20px; margin: 18px 0 6px; }
   .pos { color: var(--ok); }
-  .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; max-width: 900px; margin: 10px 0 22px; }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px;  margin: 10px 0 22px; }
   .tiles.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   @media (max-width: 760px) { .tiles.three { grid-template-columns: 1fr; } }
   .tile { border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; display: grid; gap: 6px; align-content: start; }
@@ -180,7 +180,7 @@
   .tile b { font-size: 26px; }
   .tile b.mid { font-size: 18px; }
   .tile dl { margin-top: 6px; }
-  .note { border-left: 3px solid var(--ok); padding: 6px 12px; max-width: 900px; }
+  .note { border-left: 3px solid var(--ok); padding: 6px 12px;  }
   .hd { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 22px; }
   .link { all: unset; cursor: pointer; text-decoration: underline; font-weight: 600; justify-self: start; }
   .link:focus-visible { outline: 3px solid var(--blue); }
@@ -190,6 +190,6 @@
   dd { margin: 0; font-weight: 700; }
   table { width: 100%; border-collapse: collapse; }
   th, td { text-align: left; padding: 9px 8px; border-bottom: 1px solid var(--line); }
-  .scroll { overflow-x: auto; max-width: 900px; }
+  .scroll { overflow-x: auto;  }
   .ok { color: var(--ok); font-weight: 700; }
 </style>

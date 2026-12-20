@@ -75,7 +75,7 @@
 {/if}
 
 <style>
-  .panel { display: grid; gap: 12px; max-width: 560px; }
+  .panel { display: grid; gap: 12px; max-width: none; }
   .look { margin-bottom: 28px; }
   .curpick { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 16px; font-weight: 600; }
   .curpick select { font-weight: 400; }

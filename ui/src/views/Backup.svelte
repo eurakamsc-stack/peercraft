@@ -146,7 +146,7 @@
 </div>
 
 <style>
-  .bk { display: grid; gap: 12px; max-width: 640px; margin-bottom: 28px; }
+  .bk { display: grid; gap: 12px; max-width: none; margin-bottom: 28px; }
   .box { display: grid; gap: 10px; border: 1px solid var(--line, #e6e6e3); border-radius: 14px; padding: 16px; }
   .pw { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
   .pw input, .box input { min-width: 0; }
