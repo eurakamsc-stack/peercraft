@@ -88,7 +88,7 @@ export async function withFresh(env, fn, body, payloadId, fr) {
 }
 
 // Repaint this location's cached copies (the seller usually looks from the same city).
-async function repaint(env, origin, dna, store, fr) {
+async function repaint(env, origin, dna, store, fr, product) {
   const cache = caches.default;
   const base = `${origin}/gw/${dna}/peercraft/marketplace/`;
   const urls = [["web_list_products", base + "web_list_products"]];
@@ -96,6 +96,7 @@ async function repaint(env, origin, dna, store, fr) {
     const p = "?payload=" + encodeURIComponent(enc(store));
     urls.push(["web_get_store", base + "web_get_store" + p], ["web_store_banner", base + "web_store_banner" + p]);
   }
+  if (product) urls.push(["web_get_product", base + "web_get_product?payload=" + encodeURIComponent(enc(product))]);
   await Promise.all(urls.map(async ([fn, u]) => {
     const key = new Request(u, { method: "GET" });
     let hit = await cache.match(key);
@@ -130,7 +131,7 @@ export async function saveFresh(env, request, owns) {
     // KV reads elsewhere may lag a little: make sure this change is in.
     if (b.product !== undefined) fr.products[b.product] = productFields(b.fields);
     else fr.stores[b.store] = { fields: storeFields(b.fields), ...(typeof b.banner === "string" ? { banner: b.banner } : {}) };
-    await repaint(env, new URL(request.url).origin, dna, b.store, fr);
+    await repaint(env, new URL(request.url).origin, dna, b.store, fr, b.product);
   })().catch(() => {});
   return json({ ok: true });
 }
