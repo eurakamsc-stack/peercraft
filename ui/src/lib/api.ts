@@ -1,3 +1,4 @@
+import { isMoved } from "./movekey";
 import type { ActionHash, AgentPubKey, AppClient, Link, Record } from "@holochain/client";
 import { encodeHashToBase64 } from "@holochain/client";
 import { decode } from "@msgpack/msgpack";
@@ -259,7 +260,9 @@ export function api(client: AppClient) {
       call<Record>("update_store", { original_store_hash: original, previous_store_hash: previous, updated_store: s }),
     latestStoreRecord: (h: ActionHash) => call<Record | null>("get_latest_store", h),
     getStore: (h: ActionHash) => call<Record | null>("get_latest_store", h).then(r => (r ? item<Store>(r, h) : null)),
-    allStores: async () => many<Store>(targets(await call<Link[]>("get_all_stores")), "get_latest_store"),
+    // Shops moved to a new computer are left out (see movekey.ts), except the seller's own.
+    allStores: async () => (await many<Store>(targets(await call<Link[]>("get_all_stores")), "get_latest_store"))
+      .filter(x => sameHash(x.author, client.myPubKey) || !isMoved(b64(x.hash))),
     // products
     createProduct: (p: Product) => call<Record>("create_product", p).then(r => item<Product>(r)),
     updateProduct: (original: ActionHash, previous: ActionHash, p: Product) =>
@@ -270,7 +273,8 @@ export function api(client: AppClient) {
     /** Listing video (data: URL) of a product's original hash; "" removes it. */
     setVideo: (product_hash: ActionHash, video: string) => call<null>("set_product_video", { product_hash, video }),
     getVideo: (product_hash: ActionHash) => call<string | null>("get_product_video", product_hash),
-    allProducts: async () => many<Product>(targets(await call<Link[]>("get_all_products")), "get_latest_product"),
+    allProducts: async () => (await many<Product>(targets(await call<Link[]>("get_all_products")), "get_latest_product"))
+      .filter(x => sameHash(x.author, client.myPubKey) || !isMoved(b64(x.value.store_hash))),
     productsForStore: async (s: ActionHash) =>
       many<Product>(targets(await call<Link[]>("get_products_for_store", s)), "get_latest_product"),
     setFile: (product_hash: ActionHash, f: OpenedFile) =>

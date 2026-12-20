@@ -5,6 +5,8 @@
   import OptionsPage from "./views/OptionsPage.svelte";
   import { onMount } from "svelte";
   import { startCarry } from "./lib/carry";
+  import { loadMoved, registerShop } from "./lib/movekey";
+  import { myShop } from "./lib/backup";
   import { api as makeApi, b64, sameHash, type Item, type Product } from "./lib/api";
   import Extra from "./views/Extra.svelte";
   import ShopPage from "./views/ShopPage.svelte";
@@ -51,6 +53,13 @@
     if (!api || carried) return;
     carried = true;
     startCarry(api, (n, name) => { myStore = null; flash = fill($t("carryDone"), n, name); });
+  });
+  // Shops moved to a new computer are hidden; this shop's move secret is registered once.
+  loadMoved();
+  $effect(() => {
+    if (!api) return;
+    const a = api;
+    setTimeout(() => { myShop(a).then(s => { if (s) registerShop(b64(s.hash)); }).catch(() => {}); }, 20_000);
   });
   // Requests from the seller's own AI app (Settings > AI assistant), desktop only.
   $effect(() => { if (api) startAiBridge(api); });

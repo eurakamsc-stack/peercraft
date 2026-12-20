@@ -1,5 +1,5 @@
 <script lang="ts">
-  // Settings > Options, in tabs: Options, Custom orders, Vacation mode, Download data.
+  // Settings > Options, in tabs: Options, Backup, Custom orders, Vacation mode, Download data.
   import type { Api } from "../lib/api";
   import type { NetSettings } from "../lib/settings";
   import { t } from "../lib/i18n";
@@ -10,8 +10,12 @@
   import StoreExtras from "./StoreExtras.svelte";
 
   let { api, net, change, close, saved }: { api: Api; net: NetSettings; change: (n: NetSettings) => void; close: () => void; saved: () => void } = $props();
-  const TABS = [["options", "nOptions"], ["custom", "oCustom"], ["vacation", "vacationTitle"], ["data", "oData"]] as const;
-  let tab = $state<(typeof TABS)[number][0]>("options");
+  const TABS = [["options", "nOptions"], ["backup", "bkTab"], ["custom", "oCustom"], ["vacation", "vacationTitle"], ["data", "oData"]] as const;
+  type Tab = (typeof TABS)[number][0];
+  // Other pages can open a tab directly (e.g. the dashboard's backup reminder).
+  const asked = sessionStorage.getItem("peercraft.optTab") as Tab | null;
+  sessionStorage.removeItem("peercraft.optTab");
+  let tab = $state<Tab>(TABS.some(x => x[0] === asked) ? asked! : "options");
 </script>
 
 <h1>{$t("nOptions")}</h1>
@@ -20,6 +24,7 @@
 </div>
 <div class="body">
   {#if tab === "options"}<Settings {api} {net} {change} {close} part="options" />
+  {:else if tab === "backup"}<Backup {api} done={saved} />
   {:else if tab === "custom"}
     <h2>{$t("oCustom")}</h2>
     <p class="muted">{$t("oCustomP")}</p>
@@ -28,8 +33,6 @@
   {:else}
     <h2>{$t("oData")}</h2>
     <DataDownload {api} />
-    <h3>{$t("oTakeData")}</h3>
-    <Backup {api} />
   {/if}
 </div>
 
@@ -38,5 +41,4 @@
   .tabs button { all: unset; cursor: pointer; padding: 10px 2px; font-weight: 600; color: var(--soft); border-bottom: 3px solid transparent; }
   .tabs button.on { color: var(--ink); border-color: var(--ink); }
   .tabs button:focus-visible { outline: 3px solid var(--blue); }
-  h3 { margin-top: 28px; }
 </style>

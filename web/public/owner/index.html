@@ -38,6 +38,9 @@ td button{padding:4px 8px;font-size:12px;margin:1px}
   <div class="card kpis" id="fk"></div>
   <div class="card"><table><thead><tr><th>Ad</th><th>E-posta</th><th>Kategori</th><th>Dükkân / Instagram</th><th>Tarih</th><th>Durum</th><th></th></tr></thead><tbody id="frows"></tbody></table>
   <p class="muted" style="font-size:13px">"Davet e-postası" kendi e-posta programını açar; uygulama bağlantısı içinde hazır yazılıdır, sen gönderirsin.</p></div>
+  <h2 style="margin:22px 0 0">Dükkân taşıma istekleri</h2>
+  <div class="card"><p class="muted" style="margin:0 0 10px;font-size:14px">Bilgisayarı bozulan bir satıcı dükkânını yedekten yeni bilgisayara kurunca burada bir istek görürsün. Onaylarsan eski dükkân sitede ve uygulamalarda gizlenir, üyeliği yeni dükkâna geçer. "Anahtar tutuyor ✓" ise istek büyük ihtimalle gerçek dükkân sahibinden geliyor; emin değilsen önce satıcıya yaz.</p>
+  <table><thead><tr><th>Eski dükkân</th><th>Yeni dükkân</th><th>Yedekteki anahtar</th><th>Tarih</th><th>Durum</th><th></th></tr></thead><tbody id="mrows"></tbody></table></div>
   <h2 style="margin:22px 0 0">Web vitrini üyelikleri</h2>
   <div class="card kpis" id="kpis"></div>
   <div class="card" id="setup"></div>
@@ -67,7 +70,7 @@ function show(j) {
     <td>${r.status === 'free' ? `<button data-a="unfree" data-s="${esc(r.id)}">Ücretsizi kaldır</button>` : `<button data-a="free" data-s="${esc(r.id)}">Ücretsiz yap</button>`}
     <button data-a="extend" data-n="30" data-s="${esc(r.id)}">+30 gün</button><button data-a="extend" data-n="365" data-s="${esc(r.id)}">+1 yıl</button></td></tr>`).join('') || '<tr><td colspan="6" class="muted">Henüz mağaza yok.</td></tr>';
 }
-async function load() { try { show(await api()); fshow(await fapi()); } catch (e) { $('#err').textContent = e.message === 'wrong key' ? 'Şifre yanlış' : e.message; $('#login').hidden = false; } }
+async function load() { try { show(await api()); fshow(await fapi()); mshow(await mapi()); } catch (e) { $('#err').textContent = e.message === 'wrong key' ? 'Şifre yanlış' : e.message; $('#login').hidden = false; } }
 $('#go').onclick = () => { key = $('#key').value.trim(); localStorage.setItem('pc-owner', key); load(); };
 $('#key').onkeydown = e => { if (e.key === 'Enter') $('#go').click(); };
 $('#rows').onclick = async e => {
@@ -108,6 +111,25 @@ $('#frows').onclick = async e => {
   const b = e.target.closest('button[data-f]'); if (!b) return;
   b.disabled = true;
   try { fshow(await fapi({id: b.dataset.i, status: b.dataset.f})); } catch (x) { alert(x.message); }
+};
+const MS = {new:'Onay bekliyor',done:'Taşındı',rejected:'Reddedildi'};
+async function mapi(body) {
+  const r = await fetch('/api/owner/moves', {method: body ? 'POST' : 'GET', headers: {authorization: 'Bearer ' + key, 'content-type': 'application/json'}, body: body ? JSON.stringify(body) : undefined});
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || r.status);
+  return j;
+}
+const shopA = (id, name) => `<a href="/shop/#/s/${encodeURIComponent(id)}" target="_blank">${esc(name || id.slice(0, 12) + '…')}</a>`;
+function mshow(j) {
+  $('#mrows').innerHTML = j.requests.slice().sort((a, b) => b.at - a.at).map(r => `<tr><td>${shopA(r.old, r.oldName)}</td><td>${shopA(r.new, r.newName)}</td>
+    <td>${r.match ? '<span class="ok">✓ Anahtar tutuyor</span>' : '<span class="no">✗ Tutmuyor</span>'}</td><td>${d(r.at)}</td>
+    <td><span class="st ${r.status === 'done' ? 'accepted' : r.status === 'rejected' ? 'rejected' : 'new'}">${esc(MS[r.status] || r.status)}</span></td>
+    <td>${r.status === 'new' ? `<button data-m="1" data-o="${esc(r.old)}" data-n="${esc(r.new)}">Onayla</button><button data-m="0" data-o="${esc(r.old)}" data-n="${esc(r.new)}">Reddet</button>` : ''}</td></tr>`).join('') || '<tr><td colspan="6" class="muted">Taşıma isteği yok.</td></tr>';
+}
+$('#mrows').onclick = async e => {
+  const b = e.target.closest('button[data-m]'); if (!b) return;
+  b.disabled = true;
+  try { mshow(await mapi({old: b.dataset.o, new: b.dataset.n, ok: b.dataset.m === '1'})); } catch (x) { alert(x.message); }
 };
 if (key) load();
 </script></main></body></html>

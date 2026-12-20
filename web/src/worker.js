@@ -6,6 +6,7 @@
 //               page shows its sample products.
 //  /download    sends the visitor to the installer for their computer from the
 //               latest public GitHub release (falls back to the releases page).
+import { movePreflight, movedMap, ownerMoves, shopKey, shopMove, shopMoved } from "./shopmove.js";
 import { fx } from "./fx.js";
 import { aiListing, aiPreflight, aiStatus } from "./ai.js";
 import { mailPreflight, notifyConfirm, notifyInfo, notifyStart, notifyStop, orderMails } from "./mail.js";
@@ -60,12 +61,23 @@ async function fromNode(target, fn, env) {
   const res = await fetch(target, { headers: { accept: "application/json" }, cf: { cacheTtl: 0 } });
   if (!res.ok) return null;
   let body = await res.text();
-  if (fn === "web_list_products") body = slimList(await membersFilter(env, body));
+  if (fn === "web_list_products") body = slimList(await movedFilter(env, await membersFilter(env, body)));
+  if (fn === "web_get_store") {
+    try { const st = JSON.parse(body); if (st && st.id && (await movedMap(env))[st.id]) body = "null"; } catch {}
+  }
   if (fn === "web_get_store" && env.MEMBERSHIP_ENFORCE && env.MEMBERSHIP_ENFORCE !== "0") {
     try { const st = JSON.parse(body); if (st && st.id && !shown(env, (await loadMembers(env)).stores[st.id])) body = "null"; } catch {}
   }
   return new Response(body, { headers: { "content-type": res.headers.get("content-type") || "application/json",
     "cache-control": "public, max-age=86400", "x-pc-fetched": String(Date.now()) } });
+}
+// Shops moved to a new computer (see shopmove.js) are hidden: the new shop takes their place.
+async function movedFilter(env, text) {
+  try {
+    const moved = await movedMap(env);
+    if (!Object.keys(moved).length) return text;
+    return JSON.stringify(JSON.parse(text).filter(p => !p || !p.store || !moved[p.store.id]));
+  } catch { return text; }
 }
 async function membersFilter(env, text) {
   try { return JSON.stringify(await filterList(env, JSON.parse(text))); } catch { return text; }
@@ -134,6 +146,10 @@ export default {
     if (v) await env.MEMBERS.put("backup:members:" + new Date().toISOString().slice(0, 10), v, { expirationTtl: 35 * 86400 });
     const fv = await env.MEMBERS.get("founders");
     if (fv) await env.MEMBERS.put("backup:founders:" + new Date().toISOString().slice(0, 10), fv, { expirationTtl: 35 * 86400 });
+    for (const k of ["moved", "moverequests"]) {
+      const x = await env.MEMBERS.get(k);
+      if (x) await env.MEMBERS.put(`backup:${k}:` + new Date().toISOString().slice(0, 10), x, { expirationTtl: 35 * 86400 });
+    }
   },
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
@@ -151,6 +167,11 @@ export default {
     if (url.pathname === "/api/stripe-webhook" && request.method === "POST") return stripeWebhook(env, request);
     if (url.pathname === "/api/owner") return ownerApi(env, request);
     if (url.pathname === "/api/owner/founders") return ownerFounders(env, request, r => checkOwner(env, r));
+    if (url.pathname.startsWith("/api/shop/") && request.method === "OPTIONS") return movePreflight();
+    if (url.pathname === "/api/shop/key" && request.method === "POST") return shopKey(env, request, id => storeExists(env, id));
+    if (url.pathname === "/api/shop/move" && request.method === "POST") return shopMove(env, request, id => storeExists(env, id));
+    if (url.pathname === "/api/shop/moved" && request.method === "GET") return shopMoved(env);
+    if (url.pathname === "/api/owner/moves") return ownerMoves(env, request, r => checkOwner(env, r));
     if (url.pathname === "/api/founders/seats" && request.method === "GET") return founderSeats(env);
     if (url.pathname === "/api/founders" && request.method === "POST") return founderJoin(env, request);
     if (url.pathname.startsWith("/api/ai/") && request.method === "OPTIONS") return aiPreflight();

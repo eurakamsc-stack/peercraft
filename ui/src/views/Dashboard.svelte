@@ -16,6 +16,9 @@
   let hasFile: Record<string, boolean> = $state({});
   let rating = $state({ avg: 0, n: 0 });
   let loaded = $state(false);
+  // Days since the last full backup (-1: never). Shown as a task after 7 days.
+  const lastBackup = Number(localStorage.getItem("peercraft.lastBackup") || 0);
+  const backupDays: number | null = lastBackup ? Math.floor((Date.now() - lastBackup) / 86_400_000) : -1;
   let days = $state(30);
   let unread = $state(0);
   let openReports = $state(0);
@@ -184,6 +187,12 @@
       <b>{$t("messages")} →</b>
       <span class:hot={unread}>{fill($t("unreadN"), unread)}</span>
     </button>
+    {#if store && backupDays !== null && (backupDays < 0 || backupDays >= 7)}
+      <button class="task" onclick={() => { sessionStorage.setItem("peercraft.optTab", "backup"); go("set-options"); }}>
+        <b>{$t("taskBackup")} →</b>
+        <span class="hot" class:bad={backupDays < 0}>{backupDays < 0 ? $t("taskBackupNever") : fill($t("taskBackupOld"), backupDays)}</span>
+      </button>
+    {/if}
     {#if openReports}
       <button class="task" onclick={() => go("reports")}>
         <b>{$t("reportsNav")} →</b>
