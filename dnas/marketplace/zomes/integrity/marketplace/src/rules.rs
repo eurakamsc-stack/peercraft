@@ -2,9 +2,10 @@ use hdi::prelude::*;
 
 /// Product categories the marketplace understands.
 /// The first six are digital; the rest are for handmade, physical goods.
-pub const CATEGORIES: [&str; 14] = [
+pub const CATEGORIES: [&str; 26] = [
     "templates", "ebooks", "music", "fonts", "art", "courses",
-    "jewelry", "ceramics", "candles", "textiles", "accessories", "home", "handmade_art", "other",
+    "jewelry", "ceramics", "candles", "textiles", "accessories", "home", "handmade_art",
+    "clothing", "shoes", "bags", "bath", "books", "craft", "paper", "wedding", "kids", "toys", "pets", "electronics", "other",
 ];
 
 /// What a product is: a file delivered in the app, or an item shipped by post.
