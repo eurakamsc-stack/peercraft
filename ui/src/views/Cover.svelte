@@ -8,7 +8,7 @@
     handmade_art: ["#ffe0cf", "#a63d1c"],
     clothing: ["#f6e4d4", "#6b3a1f"], shoes: ["#dfe7f2", "#23395d"], bags: ["#efe1c6", "#5a3d12"], bath: ["#e3f4f1", "#1e6b5e"],
     books: ["#f2ead8", "#3a2c1a"], craft: ["#fbe3ec", "#8b2252"], paper: ["#fff6d6", "#7a5c00"], wedding: ["#fbf3f3", "#9a4b5c"],
-    kids: ["#e1f0ff", "#1f5fa8"], toys: ["#ffe6b3", "#b34700"], pets: ["#e8f1d8", "#3f6b1e"], electronics: ["#e4e4ea", "#2a2a40"],
+    kids: ["#e1f0ff", "#1f5fa8"], toys: ["#ffe6b3", "#b34700"], pets: ["#e8f1d8", "#3f6b1e"], electronics: ["#e4e4ea", "#2a2a40"], vintage: ["#efe4cf", "#6b4a2b"],
     other: ["#ecebe6", "#2b2b2d"],
   };
   let c = $derived(palette[category] ?? palette.templates);

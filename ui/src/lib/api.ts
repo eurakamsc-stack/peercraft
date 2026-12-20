@@ -190,7 +190,7 @@ export type FileInfo = { file_name: string; mime: string; size: number };
 export type OpenedFile = { file_name: string; mime: string; data: Uint8Array };
 
 export const DIGITAL_CATEGORIES = ["templates", "ebooks", "music", "fonts", "art", "courses"] as const;
-export const PHYSICAL_CATEGORIES = ["jewelry", "ceramics", "candles", "textiles", "accessories", "home", "handmade_art", "clothing", "shoes", "bags", "bath", "books", "craft", "paper", "wedding", "kids", "toys", "pets", "electronics", "other"] as const;
+export const PHYSICAL_CATEGORIES = ["jewelry", "ceramics", "candles", "textiles", "accessories", "home", "handmade_art", "clothing", "shoes", "bags", "bath", "books", "craft", "paper", "wedding", "kids", "toys", "pets", "electronics", "vintage", "other"] as const;
 export const CATEGORIES = [...DIGITAL_CATEGORIES, ...PHYSICAL_CATEGORIES] as const;
 
 /** An entry together with the hashes that identify it. */

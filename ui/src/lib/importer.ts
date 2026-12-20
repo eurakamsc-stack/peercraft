@@ -90,6 +90,7 @@ const PHYSICAL_WORDS: [string, RegExp][] = [
   ["accessories", /\b(keychain|hair clip|scrunchie|hat|belt|sunglasses|scarf)\b/i],
   ["home", /\b(decor|pillow|cushion|coaster|planter|wall hanging|ornament|frame|basket)\b/i],
   ["handmade_art", /\b(painting|original art|canvas|watercolou?r|sculpture|drawing)\b/i],
+  ["vintage", /\b(vintage|antique|retro|antik|ancien|brocante)\b/i],
   ["wedding", /\b(wedding|bridal|bride|groom|mariage|hochzeit|boda|matrimonio|düğün|gelin)\b/i],
   ["shoes", /\b(shoes?|sandals?|boots?|slippers?|sneakers?|chaussures?|schuhe|zapatos|ayakkabı|terlik)\b/i],
   ["clothing", /\b(dress|shirt|t-?shirt|sweater|jumper|hoodie|skirt|pants|trousers|jacket|robe|kimono|vêtements?|kleid|vestido|elbise|gömlek)\b/i],
