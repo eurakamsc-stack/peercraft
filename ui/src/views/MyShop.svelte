@@ -3,6 +3,7 @@
 </script>
 
 <script lang="ts">
+  import PolicyTabs from "./PolicyTabs.svelte";
   import { CURRENCIES, DIGITAL_CATEGORIES, PHYSICAL_CATEGORIES, b64, isPhysical, sameHash, type Api, type FileInfo, type Item, type Product, type Store } from "../lib/api";
   import { connectWallet, injected, isAddress } from "../lib/eth";
   import { fmtSize, imageToDataUrl, readFile } from "../lib/files";
@@ -17,7 +18,8 @@
   // Edit shop is split into the Shop Manager pages: Settings > Your shop / Info & appearance / Options / Policies,
   // Finances > Payment settings, Marketing > Sales and discounts. A new shop sees everything at once.
   const show = (x: ShopPart) => !store || part === "all" || part === x;
-  const partTitle: Record<ShopPart, string> = { all: "editShop", basics: "nYourShop", info: "nInfo", pay: "nPaySettings", sales: "nSalesDisc", options: "nOptions", policies: "nPolicies" };
+  let ef = $state("");
+  const partTitle: Record<ShopPart, string> = { all: "editShop", basics: "nYourShop", info: "nInfo", pay: "nPaySettings", sales: "pYourCodes", options: "", policies: "nPolicies" };
 
   let store = $state<Item<Store> | null>(null);
   let loaded = $state(false);
@@ -495,8 +497,24 @@
 {:else if !store || editing || mode === "edit"}
   <div class="editcols">
   <div class="panel">
-    <h1>{store ? $t(partTitle[part] as any) : $t("openShop")}</h1>
-    {#if show("basics")}
+    {#if !store}<h1>{$t("openShop")}</h1>{:else if part === "sales"}<h2 class="sub">{$t("pYourCodes")}</h2>{:else if partTitle[part]}<h1>{$t(partTitle[part] as any)}</h1>{/if}
+    {#if show("basics") && store && part === "basics"}
+    <p class="muted">{$t("ysIntro")}</p>
+    {#each [["name", "shopName", s.name], ["tagline", "tagline", s.tagline], ["logo", "logo", ""], ["location", "location", s.location], ["currency", "currency", s.currency]] as [f, label, val]}
+      <div class="frow">
+        <div class="fhead"><b>{$t(label as any)}</b>
+          <button class="ghost sm" aria-expanded={ef === f} onclick={() => (ef = ef === f ? "" : f)}>{ef === f ? $t("done") : val || (f === "logo" && s.logo) ? $t("edit") : $t("add")}</button></div>
+        {#if ef !== f}
+          {#if f === "logo"}{#if s.logo}<img class="logo" src={s.logo} alt="" />{:else}<span class="muted">{$t("ysNone")}</span>{/if}
+          {:else}<span class:muted={!val}>{val || $t("ysNone")}</span>{/if}
+        {:else if f === "name"}<input bind:value={s.name} maxlength="80" aria-label={$t("shopName")} />
+        {:else if f === "tagline"}<input bind:value={s.tagline} maxlength="120" placeholder={$t("taglinePh")} aria-label={$t("tagline")} />
+        {:else if f === "logo"}<input type="file" accept="image/*" onchange={onLogo} aria-label={$t("logo")} />{#if s.logo}<img class="logo" src={s.logo} alt="" />{/if}
+        {:else if f === "location"}<input bind:value={s.location} maxlength="80" placeholder="Terrebonne, Québec" aria-label={$t("location")} />
+        {:else}<select bind:value={s.currency} aria-label={$t("currency")}>{#each CURRENCIES as c}<option value={c}>{c}</option>{/each}</select>{/if}
+      </div>
+    {/each}
+    {:else if show("basics")}
     <label>{$t("shopName")}<input bind:value={s.name} maxlength="80" /></label>
     <label>{$t("tagline")}<input bind:value={s.tagline} maxlength="120" placeholder={$t("taglinePh")} /></label>
     <label>{$t("logo")}<input type="file" accept="image/*" onchange={onLogo} /></label>
@@ -526,7 +544,7 @@
     {#if injected()}<button class="ghost" onclick={useWallet}>{$t("useWallet")}</button>{/if}
     {/if}
     {#if show("sales")}
-    <h2 class="sub">{$t("discountCodes")}</h2>
+    <h2 class="sub" id="pc-codes">{$t("discountCodes")}</h2>
     <p class="muted small">{$t("discountHelp")}</p>
     {#each discs as d, i}
       <div class="row disc">
@@ -536,7 +554,7 @@
       </div>
     {/each}
     {#if discs.length < 10}<button class="ghost" onclick={() => discs.push({ code: "", percent: "10" })}>+ {$t("addCode")}</button>{/if}
-    <h2>{$t("saleTitle")}</h2>
+    <h2 id="pc-sale">{$t("saleTitle")}</h2>
     <label class="check"><input type="checkbox" bind:checked={sale.on} /> {$t("saleOn")}</label>
     {#if sale.on}
       <div class="row disc">
@@ -552,7 +570,8 @@
     {#if s.vacation}<label>{$t("vacationNote")}<input bind:value={s.vacation_note} maxlength="300" placeholder={$t("vacationPh")} /></label>{/if}
     {/if}
     {#if show("policies")}
-    <label>{$t("policies")}<textarea bind:value={s.policies} rows={part === "policies" ? 12 : 4} maxlength="5000" placeholder={$t("policiesPh")}></textarea></label>
+    {#if part === "policies"}<PolicyTabs bind:value={s.policies} />
+    {:else}<label>{$t("policies")}<textarea bind:value={s.policies} rows="4" maxlength="5000" placeholder={$t("policiesPh")}></textarea></label>{/if}
     {/if}
     <div class="row savebar">
       {#if storeMissing}<span class="small muted miss">{storeMissing}</span>{/if}
@@ -868,6 +887,9 @@
   .kind label { display: flex; gap: 6px; align-items: center; font-weight: 600; }
   .kind input, .check input { width: auto; margin: 0; flex: none; }
   .sub { font-size: 18px; margin: 8px 0 0; }
+  .frow { display: grid; gap: 8px; padding: 16px 0; border-bottom: 1px solid var(--line); }
+  .fhead { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+  .fhead .sm { padding: 6px 14px; font-size: 14px; }
   .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
   .thumb { width: 76px; flex: none; border-radius: 10px; overflow: hidden; }
   .row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }

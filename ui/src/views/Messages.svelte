@@ -15,7 +15,7 @@
   let busy = $state(false);
   let msg = $state("");
   let q = $state("");
-  let folder = $state<"all" | "starred">("all");
+  let folder = $state<"inbox" | "starred" | "unread" | "sent" | "all" | "trash">("inbox");
 
   // Starred conversations and saved replies stay on this computer.
   const load_ = <T,>(k: string, d: T): T => { try { return JSON.parse(localStorage.getItem(k) ?? "") ?? d; } catch { return d; } };
@@ -25,6 +25,24 @@
     { name: "Shipped", text: "Good news: your order is on its way. You can follow it with the tracking number in your order." },
   ]));
   $effect(() => { try { localStorage.setItem("peercraft.starredConvs", JSON.stringify(starred)); localStorage.setItem("peercraft.savedReplies", JSON.stringify(saved)); } catch {} });
+  // Read / unread and trash are kept on this computer, like stars.
+  let seen: string[] = $state(load_("peercraft.readMsgs", load_("peercraft.seenMsgs", [])));
+  let trashed: string[] = $state(load_("peercraft.trashedConvs", []));
+  let picked: string[] = $state([]);
+  $effect(() => { try { localStorage.setItem("peercraft.readMsgs", JSON.stringify(seen)); localStorage.setItem("peercraft.trashedConvs", JSON.stringify(trashed)); } catch {} });
+  const theirs = (c: Conv) => c.msgs.filter(m => !sameHash(m.from, api.me()));
+  const isUnread = (c: Conv) => theirs(c).some(m => !seen.includes(b64(m.hash)));
+  const lastMine = (c: Conv) => sameHash(c.msgs[c.msgs.length - 1].from, api.me());
+  function markRead(keys: string[], read: boolean) {
+    const ids = convs.filter(c => keys.includes(c.key)).flatMap(c => theirs(c).map(m => b64(m.hash)));
+    seen = read ? [...new Set([...seen, ...ids])] : seen.filter(x => !ids.includes(x));
+    picked = [];
+  }
+  function trash(keys: string[], put: boolean) { trashed = put ? [...new Set([...trashed, ...keys])] : trashed.filter(k => !keys.includes(k)); picked = []; }
+  function openConv(k: string) { open = k; markRead([k], true); }
+  const inFolder = (c: Conv, f: typeof folder) => f === "trash" ? trashed.includes(c.key) : trashed.includes(c.key) ? false :
+    f === "inbox" ? theirs(c).length > 0 : f === "starred" ? starred.includes(c.key) : f === "unread" ? isUnread(c) : f === "sent" ? lastMine(c) : true;
+  const day = (us: number) => { const d = new Date(us / 1000); return d.toDateString() === new Date().toDateString() ? d.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" }) : d.toLocaleDateString(undefined, { day: "numeric", month: "short" }); };
   const toggleStar = (k: string) => (starred = starred.includes(k) ? starred.filter(x => x !== k) : [...starred, k]);
   let manage = $state(false);
   let newName = $state("");
@@ -48,7 +66,7 @@
     return [...map.values()].sort((a, b) => b.msgs[b.msgs.length - 1].time - a.msgs[a.msgs.length - 1].time);
   });
   let shown = $derived(convs.filter(c =>
-    (folder === "all" || starred.includes(c.key)) &&
+    inFolder(c, folder) &&
     (!q.trim() || nameOf(c).toLowerCase().includes(q.toLowerCase()) || c.msgs.some(m => m.text.toLowerCase().includes(q.toLowerCase())))));
   let current = $derived(convs.find(c => c.key === open) ?? null);
 
@@ -56,7 +74,7 @@
     all = await api.myMessages().catch(() => []);
     const stores = await api.allStores().catch(() => []);
     for (const s of stores) names[b64(s.author)] = s.value.name;
-    if (!open && convs.length) open = convs[0].key;
+    if (!open && convs.length) openConv(convs[0].key);
     loaded = true;
   }
   load();
@@ -80,15 +98,31 @@
   <div class="box">
     <div class="side">
       <input type="search" bind:value={q} placeholder={$t("msgSearch")} aria-label={$t("msgSearch")} />
-      <div class="folders" role="tablist">
-        <button role="tab" aria-selected={folder === "all"} class:on={folder === "all"} onclick={() => (folder = "all")}>{$t("all")} ({convs.length})</button>
-        <button role="tab" aria-selected={folder === "starred"} class:on={folder === "starred"} onclick={() => (folder = "starred")}>★ {$t("starred")} ({starred.filter(k => convs.some(c => c.key === k)).length})</button>
+      <div class="folders" role="tablist" aria-orientation="vertical">
+        {#each [["inbox", "mInbox"], ["starred", "starred"], ["unread", "mUnread"], ["sent", "mSent"], ["all", "all"], ["trash", "mTrash"]] as [f, k]}
+          {@const n = convs.filter(c => inFolder(c, f as typeof folder)).length}
+          <button role="tab" aria-selected={folder === f} class:on={folder === f} onclick={() => { folder = f as typeof folder; picked = []; }}>{$t(k as any)}<span>{n || ""}</span></button>
+        {/each}
+      </div>
+    </div>
+    <div class="mid">
+      <div class="tools">
+        <input type="checkbox" aria-label={$t("selectAll")} checked={!!shown.length && picked.length === shown.length} onchange={e => (picked = (e.target as HTMLInputElement).checked ? shown.map(c => c.key) : [])} />
+        {#if folder === "trash"}<button class="ghost sm" disabled={!picked.length} onclick={() => trash(picked, false)}>{$t("mRestore")}</button>
+        {:else}<button class="ghost sm" disabled={!picked.length} onclick={() => trash(picked, true)}>{$t("mTrash")}</button>{/if}
+        <button class="ghost sm" disabled={!picked.length} onclick={() => markRead(picked, false)}>{$t("mMarkUnread")}</button>
+        <button class="ghost sm" disabled={!picked.length} onclick={() => markRead(picked, true)}>{$t("mMarkRead")}</button>
       </div>
       <ul class="list">
         {#each shown as c (c.key)}
-          <li><button class:on={c.key === open} onclick={() => (open = c.key)}>
-            <b>{#if starred.includes(c.key)}★ {/if}{nameOf(c)}</b><span class="muted small">{c.msgs[c.msgs.length - 1].text.slice(0, 60)}</span>
-          </button></li>
+          <li class:on={c.key === open} class:unread={isUnread(c)}>
+            <input type="checkbox" aria-label={nameOf(c)} checked={picked.includes(c.key)} onchange={() => (picked = picked.includes(c.key) ? picked.filter(x => x !== c.key) : [...picked, c.key])} />
+            <button class="st" aria-pressed={starred.includes(c.key)} aria-label={$t("star")} onclick={() => toggleStar(c.key)}>{starred.includes(c.key) ? "★" : "☆"}</button>
+            <button class="row1" onclick={() => openConv(c.key)}>
+              <span class="nm"><b>{nameOf(c)}</b><span class="muted small">{day(c.msgs[c.msgs.length - 1].time)}</span></span>
+              <span class="muted small">{lastMine(c) ? $t("mYou") + " " : ""}{c.msgs[c.msgs.length - 1].text.slice(0, 70)}</span>
+            </button>
+          </li>
         {/each}
         {#if !shown.length}<li class="muted small">{$t("noMatches")}</li>{/if}
       </ul>
@@ -127,19 +161,34 @@
 
 <style>
   .empty { border: 1px dashed var(--line); border-radius: 16px; padding: 28px; color: var(--soft); }
-  .box { display: grid; grid-template-columns: 280px minmax(0, 1fr); gap: 24px; }
+  .box { display: grid; grid-template-columns: 170px 320px minmax(0, 1fr); gap: 20px; }
+  @media (max-width: 1100px) { .box { grid-template-columns: 150px minmax(0, 1fr); } .box .thread { grid-column: 1 / -1; } }
   @media (max-width: 760px) { .box { grid-template-columns: 1fr; } }
   .list { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; align-content: start; }
-  .list button { all: unset; box-sizing: border-box; cursor: pointer; display: grid; gap: 2px; width: 100%; padding: 10px 12px; border-radius: 10px; }
-  .list button:hover, .list button.on { background: var(--hover); }
-  .list button:focus-visible { outline: 3px solid var(--blue); }
+  .list li { display: grid; grid-template-columns: auto auto minmax(0, 1fr); gap: 6px; align-items: start; padding: 8px 8px; border-radius: 10px; border-bottom: 1px solid var(--line); }
+  .list li:hover, .list li.on { background: var(--hover); }
+  .list li.unread b { font-weight: 800; }
+  .list li.unread .nm::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--brand, #f1641e); margin-right: 6px; display: inline-block; }
+  .list input { width: auto; margin-top: 3px; }
+  .st { all: unset; cursor: pointer; font-size: 18px; line-height: 1.2; }
+  .row1 { all: unset; box-sizing: border-box; cursor: pointer; display: grid; gap: 2px; min-width: 0; }
+  .row1 span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .nm { display: flex; justify-content: space-between; gap: 8px; align-items: center; }
+  .row1:focus-visible, .st:focus-visible { outline: 3px solid var(--blue); }
+  .mid { display: grid; gap: 8px; align-content: start; }
+  .tools { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+  .tools input { width: auto; }
+  .sm { padding: 4px 10px; font-size: 13px; }
   .thread { display: grid; gap: 10px; align-content: start; }
   .thread h2 { margin: 0; }
   .th { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
   .side { display: grid; gap: 10px; align-content: start; }
-  .folders { display: flex; gap: 6px; flex-wrap: wrap; }
-  .folders button, .chip { all: unset; cursor: pointer; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line); font-size: 14px; }
-  .folders button.on { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+  .folders { display: grid; gap: 2px; }
+  .folders button { all: unset; cursor: pointer; display: flex; justify-content: space-between; padding: 8px 12px; border-radius: 10px; font-weight: 600; }
+  .folders button:hover { background: var(--hover); }
+  .folders button.on { background: var(--card); box-shadow: inset 3px 0 0 var(--ink); }
+  .folders button span { color: var(--soft); font-weight: 500; }
+  .chip { all: unset; cursor: pointer; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line); font-size: 14px; }
   .folders button:focus-visible, .chip:focus-visible { outline: 3px solid var(--blue); }
   .saved { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
   .chip.ghost2 { border-style: dashed; }

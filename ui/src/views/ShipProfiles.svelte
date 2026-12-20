@@ -81,21 +81,10 @@
 </script>
 
 <div class="panel">
-  <h2>{$t("spTitle")}</h2>
+  <div class="hd"><h2>{$t("spTitle")}</h2>{#if store && !editing}<button class="btn" disabled={busy} onclick={startNew}>+ {$t("spNew")}</button>{/if}</div>
   <p class="muted">{$t("spHelp")}</p>
   {#if !store}<p class="muted small">{$t("bkNoShop")}</p>
   {:else}
-    {#each profiles as pr (pr.name)}
-      <div class="prof">
-        <div><b>{pr.name}</b><span class="muted small">{fmt(pr)}</span><span class="muted small">{fill($t("spUsedBy"), using(pr.name).length)}</span></div>
-        <div class="row">
-          <button class="ghost" disabled={busy} onclick={() => startEdit(pr)}>{$t("edit")}</button>
-          <button class="ghost" disabled={busy || !products.length} onclick={() => confirm(fill($t("spAllConfirm"), products.length)) && apply(pr, products)}>{$t("spUseAll")}</button>
-          <button class="link danger" disabled={busy} onclick={() => remove(pr.name)}>{$t("delete")}</button>
-        </div>
-      </div>
-    {/each}
-    {#if !profiles.length && !editing}<p class="muted small">{$t("noProfiles")}</p>{/if}
     {#if editing}
       <div class="form">
         <label>{$t("spName")}<input bind:value={editing.name} maxlength="40" placeholder={$t("profileNamePh")} /></label>
@@ -112,18 +101,48 @@
           <button class="ghost" onclick={() => (editing = null)}>{$t("cancel")}</button>
         </div>
       </div>
-    {:else}
-      <div><button class="ghost" disabled={busy} onclick={startNew}>+ {$t("spNew")}</button></div>
     {/if}
+    {#if profiles.length}
+      <div class="scroll"><table>
+        <thead><tr><th>{$t("spName")}</th><th>{$t("spCost")}</th><th>{$t("shipsTo")}</th><th>{$t("processing")}</th><th>{$t("spActive")}</th><th></th></tr></thead>
+        <tbody>
+          {#each profiles as pr (pr.name)}
+            <tr>
+              <td><b>{pr.name}</b></td>
+              <td>{Number(pr.shipping_fiat || 0) ? `${pr.shipping_fiat} ${store.value.currency}` : $t("freeShip")}</td>
+              <td>{pr.ships_to.trim() || $t("worldwideW")}</td>
+              <td>{fill($t("prepDays"), pr.processing_days || 0)}</td>
+              <td>{using(pr.name).length}</td>
+              <td class="acts">
+                <button class="ic" title={$t("edit")} aria-label={$t("edit")} disabled={busy} onclick={() => startEdit(pr)}>✎</button>
+                <button class="ic" title={$t("spCopy")} aria-label={$t("spCopy")} disabled={busy} onclick={() => { editing = { ...pr, name: `${pr.name} (2)`.slice(0, 40) }; oldName = ""; }}>⧉</button>
+                <button class="ic" title={$t("delete")} aria-label={$t("delete")} disabled={busy} onclick={() => remove(pr.name)}>🗑</button>
+                <button class="link" disabled={busy || !products.length} onclick={() => confirm(fill($t("spAllConfirm"), products.length)) && apply(pr, products)}>{$t("spUseAll")}</button>
+              </td>
+            </tr>
+          {/each}
+        </tbody>
+      </table></div>
+    {:else if !editing}<div class="emptyp">{$t("noProfiles")}</div>{/if}
     {#if progress}<p class="muted small">{progress}</p>{/if}
     {#if done}<p class="ok small">✓ {done}</p>{/if}
   {/if}
 </div>
 
 <style>
-  .panel { display: grid; gap: 12px; max-width: 560px; margin-bottom: 28px; }
-  .prof { border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; display: grid; gap: 8px; }
-  .prof > div:first-child { display: grid; gap: 2px; }
+  .panel { display: grid; gap: 12px; max-width: 980px; margin-bottom: 28px; }
+  .hd { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+  .hd h2 { margin: 0; }
+  .scroll { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { text-align: left; padding: 12px 8px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+  th { font-size: 14px; color: var(--soft); font-weight: 600; }
+  .acts { white-space: nowrap; display: flex; gap: 4px; align-items: center; }
+  .ic { border: 0; background: none; color: var(--ink); cursor: pointer; font-size: 18px; padding: 4px 6px; border-radius: 8px; }
+  .ic:hover { background: var(--hover); }
+  .link { all: unset; cursor: pointer; text-decoration: underline; font-size: 14px; margin-left: 6px; }
+  .emptyp { border: 1px dashed var(--line); border-radius: 12px; padding: 16px; color: var(--soft); }
+  .form { max-width: 560px; }
   .form { border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; display: grid; gap: 10px; }
   .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
   .ok { color: #167a3a; }

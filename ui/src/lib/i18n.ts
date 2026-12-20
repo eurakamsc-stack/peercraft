@@ -1,3 +1,4 @@
+import { EN2, TR2 } from "./i18n-mgr";
 import { derived, writable } from "svelte/store";
 
 const en = {
@@ -138,8 +139,8 @@ const en = {
   priceRange: "Price", min: "Min", max: "Max", shipsToCountry: "Ships to", clearFilters: "Clear filters", nResults: "{n} results",
   notifSale: "You have a new order.", notifMsg: "You have a new message.",
 };
-type Dict = typeof en;
-const tr: Dict = {
+type Dict = typeof en & typeof EN2;
+const tr: typeof en = {
   discover: "Keşfet", myShop: "Mağazam", orders: "Siparişlerim", sales: "Satışlarım", settings: "Ödeme ayarları",
   search: "Takı, seramik, şablon, müzik ara…", all: "Tümü",
   templates: "Şablonlar", ebooks: "E-kitaplar", music: "Müzik", fonts: "Fontlar", art: "Basılabilir sanat", courses: "Kurslar",
@@ -289,7 +290,9 @@ export const lang = writable<"en" | "tr">(start as "en" | "tr");
 lang.subscribe(l => {
   try { localStorage.setItem("peercraft.lang", l); } catch {}
 });
-export const t = derived(lang, l => (k: keyof Dict) => (l === "tr" ? tr : en)[k]);
+const enAll: Dict = { ...en, ...EN2 };
+const trAll: Dict = { ...tr, ...TR2 };
+export const t = derived(lang, l => (k: keyof Dict) => (l === "tr" ? trAll : enAll)[k]);
 
 /** Fill "{n}" in a translated text. */
 export const fill = (text: string, n: string | number, m: string | number = "") => text.replace("{n}", String(n)).replace("{m}", String(m));

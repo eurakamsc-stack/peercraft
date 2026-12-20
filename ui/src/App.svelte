@@ -1,4 +1,8 @@
 <script lang="ts">
+  import Promos from "./views/Promos.svelte";
+  import Social from "./views/Social.svelte";
+  import Visibility from "./views/Visibility.svelte";
+  import OptionsPage from "./views/OptionsPage.svelte";
   import { onMount } from "svelte";
   import { api as makeApi, b64, sameHash, type Item, type Product } from "./lib/api";
   import Extra from "./views/Extra.svelte";
@@ -228,22 +232,26 @@
       {:else if view === "dash"}
         <Dashboard {api} {go} />
       {:else if view === "editshop" || view === "set-shop" || view === "set-info" || view === "set-policies" || view === "fin-pay" || view === "mk-sales"}
+        {#if view === "mk-sales"}<Promos {api} />{/if}
         {#key view}<MyShop {api} mode="edit" part={({ "set-shop": "basics", "set-info": "info", "set-policies": "policies", "fin-pay": "pay", "mk-sales": "sales" } as const)[view as "set-shop"] ?? "all"} saved={() => (myStore = null)} />{/key}
       {:else if view === "set-options"}
-        <MyShop {api} mode="edit" part="options" saved={() => (myStore = null)} />
-        <div class="gap"><Settings {api} {net} change={n => (net = n)} close={() => go("dash")} part="options" /></div>
+        <OptionsPage {api} {net} change={n => (net = n)} close={() => go("dash")} saved={() => (myStore = null)} />
       {:else if view === "set-shipping" || view === "set-ai"}
         <Settings {api} {net} change={n => (net = n)} close={() => go("dash")} part={view === "set-ai" ? "ai" : "shipping"} />
       {:else if view === "finances" || view === "fin-account" || view === "fin-statements"}
-        {#key view}<Finances {api} part={view === "fin-statements" ? "statements" : "account"} />{/key}
+        {#key view}<Finances {api} part={view === "fin-statements" ? "statements" : "account"} go={v => go(v)} />{/key}
       {:else if view === "shop"}
         <MyShop {api} filter={sideSearch} editShop={() => go("editshop")} saved={() => (myStore = null)} />
       {:else if view === "stats" || view === "service"}
         {#key view}<Stats {api} part={view === "service" ? "service" : "traffic"} />{/key}
       {:else if view === "msgs" || view === "reports" || view === "help"}
         <Extra {api} page={view} go={v => go(v)} />
-      {:else if view === "marketing" || view === "mk-social" || view === "mk-show" || view === "visibility"}
-        {#key view}<Extra {api} page="marketing" part={view === "mk-social" ? "social" : view === "mk-show" ? "showcase" : view === "visibility" ? "visibility" : ""} go={v => go(v)} />{/key}
+      {:else if view === "mk-social"}
+        <Social {api} />
+      {:else if view === "visibility"}
+        <Visibility {api} go={v => go(v)} />
+      {:else if view === "marketing" || view === "mk-show"}
+        {#key view}<Extra {api} page="marketing" part={view === "mk-show" ? "showcase" : ""} go={v => go(v)} />{/key}
       {:else if view === "favs"}
         <Favorites {api} open={p => (product = p)} openShop={k => { shopFilter = k; view = "discover"; }} />
       {:else if view === "cart"}
@@ -293,7 +301,6 @@
   .ssearch:focus-within { background: var(--hover); }
   .side button:not(.burger) { all: unset; box-sizing: border-box; cursor: pointer; display: flex; align-items: center; gap: 16px; padding: 10px 14px; border-radius: 10px; font-size: 16px; color: var(--ink); }
   .side button:not(.burger):hover { background: var(--hover); }
-  .gap { margin-top: 36px; }
   .side .chev { margin-left: auto; font-size: 13px; color: var(--soft); }
   .side .kid.kid { all: unset; box-sizing: border-box; cursor: pointer; display: block; padding: 8px 14px 8px 52px; border-radius: 10px; font-size: 15px; color: var(--ink); }
   .side .kid:hover { background: var(--hover); }

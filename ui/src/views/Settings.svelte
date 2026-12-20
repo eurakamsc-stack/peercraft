@@ -14,6 +14,7 @@
   import { MAINNET, SEPOLIA, saveNet, type NetSettings } from "../lib/settings";
 
   let { api, net, change, close, part = "all" }: { api: Api | null; net: NetSettings; change: (n: NetSettings) => void; close: () => void; part?: "all" | "options" | "shipping" | "ai" } = $props();
+  let stab = $state<"profiles" | "schedule">("profiles");
   const has = (x: string) => part === "all" || part === x;
   // svelte-ignore state_referenced_locally
   let n = $state({ ...net });
@@ -41,12 +42,15 @@
 </div>
 {/if}
 {#if has("shipping")}
-{#if api}<ShipProfiles {api} />{/if}
-<Schedule />
+<div class="tabs" role="tablist">
+  <button role="tab" aria-selected={stab === "profiles"} class:on={stab === "profiles"} onclick={() => (stab = "profiles")}>{$t("spTitle")}</button>
+  <button role="tab" aria-selected={stab === "schedule"} class:on={stab === "schedule"} onclick={() => (stab = "schedule")}>{$t("schedTitle")}</button>
+</div>
+{#if stab === "profiles"}{#if api}<ShipProfiles {api} />{/if}{:else}<Schedule />{/if}
 {/if}
 {#if has("options")}
 {#if api}<OrderMail {api} />{/if}
-{#if api}<Backup {api} />{/if}
+{#if api && part === "all"}<Backup {api} />{/if}
 <LocalNetwork />
 {/if}
 {#if has("ai")}<AiAssistants />{/if}
@@ -79,4 +83,8 @@
   .seg button { border: 0; background: none; color: var(--ink); font: inherit; font-weight: 600; padding: 8px 18px; border-radius: 999px; cursor: pointer; }
   .seg button.on { background: var(--ink); color: var(--bg); }
   .row { display: flex; gap: 10px; flex-wrap: wrap; }
+  .tabs { display: flex; gap: 24px; border-bottom: 1px solid var(--line); flex-wrap: wrap; margin-bottom: 20px; }
+  .tabs button { all: unset; cursor: pointer; padding: 10px 2px; font-weight: 600; color: var(--soft); border-bottom: 3px solid transparent; }
+  .tabs button.on { color: var(--ink); border-color: var(--ink); }
+  .tabs button:focus-visible { outline: 3px solid var(--blue); }
 </style>

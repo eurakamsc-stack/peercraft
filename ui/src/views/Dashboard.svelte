@@ -3,13 +3,14 @@
   import { b64, fiatTotal, isHotOrder, item, isPhysical, sameHash, shipByDate } from "../lib/api";
   import { orderTotal } from "../lib/eth";
   import { fill, t } from "../lib/i18n";
+  import { b64 as b64h } from "../lib/api";
   import Cover from "./Cover.svelte";
 
-  type Go = "shop" | "editshop" | "fin-pay" | "sales" | "settings" | "import" | "msgs" | "stats" | "marketing" | "reports";
+  type Go = "shop" | "editshop" | "fin-pay" | "sales" | "settings" | "import" | "msgs" | "stats" | "marketing" | "reports" | "visibility" | "set-options";
   let { api, go, only = "" }: { api: Api; go: (v: Go) => void; only?: string } = $props();
 
   type Sale = { order: Item<Order>; product: Product | null; done: boolean };
-  let store: Item<Store> | null = $state(null);
+  let store = $state<Item<Store> | null>(null);
   let products: Item<Product>[] = $state([]);
   let sales: Sale[] = $state([]);
   let hasFile: Record<string, boolean> = $state({});
@@ -100,6 +101,27 @@
     return out.slice(0, 5);
   });
 
+  // Home / Recent activity tabs, greeting by time of day, dismissible advisor cards.
+  let dtab = $state<"home" | "activity">("home");
+  const hour = new Date().getHours();
+  const greet = hour < 12 ? "gMorning" : hour < 18 ? "gAfternoon" : "gEvening";
+  const readLS = <T,>(k: string, d: T): T => { try { return JSON.parse(localStorage.getItem(k) || "null") ?? d; } catch { return d; } };
+  let hiddenTips = $state<string[]>(readLS("peercraft.hiddenTips", []));
+  function hideTip(h: string) { hiddenTips = [...hiddenTips, h]; try { localStorage.setItem("peercraft.hiddenTips", JSON.stringify(hiddenTips)); } catch {} }
+  let shownTips = $derived(tips.filter(x => !hiddenTips.includes(x.h)));
+  let visLater = $state(sessionStorage.getItem("peercraft.visLater") === "1");
+  let visIssues = $derived.by(() => {
+    if (!store) return 0;
+    let n = 0;
+    if (products.some(p => (p.value.images?.length ?? 0) < 1)) n++;
+    if (products.some(p => (p.value.tags?.length ?? 0) < 5)) n++;
+    if (products.some(p => (p.value.description ?? "").trim().length < 160)) n++;
+    if (!store.value.logo || !store.value.banner || !store.value.policies) n++;
+    if (late) n++;
+    return n;
+  });
+  let weekShip = $derived(open.filter(s => physical(s) && due(s) <= endToday + 6 * 864e5).length);
+  let shopLink = $derived(store ? `peer-craft.com/shop/#/s/${encodeURIComponent(b64h(store.hash))}` : "");
   const fmt = (n: number) => n.toLocaleString(undefined, { maximumFractionDigits: 2 });
   const stars = (a: number) => "★".repeat(Math.round(a)) + "☆".repeat(5 - Math.round(a));
 </script>
@@ -115,14 +137,27 @@
       {#if store.value.logo?.startsWith("data:image/")}<img src={store.value.logo} alt="" />{:else}<span>{store.value.name.slice(0, 1).toUpperCase()}</span>{/if}
     </div>
     <div>
-      <h1>{fill($t("hello"), store.value.name)}</h1>
+      <h1>{fill($t(greet), store.value.name)}</h1>
       <p class="meta">
         {#if rating.n}<span class="stars">{stars(rating.avg)}</span> {rating.avg.toFixed(1)} ({rating.n}){:else}{$t("noRating")}{/if}
         <span class="sep"></span>{fill($t("salesN"), delivered)}
         <span class="sep"></span>{fill($t("activeN"), products.length)}
       </p>
+      <a class="slink" href={"https://" + shopLink} target="_blank" rel="noreferrer">{shopLink.split("/#")[0]}</a>
     </div>
   </section>
+  <div class="dtabs" role="tablist">
+    <button role="tab" aria-selected={dtab === "home"} class:on={dtab === "home"} onclick={() => (dtab = "home")}>{$t("dHome")}</button>
+    <button role="tab" aria-selected={dtab === "activity"} class:on={dtab === "activity"} onclick={() => (dtab = "activity")}>{$t("recent")}</button>
+  </div>
+  {#if dtab === "home"}
+  {#if visIssues && !visLater}
+    <div class="vis">
+      <div><b>{fill($t("visBanner"), visIssues)}</b><p>{$t("visBannerP")}</p></div>
+      <div class="row2"><button class="ghost" onclick={() => { visLater = true; sessionStorage.setItem("peercraft.visLater", "1"); }}>{$t("notNow")}</button>
+        <button class="btn" onclick={() => go("visibility")}>{$t("seeVisibility")}</button></div>
+    </div>
+  {/if}
 
   <h2>{$t("topTasks")}</h2>
   <div class="tasks">
@@ -159,8 +194,11 @@
   <p class="muted small">{toCheck + toShip + soldOut + noFile + unread + late === 0 ? $t("allClear") : $t("tasksNote")}</p>
 
   {/if}
+  {/if}
+  {#if only === "stats" || dtab === "home"}
   <div class="head2">
     <h2>{$t("stats")}</h2>
+    {#if only !== "stats"}<button class="link" onclick={() => go("stats")}>{$t("seeAll")}</button>{/if}
     <label class="per">{$t("period")}
       <select bind:value={days}>
         <option value={7}>{$t("d7")}</option><option value={30}>{$t("d30")}</option><option value={365}>{$t("d365")}</option>
@@ -176,8 +214,25 @@
     <div><span>{$t("statBuyers")}</span><b>{buyers}</b></div>
   </div>
 
-  {#if only !== "stats"}
+  {/if}
+  {#if only !== "stats" && dtab === "home"}
   <div class="cols">
+    <section>
+      <div class="acthead"><h2>{$t("ordersShipping")}</h2><button class="link" onclick={() => go("sales")}>{$t("seeAll")}</button></div>
+      <div class="ocard"><span>{$t("shipWeek")}</span><b>{fill($t("nOrders"), weekShip)}</b></div>
+    </section>
+    {#if shownTips.length}
+      <section>
+        <h2>{$t("advisor")}</h2>
+        {#each shownTips as tip (tip.h)}
+          <div class="tip"><div><b>{tip.h}</b><p>{tip.p}</p></div><div class="row2"><button class="link" onclick={() => hideTip(tip.h)}>{$t("ignore")}</button><button class="ghost" onclick={() => go(tip.to)}>{$t("go")}</button></div></div>
+        {/each}
+      </section>
+    {/if}
+  </div>
+  {/if}
+  {#if only !== "stats" && dtab === "activity"}
+  <div class="cols one">
     <section>
       <div class="acthead">
         <h2>{$t("recent")}</h2>
@@ -204,14 +259,6 @@
         {/if}
       {/each}
     </section>
-    {#if tips.length}
-      <section>
-        <h2>{$t("advisor")}</h2>
-        {#each tips as tip}
-          <div class="tip"><div><b>{tip.h}</b><p>{tip.p}</p></div><button class="ghost" onclick={() => go(tip.to)}>{$t("go")}</button></div>
-        {/each}
-      </section>
-    {/if}
   </div>
   {/if}
 {/if}
@@ -258,4 +305,17 @@
   .tip { display: flex; gap: 16px; justify-content: space-between; align-items: start; padding: 14px 0; border-bottom: 1px solid var(--line); }
   .tip p { margin: 4px 0 0; color: var(--soft); }
   .tip .ghost { flex: none; }
+  .slink { color: var(--soft); font-size: 14px; }
+  .dtabs { display: flex; gap: 24px; border-bottom: 1px solid var(--line); margin: -12px 0 24px; }
+  .dtabs button { all: unset; cursor: pointer; padding: 10px 2px; font-weight: 600; color: var(--soft); border-bottom: 3px solid transparent; }
+  .dtabs button.on { color: var(--ink); border-color: var(--ink); }
+  .dtabs button:focus-visible { outline: 3px solid var(--blue); }
+  .vis { display: flex; gap: 16px; justify-content: space-between; align-items: center; flex-wrap: wrap; border: 1px solid var(--line); background: var(--card); border-radius: 12px; padding: 16px 20px; margin-bottom: 28px; }
+  .vis p { margin: 4px 0 0; color: var(--soft); }
+  .row2 { display: flex; gap: 8px; align-items: center; flex: none; }
+  .link { all: unset; cursor: pointer; text-decoration: underline; font-weight: 600; }
+  .head2 .link { margin-right: auto; margin-bottom: 14px; }
+  .ocard { border: 1px solid var(--line); border-radius: 12px; padding: 16px 20px; display: grid; gap: 4px; }
+  .ocard b { font-size: 22px; }
+  .cols.one { grid-template-columns: minmax(0, 760px); }
 </style>
