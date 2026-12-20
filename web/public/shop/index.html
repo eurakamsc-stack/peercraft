@@ -113,6 +113,7 @@ header{position:sticky}.top{position:relative}
 
 .back{display:inline-block;margin:20px 0 10px;font-weight:600;text-decoration:none;color:var(--soft)}
 .back:hover{color:var(--ink)}
+.trrow{margin:-4px 0 10px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}.trrow:has(#trBtn[hidden]){display:none}.trbtn{border:1px solid var(--line,#ddd);background:transparent;color:inherit;border-radius:999px;padding:6px 14px;font:inherit;font-size:14px;font-weight:600;cursor:pointer}.trbtn:hover{background:#f0efea}#trNote{color:var(--soft)}
 .pp{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:clamp(20px,4vw,48px);padding-bottom:48px}
 @media(max-width:820px){.pp{grid-template-columns:1fr}}
 .pp .im{aspect-ratio:1;border-radius:12px}
@@ -407,6 +408,46 @@ const T7 = {
     video: 'Video', customNote: 'Bu dükkân özel sipariş alıyor: PeerCraft uygulamasından mesaj gönder.', bundleItems: '{n} ürün al, %{m} kazan', bundleAmount: '{n} harca, %{m} kazan'},
 };
 for (const l in T7) Object.assign(T[l], T7[l]);
+// "Translate" on listings: done by the visitor's own browser (Chrome's built-in translator), free for everyone.
+const TR = {
+  en: {trTo: 'Translate to {l}', trOrig: 'Show original', trWait: 'Translating…', trNote: 'Translated by your browser'},
+  tr: {trTo: '{l} diline çevir', trOrig: 'Orijinalini göster', trWait: 'Çevriliyor…', trNote: 'Tarayıcın tarafından çevrildi'},
+  de: {trTo: 'Auf {l} übersetzen', trOrig: 'Original anzeigen', trWait: 'Wird übersetzt…', trNote: 'Von deinem Browser übersetzt'},
+  fr: {trTo: 'Traduire en {l}', trOrig: "Voir l'original", trWait: 'Traduction…', trNote: 'Traduit par votre navigateur'},
+  es: {trTo: 'Traducir al {l}', trOrig: 'Ver original', trWait: 'Traduciendo…', trNote: 'Traducido por tu navegador'},
+  it: {trTo: 'Traduci in {l}', trOrig: "Mostra l'originale", trWait: 'Traduzione…', trNote: 'Tradotto dal tuo browser'},
+  pt: {trTo: 'Traduzir para {l}', trOrig: 'Ver original', trWait: 'Traduzindo…', trNote: 'Traduzido pelo seu navegador'},
+  nl: {trTo: 'Vertalen naar het {l}', trOrig: 'Origineel tonen', trWait: 'Vertalen…', trNote: 'Vertaald door je browser'},
+  pl: {trTo: 'Przetłumacz na {l}', trOrig: 'Pokaż oryginał', trWait: 'Tłumaczenie…', trNote: 'Przetłumaczone przez przeglądarkę'},
+  ja: {trTo: '{l}に翻訳', trOrig: '原文を表示', trWait: '翻訳中…', trNote: 'ブラウザで翻訳されました'},
+};
+for (const l in TR) Object.assign(T[l], TR[l]);
+async function setupTranslate(p) {
+  const btn = $('#trBtn');
+  if (!btn || !('Translator' in self) || !('LanguageDetector' in self)) return;
+  try {
+    const det = await LanguageDetector.create();
+    const from = ((await det.detect(p.title + '\n' + (p.description || '').slice(0, 600)))[0] || {}).detectedLanguage;
+    if (!from || from === 'und' || from.split('-')[0] === lang) return;
+    if ((await Translator.availability({sourceLanguage: from, targetLanguage: lang})) === 'unavailable') return;
+    const T_ = t(), name = new Intl.DisplayNames([lang], {type: 'language'}).of(lang);
+    const label = T_.trTo.replace('{l}', name);
+    btn.textContent = '🌐 ' + label; btn.hidden = false;
+    const title = $('.ptitle'), desc = $('.side .desc');
+    const orig = [title.textContent, desc ? desc.textContent : ''];
+    let done = null, on = false;
+    btn.onclick = async () => {
+      if (on) { title.textContent = orig[0]; if (desc) desc.textContent = orig[1]; on = false; btn.textContent = '🌐 ' + label; $('#trNote').hidden = true; return; }
+      btn.disabled = true; btn.textContent = T_.trWait;
+      try {
+        if (!done) { const tr = await Translator.create({sourceLanguage: from, targetLanguage: lang}); done = [await tr.translate(orig[0]), orig[1] ? await tr.translate(orig[1]) : '']; }
+        title.textContent = done[0]; if (desc) { desc.textContent = done[1]; desc.closest('details').open = true; }
+        on = true; btn.textContent = T_.trOrig; $('#trNote').hidden = false;
+      } catch { btn.textContent = '🌐 ' + label; }
+      btn.disabled = false;
+    };
+  } catch {}
+}
 const t = () => Object.assign({}, T.en, T[lang]);
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -714,6 +755,7 @@ async function renderProduct(id) {
     <div class="side">
       ${sample ? `<div class="notice" role="status">${esc(T_.sampleNote)}</div>` : ''}
       <h1 class="ptitle${p.title.length > 70 ? " long" : ""}">${esc(p.title)}</h1>
+      <p class="trrow"><button class="trbtn" id="trBtn" type="button" hidden></button><small id="trNote" hidden>${esc(T_.trNote)}</small></p>
       ${st.vacation ? `<div class="vacnote"><b>${esc(T_.vacation)}</b>${st.vacation_note ? `<p>${esc(st.vacation_note)}</p>` : ''}</div>` : ''}
       <div class="price" id="ppPrice">${price(p)}</div>${p.price_fiat && st.currency && conv(1, st.currency) != null ? `<p class="fxnote">${esc(T_.fxNote.replace('{c}', viewCur()).replace('{s}', st.currency))}</p>` : ''}
       <div class="seller"><a class="slink" href="#/s/${encodeURIComponent(st.id)}">${esc(st.name)}</a>${sn ? `<span class="stars">${'★'.repeat(Math.round(savg))}${'☆'.repeat(5 - Math.round(savg))}</span>` : ''}</div>
@@ -738,11 +780,12 @@ async function renderProduct(id) {
   ${like.length ? `<section class="psec"><h2>${esc(T_.mayLike)}</h2><div class="grid">${like.map(card).join('')}</div></section>` : ''}
   ${listed ? `<p class="shop listed">${esc(T_.listedOn.replace('{n}', listed))}</p>` : ''}`;
   fillImages(main);
+  setupTranslate(p);
   // Photos: load extra ones on demand.
   const photos = [photo0];
   let cur = 0;
   const loadPh = async n => { if (photos[n] === undefined && !sample) photos[n] = await call('web_product_photo', {id: p.id, n}).catch(() => ''); return photos[n] || ''; };
-  const show = async n => {
+  const showPh = async n => {
     cur = (n + nPh) % nPh;
     const src = await loadPh(cur);
     const im = $('#mainPh'); const v = im.querySelector('video'); if (v) v.remove();
@@ -760,8 +803,8 @@ async function renderProduct(id) {
     if (!im.querySelector('video')) { const v = document.createElement('video'); Object.assign(v, {src: vsrc, controls: true, autoplay: true, muted: true, loop: true, playsInline: true}); v.className = 'pvid'; im.insertBefore(v, im.firstChild); }
     main.querySelectorAll('.thumbs button').forEach(b => b.classList.toggle('on', b === vb));
   };
-  main.querySelectorAll('.thumbs button[data-ph]').forEach(async (b, i) => { b.onclick = () => show(i); if (i) { const src = await loadPh(i); if (src) b.querySelector('img').src = src; } });
-  main.querySelectorAll('.arrow').forEach(b => b.onclick = () => show(cur + Number(b.dataset.step)));
+  main.querySelectorAll('.thumbs button[data-ph]').forEach(async (b, i) => { b.onclick = () => showPh(i); if (i) { const src = await loadPh(i); if (src) b.querySelector('img').src = src; } });
+  main.querySelectorAll('.arrow').forEach(b => b.onclick = () => showPh(cur + Number(b.dataset.step)));
   window.scrollTo(0, 0);
   wireCheckout(p);
 }
