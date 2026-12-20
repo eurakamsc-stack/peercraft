@@ -1,0 +1,552 @@
+{
+ "en": {
+  "tabTech": "Technology",
+  "tech": [
+   {
+    "h": "The secret behind 0%",
+    "qa": [
+     [
+      "How can a marketplace survive without taking a cut of your sales?",
+      "Big marketplaces are like a giant shopping mall: they pay enormous bills for their buildings (huge computer centres), so they take a slice of every sale. PeerCraft has no mall. Your shop is kept in the app on your own computer, and its window is shared between all PeerCraft computers, like neighbours. No mall to pay for, so no slice to take. Only Stripe or PayPal still charge their small usual fee."
+     ],
+     [
+      "Where is my shop actually kept? (Hint: not with us)",
+      "On your own computer, inside the PeerCraft app. A copy of your shop window is shared with other PeerCraft computers, so people can see it even when yours is off. Think of a street where every house keeps a copy of the notice board. The technology that makes this work is called Holochain."
+     ],
+     [
+      "If PeerCraft doesn't hold the money, who does?",
+      "You do, straight away. The buyer pays directly into your own Stripe or PayPal account, like handing cash across the counter. The money never stops at PeerCraft."
+     ],
+     [
+      "What happens to my shop if PeerCraft closed tomorrow?",
+      "Your shop keeps working. It lives on your computer and on other sellers' computers, not with us. And PeerCraft's code is public, so anyone could keep it going."
+     ],
+     [
+      "So is there really no company computer at all?",
+      "There is one: a helper computer that is always on, so the website can show shops at night when sellers' computers are off. It's just one more neighbour holding the same notice board everyone can see. It can't change your shop and can't read anything private."
+     ]
+    ]
+   },
+   {
+    "h": "Safe by design",
+    "qa": [
+     [
+      "Why can't a hacker steal everyone's data in one go?",
+      "Most big data leaks happen because one company keeps millions of accounts in one giant safe: break the safe, get everything. PeerCraft has no giant safe, everyone keeps their own things at home. No system in the world can honestly promise it can never be hacked, and we won't promise that either. But there is no single treasure chest to rob."
+     ],
+     [
+      "Could a stranger secretly change my prices?",
+      "No. Everything you publish carries your personal digital signature, like a wax seal that only you own. Every PeerCraft computer checks the seal, and a change without your seal is thrown away."
+     ],
+     [
+      "Who can read my customers' home addresses?",
+      "Only you. The buyer's address and e-mail go into a locked box that only your app has the key to. Everyone else, including us, only sees the locked box."
+     ],
+     [
+      "Will anyone at PeerCraft ever see a card number?",
+      "Never. Card and PayPal payments happen on Stripe's or PayPal's own secure pages. The card number never comes near PeerCraft."
+     ],
+     [
+      "What's the one thing I should do to protect my shop?",
+      "Your shop's key lives on your computer, like your house key lives in your pocket. Keep your computer updated and protected with a password, and press the backup button in Settings now and then. If your computer ever breaks, your shop comes back from the backup."
+     ]
+    ]
+   }
+  ]
+ },
+ "tr": {
+  "tabTech": "Teknoloji",
+  "tech": [
+   {
+    "h": "%0'ın sırrı",
+    "qa": [
+     [
+      "Bir pazaryeri satışlarından pay almadan nasıl ayakta kalabilir?",
+      "Büyük pazaryerleri dev bir alışveriş merkezi gibidir: binaları için (dev bilgisayar merkezleri) büyük faturalar öderler, bu yüzden her satıştan bir dilim alırlar. PeerCraft'ın alışveriş merkezi yok. Dükkânın kendi bilgisayarındaki uygulamada durur, vitrini de komşular gibi tüm PeerCraft bilgisayarları arasında paylaşılır. Ödenecek bina yok, alınacak dilim de yok. Sadece Stripe veya PayPal her zamanki küçük ücretini alır."
+     ],
+     [
+      "Dükkânım aslında nerede duruyor? (İpucu: bizde değil)",
+      "Kendi bilgisayarında, PeerCraft uygulamasının içinde. Dükkânının vitrininin bir kopyası diğer PeerCraft bilgisayarlarıyla paylaşılır, böylece senin bilgisayarın kapalıyken bile insanlar onu görebilir. Her evin mahalle ilan panosunun bir kopyasını tuttuğu bir sokak düşün. Bunu mümkün kılan teknolojinin adı Holochain."
+     ],
+     [
+      "Parayı PeerCraft tutmuyorsa kim tutuyor?",
+      "Sen, hemen. Alıcı parayı doğrudan senin Stripe veya PayPal hesabına öder; tezgâhın üstünden elden para vermek gibi. Para hiçbir zaman PeerCraft'ta durmaz."
+     ],
+     [
+      "PeerCraft yarın kapansa dükkânıma ne olur?",
+      "Dükkânın çalışmaya devam eder. Bizde değil, senin ve diğer satıcıların bilgisayarlarında duruyor. Üstelik PeerCraft'ın kodu herkese açık, isteyen herkes onu yaşatmaya devam edebilir."
+     ],
+     [
+      "Yani gerçekten hiç şirket bilgisayarı yok mu?",
+      "Bir tane var: sürekli açık bir yardımcı bilgisayar. Satıcıların bilgisayarları geceleri kapalıyken de site dükkânları gösterebilsin diye. O da herkesin görebildiği aynı ilan panosunu tutan bir komşu sadece. Dükkânını değiştiremez, gizli hiçbir şeyi okuyamaz."
+     ]
+    ]
+   },
+   {
+    "h": "Baştan güvenli",
+    "qa": [
+     [
+      "Bir hacker neden herkesin bilgisini tek seferde çalamaz?",
+      "Büyük veri sızıntılarının çoğu, bir şirketin milyonlarca hesabı tek bir dev kasada tutmasından olur: kasayı kır, her şeyi al. PeerCraft'ta dev kasa yok, herkes kendi eşyasını kendi evinde tutar. Dünyada hiçbir sistem dürüstçe \"asla hacklenemez\" diyemez, biz de demiyoruz. Ama soyulacak tek bir hazine sandığı yok."
+     ],
+     [
+      "Bir yabancı fiyatlarımı gizlice değiştirebilir mi?",
+      "Hayır. Yayınladığın her şey senin kişisel dijital imzanı taşır; sadece sende olan bir mum mühür gibi. Her PeerCraft bilgisayarı bu mührü kontrol eder, senin mührün olmayan değişiklik çöpe gider."
+     ],
+     [
+      "Müşterilerimin ev adreslerini kim okuyabilir?",
+      "Sadece sen. Alıcının adresi ve e-postası, anahtarı sadece senin uygulamanda olan kilitli bir kutuya konur. Biz dahil herkes sadece kilitli kutuyu görür."
+     ],
+     [
+      "PeerCraft'ta biri hiç kart numarası görür mü?",
+      "Asla. Kart ve PayPal ödemeleri Stripe'ın veya PayPal'ın kendi güvenli sayfalarında yapılır. Kart numarası PeerCraft'ın yanından bile geçmez."
+     ],
+     [
+      "Dükkânımı korumak için yapmam gereken tek şey ne?",
+      "Dükkânının anahtarı bilgisayarında durur, tıpkı ev anahtarının cebinde durması gibi. Bilgisayarını güncel tut ve şifreyle koru, arada bir de Ayarlar'daki yedekleme düğmesine bas. Bilgisayarın bir gün bozulursa dükkânın yedekten geri gelir."
+     ]
+    ]
+   }
+  ]
+ },
+ "de": {
+  "tabTech": "Technik",
+  "tech": [
+   {
+    "h": "Das Geheimnis hinter 0 %",
+    "qa": [
+     [
+      "Wie kann ein Marktplatz überleben, ohne an deinen Verkäufen mitzuverdienen?",
+      "Große Marktplätze sind wie ein riesiges Einkaufszentrum: Sie zahlen enorme Rechnungen für ihre Gebäude (riesige Rechenzentren), darum nehmen sie von jedem Verkauf ein Stück. PeerCraft hat kein Einkaufszentrum. Dein Shop liegt in der App auf deinem eigenen Computer, und sein Schaufenster wird zwischen allen PeerCraft-Computern geteilt, wie unter Nachbarn. Kein Gebäude zu bezahlen, also kein Stück abzugeben. Nur Stripe oder PayPal nehmen ihre übliche kleine Gebühr."
+     ],
+     [
+      "Wo liegt mein Shop eigentlich? (Tipp: nicht bei uns)",
+      "Auf deinem eigenen Computer, in der PeerCraft-App. Eine Kopie deines Schaufensters wird mit anderen PeerCraft-Computern geteilt, damit man es auch sieht, wenn deiner aus ist. Stell dir eine Straße vor, in der jedes Haus eine Kopie des Aushangs hat. Die Technik dahinter heißt Holochain."
+     ],
+     [
+      "Wenn PeerCraft das Geld nicht hat, wer dann?",
+      "Du, sofort. Der Käufer zahlt direkt auf dein eigenes Stripe- oder PayPal-Konto, wie Bargeld über die Theke. Das Geld macht nie Halt bei PeerCraft."
+     ],
+     [
+      "Was passiert mit meinem Shop, wenn PeerCraft morgen schließt?",
+      "Dein Shop läuft weiter. Er liegt auf deinem Computer und den Computern anderer Verkäufer, nicht bei uns. Und der Code von PeerCraft ist öffentlich, jeder könnte ihn weiterbetreiben."
+     ],
+     [
+      "Gibt es also wirklich gar keinen Firmencomputer?",
+      "Es gibt einen: einen Helfer-Computer, der immer an ist, damit die Website Shops auch nachts zeigt, wenn die Computer der Verkäufer aus sind. Er ist nur ein weiterer Nachbar mit demselben Aushang, den jeder sehen kann. Er kann deinen Shop nicht ändern und nichts Privates lesen."
+     ]
+    ]
+   },
+   {
+    "h": "Sicher von Anfang an",
+    "qa": [
+     [
+      "Warum kann ein Hacker nicht alle Daten auf einmal stehlen?",
+      "Die meisten großen Datenlecks passieren, weil eine Firma Millionen Konten in einem riesigen Tresor aufbewahrt: Tresor knacken, alles haben. PeerCraft hat keinen riesigen Tresor, jeder bewahrt seine Sachen zu Hause auf. Kein System der Welt kann ehrlich versprechen, nie gehackt zu werden, und wir versprechen das auch nicht. Aber es gibt keine einzelne Schatztruhe zum Ausrauben."
+     ],
+     [
+      "Könnte ein Fremder heimlich meine Preise ändern?",
+      "Nein. Alles, was du veröffentlichst, trägt deine persönliche digitale Unterschrift, wie ein Wachssiegel, das nur du hast. Jeder PeerCraft-Computer prüft das Siegel, und eine Änderung ohne dein Siegel wird verworfen."
+     ],
+     [
+      "Wer kann die Wohnadressen meiner Kunden lesen?",
+      "Nur du. Adresse und E-Mail des Käufers kommen in eine verschlossene Box, deren Schlüssel nur deine App hat. Alle anderen, auch wir, sehen nur die verschlossene Box."
+     ],
+     [
+      "Sieht bei PeerCraft jemals jemand eine Kartennummer?",
+      "Niemals. Karten- und PayPal-Zahlungen laufen auf den eigenen sicheren Seiten von Stripe oder PayPal. Die Kartennummer kommt PeerCraft nie nahe."
+     ],
+     [
+      "Was ist das Wichtigste, um meinen Shop zu schützen?",
+      "Der Schlüssel deines Shops liegt auf deinem Computer, so wie dein Hausschlüssel in deiner Tasche. Halte deinen Computer aktuell und mit Passwort geschützt, und drück ab und zu die Sicherungs-Schaltfläche in den Einstellungen. Geht dein Computer kaputt, kommt dein Shop aus der Sicherung zurück."
+     ]
+    ]
+   }
+  ]
+ },
+ "fr": {
+  "tabTech": "Technologie",
+  "tech": [
+   {
+    "h": "Le secret du 0 %",
+    "qa": [
+     [
+      "Comment une place de marché peut-elle vivre sans prendre une part de vos ventes ?",
+      "Les grandes places de marché sont comme un immense centre commercial : elles paient d'énormes factures pour leurs bâtiments (de gigantesques centres informatiques), alors elles prennent une part de chaque vente. PeerCraft n'a pas de centre commercial. Votre boutique est gardée dans l'application sur votre propre ordinateur, et sa vitrine est partagée entre tous les ordinateurs PeerCraft, comme entre voisins. Pas de bâtiment à payer, donc pas de part à prendre. Seuls Stripe ou PayPal gardent leurs petits frais habituels."
+     ],
+     [
+      "Où est vraiment gardée ma boutique ? (Indice : pas chez nous)",
+      "Sur votre propre ordinateur, dans l'application PeerCraft. Une copie de votre vitrine est partagée avec les autres ordinateurs PeerCraft, pour qu'on la voie même quand le vôtre est éteint. Imaginez une rue où chaque maison garde une copie du tableau d'affichage. La technologie derrière s'appelle Holochain."
+     ],
+     [
+      "Si PeerCraft ne garde pas l'argent, qui le garde ?",
+      "Vous, tout de suite. L'acheteur paie directement sur votre propre compte Stripe ou PayPal, comme de l'argent tendu par-dessus le comptoir. L'argent ne s'arrête jamais chez PeerCraft."
+     ],
+     [
+      "Que devient ma boutique si PeerCraft fermait demain ?",
+      "Votre boutique continue de fonctionner. Elle est sur votre ordinateur et sur ceux des autres vendeurs, pas chez nous. Et le code de PeerCraft est public : n'importe qui pourrait le faire vivre."
+     ],
+     [
+      "Il n'y a donc vraiment aucun ordinateur de l'entreprise ?",
+      "Il y en a un : un ordinateur assistant toujours allumé, pour que le site montre les boutiques la nuit quand les ordinateurs des vendeurs sont éteints. C'est juste un voisin de plus avec le même tableau d'affichage que tout le monde voit. Il ne peut pas modifier votre boutique ni lire quoi que ce soit de privé."
+     ]
+    ]
+   },
+   {
+    "h": "Sûr dès la conception",
+    "qa": [
+     [
+      "Pourquoi un pirate ne peut-il pas voler les données de tout le monde d'un coup ?",
+      "La plupart des grandes fuites arrivent parce qu'une entreprise garde des millions de comptes dans un seul coffre géant : on force le coffre, on prend tout. PeerCraft n'a pas de coffre géant, chacun garde ses affaires chez soi. Aucun système au monde ne peut honnêtement promettre de ne jamais être piraté, et nous ne le promettons pas non plus. Mais il n'y a pas de coffre au trésor unique à dévaliser."
+     ],
+     [
+      "Un inconnu pourrait-il changer mes prix en secret ?",
+      "Non. Tout ce que vous publiez porte votre signature numérique personnelle, comme un sceau de cire que vous seul possédez. Chaque ordinateur PeerCraft vérifie le sceau, et une modification sans votre sceau est jetée."
+     ],
+     [
+      "Qui peut lire l'adresse de mes clients ?",
+      "Vous seul. L'adresse et l'e-mail de l'acheteur sont mis dans une boîte fermée dont seule votre application a la clé. Tous les autres, nous compris, ne voient que la boîte fermée."
+     ],
+     [
+      "Quelqu'un chez PeerCraft verra-t-il un jour un numéro de carte ?",
+      "Jamais. Les paiements par carte et PayPal se font sur les pages sécurisées de Stripe ou de PayPal. Le numéro de carte n'approche jamais PeerCraft."
+     ],
+     [
+      "Quelle est la chose à faire pour protéger ma boutique ?",
+      "La clé de votre boutique est sur votre ordinateur, comme la clé de votre maison est dans votre poche. Gardez votre ordinateur à jour et protégé par un mot de passe, et appuyez de temps en temps sur le bouton de sauvegarde dans les Réglages. Si votre ordinateur tombe en panne, votre boutique revient grâce à la sauvegarde."
+     ]
+    ]
+   }
+  ]
+ },
+ "es": {
+  "tabTech": "Tecnología",
+  "tech": [
+   {
+    "h": "El secreto del 0 %",
+    "qa": [
+     [
+      "¿Cómo puede sobrevivir un mercado sin quedarse una parte de tus ventas?",
+      "Los grandes mercados son como un centro comercial gigante: pagan facturas enormes por sus edificios (enormes centros de ordenadores), así que se quedan una parte de cada venta. PeerCraft no tiene centro comercial. Tu tienda se guarda en la aplicación de tu propio ordenador y su escaparate se comparte entre todos los ordenadores de PeerCraft, como entre vecinos. Sin edificio que pagar, no hay parte que quitarte. Solo Stripe o PayPal cobran su pequeña comisión habitual."
+     ],
+     [
+      "¿Dónde se guarda realmente mi tienda? (Pista: no con nosotros)",
+      "En tu propio ordenador, dentro de la aplicación PeerCraft. Una copia de tu escaparate se comparte con otros ordenadores de PeerCraft para que la gente lo vea aunque el tuyo esté apagado. Imagina una calle donde cada casa guarda una copia del tablón de anuncios. La tecnología que lo hace posible se llama Holochain."
+     ],
+     [
+      "Si PeerCraft no guarda el dinero, ¿quién lo guarda?",
+      "Tú, al momento. El comprador paga directamente en tu propia cuenta de Stripe o PayPal, como darte el dinero en mano en el mostrador. El dinero nunca se detiene en PeerCraft."
+     ],
+     [
+      "¿Qué pasa con mi tienda si PeerCraft cerrara mañana?",
+      "Tu tienda sigue funcionando. Está en tu ordenador y en los de otros vendedores, no con nosotros. Y el código de PeerCraft es público: cualquiera podría mantenerlo vivo."
+     ],
+     [
+      "Entonces, ¿de verdad no hay ningún ordenador de la empresa?",
+      "Hay uno: un ordenador ayudante siempre encendido, para que la web muestre las tiendas de noche cuando los ordenadores de los vendedores están apagados. Es solo un vecino más con el mismo tablón que todos pueden ver. No puede cambiar tu tienda ni leer nada privado."
+     ]
+    ]
+   },
+   {
+    "h": "Seguro desde el diseño",
+    "qa": [
+     [
+      "¿Por qué un hacker no puede robar los datos de todos de una vez?",
+      "La mayoría de las grandes filtraciones ocurren porque una empresa guarda millones de cuentas en una caja fuerte gigante: rompes la caja y te llevas todo. PeerCraft no tiene caja fuerte gigante, cada uno guarda sus cosas en su casa. Ningún sistema del mundo puede prometer con honestidad que nunca será hackeado, y nosotros tampoco lo prometemos. Pero no hay un único cofre del tesoro que robar."
+     ],
+     [
+      "¿Podría un desconocido cambiar mis precios en secreto?",
+      "No. Todo lo que publicas lleva tu firma digital personal, como un sello de lacre que solo tú tienes. Cada ordenador de PeerCraft comprueba el sello y un cambio sin tu sello se descarta."
+     ],
+     [
+      "¿Quién puede leer las direcciones de mis clientes?",
+      "Solo tú. La dirección y el correo del comprador van en una caja cerrada cuya llave solo tiene tu aplicación. Todos los demás, incluidos nosotros, solo ven la caja cerrada."
+     ],
+     [
+      "¿Alguien en PeerCraft verá alguna vez un número de tarjeta?",
+      "Nunca. Los pagos con tarjeta y PayPal se hacen en las páginas seguras de Stripe o PayPal. El número de tarjeta nunca se acerca a PeerCraft."
+     ],
+     [
+      "¿Qué es lo único que debo hacer para proteger mi tienda?",
+      "La llave de tu tienda está en tu ordenador, como la llave de casa está en tu bolsillo. Mantén tu ordenador actualizado y protegido con contraseña, y pulsa de vez en cuando el botón de copia de seguridad en Ajustes. Si tu ordenador se estropea, tu tienda vuelve desde la copia."
+     ]
+    ]
+   }
+  ]
+ },
+ "it": {
+  "tabTech": "Tecnologia",
+  "tech": [
+   {
+    "h": "Il segreto dello 0%",
+    "qa": [
+     [
+      "Come può un marketplace vivere senza prendere una parte delle tue vendite?",
+      "I grandi marketplace sono come un enorme centro commerciale: pagano bollette enormi per i loro edifici (giganteschi centri di computer), quindi prendono una fetta di ogni vendita. PeerCraft non ha un centro commerciale. Il tuo negozio è nell'app sul tuo computer e la sua vetrina è condivisa tra tutti i computer PeerCraft, come tra vicini. Nessun edificio da pagare, quindi nessuna fetta da prendere. Solo Stripe o PayPal trattengono la loro piccola commissione abituale."
+     ],
+     [
+      "Dove si trova davvero il mio negozio? (Indizio: non da noi)",
+      "Sul tuo computer, dentro l'app PeerCraft. Una copia della tua vetrina è condivisa con gli altri computer PeerCraft, così la gente la vede anche quando il tuo è spento. Immagina una via dove ogni casa tiene una copia della bacheca. La tecnologia che lo rende possibile si chiama Holochain."
+     ],
+     [
+      "Se PeerCraft non tiene i soldi, chi li tiene?",
+      "Tu, subito. L'acquirente paga direttamente sul tuo conto Stripe o PayPal, come darti i contanti al bancone. I soldi non si fermano mai da PeerCraft."
+     ],
+     [
+      "Cosa succede al mio negozio se PeerCraft chiudesse domani?",
+      "Il tuo negozio continua a funzionare. È sul tuo computer e su quelli degli altri venditori, non da noi. E il codice di PeerCraft è pubblico: chiunque potrebbe tenerlo in vita."
+     ],
+     [
+      "Quindi davvero non c'è nessun computer dell'azienda?",
+      "Ce n'è uno: un computer aiutante sempre acceso, perché il sito mostri i negozi di notte quando i computer dei venditori sono spenti. È solo un vicino in più con la stessa bacheca che tutti vedono. Non può cambiare il tuo negozio né leggere nulla di privato."
+     ]
+    ]
+   },
+   {
+    "h": "Sicuro per progetto",
+    "qa": [
+     [
+      "Perché un hacker non può rubare i dati di tutti in un colpo solo?",
+      "La maggior parte delle grandi fughe di dati avviene perché un'azienda tiene milioni di account in un'unica cassaforte gigante: scassini la cassaforte, prendi tutto. PeerCraft non ha una cassaforte gigante, ognuno tiene le sue cose a casa. Nessun sistema al mondo può promettere onestamente di non essere mai hackerato, e non lo promettiamo nemmeno noi. Ma non c'è un unico forziere da svaligiare."
+     ],
+     [
+      "Uno sconosciuto potrebbe cambiare di nascosto i miei prezzi?",
+      "No. Tutto ciò che pubblichi porta la tua firma digitale personale, come un sigillo di ceralacca che hai solo tu. Ogni computer PeerCraft controlla il sigillo e una modifica senza il tuo sigillo viene buttata via."
+     ],
+     [
+      "Chi può leggere gli indirizzi dei miei clienti?",
+      "Solo tu. Indirizzo ed e-mail dell'acquirente finiscono in una scatola chiusa la cui chiave ce l'ha solo la tua app. Tutti gli altri, noi compresi, vedono solo la scatola chiusa."
+     ],
+     [
+      "Qualcuno in PeerCraft vedrà mai un numero di carta?",
+      "Mai. I pagamenti con carta e PayPal avvengono sulle pagine sicure di Stripe o PayPal. Il numero della carta non si avvicina mai a PeerCraft."
+     ],
+     [
+      "Qual è l'unica cosa da fare per proteggere il mio negozio?",
+      "La chiave del tuo negozio è sul tuo computer, come la chiave di casa è nella tua tasca. Tieni il computer aggiornato e protetto da password, e premi ogni tanto il pulsante di backup nelle Impostazioni. Se il computer si rompe, il negozio torna dal backup."
+     ]
+    ]
+   }
+  ]
+ },
+ "pt": {
+  "tabTech": "Tecnologia",
+  "tech": [
+   {
+    "h": "O segredo dos 0%",
+    "qa": [
+     [
+      "Como um marketplace sobrevive sem ficar com parte das suas vendas?",
+      "Os grandes marketplaces são como um shopping gigante: pagam contas enormes pelos seus prédios (enormes centros de computadores), por isso ficam com uma fatia de cada venda. O PeerCraft não tem shopping. Sua loja fica no aplicativo do seu próprio computador e a vitrine é compartilhada entre todos os computadores do PeerCraft, como entre vizinhos. Sem prédio para pagar, não há fatia para tirar. Só a Stripe ou o PayPal cobram sua pequena taxa de sempre."
+     ],
+     [
+      "Onde minha loja fica de verdade? (Dica: não com a gente)",
+      "No seu próprio computador, dentro do aplicativo PeerCraft. Uma cópia da sua vitrine é compartilhada com outros computadores do PeerCraft, para que as pessoas a vejam mesmo quando o seu está desligado. Imagine uma rua onde cada casa guarda uma cópia do mural de avisos. A tecnologia que faz isso funcionar se chama Holochain."
+     ],
+     [
+      "Se o PeerCraft não guarda o dinheiro, quem guarda?",
+      "Você, na hora. O comprador paga direto na sua própria conta Stripe ou PayPal, como entregar o dinheiro no balcão. O dinheiro nunca para no PeerCraft."
+     ],
+     [
+      "O que acontece com minha loja se o PeerCraft fechasse amanhã?",
+      "Sua loja continua funcionando. Ela está no seu computador e nos de outros vendedores, não com a gente. E o código do PeerCraft é público: qualquer pessoa poderia mantê-lo vivo."
+     ],
+     [
+      "Então não existe mesmo nenhum computador da empresa?",
+      "Existe um: um computador ajudante sempre ligado, para o site mostrar as lojas à noite quando os computadores dos vendedores estão desligados. É só mais um vizinho com o mesmo mural que todos podem ver. Ele não pode mudar sua loja nem ler nada privado."
+     ]
+    ]
+   },
+   {
+    "h": "Seguro desde o início",
+    "qa": [
+     [
+      "Por que um hacker não consegue roubar os dados de todos de uma vez?",
+      "A maioria dos grandes vazamentos acontece porque uma empresa guarda milhões de contas num único cofre gigante: arrombou o cofre, levou tudo. O PeerCraft não tem cofre gigante, cada um guarda suas coisas em casa. Nenhum sistema do mundo pode prometer com honestidade que nunca será hackeado, e nós também não prometemos. Mas não há um único baú do tesouro para roubar."
+     ],
+     [
+      "Um estranho poderia mudar meus preços escondido?",
+      "Não. Tudo o que você publica leva sua assinatura digital pessoal, como um selo de cera que só você tem. Cada computador do PeerCraft confere o selo, e uma mudança sem o seu selo é jogada fora."
+     ],
+     [
+      "Quem pode ler o endereço dos meus clientes?",
+      "Só você. O endereço e o e-mail do comprador vão para uma caixa trancada cuja chave só o seu aplicativo tem. Todos os outros, inclusive nós, só veem a caixa trancada."
+     ],
+     [
+      "Alguém no PeerCraft vai ver um número de cartão?",
+      "Nunca. Pagamentos com cartão e PayPal acontecem nas páginas seguras da Stripe ou do PayPal. O número do cartão nunca chega perto do PeerCraft."
+     ],
+     [
+      "Qual é a única coisa que devo fazer para proteger minha loja?",
+      "A chave da sua loja fica no seu computador, como a chave de casa fica no seu bolso. Mantenha o computador atualizado e protegido por senha, e aperte de vez em quando o botão de backup nas Configurações. Se o computador quebrar, sua loja volta pelo backup."
+     ]
+    ]
+   }
+  ]
+ },
+ "nl": {
+  "tabTech": "Technologie",
+  "tech": [
+   {
+    "h": "Het geheim achter 0%",
+    "qa": [
+     [
+      "Hoe kan een marktplaats bestaan zonder een deel van je verkopen te nemen?",
+      "Grote marktplaatsen zijn als een enorm winkelcentrum: ze betalen gigantische rekeningen voor hun gebouwen (enorme computercentra), dus nemen ze een stukje van elke verkoop. PeerCraft heeft geen winkelcentrum. Je winkel staat in de app op je eigen computer en de etalage wordt gedeeld tussen alle PeerCraft-computers, zoals tussen buren. Geen gebouw om te betalen, dus geen stukje om te nemen. Alleen Stripe of PayPal rekenen hun gewone kleine kosten."
+     ],
+     [
+      "Waar staat mijn winkel eigenlijk? (Hint: niet bij ons)",
+      "Op je eigen computer, in de PeerCraft-app. Een kopie van je etalage wordt gedeeld met andere PeerCraft-computers, zodat mensen hem zien ook als de jouwe uit staat. Denk aan een straat waar elk huis een kopie van het prikbord bewaart. De technologie hierachter heet Holochain."
+     ],
+     [
+      "Als PeerCraft het geld niet heeft, wie dan wel?",
+      "Jij, meteen. De koper betaalt rechtstreeks op je eigen Stripe- of PayPal-account, zoals contant geld over de toonbank. Het geld stopt nooit bij PeerCraft."
+     ],
+     [
+      "Wat gebeurt er met mijn winkel als PeerCraft morgen zou stoppen?",
+      "Je winkel blijft werken. Hij staat op jouw computer en op die van andere verkopers, niet bij ons. En de code van PeerCraft is openbaar: iedereen kan hem in leven houden."
+     ],
+     [
+      "Is er dan echt helemaal geen bedrijfscomputer?",
+      "Er is er één: een hulpcomputer die altijd aan staat, zodat de website 's nachts winkels kan tonen als de computers van verkopers uit staan. Het is gewoon nog een buur met hetzelfde prikbord dat iedereen kan zien. Hij kan je winkel niet wijzigen en niets privés lezen."
+     ]
+    ]
+   },
+   {
+    "h": "Veilig vanaf het begin",
+    "qa": [
+     [
+      "Waarom kan een hacker niet ieders gegevens in één keer stelen?",
+      "De meeste grote datalekken gebeuren omdat één bedrijf miljoenen accounts in één reuzenkluis bewaart: kluis open, alles weg. PeerCraft heeft geen reuzenkluis, iedereen bewaart zijn spullen thuis. Geen enkel systeem ter wereld kan eerlijk beloven nooit gehackt te worden, en wij beloven dat ook niet. Maar er is geen enkele schatkist om te beroven."
+     ],
+     [
+      "Kan een vreemde stiekem mijn prijzen veranderen?",
+      "Nee. Alles wat je publiceert draagt jouw persoonlijke digitale handtekening, zoals een lakzegel dat alleen jij hebt. Elke PeerCraft-computer controleert het zegel en een wijziging zonder jouw zegel wordt weggegooid."
+     ],
+     [
+      "Wie kan de adressen van mijn klanten lezen?",
+      "Alleen jij. Het adres en e-mailadres van de koper gaan in een afgesloten doos waarvan alleen jouw app de sleutel heeft. Alle anderen, wij ook, zien alleen de dichte doos."
+     ],
+     [
+      "Ziet iemand bij PeerCraft ooit een kaartnummer?",
+      "Nooit. Kaart- en PayPal-betalingen gebeuren op de eigen beveiligde pagina's van Stripe of PayPal. Het kaartnummer komt nooit in de buurt van PeerCraft."
+     ],
+     [
+      "Wat is het enige dat ik moet doen om mijn winkel te beschermen?",
+      "De sleutel van je winkel staat op je computer, zoals je huissleutel in je zak zit. Houd je computer bijgewerkt en beveiligd met een wachtwoord, en druk af en toe op de back-upknop in Instellingen. Gaat je computer kapot, dan komt je winkel terug uit de back-up."
+     ]
+    ]
+   }
+  ]
+ },
+ "pl": {
+  "tabTech": "Technologia",
+  "tech": [
+   {
+    "h": "Sekret 0%",
+    "qa": [
+     [
+      "Jak platforma może przetrwać, nie biorąc części z twojej sprzedaży?",
+      "Duże platformy są jak ogromne centrum handlowe: płacą gigantyczne rachunki za swoje budynki (wielkie centra komputerowe), więc biorą kawałek z każdej sprzedaży. PeerCraft nie ma centrum handlowego. Twój sklep jest w aplikacji na twoim komputerze, a jego witryna jest dzielona między wszystkie komputery PeerCraft, jak między sąsiadami. Nie ma budynku do opłacenia, więc nie ma kawałka do zabrania. Tylko Stripe lub PayPal pobierają swoją zwykłą małą opłatę."
+     ],
+     [
+      "Gdzie właściwie jest mój sklep? (Podpowiedź: nie u nas)",
+      "Na twoim własnym komputerze, w aplikacji PeerCraft. Kopia twojej witryny jest dzielona z innymi komputerami PeerCraft, żeby ludzie widzieli ją także wtedy, gdy twój jest wyłączony. Wyobraź sobie ulicę, na której każdy dom ma kopię tablicy ogłoszeń. Ta technologia nazywa się Holochain."
+     ],
+     [
+      "Jeśli PeerCraft nie trzyma pieniędzy, to kto?",
+      "Ty, od razu. Kupujący płaci bezpośrednio na twoje własne konto Stripe lub PayPal, jak gotówką przez ladę. Pieniądze nigdy nie zatrzymują się w PeerCraft."
+     ],
+     [
+      "Co stanie się z moim sklepem, gdyby PeerCraft jutro zniknął?",
+      "Twój sklep działa dalej. Jest na twoim komputerze i na komputerach innych sprzedawców, nie u nas. A kod PeerCraft jest publiczny: każdy mógłby go dalej utrzymywać."
+     ],
+     [
+      "Czyli naprawdę nie ma żadnego firmowego komputera?",
+      "Jest jeden: komputer pomocnik, zawsze włączony, żeby strona pokazywała sklepy w nocy, gdy komputery sprzedawców są wyłączone. To tylko kolejny sąsiad z tą samą tablicą, którą każdy widzi. Nie może zmienić twojego sklepu ani przeczytać niczego prywatnego."
+     ]
+    ]
+   },
+   {
+    "h": "Bezpieczny od podstaw",
+    "qa": [
+     [
+      "Dlaczego haker nie może ukraść danych wszystkich naraz?",
+      "Większość dużych wycieków zdarza się, bo jedna firma trzyma miliony kont w jednym wielkim sejfie: włamiesz się do sejfu, masz wszystko. PeerCraft nie ma wielkiego sejfu, każdy trzyma swoje rzeczy u siebie. Żaden system na świecie nie może uczciwie obiecać, że nigdy nie zostanie zhakowany, i my też tego nie obiecujemy. Ale nie ma jednej skrzyni ze skarbem do obrabowania."
+     ],
+     [
+      "Czy ktoś obcy może po cichu zmienić moje ceny?",
+      "Nie. Wszystko, co publikujesz, ma twój osobisty podpis cyfrowy, jak pieczęć lakowa, którą masz tylko ty. Każdy komputer PeerCraft sprawdza pieczęć, a zmiana bez twojej pieczęci trafia do kosza."
+     ],
+     [
+      "Kto może przeczytać adresy moich klientów?",
+      "Tylko ty. Adres i e-mail kupującego trafiają do zamkniętego pudełka, do którego klucz ma tylko twoja aplikacja. Wszyscy inni, łącznie z nami, widzą tylko zamknięte pudełko."
+     ],
+     [
+      "Czy ktoś w PeerCraft kiedyś zobaczy numer karty?",
+      "Nigdy. Płatności kartą i PayPal odbywają się na bezpiecznych stronach Stripe lub PayPal. Numer karty nigdy nie zbliża się do PeerCraft."
+     ],
+     [
+      "Jaka jest jedna rzecz, którą powinienem zrobić, by chronić sklep?",
+      "Klucz do sklepu jest na twoim komputerze, tak jak klucz do domu w twojej kieszeni. Aktualizuj komputer, chroń go hasłem i co jakiś czas naciśnij przycisk kopii zapasowej w Ustawieniach. Jeśli komputer się zepsuje, sklep wróci z kopii."
+     ]
+    ]
+   }
+  ]
+ },
+ "ja": {
+  "tabTech": "技術",
+  "tech": [
+   {
+    "h": "手数料0%のひみつ",
+    "qa": [
+     [
+      "売上から手数料を取らずに、どうやってマーケットが成り立つの？",
+      "大きなマーケットプレイスは巨大なショッピングモールのようなもの。建物（巨大なコンピューターセンター）に莫大な費用を払うので、売上ごとに取り分を取ります。PeerCraftにはモールがありません。ショップはあなたのパソコンのアプリの中にあり、ショーウィンドウはご近所同士のように全PeerCraftパソコンで共有されます。払う建物がないから、取る分もありません。StripeやPayPalのいつもの小さな手数料だけはかかります。"
+     ],
+     [
+      "私のショップは実際どこにあるの？（ヒント：私たちのところではありません）",
+      "あなた自身のパソコンの、PeerCraftアプリの中です。ショーウィンドウのコピーがほかのPeerCraftパソコンと共有されるので、あなたのパソコンが消えていても見てもらえます。どの家も町内の掲示板のコピーを持っている通りを想像してください。これを可能にする技術の名前はHolochainです。"
+     ],
+     [
+      "PeerCraftがお金を預からないなら、誰が？",
+      "あなたです、すぐに。購入者はあなた自身のStripeやPayPalへ直接支払います。カウンター越しに現金を手渡すのと同じです。お金がPeerCraftに立ち寄ることはありません。"
+     ],
+     [
+      "もし明日PeerCraftがなくなったら、私のショップは？",
+      "ショップは動き続けます。私たちではなく、あなたやほかの出品者のパソコンにあるからです。しかもPeerCraftのコードは公開されているので、誰でも動かし続けられます。"
+     ],
+     [
+      "じゃあ会社のパソコンは本当に一台もないの？",
+      "一台だけあります。出品者のパソコンが消えている夜でもサイトにショップを表示するための、いつも動いているお手伝いのパソコンです。誰でも見られる同じ掲示板を持つご近所さんのひとりにすぎず、ショップを変えることも、非公開の情報を読むこともできません。"
+     ]
+    ]
+   },
+   {
+    "h": "はじめから安全に",
+    "qa": [
+     [
+      "なぜハッカーは全員のデータを一度に盗めないの？",
+      "大きな情報漏えいの多くは、ひとつの会社が何百万ものアカウントを巨大な金庫ひとつにしまっているから起きます。金庫を破れば全部手に入るのです。PeerCraftには巨大な金庫がなく、みんな自分の物を自分の家に置いています。「絶対にハッキングされない」と正直に約束できるシステムは世界にありませんし、私たちも約束しません。でも、狙われる宝箱がひとつもないのです。"
+     ],
+     [
+      "知らない人がこっそり私の価格を変えられる？",
+      "いいえ。あなたが公開するものにはすべて、あなただけが持つ封蝋のような個人のデジタル署名が付きます。どのPeerCraftパソコンも署名を確認し、あなたの署名のない変更は捨てられます。"
+     ],
+     [
+      "お客様の住所を読めるのは誰？",
+      "あなただけです。購入者の住所とメールは、あなたのアプリだけが鍵を持つ鍵付きの箱に入ります。私たちを含め、ほかの人には閉じた箱しか見えません。"
+     ],
+     [
+      "PeerCraftの誰かがカード番号を見ることはある？",
+      "決してありません。カードやPayPalの支払いはStripeやPayPal自身の安全なページで行われます。カード番号がPeerCraftに近づくことはありません。"
+     ],
+     [
+      "ショップを守るために、ひとつだけするべきことは？",
+      "ショップの鍵はあなたのパソコンにあります。家の鍵がポケットにあるのと同じです。パソコンを最新に保ち、パスワードで守り、ときどき設定のバックアップボタンを押してください。もしパソコンが壊れても、ショップはバックアップから戻ります。"
+     ]
+    ]
+   }
+  ]
+ }
+}

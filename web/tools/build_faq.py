@@ -6,6 +6,9 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 L = {}
 for f in sorted(glob.glob(os.path.join(HERE, "faq_*.json"))):
     L.update(json.load(open(f, encoding="utf-8")))
+# Technology tab (tabTech + tech) per language, merged into each language.
+for l, v in json.load(open(os.path.join(HERE, "tech_faq.json"), encoding="utf-8")).items():
+    L[l].update(v)
 data = json.dumps(L, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
 en = L["en"]
 page = """<!DOCTYPE html>
@@ -38,10 +41,10 @@ select{font:inherit;font-size:14px;border:1px solid #d6d6d6;border-radius:99px;p
 .hero h1{font-weight:600;font-size:clamp(40px,5.6vw,88px);line-height:.98;letter-spacing:-.045em;max-width:12ch}
 .hero p{max-width:40ch;color:#6b6b6b;font-size:18px;line-height:1.5}
 /* big switch */
-.switch{display:grid;grid-template-columns:1fr 1fr;gap:14px;padding:0 3.4vw;margin-top:-1px;background:#fff}
+.switch{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;padding:0 3.4vw;margin-top:-1px;background:#fff}
 .switch button{font:inherit;text-align:left;border:0;cursor:pointer;border-radius:22px 22px 0 0;padding:26px 30px 30px;background:#efefec;color:#6b6b6b;transition:background .2s,color .2s}
 .switch button .mono{display:block;margin-bottom:10px}
-.switch button b{display:block;font-weight:800;font-size:clamp(30px,4.4vw,68px);letter-spacing:-.045em;line-height:.95;text-transform:uppercase}
+.switch button b{display:block;font-weight:800;font-size:clamp(20px,3.4vw,56px);overflow-wrap:break-word;hyphens:auto;letter-spacing:-.045em;line-height:.95;text-transform:uppercase}
 .switch button:hover{color:#111}
 .switch button[aria-selected=true]{background:#111;color:#ececec}
 .switch button[aria-selected=true] .mono{color:#ff5b1f}
@@ -68,7 +71,7 @@ footer{padding:60px 3.4vw 26px;overflow:hidden}
 footer .big{font-weight:800;font-size:clamp(60px,17.5vw,300px);letter-spacing:-.06em;line-height:.8;text-transform:uppercase;white-space:nowrap}
 .foot{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-top:26px;font-size:14px;color:#777}.foot a{text-decoration:none}
 @media (max-width:1000px){.strip{grid-template-columns:repeat(5,1fr)}.strip .x{display:none}.hero{flex-direction:column;align-items:flex-start}.group{grid-template-columns:1fr}.gh{position:static}}
-@media (max-width:560px){.strip,.hero,.switch,.panel,.cta,footer{padding-left:18px;padding-right:18px}.strip{gap:8px}.card .mono{display:none}.card{justify-content:center}.switch{gap:8px}.switch button{padding:18px 16px 22px;border-radius:16px 16px 0 0}.switch .mono{display:none}summary{padding:18px}details p{padding:0 18px 20px}}
+@media (max-width:560px){.strip,.hero,.switch,.panel,.cta,footer{padding-left:18px;padding-right:18px}.strip{gap:8px}.card .mono{display:none}.card{justify-content:center}.switch{gap:8px}.switch button{padding:18px 16px 22px;border-radius:16px 16px 0 0}.switch .mono{display:none}.switch button b{font-size:16px;line-height:1.05}summary{padding:18px}details p{padding:0 18px 20px}}
 @media (prefers-reduced-motion:reduce){.tile{animation:none;opacity:1;transform:none}}
 </style>
 </head>
@@ -89,10 +92,11 @@ footer .big{font-weight:800;font-size:clamp(60px,17.5vw,300px);letter-spacing:-.
 </div>
 <div class="hero"><h1 id="h1">__TITLE__</h1><p id="lead">__LEAD__</p></div>
 </div>
-<div class="switch" role="tablist"><button role="tab" id="tb-buy" aria-controls="buy" aria-selected="true"><span class="mono">01</span><b></b></button><button role="tab" id="tb-sell" aria-controls="sell" aria-selected="false"><span class="mono">02</span><b></b></button></div>
+<div class="switch" role="tablist"><button role="tab" id="tb-buy" aria-controls="buy" aria-selected="true"><span class="mono">01</span><b></b></button><button role="tab" id="tb-sell" aria-controls="sell" aria-selected="false"><span class="mono">02</span><b></b></button><button role="tab" id="tb-tech" aria-controls="tech" aria-selected="false"><span class="mono">03</span><b></b></button></div>
 <main>
 <div id="buy" class="panel" role="tabpanel"></div>
 <div id="sell" class="panel" role="tabpanel" hidden></div>
+<div id="tech" class="panel" role="tabpanel" hidden></div>
 </main>
 <div class="cta"><b id="ctaB"></b><a class="btn" id="ctaA"></a></div>
 <footer><div class="big">PeerCraft</div><div class="foot"><span>Built on Holochain</span><a href="/help/" id="helpA">Help</a><span>© 2026 PeerCraft</span></div></footer>
@@ -102,12 +106,14 @@ const F=__DATA__;
 const SHOP={en:"Browse the shop",tr:"Mağazaya göz at",de:"Zum Shop",fr:"Voir la boutique",es:"Ver la tienda",it:"Sfoglia il negozio",pt:"Ver a loja",nl:"Naar de winkel",pl:"Przeglądaj sklep",ja:"ショップを見る"};
 const HELP={en:"Help",tr:"Yardım",de:"Hilfe",fr:"Aide",es:"Ayuda",it:"Aiuto",pt:"Ajuda",nl:"Hulp",pl:"Pomoc",ja:"ヘルプ"};
 const APP={en:"Become a founding seller",tr:"Kurucu satıcı ol",de:"Gründungsverkäufer werden",fr:"Devenir vendeur fondateur",es:"Hazte vendedor fundador",it:"Diventa venditore fondatore",pt:"Seja um vendedor fundador",nl:"Word oprichtende verkoper",pl:"Zostań sprzedawcą-założycielem",ja:"創業セラーになる"};
-let side=location.hash==="#sellers"?"sell":"buy",lang="en";
+const HASH={buy:"#buyers",sell:"#sellers",tech:"#technology"};
+const sideOf=h=>h==="#sellers"?"sell":h==="#technology"?"tech":"buy";
+let side=sideOf(location.hash),lang="en";
 function cta(){const a=document.getElementById("ctaA");
-const t=F[lang]||F.en;document.getElementById("ctaB").textContent=side==="sell"?t.tabSell:t.tabBuy;
-if(side==="sell"){a.href="#founders";a.textContent=APP[lang]||APP.en}else{a.href="/shop/";a.textContent=SHOP[lang]||SHOP.en}document.getElementById("helpA").textContent=HELP[lang]||HELP.en}
-function show(s){side=s;for(const k of["buy","sell"]){document.getElementById(k).hidden=k!==s;document.getElementById("tb-"+k).setAttribute("aria-selected",k===s)}
-history.replaceState(null,"",s==="sell"?"#sellers":"#buyers");cta()}
+const t=F[lang]||F.en;document.getElementById("ctaB").textContent=side==="sell"?t.tabSell:side==="tech"?t.tabTech:t.tabBuy;
+if(side!=="buy"){a.href="#founders";a.textContent=APP[lang]||APP.en}else{a.href="/shop/";a.textContent=SHOP[lang]||SHOP.en}document.getElementById("helpA").textContent=HELP[lang]||HELP.en}
+function show(s){side=s;for(const k of["buy","sell","tech"]){document.getElementById(k).hidden=k!==s;document.getElementById("tb-"+k).setAttribute("aria-selected",k===s)}
+history.replaceState(null,"",HASH[s]);cta()}
 function fill(el,groups){el.replaceChildren(...groups.map((g,i)=>{const sec=document.createElement("section");sec.className="group";
 const gh=document.createElement("div");gh.className="gh";const n=document.createElement("span");n.className="n";n.textContent=String(i+1).padStart(2,"0");
 const h=document.createElement("h2");h.textContent=g.h;gh.append(n,h);const qs=document.createElement("div");qs.className="qs";
@@ -115,10 +121,10 @@ for(const [q,a] of g.qa){const d=document.createElement("details"),su=document.c
 sec.append(gh,qs);return sec}))}
 function set(l){lang=F[l]?l:"en";const t=F[lang];document.documentElement.lang=lang;
 document.getElementById("h1").textContent=t.title;document.getElementById("lead").textContent=t.lead;
-document.querySelector("#tb-buy b").textContent=t.tabBuy;document.querySelector("#tb-sell b").textContent=t.tabSell;
-fill(document.getElementById("buy"),t.buy);fill(document.getElementById("sell"),t.sell);document.title=t.title+" · PeerCraft";cta()}
-document.getElementById("tb-buy").onclick=()=>show("buy");document.getElementById("tb-sell").onclick=()=>show("sell");
-window.addEventListener("hashchange",()=>show(location.hash==="#sellers"?"sell":"buy"));
+document.querySelector("#tb-buy b").textContent=t.tabBuy;document.querySelector("#tb-sell b").textContent=t.tabSell;document.querySelector("#tb-tech b").textContent=t.tabTech;
+fill(document.getElementById("buy"),t.buy);fill(document.getElementById("sell"),t.sell);fill(document.getElementById("tech"),t.tech);document.title=t.title+" · PeerCraft";cta()}
+document.getElementById("tb-buy").onclick=()=>show("buy");document.getElementById("tb-sell").onclick=()=>show("sell");document.getElementById("tb-tech").onclick=()=>show("tech");
+window.addEventListener("hashchange",()=>show(sideOf(location.hash)));
 pcHeader(document.getElementById("pchead"),"m5",set);show(side);
 </script>
 <script src="/founders.js" defer></script>
