@@ -6,6 +6,7 @@
 //               page shows its sample products.
 //  /download    sends the visitor to the installer for their computer from the
 //               latest public GitHub release (falls back to the releases page).
+import { fx } from "./fx.js";
 import { aiListing, aiPreflight, aiStatus } from "./ai.js";
 import { mailPreflight, notifyConfirm, notifyInfo, notifyStart, notifyStop, orderMails } from "./mail.js";
 import { filterList, loadMembers, memberInfo, ownerApi, shown, stripeWebhook } from "./members.js";
@@ -138,6 +139,7 @@ export default {
         headers: { "content-type": "application/json", "cache-control": "no-store" },
       });
     }
+    if (url.pathname === "/api/fx") return fx(request, ctx);
     if (url.pathname === "/download") return download(request);
     if (url.pathname.startsWith("/api/member/") && request.method === "GET")
       return memberInfo(env, decodeURIComponent(url.pathname.slice(12)), id => storeExists(env, id));

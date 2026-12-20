@@ -9,6 +9,7 @@
   import OrderMail from "./OrderMail.svelte";
   import type { Api } from "../lib/api";
   import { theme, type Theme } from "../lib/theme";
+  import { curPref, autoCur, CURRENCIES } from "../lib/fx";
   const themes: [Theme, "themeSystem" | "themeLight" | "themeDark"][] = [["system", "themeSystem"], ["light", "themeLight"], ["dark", "themeDark"]];
   import { MAINNET, SEPOLIA, saveNet, type NetSettings } from "../lib/settings";
 
@@ -27,6 +28,14 @@
       <button role="radio" aria-checked={$theme === v} class:on={$theme === v} onclick={() => theme.set(v)}>{$t(k)}</button>
     {/each}
   </div>
+  <label class="curpick">{$t("curLabel")}
+    <select bind:value={$curPref}>
+      <option value="">{$t("curAuto")}{$autoCur ? ` (${$autoCur})` : ""}</option>
+      <option value="shop">{$t("curShop")}</option>
+      {#each CURRENCIES as c}<option value={c}>{c}</option>{/each}
+    </select>
+  </label>
+  <p class="muted small">{$t("curHelp")}</p>
 </div>
 <Schedule />
 {#if api}<ShipProfiles {api} />{/if}
@@ -54,6 +63,8 @@
 <style>
   .panel { display: grid; gap: 12px; max-width: 560px; }
   .look { margin-bottom: 28px; }
+  .curpick { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 16px; font-weight: 600; }
+  .curpick select { font-weight: 400; }
   .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; padding: 4px; gap: 4px; width: fit-content; }
   .seg button { border: 0; background: none; color: var(--ink); font: inherit; font-weight: 600; padding: 8px 18px; border-radius: 999px; cursor: pointer; }
   .seg button.on { background: var(--ink); color: var(--bg); }

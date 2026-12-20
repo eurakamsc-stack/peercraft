@@ -31,6 +31,9 @@ header{position:sticky;top:0;z-index:9;background:var(--bg);border-bottom:1px so
 .catpanel button{display:block;width:100%;text-align:left;border:0;background:transparent;padding:13px 22px;font-size:16px;cursor:pointer}
 .catpanel button:hover,.catpanel button:focus-visible,.catpanel button[aria-current=true]{background:var(--card)}
 header{position:sticky}.top{position:relative}
+.fxnote{margin:4px 0 0;font-size:13px;color:#6b6b6b}
+.cursel{padding-left:12px}
+@media(max-width:480px){.cursel{display:none}}
 .langsel{flex:none;font:inherit;font-size:14px;border:1px solid #d6d6d6;border-radius:99px;padding:9px 30px 9px 14px;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%23111' fill='none' stroke-width='1.5'/%3E%3C/svg%3E") no-repeat right 12px center;color:#111;appearance:none;cursor:pointer;min-height:44px}
 .ico{position:relative;flex:none;display:grid;place-items:center;width:44px;height:44px;border-radius:999px;color:#111;text-decoration:none}
 .ico:hover,.ico[aria-current=page]{background:var(--card)}
@@ -167,6 +170,7 @@ footer.big{background:#1f3b33;color:#f3efe6;margin-top:56px}.fin{display:grid;gr
       <button aria-label="Search"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg></button>
     </form>
     <select id="langSel" class="langsel" aria-label="Language"></select>
+    <select id="curSel" class="langsel cursel" aria-label="Currency" hidden></select>
     <a class="ico" id="favBtn" href="#/favorites" data-tt="favs"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-4.4-7.5-10.1A4.4 4.4 0 0 1 12 7.6a4.4 4.4 0 0 1 7.5 2.8c0 5.7-7.5 10.1-7.5 10.1z" fill="currentColor"/></svg><span class="dot" id="favDot" hidden></span></a>
     <a class="ico" href="/#sellers" data-tt="sell"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 9.5 5.5 4h13L20 9.5M4 9.5h16M4 9.5a2.7 2.7 0 0 0 5.3 0 2.7 2.7 0 0 0 5.4 0 2.7 2.7 0 0 0 5.3 0M5.5 12.5V20h13v-7.5M10 20v-4.5h4V20"/></svg></a>
     <a class="get" id="getApp" data-t="getApp" href="/#download">Get the app</a>
@@ -358,6 +362,30 @@ const manual = () => { try { return localStorage.getItem('pc-lang-manual') === '
 function fromBrowser() { for (const l of (navigator.languages || [navigator.language || ''])) { const k = (l || '').slice(0, 2).toLowerCase(); if (T[k]) return k; } return null; }
 let lang = (() => { let s = null; try { s = localStorage.getItem('pc-lang'); } catch {} return (s && T[s]) ? s : (fromBrowser() || 'en'); })();
 if (!manual()) fetch('/cc').then(r => r.json()).then(d => { const k = CC[d.c]; if (k && k !== lang && !manual()) { lang = k; applyLang(); } }).catch(() => {});
+// Prices are shown in the visitor's own currency (by country, or their choice); buyers still pay the shop's currency.
+const CURS = ['USD','EUR','GBP','CAD','AUD','NZD','CHF','TRY','JPY','SEK','NOK','DKK','PLN','CZK','HUF','RON','MXN','BRL','INR','ZAR','AED','ILS','SGD','HKD','KRW','CNY'];
+let FX = {rates: null, cur: ''};
+const curPref = () => { try { return localStorage.getItem('pc-cur') || ''; } catch { return ''; } };
+const viewCur = () => { const c = curPref(); return c === 'shop' ? '' : (c || FX.cur); };
+function conv(v, from) {
+  const to = viewCur(), r = FX.rates;
+  if (!to || !from || to === from || !r || !r[to] || !r[from]) return null;
+  return Number(v) / r[from] * r[to];
+}
+const fmtCur = (v, cur) => { try { return Number(v).toLocaleString(lang, {style: 'currency', currency: cur, maximumFractionDigits: ['JPY','KRW','HUF','CLP','ISK','VND','IDR','COP'].includes(cur) ? 0 : 2}); } catch { return `${Number(v).toFixed(2)} ${cur}`; } };
+// Shown price: converted when possible, otherwise the shop's own.
+const show = (v, cur) => { const c = conv(v, cur); return c == null ? fmtCur(v, cur) : fmtCur(c, viewCur()); };
+// "≈ €41.20" next to a total that is charged in the shop's currency.
+const approx = (v, cur) => { const c = conv(v, cur); return c == null ? '' : '≈ ' + fmtCur(c, viewCur()); };
+fetch('/api/fx').then(r => r.json()).then(d => { if (d && d.rates && d.rates.USD) { FX = {rates: d.rates, cur: d.cur || ''}; fillCurSel(); if (viewCur()) applyLang(); } }).catch(() => {});
+function fillCurSel() {
+  const sel = $('#curSel'); if (!sel) return;
+  const list = [...new Set([FX.cur, ...CURS].filter(Boolean))].filter(c => !FX.rates || FX.rates[c]);
+  sel.replaceChildren(new Option(t().curShop, 'shop'), ...list.map(c => new Option(c, c)));
+  sel.value = curPref() === 'shop' ? 'shop' : (viewCur() || 'shop');
+  sel.hidden = false;
+}
+for (const [k, v] of Object.entries({"en": {"curShop": "Shop's currency", "fxNote": "Approximate price in {c}. You pay the seller in {s}."}, "tr": {"curShop": "Mağazanın para birimi", "fxNote": "{c} cinsinden yaklaşık fiyat. Satıcıya {s} olarak ödersin."}, "de": {"curShop": "Währung des Shops", "fxNote": "Ungefährer Preis in {c}. Du bezahlst den Verkäufer in {s}."}, "fr": {"curShop": "Devise de la boutique", "fxNote": "Prix approximatif en {c}. Vous payez le vendeur en {s}."}, "es": {"curShop": "Moneda de la tienda", "fxNote": "Precio aproximado en {c}. Pagas al vendedor en {s}."}, "it": {"curShop": "Valuta del negozio", "fxNote": "Prezzo indicativo in {c}. Paghi il venditore in {s}."}, "pt": {"curShop": "Moeda da loja", "fxNote": "Preço aproximado em {c}. Você paga ao vendedor em {s}."}, "nl": {"curShop": "Valuta van de winkel", "fxNote": "Geschatte prijs in {c}. Je betaalt de verkoper in {s}."}, "pl": {"curShop": "Waluta sklepu", "fxNote": "Przybliżona cena w {c}. Płacisz sprzedawcy w {s}."}, "ja": {"curShop": "ショップの通貨", "fxNote": "{c}での目安の価格です。お支払いは出品者の通貨（{s}）です。"}})) Object.assign(T[k], v);
 let state = {products: null, demo: false, error: false, cat: '', q: '', fav: false, store: ''};
 for (const [k, v] of Object.entries({"en": {"saleOff": "{n}% off", "saleShop": "Shop sale: {n}% off", "vacation": "This shop is on a break and isn't taking orders right now.", "pers": "Personalization", "optional": "optional", "from": "From", "replyFrom": "Reply from {n}"}, "tr": {"saleOff": "%{n} indirim", "saleShop": "Mağaza indirimi: %{n}", "vacation": "Bu mağaza şu an tatilde, sipariş almıyor.", "pers": "Kişiselleştirme", "optional": "isteğe bağlı", "from": "En düşük", "replyFrom": "{n} cevap verdi"}, "de": {"saleOff": "{n} % Rabatt", "saleShop": "Shop-Sale: {n} % Rabatt", "vacation": "Dieser Shop macht gerade Pause und nimmt keine Bestellungen an.", "pers": "Personalisierung", "optional": "optional", "from": "Ab", "replyFrom": "Antwort von {n}"}, "fr": {"saleOff": "-{n} %", "saleShop": "Soldes de la boutique : -{n} %", "vacation": "Cette boutique est en pause et ne prend pas de commandes pour le moment.", "pers": "Personnalisation", "optional": "facultatif", "from": "À partir de", "replyFrom": "Réponse de {n}"}, "es": {"saleOff": "{n} % de descuento", "saleShop": "Rebajas de la tienda: {n} %", "vacation": "Esta tienda está de descanso y no acepta pedidos por ahora.", "pers": "Personalización", "optional": "opcional", "from": "Desde", "replyFrom": "Respuesta de {n}"}, "it": {"saleOff": "-{n}%", "saleShop": "Saldi del negozio: -{n}%", "vacation": "Questo negozio è in pausa e al momento non accetta ordini.", "pers": "Personalizzazione", "optional": "facoltativo", "from": "Da", "replyFrom": "Risposta di {n}"}, "pt": {"saleOff": "{n}% de desconto", "saleShop": "Promoção da loja: {n}%", "vacation": "Esta loja está de pausa e não aceita pedidos agora.", "pers": "Personalização", "optional": "opcional", "from": "A partir de", "replyFrom": "Resposta de {n}"}, "nl": {"saleOff": "{n}% korting", "saleShop": "Winkeluitverkoop: {n}% korting", "vacation": "Deze winkel heeft even pauze en neemt nu geen bestellingen aan.", "pers": "Personalisatie", "optional": "optioneel", "from": "Vanaf", "replyFrom": "Reactie van {n}"}, "pl": {"saleOff": "-{n}%", "saleShop": "Wyprzedaż w sklepie: -{n}%", "vacation": "Ten sklep ma przerwę i teraz nie przyjmuje zamówień.", "pers": "Personalizacja", "optional": "opcjonalnie", "from": "Od", "replyFrom": "Odpowiedź od {n}"}, "ja": {"saleOff": "{n}%オフ", "saleShop": "ショップセール：{n}%オフ", "vacation": "このショップは現在お休み中で、注文を受け付けていません。", "pers": "名入れ・カスタマイズ", "optional": "任意", "from": "", "replyFrom": "{n}からの返信"}})) Object.assign(T[k], v);
 const t = () => Object.assign({}, T.en, T[lang]);
@@ -430,7 +458,7 @@ function price(p, choice) {
   if (p.price_fiat && cur) {
     const base = choice ? unitPrice(p, choice) : lowPrice(p), sale = saleOf(p.store);
     const now = fiatTotal(base, 1, '', 0, sale);
-    const fmt = v => { try { return Number(v).toLocaleString(lang, {style: 'currency', currency: cur}); } catch { return `${v} ${cur}`; } };
+    const fmt = v => show(v, cur);
     const pre = !choice && varies(p) && t().from ? esc(t().from) + ' ' : '';
     return sale ? `${pre}<span class="now">${fmt(now)}</span> <s class="was">${fmt(base)}</s> <span class="salepct">${esc(t().saleOff.replace('{n}', sale))}</span>` : pre + fmt(base);
   }
@@ -586,7 +614,7 @@ async function renderProduct(id) {
   const arrows = nPh > 1;
   const rated = (state.products || []).filter(x => x.store.id === st.id && x.rating_count);
   const sn = rated.reduce((a, x) => a + x.rating_count, 0), savg = sn ? rated.reduce((a, x) => a + x.rating_avg * x.rating_count, 0) / sn : 0;
-  const shipLine = phys ? (Number(p.shipping_fiat || p.shipping_hot || 0) ? `${T_.shipping}: ${p.price_fiat && st.currency ? money(p.shipping_fiat, st.currency) : p.shipping_hot + ' HOT'}` : T_.freeShip) : T_.instant;
+  const shipLine = phys ? (Number(p.shipping_fiat || p.shipping_hot || 0) ? `${T_.shipping}: ${p.price_fiat && st.currency ? show(p.shipping_fiat, st.currency) : p.shipping_hot + ' HOT'}` : T_.freeShip) : T_.instant;
   const facts = [
     phys && st.location ? `<li><span class="ic dot"></span>${esc(T_.shipsFrom)}: ${esc(st.location)}</li>` : '',
     `<li><span class="ic">✓</span>${esc(shipLine)}</li>`,
@@ -609,7 +637,7 @@ async function renderProduct(id) {
       ${sample ? `<div class="notice" role="status">${esc(T_.sampleNote)}</div>` : ''}
       <h1 class="ptitle${p.title.length > 70 ? " long" : ""}">${esc(p.title)}</h1>
       ${st.vacation ? `<div class="vacnote"><b>${esc(T_.vacation)}</b>${st.vacation_note ? `<p>${esc(st.vacation_note)}</p>` : ''}</div>` : ''}
-      <div class="price" id="ppPrice">${price(p)}</div>
+      <div class="price" id="ppPrice">${price(p)}</div>${p.price_fiat && st.currency && conv(1, st.currency) != null ? `<p class="fxnote">${esc(T_.fxNote.replace('{c}', viewCur()).replace('{s}', st.currency))}</p>` : ''}
       <div class="seller"><a class="slink" href="#/s/${encodeURIComponent(st.id)}">${esc(st.name)}</a>${sn ? `<span class="stars">${'★'.repeat(Math.round(savg))}${'☆'.repeat(5 - Math.round(savg))}</span>` : ''}</div>
       <ul class="facts">${facts}</ul>
       ${buyArea(p)}
@@ -703,7 +731,7 @@ function wireCheckout(p) {
     const choice = f.opt0 ? f.opt0.value : '';
     const total = fiatTotal(unitPrice(p, choice), qty, phys && !pickup ? p.shipping_fiat : '', pct, saleOf(p.store));
     if ($('#ppPrice')) $('#ppPrice').innerHTML = price(p, choice);
-    $('#coTotal').textContent = money(total, cur);
+    $('#coTotal').textContent = money(total, cur) + (approx(total, cur) ? '  (' + approx(total, cur) + ')' : '');
     $('#payStep').hidden = pickup; $('#pickStep').hidden = !pickup;
     if ($('#shipNote')) $('#shipNote').hidden = pickup;
     const ab = $('#addrBox'); if (ab) { ab.hidden = pickup; f.address.required = !pickup; }
@@ -838,11 +866,13 @@ function applyLang() {
   $('#q').placeholder = t().search;
   { const one = `<span><b>${esc(t().title)}</b>${esc(t().lead)}</span>`; $('#tk').innerHTML = one.repeat(4); }
   $('#getApp').href = DOWNLOAD_URL;
+  if (FX.rates) fillCurSel();
   renderCats(); route();
 }
 
 // ---- events ----------------------------------------------------------------
 Object.keys(NAMES).forEach(k => $('#langSel').add(new Option(NAMES[k], k)));
+$('#curSel').addEventListener('change', e => { try { localStorage.setItem('pc-cur', e.target.value); } catch {} applyLang(); });
 $('#langSel').addEventListener('change', e => {
   lang = e.target.value; try { localStorage.setItem('pc-lang', lang); localStorage.setItem('pc-lang-manual', '1'); } catch {} applyLang();
 });

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { showPrice } from "../lib/fx";
   import { CATEGORIES, type Api, type Item, type Product, type Store } from "../lib/api";
   import { fill, t } from "../lib/i18n";
   import Cover from "./Cover.svelte";
@@ -63,7 +64,7 @@
     const st = storeInfo[b64(p.store_hash)];
     const base = priceRange(p)?.[0] ?? priceFor(p);
     const v = p.price_fiat ? fiatTotal(base, 1, "", 0, saleNow(st)) : "";
-    if (v && cur) { const f = (() => { try { return Number(v).toLocaleString(undefined, { style: "currency", currency: cur }); } catch { return `${v} ${cur}`; } })(); return priceRange(p) ? `${$t("from")} ${f}` : f; }
+    if (v && cur) { const f = $showPrice(v, cur); return priceRange(p) ? `${$t("from")} ${f}` : f; }
     return `${p.price_hot} HOT`;
   }
   let info = $derived(shop ? storeInfo[shop] : undefined);

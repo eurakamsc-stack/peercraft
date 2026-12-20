@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { showPrice } from "../lib/fx";
   // A seller's shop page, laid out the same way for every shop (like Etsy):
   // banner, shop header, tabs, the seller's own sections and featured items.
   import type { Api, Item, Product, Review, Store } from "../lib/api";
@@ -64,7 +65,7 @@
 
   function price(p: Product) {
     const cur = store?.value.currency;
-    if (p.price_fiat && cur) { try { return Number(p.price_fiat).toLocaleString(undefined, { style: "currency", currency: cur }); } catch { return `${p.price_fiat} ${cur}`; } }
+    if (p.price_fiat && cur) { return $showPrice(p.price_fiat, cur); }
     return `${p.price_hot} HOT`;
   }
 

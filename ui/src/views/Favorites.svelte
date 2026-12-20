@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { showPrice } from "../lib/fx";
   // Favourite items and followed shops (kept on this computer).
   import type { Api, Item, Product, Store } from "../lib/api";
   import { b64 } from "../lib/api";
@@ -21,7 +22,7 @@
   const countIn = (k: string) => products.filter(p => b64(p.value.store_hash) === k).length;
   function price(p: Product) {
     const cur = stores.find(s => b64(s.hash) === b64(p.store_hash))?.value.currency;
-    if (p.price_fiat && cur) { try { return Number(p.price_fiat).toLocaleString(undefined, { style: "currency", currency: cur }); } catch { return `${p.price_fiat} ${cur}`; } }
+    if (p.price_fiat && cur) { return $showPrice(p.price_fiat, cur); }
     return `${p.price_hot} HOT`;
   }
 </script>

@@ -234,6 +234,38 @@
     const latest = await api.latestProduct(pr.hash);
     await api.updateProduct(pr.hash, latest?.signed_action.hashed.hash ?? pr.hash, value);
   }
+  // Shop sections from the Listings page (gear menu and bulk bar), like the section picker in the listing form.
+  let newSecFor = $state("");
+  let newSecName = $state("");
+  const closeMenu = (e: Event) => { const d = (e.currentTarget as HTMLElement).closest("details"); if (d) d.open = false; };
+  async function addSection(name: string): Promise<string> {
+    const clean = name.trim().slice(0, 40);
+    if (!clean || !store) return "";
+    const cur = store.value.sections ?? [];
+    if (cur.includes(clean)) return clean;
+    if (cur.length >= 20) throw new Error($t("secFull"));
+    const latest = await api.latestStoreRecord(store.hash);
+    await api.updateStore(store.hash, latest?.signed_action.hashed.hash ?? store.hash, { ...store.value, sections: [...cur, clean] });
+    return clean;
+  }
+  async function moveToSection(list: Item<Product>[], sec: string) {
+    msg = ""; busy = true;
+    try { for (const pr of list.filter(x => (x.value.section ?? "") !== sec)) await saveProductValue(pr, { ...pr.value, section: sec }); await load(); }
+    catch (e: any) { msg = e?.message ?? String(e); }
+    busy = false;
+  }
+  async function newSectionFor(list: Item<Product>[]) {
+    msg = ""; busy = true;
+    try { const sec = await addSection(newSecName); busy = false; newSecFor = ""; newSecName = ""; if (sec) await moveToSection(list, sec); else await load(); }
+    catch (e: any) { msg = e?.message ?? String(e); busy = false; }
+  }
+  let bulkSec = $state("");
+  async function bulkMove() {
+    const list = products.filter(x => picked.includes(x.key));
+    if (bulkSec === "__new") { newSecFor = "__bulk"; return; }
+    if (bulkSec === "") return;
+    await moveToSection(list, bulkSec === "__none" ? "" : bulkSec); picked = []; bulkSec = "";
+  }
   async function setFeatured(on: boolean) {
     msg = ""; busy = true;
     try { for (const pr of products.filter(x => picked.includes(x.key) && !!x.value.featured !== on)) await saveProductValue(pr, { ...pr.value, featured: on }); picked = []; await load(); }
@@ -532,6 +564,18 @@
         <label class="selall"><input type="checkbox" checked={visible.length > 0 && visible.every(x => picked.includes(x.key))} onchange={e => (picked = (e.target as HTMLInputElement).checked ? visible.map(x => x.key) : [])} aria-label={$t("selectAll")} /></label>
         <button class="ghost sm" disabled={!picked.length} onclick={() => setFeatured(true)}>★ {$t("feature")}</button>
         <button class="ghost sm" disabled={!picked.length} onclick={() => setFeatured(false)}>{$t("unfeature")}</button>
+        <select class="sm" disabled={!picked.length || busy} bind:value={bulkSec} onchange={bulkMove} aria-label={$t("secMove")}>
+          <option value="">{$t("secMove")}</option>
+          {#each store?.value.sections ?? [] as sec}<option value={sec}>{sec}</option>{/each}
+          <option value="__none">{$t("secNone")}</option>
+          <option value="__new">＋ {$t("secNew")}</option>
+        </select>
+        {#if newSecFor === "__bulk"}
+          <form class="newsec inline" onsubmit={e => { e.preventDefault(); const list = products.filter(x => picked.includes(x.key)); newSectionFor(list).then(() => { picked = []; bulkSec = ""; }); }}>
+            <input bind:value={newSecName} maxlength="40" placeholder={$t("secNamePh")} />
+            <button type="submit" class="btn sm" disabled={busy || !newSecName.trim()}>{$t("add")}</button><button type="button" class="link" onclick={() => { newSecFor = ""; bulkSec = ""; }}>{$t("cancel")}</button>
+          </form>
+        {/if}
         <button class="ghost sm dangerb" disabled={!picked.length} onclick={removePicked}>{$t("delete")}{picked.length ? ` (${picked.length})` : ""}</button>
       </div>
       {#if msg}<p class="err">{msg}</p>{/if}
@@ -565,7 +609,22 @@
                 <input type="checkbox" checked={picked.includes(pr.key)} onchange={() => togglePick(pr.key)} aria-label={pr.value.title} />
                 <button class="starb" class:on={pr.value.featured} aria-pressed={!!pr.value.featured} title={$t("featuredLabel")} onclick={() => toggleStar(pr)}>★</button>
                 <details class="gear"><summary aria-label={$t("edit")}>⚙ ▾</summary>
-                  <div class="menu"><button onclick={() => editProduct(pr)}>{$t("edit")}</button><button onclick={() => copyListing(pr)}>{$t("copyListing")}</button><button class="danger" onclick={() => remove(pr)}>{$t("delete")}</button></div>
+                  <div class="menu"><button onclick={() => editProduct(pr)}>{$t("edit")}</button><button onclick={() => copyListing(pr)}>{$t("copyListing")}</button><button class="danger" onclick={() => remove(pr)}>{$t("delete")}</button>
+                    <div class="msep">{$t("secMenu")}</div>
+                    {#if newSecFor === pr.key}
+                      <form class="newsec" onsubmit={e => { e.preventDefault(); newSectionFor([pr]); }}>
+                        <!-- svelte-ignore a11y_autofocus -->
+                        <input bind:value={newSecName} maxlength="40" placeholder={$t("secNamePh")} autofocus />
+                        <div class="row"><button type="submit" class="btn sm" disabled={busy || !newSecName.trim()}>{$t("add")}</button><button type="button" class="link" onclick={() => (newSecFor = "")}>{$t("cancel")}</button></div>
+                      </form>
+                    {:else}
+                      <button class="sec" onclick={() => { newSecName = ""; newSecFor = pr.key; }}>＋ {$t("secNew")}</button>
+                      {#each store.value.sections ?? [] as sec}
+                        <button class="sec" class:cur={pr.value.section === sec} disabled={busy} onclick={e => { closeMenu(e); moveToSection([pr], sec); }}>{pr.value.section === sec ? "✓ " : ""}{sec}</button>
+                      {/each}
+                      {#if pr.value.section}<button class="sec" disabled={busy} onclick={e => { closeMenu(e); moveToSection([pr], ""); }}>{$t("secNone")}</button>{/if}
+                    {/if}
+                  </div>
                 </details>
               </div>
             </div>
@@ -832,6 +891,16 @@
   .menu button { all: unset; cursor: pointer; padding: 10px 14px; }
   .menu button:hover, .menu button:focus-visible { background: var(--hover); }
   .menu .danger { color: var(--bad); }
+  .menu { min-width: 220px; max-height: 70vh; overflow-y: auto; }
+  .menu .msep { padding: 10px 14px 4px; border-top: 1px solid var(--line); font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--soft); }
+  .menu .sec { padding: 8px 14px; font-size: 14px; }
+  .menu .sec.cur { font-weight: 600; }
+  .menu .sec:disabled { opacity: .5; cursor: default; }
+  .newsec { padding: 6px 14px 12px; display: grid; gap: 8px; }
+  .newsec input { width: 100%; }
+  .newsec .row { display: flex; gap: 10px; align-items: center; }
+  .newsec.inline { display: inline-flex; padding: 0; align-items: center; }
+  .newsec.inline input { width: 200px; }
   .llist { display: grid; }
   .lrow { display: flex; gap: 14px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--line); }
   .lrow .thumb { width: 64px; flex: none; border-radius: 8px; overflow: hidden; }

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { showPrice, approxPrice, viewCur } from "../lib/fx";
   import type { Api, Item, Method, Product, Review, Store } from "../lib/api";
   import { b64, discountFor, fiatTotal, isPhysical, methodKey, methodsFor, priceFor, priceRange, saleNow, sameHash, stockFor } from "../lib/api";
   import { checkPayment, connectWallet, injected, isAddress, isTxHash, orderTotal, payWithWallet } from "../lib/eth";
@@ -114,7 +115,7 @@
   let related = $derived([...new Set([product.value.section, ...shopItems.map(x => x.value.section), ...similar.map(x => x.value.section)]
     .filter((x): x is string => !!x && x.length > 1))].slice(0, 10));
   function money(p: Product, c = store?.value.currency ?? "") {
-    if (p.price_fiat && c) { try { return Number(p.price_fiat).toLocaleString(undefined, { style: "currency", currency: c }); } catch { return `${p.price_fiat} ${c}`; } }
+    if (p.price_fiat && c) { return $showPrice(p.price_fiat, c); }
     return p.price_hot ? `${p.price_hot} HOT` : "";
   }
   let added = $state(false);
@@ -217,6 +218,7 @@
     {#if vacation}<div class="vac"><b>{$t("vacationBadge")}</b>{#if store?.value.vacation_note}<p>{store.value.vacation_note}</p>{/if}</div>{/if}
     {#if sale && product.value.price_fiat}<p class="saleline"><span class="salepct">{fill($t("salePct"), sale)}</span>{#if store?.value.sale_until}<span class="muted small"> · {fill($t("saleEnds"), new Date(store.value.sale_until).toLocaleDateString(undefined, { day: "numeric", month: "long" }))}</span>{/if}</p>{/if}
     <p class="big">{#if product.value.price_fiat}{#if range && !choices[0]}{$t("from")} {/if}{#if sale}<span class="now">{money({ ...product.value, price_hot: "", price_fiat: saleMoney(range && !choices[0] ? range[0] : unitFiat) })}</span> <s class="was">{money({ ...product.value, price_hot: "", price_fiat: range && !choices[0] ? range[0] : unitFiat })}</s>{:else}{money({ ...product.value, price_hot: "", price_fiat: range && !choices[0] ? range[0] : unitFiat })}{/if}{/if}{#if product.value.price_fiat && product.value.price_hot}<span class="or"> · </span>{/if}{#if product.value.price_hot}{product.value.price_hot} HOT{/if}</p>
+    {#if product.value.price_fiat && cur && $approxPrice(1, cur)}<p class="small muted fxnote">{$t("fxNote").replace("{c}", $viewCur).replace("{s}", cur)}</p>{/if}
     {#if store}
       <p class="seller"><button class="slink" onclick={() => openShop(store!.key)}>{store.value.name}</button>
         {#if shopReviews.length}<span class="stars" aria-label={`${shopAvg.toFixed(1)} / 5`}>{stars(shopAvg)}</span>{/if}</p>
