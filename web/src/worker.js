@@ -58,7 +58,7 @@ async function relayImage(url) {
 // at once: the node takes several seconds to build the product list. A copy older than
 // FRESH_MS is still served immediately and refreshed in the background.
 // Orders, downloads and anything private are never cached.
-const PUBLIC_FNS = ["web_list_products", "web_get_store", "web_product_image", "web_product_photo", "web_store_banner", "web_product_video"];
+const PUBLIC_FNS = ["web_list_products", "web_get_store", "web_get_product", "web_product_image", "web_product_photo", "web_store_banner", "web_product_video"];
 const FRESH_MS = 60_000;
 async function fromNode(target, fn, env) {
   const res = await fetch(target, { headers: { accept: "application/json" }, cf: { cacheTtl: 0 } });
@@ -241,11 +241,6 @@ export default {
       const target = new URL(url.pathname + url.search, env.NODE_ORIGIN);
       const fn = url.pathname.split("/").pop();
       if (PUBLIC_FNS.includes(fn)) return cachedPublic(request, target, fn, ctx, env);
-      if (fn === "web_get_product") {
-        const r = await fetch(target, { headers: { accept: "application/json" }, cf: { cacheTtl: 0 } });
-        if (!r.ok) return new Response(r.body, r);
-        return new Response(await withFresh(env, fn, await r.text(), ""), { headers: { "content-type": "application/json", "cache-control": "no-store" } });
-      }
       const res = await fetch(target, { headers: { accept: request.headers.get("accept") || "*/*" }, cf: { cacheTtl: 0 } });
       if (fn === "web_place_order" && res.ok) ctx.waitUntil(afterOrder(env, url, target, lang).catch(() => {}));
       const out = new Response(res.body, res);
