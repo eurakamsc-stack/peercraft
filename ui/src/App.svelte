@@ -27,7 +27,10 @@
   setContext(CLIENT_CONTEXT_KEY, clientStore);
   onMount(() => clientStore.connect());
 
-  type View = "favs" | "cart" | "discover" | "dash" | "shop" | "editshop" | "orders" | "sales" | "settings" | "msgs" | "stats" | "reports" | "marketing" | "finances" | "help";
+  // Shop Manager pages follow the Shop Manager menu: groups (Stats, Marketing, Finances, Help, Settings) open into sub-pages.
+  type View = "favs" | "cart" | "discover" | "dash" | "shop" | "editshop" | "orders" | "sales" | "settings" | "msgs" | "stats" | "reports" | "marketing" | "finances" | "help"
+    | "service" | "visibility" | "mk-sales" | "mk-social" | "mk-show" | "fin-account" | "fin-statements" | "fin-pay"
+    | "set-shop" | "set-info" | "set-options" | "set-shipping" | "set-policies" | "set-ai";
   let view: View = $state("dash");
   let product: Item<Product> | null = $state(null);
   let query = $state("");
@@ -39,24 +42,45 @@
   // Requests from the seller's own AI app (Settings > AI assistant), desktop only.
   $effect(() => { if (api) startAiBridge(api); });
 
-  function go(v: View | "import") { view = v === "import" ? "shop" : v; product = null; flash = ""; }
-  const managerViews: View[] = ["dash", "shop", "editshop", "sales", "settings", "msgs", "stats", "reports", "marketing", "finances", "help"];
+  // Old page names still used around the app lead to their new place in the menu.
+  const alias: Partial<Record<string, View>> = { import: "shop", editshop: "set-info", marketing: "mk-sales", finances: "fin-account", settings: "set-options" };
+  function go(v: View | "import") { view = alias[v] ?? (v as View); product = null; flash = ""; openGroup = groupOf(view); }
+  const managerViews: View[] = ["dash", "shop", "editshop", "sales", "settings", "msgs", "stats", "reports", "marketing", "finances", "help",
+    "service", "visibility", "mk-sales", "mk-social", "mk-show", "fin-account", "fin-statements", "fin-pay", "set-shop", "set-info", "set-options", "set-shipping", "set-policies", "set-ai"];
   let inManager = $derived(managerViews.includes(view) && !product);
-  type Key = "search" | "dashboard" | "listings" | "editShop" | "messages" | "ordersNav" | "stats" | "reportsNav" | "marketing" | "finances" | "help" | "settingsNav";
-  // Icons: filled shapes, like Etsy's Shop Manager.
-  const side: [View, Key, string][] = [
-    ["dash", "dashboard", "M3 11 12 3.5 21 11v9.5a.5.5 0 0 1-.5.5H15v-6.5H9V21H3.5a.5.5 0 0 1-.5-.5z"],
-    ["shop", "listings", "M3 13h8v8H3zM6.5 3 11 10H2zM17 13a4 4 0 1 1 0 8 4 4 0 0 1 0-8zM13 3h8v8h-8z"],
-    ["editshop", "editShop", "M4 4h11l-1.5 2H6v12h12V11l2-2v11H4zM18.5 2.5l3 3L13 14H10v-3z"],
-    ["msgs", "messages", "M3 4h18v13H8l-5 4zM7 9h2v2H7zm4 0h2v2h-2zm4 0h2v2h-2z"],
-    ["sales", "ordersNav", "M7 3h10v2h3v16H4V5h3zM8 10h8v2H8zm0 4h8v2H8z"],
-    ["stats", "stats", "M3 13h4v8H3zM10 3h4v18h-4zM17 9h4v12h-4z"],
-    ["reports", "reportsNav", "M5 2h2v20H5zM8 3h12l-3 5 3 5H8z"],
-    ["marketing", "marketing", "M3 9h4l9-5v16l-9-5H6l1 5H4l-1-5zM18 9a3 3 0 0 1 0 6z"],
-    ["finances", "finances", "M12 2 22 7v2H2V7zM4 11h3v7H4zm6.5 0h3v7h-3zM17 11h3v7h-3zM2 20h20v2H2z"],
-    ["help", "help", "M12 2a10 10 0 1 1 0 20 10 10 0 0 1 0-20zm-1 14v2h2v-2zm1-10a4 4 0 0 0-4 4h2a2 2 0 1 1 3 1.7c-1.2.7-2 1.6-2 3.3h2c0-1 .5-1.5 1.4-2A4 4 0 0 0 12 6z"],
-    ["settings", "settingsNav", "M12 15.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM19.4 13l2.1 1.6-2 3.5-2.5-1a7.6 7.6 0 0 1-2.2 1.3L14.5 21h-5l-.4-2.6a7.6 7.6 0 0 1-2.2-1.3l-2.5 1-2-3.5L4.6 13a7.8 7.8 0 0 1 0-2.6L2.5 8.8l2-3.5 2.5 1A7.6 7.6 0 0 1 9.1 5L9.5 2.4h5l.4 2.6a7.6 7.6 0 0 1 2.2 1.3l2.5-1 2 3.5-2.2 1.6a7.8 7.8 0 0 1 0 2.6z"],
+  const I = {
+    dash: "M3 11 12 3.5 21 11v9.5a.5.5 0 0 1-.5.5H15v-6.5H9V21H3.5a.5.5 0 0 1-.5-.5z",
+    shop: "M3 13h8v8H3zM6.5 3 11 10H2zM17 13a4 4 0 1 1 0 8 4 4 0 0 1 0-8zM13 3h8v8h-8z",
+    msgs: "M3 4h18v13H8l-5 4zM7 9h2v2H7zm4 0h2v2h-2zm4 0h2v2h-2z",
+    sales: "M7 3h10v2h3v16H4V5h3zM8 10h8v2H8zm0 4h8v2H8z",
+    vis: "M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12zm10-4a4 4 0 1 0 0 8 4 4 0 0 0 0-8z",
+    stats: "M3 13h4v8H3zM10 3h4v18h-4zM17 9h4v12h-4z",
+    service: "M12 2a10 10 0 1 1 0 20 10 10 0 0 1 0-20zm-4 8a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3zm8 0a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3zm-8.5 5a5 5 0 0 0 9 0z",
+    reports: "M5 2h2v20H5zM8 3h12l-3 5 3 5H8z",
+    marketing: "M3 9h4l9-5v16l-9-5H6l1 5H4l-1-5zM18 9a3 3 0 0 1 0 6z",
+    finances: "M12 2 22 7v2H2V7zM4 11h3v7H4zm6.5 0h3v7h-3zM17 11h3v7h-3zM2 20h20v2H2z",
+    help: "M12 2a10 10 0 1 1 0 20 10 10 0 0 1 0-20zm-1 14v2h2v-2zm1-10a4 4 0 0 0-4 4h2a2 2 0 1 1 3 1.7c-1.2.7-2 1.6-2 3.3h2c0-1 .5-1.5 1.4-2A4 4 0 0 0 12 6z",
+    settings: "M12 15.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM19.4 13l2.1 1.6-2 3.5-2.5-1a7.6 7.6 0 0 1-2.2 1.3L14.5 21h-5l-.4-2.6a7.6 7.6 0 0 1-2.2-1.3l-2.5 1-2-3.5L4.6 13a7.8 7.8 0 0 1 0-2.6L2.5 8.8l2-3.5 2.5 1A7.6 7.6 0 0 1 9.1 5L9.5 2.4h5l.4 2.6a7.6 7.6 0 0 1 2.2 1.3l2.5-1 2 3.5-2.2 1.6a7.8 7.8 0 0 1 0 2.6z",
+  };
+  type Sub = { v?: View; k: string; href?: string };
+  type Entry = { k: string; d: string; v?: View; kids?: Sub[] };
+  // Same order and grouping as the Shop Manager sellers already know.
+  const side: Entry[] = [
+    { v: "dash", k: "dashboard", d: I.dash },
+    { v: "shop", k: "listings", d: I.shop },
+    { v: "msgs", k: "messages", d: I.msgs },
+    { v: "sales", k: "ordersNav", d: I.sales },
+    { v: "visibility", k: "nVisibility", d: I.vis },
+    { k: "stats", d: I.stats, kids: [{ v: "stats", k: "nTraffic" }] },
+    { v: "service", k: "serviceTitle", d: I.service },
+    { v: "reports", k: "reportsNav", d: I.reports },
+    { k: "marketing", d: I.marketing, kids: [{ v: "mk-sales", k: "nSalesDisc" }, { v: "mk-social", k: "nSocial" }, { v: "mk-show", k: "vitTitle" }] },
+    { k: "finances", d: I.finances, kids: [{ v: "fin-account", k: "nPayAccount" }, { v: "fin-statements", k: "nStatements" }, { v: "fin-pay", k: "nPaySettings" }] },
+    { k: "help", d: I.help, kids: [{ v: "help", k: "nHelpCenter" }, { k: "nHandbook", href: "https://peer-craft.com/faq/#sellers" }, { k: "nSiteFaq", href: "https://peer-craft.com/faq/" }] },
+    { k: "settingsNav", d: I.settings, kids: [{ v: "set-shop", k: "nYourShop" }, { v: "set-info", k: "nInfo" }, { v: "set-options", k: "nOptions" }, { v: "set-shipping", k: "nShipping" }, { v: "set-policies", k: "nPolicies" }, { v: "set-ai", k: "aiTitle" }] },
   ];
+  const groupOf = (v: View) => side.find(e => e.kids?.some(c => c.v === v))?.k ?? "";
+  let openGroup = $state("");
   // Notifications: new sales and new messages, checked every 30 s while the app is open.
   let newSales = $state(0);
   let newMsgs = $state(0);
@@ -153,14 +177,26 @@
         <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.5 3a7.5 7.5 0 0 1 6 12l5 5-1.5 1.5-5-5a7.5 7.5 0 1 1-4.5-13.5zm0 2.5a5 5 0 1 0 0 10 5 5 0 0 0 0-10z" fill="currentColor"/></svg>
         <input type="search" placeholder={$t("search")} aria-label={$t("searchListings")} bind:value={sideSearch} oninput={() => { if (view !== "shop") go("shop"); }} />
       </form>
-      {#each side as [v, k, d]}
-        <button class:on={view === v} aria-current={view === v ? "page" : undefined} onclick={() => go(v)}>
-          <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path {d} fill="currentColor" fill-rule="evenodd"/></svg>{$t(k)}
-        </button>
+      {#each side as e}
+        {#if e.kids}
+          <button class="grp" class:on={groupOf(view) === e.k && openGroup !== e.k} aria-expanded={openGroup === e.k} onclick={() => (openGroup = openGroup === e.k ? "" : e.k)}>
+            <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d={e.d} fill="currentColor" fill-rule="evenodd"/></svg>{$t(e.k as any)}<span class="chev" aria-hidden="true">{openGroup === e.k ? "▴" : "▾"}</span>
+          </button>
+          {#if openGroup === e.k && sideOpen}
+            {#each e.kids as c}
+              {#if c.href}<a class="kid" href={c.href} target="_blank" rel="noreferrer">{$t(c.k as any)} ↗</a>
+              {:else}<button class="kid" class:on={view === c.v} aria-current={view === c.v ? "page" : undefined} onclick={() => go(c.v!)}>{$t(c.k as any)}</button>{/if}
+            {/each}
+          {/if}
+        {:else}
+          <button class:on={view === e.v} aria-current={view === e.v ? "page" : undefined} onclick={() => go(e.v!)}>
+            <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d={e.d} fill="currentColor" fill-rule="evenodd"/></svg>{$t(e.k as any)}
+          </button>
+        {/if}
       {/each}
       <h3>{$t("channels")}</h3>
       <button onclick={() => go("editshop")}><span class="ch">P</span><span class="two">PeerCraft<small>{myStore?.name ?? "…"}</small></span><span class="pen" aria-hidden="true">✎</span></button>
-      <button onclick={() => go("marketing")}><span class="ch lt">↗</span><span class="two">{$t("webWindow")}<small>peer-craft.com/shop</small></span></button>
+      <button onclick={() => go("mk-show")}><span class="ch lt">↗</span><span class="two">{$t("webWindow")}<small>peer-craft.com/shop</small></span></button>
       <button onclick={() => go("discover")}><span class="ch lt">⌂</span><span class="two">{$t("viewWindow")}<small>{$t("viewWindowP")}</small></span></button>
       <div class="me">
         <span class="av">{#if myStore?.logo?.startsWith("data:image/")}<img src={myStore.logo} alt="" />{:else}{(myStore?.name ?? "?").charAt(0).toUpperCase()}{/if}</span>
@@ -191,16 +227,23 @@
         {/if}
       {:else if view === "dash"}
         <Dashboard {api} {go} />
-      {:else if view === "editshop"}
-        <MyShop {api} mode="edit" saved={() => (myStore = null)} />
-      {:else if view === "finances"}
-        <Finances {api} />
+      {:else if view === "editshop" || view === "set-shop" || view === "set-info" || view === "set-policies" || view === "fin-pay" || view === "mk-sales"}
+        {#key view}<MyShop {api} mode="edit" part={({ "set-shop": "basics", "set-info": "info", "set-policies": "policies", "fin-pay": "pay", "mk-sales": "sales" } as const)[view as "set-shop"] ?? "all"} saved={() => (myStore = null)} />{/key}
+      {:else if view === "set-options"}
+        <MyShop {api} mode="edit" part="options" saved={() => (myStore = null)} />
+        <div class="gap"><Settings {api} {net} change={n => (net = n)} close={() => go("dash")} part="options" /></div>
+      {:else if view === "set-shipping" || view === "set-ai"}
+        <Settings {api} {net} change={n => (net = n)} close={() => go("dash")} part={view === "set-ai" ? "ai" : "shipping"} />
+      {:else if view === "finances" || view === "fin-account" || view === "fin-statements"}
+        {#key view}<Finances {api} part={view === "fin-statements" ? "statements" : "account"} />{/key}
       {:else if view === "shop"}
         <MyShop {api} filter={sideSearch} editShop={() => go("editshop")} saved={() => (myStore = null)} />
-      {:else if view === "stats"}
-        <Stats {api} />
-      {:else if view === "msgs" || view === "reports" || view === "marketing" || view === "help"}
+      {:else if view === "stats" || view === "service"}
+        {#key view}<Stats {api} part={view === "service" ? "service" : "traffic"} />{/key}
+      {:else if view === "msgs" || view === "reports" || view === "help"}
         <Extra {api} page={view} go={v => go(v)} />
+      {:else if view === "marketing" || view === "mk-social" || view === "mk-show" || view === "visibility"}
+        {#key view}<Extra {api} page="marketing" part={view === "mk-social" ? "social" : view === "mk-show" ? "showcase" : view === "visibility" ? "visibility" : ""} go={v => go(v)} />{/key}
       {:else if view === "favs"}
         <Favorites {api} open={p => (product = p)} openShop={k => { shopFilter = k; view = "discover"; }} />
       {:else if view === "cart"}
@@ -250,6 +293,12 @@
   .ssearch:focus-within { background: var(--hover); }
   .side button:not(.burger) { all: unset; box-sizing: border-box; cursor: pointer; display: flex; align-items: center; gap: 16px; padding: 10px 14px; border-radius: 10px; font-size: 16px; color: var(--ink); }
   .side button:not(.burger):hover { background: var(--hover); }
+  .gap { margin-top: 36px; }
+  .side .chev { margin-left: auto; font-size: 13px; color: var(--soft); }
+  .side .kid.kid { all: unset; box-sizing: border-box; cursor: pointer; display: block; padding: 8px 14px 8px 52px; border-radius: 10px; font-size: 15px; color: var(--ink); }
+  .side .kid:hover { background: var(--hover); }
+  .side .kid.on { background: var(--hover); font-weight: 600; }
+  .side.closed .kid, .side.closed .chev { display: none; }
   .side button.on { background: var(--hover); font-weight: 700; }
   .side button:focus-visible, .side .burger:focus-visible { outline: 3px solid var(--blue); }
   .side h3 { font-size: 15px; font-weight: 700; margin: 22px 14px 6px; color: var(--soft); }

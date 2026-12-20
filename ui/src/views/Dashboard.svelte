@@ -5,7 +5,7 @@
   import { fill, t } from "../lib/i18n";
   import Cover from "./Cover.svelte";
 
-  type Go = "shop" | "editshop" | "sales" | "settings" | "import" | "msgs" | "stats" | "marketing" | "reports";
+  type Go = "shop" | "editshop" | "fin-pay" | "sales" | "settings" | "import" | "msgs" | "stats" | "marketing" | "reports";
   let { api, go, only = "" }: { api: Api; go: (v: Go) => void; only?: string } = $props();
 
   type Sale = { order: Item<Order>; product: Product | null; done: boolean };
@@ -127,7 +127,7 @@
   <h2>{$t("topTasks")}</h2>
   <div class="tasks">
     {#if store && !store.value.card_link && !store.value.paypal_me && !store.value.pickup && !store.value.wallet_address}
-      <button class="task" onclick={() => go("editshop")}>
+      <button class="task" onclick={() => go("fin-pay")}>
         <b>{$t("addPayWay")} →</b>
         <span class="hot">{$t("addPayWayNote")}</span>
       </button>

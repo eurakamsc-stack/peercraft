@@ -1,3 +1,7 @@
+<script lang="ts" module>
+  export type ShopPart = "all" | "basics" | "info" | "pay" | "sales" | "options" | "policies";
+</script>
+
 <script lang="ts">
   import { CURRENCIES, DIGITAL_CATEGORIES, PHYSICAL_CATEGORIES, b64, isPhysical, sameHash, type Api, type FileInfo, type Item, type Product, type Store } from "../lib/api";
   import { connectWallet, injected, isAddress } from "../lib/eth";
@@ -9,7 +13,11 @@
   import Backup from "./Backup.svelte";
   import ShopPreview from "./ShopPreview.svelte";
 
-  let { api, filter = "", mode = "listings", editShop = () => {}, saved = () => {} }: { api: Api; filter?: string; mode?: "listings" | "edit"; editShop?: () => void; saved?: () => void } = $props();
+  let { api, filter = "", mode = "listings", part = "all", editShop = () => {}, saved = () => {} }: { api: Api; filter?: string; mode?: "listings" | "edit"; part?: ShopPart; editShop?: () => void; saved?: () => void } = $props();
+  // Edit shop is split into the Shop Manager pages: Settings > Your shop / Info & appearance / Options / Policies,
+  // Finances > Payment settings, Marketing > Sales and discounts. A new shop sees everything at once.
+  const show = (x: ShopPart) => !store || part === "all" || part === x;
+  const partTitle: Record<ShopPart, string> = { all: "editShop", basics: "nYourShop", info: "nInfo", pay: "nPaySettings", sales: "nSalesDisc", options: "nOptions", policies: "nPolicies" };
 
   let store = $state<Item<Store> | null>(null);
   let loaded = $state(false);
@@ -487,29 +495,37 @@
 {:else if !store || editing || mode === "edit"}
   <div class="editcols">
   <div class="panel">
-    <h1>{store ? $t("editShop") : $t("openShop")}</h1>
+    <h1>{store ? $t(partTitle[part] as any) : $t("openShop")}</h1>
+    {#if show("basics")}
     <label>{$t("shopName")}<input bind:value={s.name} maxlength="80" /></label>
+    <label>{$t("tagline")}<input bind:value={s.tagline} maxlength="120" placeholder={$t("taglinePh")} /></label>
+    <label>{$t("logo")}<input type="file" accept="image/*" onchange={onLogo} /></label>
+    {#if s.logo}<img class="logo" src={s.logo} alt="" />{/if}
+    <label>{$t("location")}<input bind:value={s.location} maxlength="80" placeholder="Terrebonne, Québec" /></label>
+    <label>{$t("currency")}<select bind:value={s.currency}>{#each CURRENCIES as c}<option value={c}>{c}</option>{/each}</select></label>
+    {/if}
+    {#if show("info")}
+    {#if !store || part === "all"}<h2 class="sub">{$t("shopPage")}</h2>{/if}
+    <label>{$t("banner")}<input type="file" accept="image/*" onchange={onBanner} /></label>
+    <p class="muted small">{$t("bannerHelp")}</p>
+    {#if s.banner}<img class="bannerprev" src={s.banner} alt="" /><button class="link danger" onclick={() => (s.banner = "")}>{$t("delete")}</button>{/if}
+    <label>{$t("announcement")}<textarea bind:value={s.announcement} rows="2" maxlength="2000"></textarea></label>
     <label>{$t("shopDesc")}<textarea bind:value={s.description} rows="3" maxlength="2000"></textarea></label>
-    <h2 class="sub">{$t("payTo")}</h2>
+    <label>{$t("sections")}<textarea bind:value={sectionsText} rows="4" placeholder={$t("sectionsPh")}></textarea></label>
+    <p class="muted small">{$t("sectionsHelp")}</p>
+    {/if}
+    {#if show("pay")}
+    {#if !store || part === "all"}<h2 class="sub">{$t("payTo")}</h2>{/if}
     <p class="muted small">{$t("payToNote")}</p>
     {#if !(s.wallet_address.trim() || s.card_link.trim() || s.paypal_me.trim() || s.pickup.trim())}<p class="needpay">{$t("payLater")}</p>{/if}
     <label>{$t("cardLink")}<input bind:value={s.card_link} placeholder="https://buy.stripe.com/…" spellcheck="false" /></label>
     <label>{$t("paypalMe")}<input bind:value={s.paypal_me} placeholder="paypal.me/yourname" spellcheck="false" /></label>
     <label>{$t("pickupPlace")}<input bind:value={s.pickup} maxlength="200" placeholder={$t("pickupPh")} /></label>
     <p class="muted small">{$t("pickupHelp")}</p>
-    <label>{$t("currency")}<select bind:value={s.currency}>{#each CURRENCIES as c}<option value={c}>{c}</option>{/each}</select></label>
     <label>{$t("payoutWallet")}<input bind:value={s.wallet_address} placeholder="0x…" spellcheck="false" /></label>
     {#if injected()}<button class="ghost" onclick={useWallet}>{$t("useWallet")}</button>{/if}
-    <h2 class="sub">{$t("shopPage")}</h2>
-    <label>{$t("logo")}<input type="file" accept="image/*" onchange={onLogo} /></label>
-    {#if s.logo}<img class="logo" src={s.logo} alt="" />{/if}
-    <label>{$t("banner")}<input type="file" accept="image/*" onchange={onBanner} /></label>
-    <p class="muted small">{$t("bannerHelp")}</p>
-    {#if s.banner}<img class="bannerprev" src={s.banner} alt="" /><button class="link danger" onclick={() => (s.banner = "")}>{$t("delete")}</button>{/if}
-    <label>{$t("tagline")}<input bind:value={s.tagline} maxlength="120" placeholder={$t("taglinePh")} /></label>
-    <label>{$t("location")}<input bind:value={s.location} maxlength="80" placeholder="Terrebonne, Québec" /></label>
-    <label>{$t("sections")}<textarea bind:value={sectionsText} rows="4" placeholder={$t("sectionsPh")}></textarea></label>
-    <p class="muted small">{$t("sectionsHelp")}</p>
+    {/if}
+    {#if show("sales")}
     <h2 class="sub">{$t("discountCodes")}</h2>
     <p class="muted small">{$t("discountHelp")}</p>
     {#each discs as d, i}
@@ -529,11 +545,15 @@
       </div>
       <p class="muted small">{$t("saleHelp")}</p>
     {/if}
+    {/if}
+    {#if show("options")}
     <h2>{$t("vacationTitle")}</h2>
     <label class="check"><input type="checkbox" bind:checked={s.vacation} /> {$t("vacationOn")}</label>
     {#if s.vacation}<label>{$t("vacationNote")}<input bind:value={s.vacation_note} maxlength="300" placeholder={$t("vacationPh")} /></label>{/if}
-    <label>{$t("announcement")}<textarea bind:value={s.announcement} rows="2" maxlength="2000"></textarea></label>
-    <label>{$t("policies")}<textarea bind:value={s.policies} rows="4" maxlength="5000" placeholder={$t("policiesPh")}></textarea></label>
+    {/if}
+    {#if show("policies")}
+    <label>{$t("policies")}<textarea bind:value={s.policies} rows={part === "policies" ? 12 : 4} maxlength="5000" placeholder={$t("policiesPh")}></textarea></label>
+    {/if}
     <div class="row savebar">
       {#if storeMissing}<span class="small muted miss">{storeMissing}</span>{/if}
       <button class="btn" onclick={saveStore} disabled={busy || !storeValid}>{busy ? $t("saving") : store ? $t("save") : $t("create")}</button>
@@ -542,7 +562,7 @@
     </div>
     {#if msg}<p class="err">{msg}</p>{/if}
   </div>
-  <ShopPreview {s} sections={[...new Set(sectionsText.split("\n").map(x => x.trim()).filter(Boolean))].slice(0, 20)} {products} />
+  {#if !store || part === "all" || part === "basics" || part === "info"}<ShopPreview {s} sections={[...new Set(sectionsText.split("\n").map(x => x.trim()).filter(Boolean))].slice(0, 20)} {products} />{/if}
   </div>
 {:else if !formOpen}
   <div class="lhead">
@@ -897,6 +917,9 @@
   .menu .sec.cur { font-weight: 600; }
   .menu .sec:disabled { opacity: .5; cursor: default; }
   .newsec { padding: 6px 14px 12px; display: grid; gap: 8px; }
+  .menu .newsec button.btn { background: var(--ink); color: var(--bg); padding: 7px 16px; border-radius: 999px; font-weight: 600; }
+  .menu .newsec button.btn:disabled { opacity: .45; }
+  .bulk select { width: auto; min-width: 170px; }
   .newsec input { width: 100%; }
   .newsec .row { display: flex; gap: 10px; align-items: center; }
   .newsec.inline { display: inline-flex; padding: 0; align-items: center; }

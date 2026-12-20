@@ -5,7 +5,7 @@
   import { fill, t } from "../lib/i18n";
   import Messages from "./Messages.svelte";
 
-  let { api, page, go = () => {} }: { api: Api; page: "msgs" | "reports" | "marketing" | "help"; go?: (v: "editshop" | "shop") => void } = $props();
+  let { api, page, part = "", go = () => {} }: { api: Api; page: "msgs" | "reports" | "marketing" | "help"; part?: "" | "social" | "showcase" | "visibility"; go?: (v: "editshop" | "shop") => void } = $props();
   let products: Item<Product>[] = $state([]);
 
   let store: Item<Store> | null = $state(null);
@@ -115,9 +115,10 @@
     {/each}
   {/if}
 {:else if page === "marketing"}
-  <h1>{$t("marketing")}</h1>
+  <h1>{part === "showcase" ? $t("vitTitle") : part === "visibility" ? $t("nVisibility") : part === "social" ? $t("nSocial") : $t("marketing")}</h1>
   {#if !loaded}<p class="muted">…</p>
   {:else if store}
+    {#if !part || part === "social"}
     <div class="card">
       <b>{$t("shareShop")}</b>
       <p class="muted">{$t("shareShopP")}</p>
@@ -127,6 +128,8 @@
       </div>
     </div>
 
+    {/if}
+    {#if !part || part === "showcase"}
     <div class="card vit">
       <div class="row between"><b>{$t("vitTitle")}</b><a class="link" href="https://peer-craft.com/pricing/" target="_blank" rel="noreferrer">{$t("vitMore")}</a></div>
       <p class="muted">{$t("vitHelp")}</p>
@@ -145,6 +148,8 @@
       {:else}<p class="muted">…</p>{/if}
     </div>
 
+    {/if}
+    {#if !part}
     <div class="card">
       <div class="row between"><b>{$t("offersTitle")}</b><button class="ghost" onclick={() => go("editshop")}>{$t("edit")}</button></div>
       <p class="muted">{$t("offersHelp")}</p>
@@ -155,6 +160,8 @@
       </ul>
     </div>
 
+    {/if}
+    {#if !part || part === "visibility"}
     <div class="card">
       <b>{$t("qualityTitle")}</b>
       <p class="muted">{$t("qualityHelp")}</p>
@@ -175,9 +182,11 @@
         </div>
       {/if}
     </div>
+    {/if}
   {:else}<div class="empty">{$t("openShopFirst")}</div>{/if}
 {:else}
-  <h1>{$t("help")}</h1>
+  <h1>{$t("nHelpCenter")}</h1>
+  <p class="row"><a class="ghost pill" href="https://peer-craft.com/help/" target="_blank" rel="noreferrer">peer-craft.com/help ↗</a><a class="ghost pill" href="https://peer-craft.com/faq/#sellers" target="_blank" rel="noreferrer">{$t("nHandbook")} ↗</a></p>
   {#each [1, 2, 3, 4] as n}
     <details class="card"><summary><b>{$t(("hq" + n) as any)}</b></summary><p>{$t(("ha" + n) as any)}</p></details>
   {/each}

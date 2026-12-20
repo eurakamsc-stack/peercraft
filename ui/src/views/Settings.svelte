@@ -13,14 +13,16 @@
   const themes: [Theme, "themeSystem" | "themeLight" | "themeDark"][] = [["system", "themeSystem"], ["light", "themeLight"], ["dark", "themeDark"]];
   import { MAINNET, SEPOLIA, saveNet, type NetSettings } from "../lib/settings";
 
-  let { api, net, change, close }: { api: Api | null; net: NetSettings; change: (n: NetSettings) => void; close: () => void } = $props();
+  let { api, net, change, close, part = "all" }: { api: Api | null; net: NetSettings; change: (n: NetSettings) => void; close: () => void; part?: "all" | "options" | "shipping" | "ai" } = $props();
+  const has = (x: string) => part === "all" || part === x;
   // svelte-ignore state_referenced_locally
   let n = $state({ ...net });
   function apply(x: NetSettings) { n = { ...x }; }
   function save() { saveNet(n); change({ ...n }); close(); }
 </script>
 
-<h1>{$t("settingsNav")}</h1>
+{#if part === "all"}<h1>{$t("settingsNav")}</h1>{:else if part === "shipping"}<h1>{$t("nShipping")}</h1>{:else if part === "ai"}<h1>{$t("aiTitle")}</h1>{/if}
+{#if has("options")}
 <div class="panel look">
   <h2>{$t("appearance")}</h2>
   <div class="seg" role="radiogroup" aria-label={$t("appearance")}>
@@ -37,12 +39,18 @@
   </label>
   <p class="muted small">{$t("curHelp")}</p>
 </div>
-<Schedule />
+{/if}
+{#if has("shipping")}
 {#if api}<ShipProfiles {api} />{/if}
+<Schedule />
+{/if}
+{#if has("options")}
 {#if api}<OrderMail {api} />{/if}
 {#if api}<Backup {api} />{/if}
 <LocalNetwork />
-<AiAssistants />
+{/if}
+{#if has("ai")}<AiAssistants />{/if}
+{#if has("options")}
 <div class="panel">
   <h2>{$t("hotSettings")}</h2>
   <p class="muted">{$t("netNote")}</p>
@@ -59,6 +67,8 @@
     <button class="ghost" onclick={close}>{$t("back")}</button>
   </div>
 </div>
+
+{/if}
 
 <style>
   .panel { display: grid; gap: 12px; max-width: 560px; }

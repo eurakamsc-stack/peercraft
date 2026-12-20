@@ -5,7 +5,7 @@
   import { isHotOrder, item, isPhysical, methodKey, orderFiat } from "../lib/api";
   import { t } from "../lib/i18n";
 
-  let { api }: { api: Api } = $props();
+  let { api, part = "account" }: { api: Api; part?: "account" | "statements" } = $props();
   type Row = { order: Item<Order>; title: string; done: boolean; physical: boolean };
   let rows = $state<Row[]>([]);
   let loaded = $state(false);
@@ -59,6 +59,8 @@
     try { return v.toLocaleString(undefined, { style: "currency", currency: cur }); } catch { return `${v.toFixed(2)} ${cur}`; }
   };
 
+  function csvFor(m: string) { const keep = month; month = m; csv(); month = keep; }
+  function monthSum(m: string) { const out = new Map<string, number>(); for (const r of rows.filter(r => monthKey(r.order.time) === m)) { const p = parts(r.order.value); out.set(p.cur, (out.get(p.cur) ?? 0) + p.total); } return [...out.entries()]; }
   function csv() {
     const q = (v: unknown) => `"${String(v ?? "").replace(/"/g, '""')}"`;
     const head = ["date", "order", "item", "quantity", "options", "payment", "currency", "items", "discount_code", "discount", "shipping", "total", "status"];
@@ -76,7 +78,24 @@
   }
 </script>
 
-<h1>{$t("finances")}</h1>
+{#if part === "statements"}
+<h1>{$t("nStatements")}</h1>
+<p class="muted">{$t("fStatementsHelp")}</p>
+{#if !loaded}<p class="muted">…</p>
+{:else}
+  <div class="scroll"><table>
+    <thead><tr><th>{$t("fMonth")}</th><th>{$t("fOrders")}</th><th>{$t("total")}</th><th></th></tr></thead>
+    <tbody>
+      {#each months as m}
+        {@const n = rows.filter(r => monthKey(r.order.time) === m).length}
+        <tr><td>{monthLabel(m)}</td><td>{n}</td><td>{monthSum(m).map(([c, v]) => money(v, c)).join(" · ") || "—"}</td>
+          <td><button class="ghost sm" disabled={!n} onclick={() => csvFor(m)}>⬇ {$t("fCsv")}</button></td></tr>
+      {/each}
+    </tbody>
+  </table></div>
+{/if}
+{:else}
+<h1>{$t("nPayAccount")}</h1>
 <div class="bar">
   <label>{$t("fMonth")}<select bind:value={month}>{#each months as m}<option value={m}>{monthLabel(m)}</option>{/each}</select></label>
   <button class="ghost" onclick={csv} disabled={!inMonth.length}>⬇ {$t("fCsv")}</button>
@@ -109,6 +128,8 @@
       {/each}
     </tbody>
   </table></div>
+{/if}
+
 {/if}
 
 <style>

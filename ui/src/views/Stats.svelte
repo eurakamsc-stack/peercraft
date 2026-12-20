@@ -6,7 +6,7 @@
   import { fill, t } from "../lib/i18n";
   import Cover from "./Cover.svelte";
 
-  let { api }: { api: Api } = $props();
+  let { api, part = "traffic" }: { api: Api; part?: "traffic" | "service" } = $props();
 
   type Sale = { order: Item<Order>; pkey: string; product: Product | null; done: boolean };
   let store: Item<Store> | null = $state(null);
@@ -135,7 +135,7 @@
 </script>
 
 <div class="head">
-  <h1>{$t("stats")}</h1>
+  <h1>{part === "service" ? $t("serviceTitle") : $t("stats")}</h1>
   <label class="per">{$t("period")}
     <select bind:value={days}>
       <option value={7}>{$t("d7")}</option><option value={30}>{$t("d30")}</option><option value={365}>{$t("d365")}</option>
@@ -148,6 +148,7 @@
 {:else if !store}
   <div class="empty">{$t("openShopFirst")}</div>
 {:else}
+  {#if part !== "service"}
   <div class="kpis">
     <div><span>{$t("statOrders")}</span><b>{inPeriod.length}</b>
       {#if change !== null}<small class:up={change > 0} class:down={change < 0}>{change > 0 ? "▲" : change < 0 ? "▼" : "="} {Math.abs(change)}% {$t("vsBefore")}</small>{/if}</div>
@@ -203,8 +204,8 @@
     {/if}
   </section>
 
+  {:else}
   <section>
-    <h2>{$t("serviceTitle")}</h2>
     <p class="muted">{$t("serviceHelp")}</p>
     <div class="svc">
       <div>
@@ -222,6 +223,7 @@
     </div>
     <p class="muted small">{$t("svcLocalNote")}</p>
   </section>
+  {/if}
 {/if}
 
 <style>
