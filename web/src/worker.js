@@ -57,7 +57,7 @@ async function relayImage(url) {
 // at once: the node takes several seconds to build the product list. A copy older than
 // FRESH_MS is still served immediately and refreshed in the background.
 // Orders, downloads and anything private are never cached.
-const PUBLIC_FNS = ["web_list_products", "web_get_store", "web_product_photo", "web_store_banner", "web_product_video"];
+const PUBLIC_FNS = ["web_list_products", "web_get_store", "web_product_image", "web_product_photo", "web_store_banner", "web_product_video"];
 const FRESH_MS = 60_000;
 async function fromNode(target, fn, env) {
   const res = await fetch(target, { headers: { accept: "application/json" }, cf: { cacheTtl: 0 } });
@@ -99,11 +99,37 @@ function slimList(text) {
     return JSON.stringify(list);
   } catch { return text; }
 }
+// The product list also lives in KV ("pub:list"), refreshed every 5 minutes by the cron, so
+// a visitor whose Cloudflare location has no copy yet does not wait for the node either.
+async function keepList(env, target, res) {
+  if (!env.MEMBERS || !res) return;
+  const body = await res.clone().text();
+  const dna = target.pathname.split("/")[2];
+  const old = await env.MEMBERS.get("pub:list", { type: "json" });
+  if (!old || old.dna !== dna || old.body !== body) await env.MEMBERS.put("pub:list", JSON.stringify({ dna, at: Date.now(), body }));
+}
+export async function warmList(env) {
+  if (!env.NODE_ORIGIN) return;
+  const dna = (await (await fetch(new URL("/dna_hash", env.NODE_ORIGIN))).text()).trim();
+  const target = new URL(`/gw/${dna}/peercraft/marketplace/web_list_products`, env.NODE_ORIGIN);
+  await keepList(env, target, await fromNode(target, "web_list_products", env));
+}
 async function cachedPublic(request, target, fn, ctx, env) {
   const cache = caches.default;
   const key = new Request(new URL(request.url).toString(), { method: "GET" });
-  const hit = await cache.match(key);
-  const refresh = async () => { const r = await fromNode(target, fn, env); if (r) await cache.put(key, r.clone()); return r; };
+  let hit = await cache.match(key);
+  const refresh = async () => {
+    const r = await fromNode(target, fn, env);
+    if (r) { await cache.put(key, r.clone()); if (fn === "web_list_products") await keepList(env, target, r); }
+    return r;
+  };
+  if (!hit && fn === "web_list_products" && env.MEMBERS) {
+    const kept = await env.MEMBERS.get("pub:list", { type: "json" });
+    if (kept && kept.dna === target.pathname.split("/")[2]) {
+      hit = new Response(kept.body, { headers: { "content-type": "application/json", "x-pc-fetched": String(kept.at) } });
+      ctx.waitUntil(cache.put(key, hit.clone()).catch(() => {}));
+    }
+  }
   let res = hit;
   if (hit) {
     const age = Date.now() - Number(hit.headers.get("x-pc-fetched") || 0);
@@ -145,6 +171,7 @@ export default {
   async scheduled(event, env, ctx) {
     if (!env.MEMBERS) return;
     // Hourly: "back in stock" e-mails. Daily (03:17): the backups below.
+    if (event.cron === "*/5 * * * *") { ctx.waitUntil(warmList(env).catch(() => {})); return; }
     ctx.waitUntil(restockCheck(env).catch(() => {}));
     if (event.cron !== "17 3 * * *") return;
     const v = await env.MEMBERS.get("members");
