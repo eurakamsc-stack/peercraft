@@ -501,7 +501,7 @@ function shopHead(list) {
   if (st.has_banner && st.id) setTimeout(() => call('web_store_banner', st.id).then(u => {
     const el = $('#sbanner'); if (el && typeof u === 'string' && u.startsWith('data:image/')) el.innerHTML = `<img src="${esc(u)}" alt="">`;
   }).catch(() => {}), 0);
-  return `<a class="back" href="#/">${t().back}</a>${st.has_banner ? '<div class="sbanner" id="sbanner"></div>' : ''}<div class="shead"><div class="slogo">${logo}</div><div><h1>${esc(st.name)}</h1>` +
+  return `${st.has_banner ? '<div class="sbanner" id="sbanner"></div>' : ''}<div class="shead"><div class="slogo">${logo}</div><div><h1>${esc(st.name)}</h1>` +
     `${st.tagline ? `<p class="stag">${esc(st.tagline)}</p>` : ''}${st.location ? `<p>${esc(st.location)}</p>` : ''}` +
     `${st.description ? `<p>${esc(st.description)}</p>` : ''}${stars(avg, n)}<span class="count">${t().count(list.length)}</span></div></div>` +
     `${st.announcement ? `<p class="sannounce">${esc(st.announcement)}</p>` : ''}`;
@@ -642,7 +642,7 @@ function renderShop(note) {
       ${secs.map(([nm, c]) => `<button data-sec="${esc(nm)}" aria-pressed="${state.section === nm}"><span>${esc(nm)}</span><span>${c}</span></button>`).join('')}
     </aside><div>${feat}<div class="shbar"><h2 class="sh2">${esc(state.section || T_.allItems)} <small>(${list.length})</small></h2>${sorter}</div><div class="grid sgrid">${pageList.length ? pageList.map(card).join('') : `<div class="empty">${T_.none}</div>`}</div>${pager}</div></div>`;
   const themed = look && /^#[0-9a-f]{6}$/.test(look.color || '') ? ` style="--sc:${look.color};--sct:${textOn(look.color)}"` : '';
-  main.innerHTML = note + `<a class="back" href="#/">${T_.back}</a><div class="themed${themed ? ' has' : ''}"${themed}>${banner}
+  main.innerHTML = note + `<div class="themed${themed ? ' has' : ''}"${themed}>${banner}
     <div class="shead2"><div class="slogo2">${logo}</div><div class="who"><h1>${esc(st.name)}</h1>
       ${st.tagline ? `<p class="stag">${esc(st.tagline)}</p>` : ''}${st.location ? `<p class="sloc">${esc(st.location)}</p>` : ''}
       <p class="sstats">${n ? `<span><b>★ ${avg.toFixed(1)}</b> (${n})</span>` : ''}<span>${t().count(all.length)}</span></p></div>
