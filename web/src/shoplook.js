@@ -23,7 +23,7 @@ async function body(request) { try { return await request.json(); } catch { retu
 
 // True when the secret belongs to the shop. A shop with no key yet registers this one
 // (first come, first served, only for shops the node knows), like /api/shop/key.
-async function owns(env, store, secret, storeExists) {
+export async function owns(env, store, secret, storeExists) {
   if (!ID.test(store || "") || typeof secret !== "string" || secret.length < 20) return false;
   const hash = await sha(secret);
   const k = "shopkey:" + store;

@@ -1,4 +1,5 @@
 import { isMoved } from "./movekey";
+import { freshProduct, freshStore } from "./fresh";
 import type { ActionHash, AgentPubKey, AppClient, Link, Record } from "@holochain/client";
 import { encodeHashToBase64 } from "@holochain/client";
 import { decode } from "@msgpack/msgpack";
@@ -257,7 +258,7 @@ export function api(client: AppClient) {
     // stores
     createStore: (s: Store) => call<Record>("create_store", s).then(r => item<Store>(r)),
     updateStore: (original: ActionHash, previous: ActionHash, s: Store) =>
-      call<Record>("update_store", { original_store_hash: original, previous_store_hash: previous, updated_store: s }),
+      call<Record>("update_store", { original_store_hash: original, previous_store_hash: previous, updated_store: s }).then(r => { freshStore(original, s); return r; }),
     latestStoreRecord: (h: ActionHash) => call<Record | null>("get_latest_store", h),
     getStore: (h: ActionHash) => call<Record | null>("get_latest_store", h).then(r => (r ? item<Store>(r, h) : null)),
     // Shops moved to a new computer are left out (see movekey.ts), except the seller's own.
@@ -266,7 +267,7 @@ export function api(client: AppClient) {
     // products
     createProduct: (p: Product) => call<Record>("create_product", p).then(r => item<Product>(r)),
     updateProduct: (original: ActionHash, previous: ActionHash, p: Product) =>
-      call<Record>("update_product", { original_product_hash: original, previous_product_hash: previous, updated_product: p }),
+      call<Record>("update_product", { original_product_hash: original, previous_product_hash: previous, updated_product: p }).then(r => { freshProduct(original, p); return r; }),
     deleteProduct: (h: ActionHash) => call("delete_product", h),
     originalProduct: (h: ActionHash) => call<ActionHash>("get_original_product_hash", h),
     latestProduct: (h: ActionHash) => call<Record | null>("get_latest_product", h),

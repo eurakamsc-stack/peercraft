@@ -1,0 +1,136 @@
+// Seller changes shown on the site at once (see ui/src/lib/fresh.ts).
+// A save reaches our node through Holochain (up to a minute) and the site keeps public data
+// for a while, so right after a save the app sends the new details here too:
+//   POST /api/shop/fresh {store, secret, fields, banner?}            -> shop details
+//   POST /api/shop/fresh {store, secret, product, fields}            -> one listing
+// They are kept for 15 minutes (KV "fresh:<store>:s" / "fresh:<store>:p:<id>") and laid over
+// whatever the node sends, and this Cloudflare location's copies are repainted right away.
+// Signed with the shop's move secret, like the shop look.
+
+const TTL = 900;
+const ID = /^[A-Za-z0-9_-]{20,120}$/;
+const cors = { "access-control-allow-origin": "*", "access-control-allow-methods": "POST, OPTIONS", "access-control-allow-headers": "content-type" };
+const json = (v, status = 200) => new Response(JSON.stringify(v), { status, headers: { "content-type": "application/json", "cache-control": "no-store", ...cors } });
+export const freshPreflight = () => new Response(null, { headers: cors });
+
+const STORE_KEYS = { name: 200, description: 5000, logo: 400000, tagline: 200, location: 200, announcement: 5000, policies: 10000, pickup: 300, vacation_note: 400, currency: 10 };
+const PRODUCT_KEYS = { title: 300, description: 20000, price_hot: 40, price_fiat: 40, category: 60, section: 80, shipping_fiat: 40, shipping_extra_fiat: 40, personalization: 400 };
+function pick(f, texts, extra) {
+  const out = {};
+  if (!f || typeof f !== "object") return out;
+  for (const [k, max] of Object.entries(texts)) if (typeof f[k] === "string") out[k] = f[k].slice(0, max);
+  for (const [k, kind] of Object.entries(extra)) {
+    const v = f[k];
+    if (kind === "bool" && typeof v === "boolean") out[k] = v;
+    if (kind === "num" && typeof v === "number" && isFinite(v)) out[k] = v;
+    if (kind === "strs" && Array.isArray(v)) out[k] = v.filter(x => typeof x === "string").slice(0, 60).map(x => x.slice(0, 80));
+    if (kind === "nums" && Array.isArray(v)) out[k] = v.filter(x => typeof x === "number" && isFinite(x)).slice(0, 60);
+  }
+  return out;
+}
+const storeFields = f => pick(f, STORE_KEYS, { sections: "strs", vacation: "bool", sale_percent: "num", sale_until: "num", has_banner: "bool" });
+const productFields = f => pick(f, PRODUCT_KEYS, { featured: "bool", tags: "strs", ships_to: "strs", in_stock: "bool", personalization_required: "bool", option_prices: "strs", option_stock: "nums" });
+
+const enc = id => btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(id)))).replace(/\+/g, "-").replace(/\//g, "_");
+
+/** All fresh changes now kept: {stores: {id: {fields, banner?}}, products: {id: fields}}. */
+async function loadFresh(env) {
+  const out = { stores: {}, products: {} };
+  if (!env.MEMBERS) return out;
+  const { keys } = await env.MEMBERS.list({ prefix: "fresh:", limit: 200 });
+  if (!keys.length) return out;
+  const vals = await Promise.all(keys.map(k => env.MEMBERS.get(k.name, { type: "json" }).catch(() => null)));
+  keys.forEach((k, i) => {
+    const v = vals[i];
+    if (!v) return;
+    const [, store, kind, id] = k.name.split(":");
+    if (kind === "s") out.stores[store] = v;
+    else if (kind === "p" && id) out.products[id] = v;
+  });
+  return out;
+}
+
+function patchStore(st, fr) {
+  const s = fr.stores[st && st.id];
+  if (s) Object.assign(st, s.fields);
+  return st;
+}
+function patchList(list, fr) {
+  for (const p of list) {
+    if (!p) continue;
+    if (fr.products[p.id]) Object.assign(p, fr.products[p.id]);
+    const s = p.store && fr.stores[p.store.id];
+    if (s) { const logo = p.store.logo; Object.assign(p.store, s.fields); if (!logo) p.store.logo = ""; }
+  }
+  // slimList sends each logo once: keep it on the first item of each shop only.
+  const seen = new Set();
+  for (const p of list) { const st = p && p.store; if (!st || !st.logo) continue; if (seen.has(st.id)) st.logo = ""; else seen.add(st.id); }
+  return list;
+}
+
+/** Lays the kept changes over a node answer (body text) for fn; returns the new text. */
+export async function withFresh(env, fn, body, payloadId, fr) {
+  if (!["web_list_products", "web_get_store", "web_store_banner", "web_get_product"].includes(fn)) return body;
+  try {
+    fr = fr || await loadFresh(env);
+    if (!Object.keys(fr.stores).length && !Object.keys(fr.products).length) return body;
+    const v = JSON.parse(body);
+    if (fn === "web_list_products" && Array.isArray(v)) return JSON.stringify(patchList(v, fr));
+    if (fn === "web_get_store" && v && v.id) return JSON.stringify(patchStore(v, fr));
+    if (fn === "web_store_banner") { const s = fr.stores[payloadId]; return s && typeof s.banner === "string" ? JSON.stringify(s.banner) : body; }
+    if (fn === "web_get_product" && v && v.product) {
+      if (fr.products[v.product.id]) Object.assign(v.product, fr.products[v.product.id]);
+      patchStore(v.product.store, fr);
+      return JSON.stringify(v);
+    }
+  } catch {}
+  return body;
+}
+
+// Repaint this location's cached copies (the seller usually looks from the same city).
+async function repaint(env, origin, dna, store, fr) {
+  const cache = caches.default;
+  const base = `${origin}/gw/${dna}/peercraft/marketplace/`;
+  const urls = [["web_list_products", base + "web_list_products"]];
+  if (fr.stores[store]) {
+    const p = "?payload=" + encodeURIComponent(enc(store));
+    urls.push(["web_get_store", base + "web_get_store" + p], ["web_store_banner", base + "web_store_banner" + p]);
+  }
+  await Promise.all(urls.map(async ([fn, u]) => {
+    const key = new Request(u, { method: "GET" });
+    let hit = await cache.match(key);
+    let text = hit ? await hit.text() : null;
+    if (text === null && fn === "web_list_products") {
+      const kept = await env.MEMBERS.get("pub:list", { type: "json" });
+      if (kept && kept.dna === dna) text = kept.body;
+    }
+    if (text === null) return;
+    const body = await withFresh(env, fn, text, store, fr);
+    // Keep the old fetch time so the node copy is still asked for in the background.
+    await cache.put(key, new Response(body, { headers: { "content-type": "application/json", "cache-control": "public, max-age=86400",
+      "x-pc-fetched": hit?.headers.get("x-pc-fetched") || "0" } }));
+  }));
+}
+
+export async function saveFresh(env, request, owns) {
+  let b; try { b = await request.json(); } catch { return json({ error: "bad request" }, 400); }
+  if (!b || !ID.test(b.store || "")) return json({ error: "bad request" }, 400);
+  if (!(await owns(b.store, b.secret))) return json({ error: "not your shop" }, 403);
+  if (b.product !== undefined) {
+    if (!ID.test(b.product || "")) return json({ error: "bad request" }, 400);
+    await env.MEMBERS.put(`fresh:${b.store}:p:${b.product}`, JSON.stringify(productFields(b.fields)), { expirationTtl: TTL });
+  } else {
+    const v = { fields: storeFields(b.fields) };
+    if (typeof b.banner === "string" && b.banner.length < 900000 && (b.banner === "" || b.banner.startsWith("data:image/"))) v.banner = b.banner;
+    await env.MEMBERS.put(`fresh:${b.store}:s`, JSON.stringify(v), { expirationTtl: TTL });
+  }
+  if (env.NODE_ORIGIN) await (async () => {
+    const dna = (await (await fetch(new URL("/dna_hash", env.NODE_ORIGIN))).text()).trim();
+    const fr = await loadFresh(env);
+    // KV reads elsewhere may lag a little: make sure this change is in.
+    if (b.product !== undefined) fr.products[b.product] = productFields(b.fields);
+    else fr.stores[b.store] = { fields: storeFields(b.fields), ...(typeof b.banner === "string" ? { banner: b.banner } : {}) };
+    await repaint(env, new URL(request.url).origin, dna, b.store, fr);
+  })().catch(() => {});
+  return json({ ok: true });
+}

@@ -1,0 +1,39 @@
+// Show the seller's changes on peer-craft.com at once. A save first goes to the seller's own
+// computer and reaches the site through Holochain (up to a minute), and the site keeps its
+// product list for a few minutes. So right after a save the app also sends the new details
+// to the site, which shows them on top of its copy until the network has caught up.
+// Signed with the shop's move secret, like the shop look (see look.ts).
+import { encodeHashToBase64 as b64, type ActionHash } from "@holochain/client";
+import type { Product, Store } from "./api";
+import { moveSecret } from "./movekey";
+
+const SITE = "https://peer-craft.com";
+
+function send(body: object) {
+  fetch(`${SITE}/api/shop/fresh`, { method: "POST", headers: { "content-type": "application/json" },
+    body: JSON.stringify({ ...body, secret: moveSecret() }) }).catch(() => {});
+}
+
+export function freshStore(storeHash: ActionHash, s: Store) {
+  const now = Date.now();
+  const sale = s.sale_percent && (!s.sale_until || s.sale_until > now) ? s.sale_percent : 0;
+  send({ store: b64(storeHash), fields: {
+    name: s.name, description: s.description, logo: s.logo ?? "", tagline: s.tagline ?? "", location: s.location ?? "",
+    announcement: s.announcement ?? "", policies: s.policies ?? "", sections: s.sections ?? [], pickup: s.pickup ?? "",
+    vacation: !!s.vacation, vacation_note: s.vacation_note ?? "", sale_percent: sale, sale_until: sale ? s.sale_until ?? 0 : 0,
+    has_banner: !!s.banner, currency: s.currency ?? "",
+  }, banner: s.banner ?? "" });
+}
+
+export function freshProduct(original: ActionHash, p: Product) {
+  const ostock = p.option_stock ?? [];
+  const inStock = (p.stock == null || p.stock > 0) && (!ostock.length || ostock.some(n => n > 0));
+  send({ store: b64(p.store_hash), product: b64(original), fields: {
+    title: p.title, description: p.description, price_hot: p.price_hot ?? "", price_fiat: p.price_fiat ?? "", category: p.category,
+    section: p.section ?? "", featured: !!p.featured, tags: p.tags ?? [], ships_to: p.ships_to ?? [], in_stock: inStock,
+    shipping_fiat: p.shipping_fiat ?? "", shipping_extra_fiat: p.shipping_extra_fiat ?? "",
+    personalization: p.personalization ?? "", personalization_required: !!p.personalization_required,
+    option_prices: p.option_prices ?? [], option_stock: ostock,
+  } });
+}
+

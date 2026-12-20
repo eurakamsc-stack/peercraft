@@ -7,7 +7,8 @@
 //  /download    sends the visitor to the installer for their computer from the
 //               latest public GitHub release (falls back to the releases page).
 import { restockCheck, restockCount, restockJoin, restockPreflight, restockStop } from "./restock.js";
-import { getLook, getLookImage, saveLook, saveLookImage } from "./shoplook.js";
+import { getLook, getLookImage, owns, saveLook, saveLookImage } from "./shoplook.js";
+import { freshPreflight, saveFresh, withFresh } from "./fresh.js";
 import { movePreflight, movedMap, ownerMoves, shopKey, shopMove, shopMoved } from "./shopmove.js";
 import { fx } from "./fx.js";
 import { aiListing, aiPreflight, aiStatus } from "./ai.js";
@@ -64,6 +65,7 @@ async function fromNode(target, fn, env) {
   if (!res.ok) return null;
   let body = await res.text();
   if (fn === "web_list_products") body = slimList(await movedFilter(env, await membersFilter(env, body)));
+  body = await withFresh(env, fn, body, payloadOf(target));
   if (fn === "web_get_store") {
     try { const st = JSON.parse(body); if (st && st.id && (await movedMap(env))[st.id]) body = "null"; } catch {}
   }
@@ -72,6 +74,10 @@ async function fromNode(target, fn, env) {
   }
   return new Response(body, { headers: { "content-type": res.headers.get("content-type") || "application/json",
     "cache-control": "public, max-age=86400", "x-pc-fetched": String(Date.now()) } });
+}
+// The id a public call was asked about (web_get_store / web_store_banner), or "".
+function payloadOf(target) {
+  try { const p = target.searchParams.get("payload"); return p ? JSON.parse(atob(p.replace(/-/g, "+").replace(/_/g, "/"))) : ""; } catch { return ""; }
 }
 // Shops moved to a new computer (see shopmove.js) are hidden: the new shop takes their place.
 async function movedFilter(env, text) {
@@ -212,6 +218,8 @@ export default {
     }
     if (url.pathname === "/api/shop/key" && request.method === "POST") return shopKey(env, request, id => storeExists(env, id));
     if (url.pathname === "/api/shop/move" && request.method === "POST") return shopMove(env, request, id => storeExists(env, id));
+    if (url.pathname === "/api/shop/fresh" && request.method === "OPTIONS") return freshPreflight();
+    if (url.pathname === "/api/shop/fresh" && request.method === "POST") return saveFresh(env, request, (st, sec) => owns(env, st, sec, id => storeExists(env, id)));
     if (url.pathname === "/api/shop/moved" && request.method === "GET") return shopMoved(env);
     if (url.pathname === "/api/owner/moves") return ownerMoves(env, request, r => checkOwner(env, r));
     if (url.pathname === "/api/founders/seats" && request.method === "GET") return founderSeats(env);
@@ -233,6 +241,11 @@ export default {
       const target = new URL(url.pathname + url.search, env.NODE_ORIGIN);
       const fn = url.pathname.split("/").pop();
       if (PUBLIC_FNS.includes(fn)) return cachedPublic(request, target, fn, ctx, env);
+      if (fn === "web_get_product") {
+        const r = await fetch(target, { headers: { accept: "application/json" }, cf: { cacheTtl: 0 } });
+        if (!r.ok) return new Response(r.body, r);
+        return new Response(await withFresh(env, fn, await r.text(), ""), { headers: { "content-type": "application/json", "cache-control": "no-store" } });
+      }
       const res = await fetch(target, { headers: { accept: request.headers.get("accept") || "*/*" }, cf: { cacheTtl: 0 } });
       if (fn === "web_place_order" && res.ok) ctx.waitUntil(afterOrder(env, url, target, lang).catch(() => {}));
       const out = new Response(res.body, res);
