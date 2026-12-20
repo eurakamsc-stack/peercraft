@@ -42,7 +42,7 @@ node, and peer-craft.com/shop/ shows live products with browser checkout.
 4. `docker compose up -d --build` (the first build compiles Holochain: ~20 min).
 
 `NETWORK_SEED` and `BOOTSTRAP_URL` must match the desktop app, or the node will
-be on a different network. The default seed is `PeerCraft-0.6.x` (Kangaroo:
+be on a different network. The default seed is `PeerCraft-0.7.x` (Kangaroo:
 `<productName>-<breaking version>`).
 
 The node could later run on Holo's Edge Node image instead; the gateway and web

@@ -4,10 +4,11 @@
   import Visibility from "./views/Visibility.svelte";
   import OptionsPage from "./views/OptionsPage.svelte";
   import { onMount } from "svelte";
+  import { startCarry } from "./lib/carry";
   import { api as makeApi, b64, sameHash, type Item, type Product } from "./lib/api";
   import Extra from "./views/Extra.svelte";
   import ShopPage from "./views/ShopPage.svelte";
-  import { lang, t } from "./lib/i18n";
+  import { fill, lang, t } from "./lib/i18n";
   import { loadNet } from "./lib/settings";
   import { CLIENT_CONTEXT_KEY, createClientStore } from "./contexts";
   import { setContext } from "svelte";
@@ -44,6 +45,13 @@
   let flash = $state("");
 
   let api = $derived($clientStore.client ? makeApi($clientStore.client) : null);
+  // New big version with no shop yet: put the shop back from the carried copy.
+  let carried = false;
+  $effect(() => {
+    if (!api || carried) return;
+    carried = true;
+    startCarry(api, (n, name) => { myStore = null; flash = fill($t("carryDone"), n, name); });
+  });
   // Requests from the seller's own AI app (Settings > AI assistant), desktop only.
   $effect(() => { if (api) startAiBridge(api); });
 

@@ -53,7 +53,7 @@ async function relayImage(url) {
 // at once: the node takes several seconds to build the product list. A copy older than
 // FRESH_MS is still served immediately and refreshed in the background.
 // Orders, downloads and anything private are never cached.
-const PUBLIC_FNS = ["web_list_products", "web_get_store", "web_product_photo", "web_store_banner"];
+const PUBLIC_FNS = ["web_list_products", "web_get_store", "web_product_photo", "web_store_banner", "web_product_video"];
 const FRESH_MS = 60_000;
 async function fromNode(target, fn, env) {
   const res = await fetch(target, { headers: { accept: "application/json" }, cf: { cacheTtl: 0 } });

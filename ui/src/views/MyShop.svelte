@@ -4,7 +4,7 @@
 
 <script lang="ts">
   import PolicyTabs from "./PolicyTabs.svelte";
-  import { CURRENCIES, DIGITAL_CATEGORIES, PHYSICAL_CATEGORIES, b64, isPhysical, sameHash, type Api, type FileInfo, type Item, type Product, type Store } from "../lib/api";
+  import { CURRENCIES, DIGITAL_CATEGORIES, PHYSICAL_CATEGORIES, b64, isPhysical, item, sameHash, type Api, type FileInfo, type Item, type Product, type Store } from "../lib/api";
   import { connectWallet, injected, isAddress } from "../lib/eth";
   import { fmtSize, imageToDataUrl, readFile } from "../lib/files";
   import { fill, t } from "../lib/i18n";
@@ -122,7 +122,7 @@
   /** Options as typed: name + comma-separated choices. */
   let opts = $state([{ name: "", values: "" }, { name: "", values: "" }]);
   /** Tags, personalization and per-choice prices/stock, as typed. */
-  const emptyMore = () => ({ tags: "", pers: "", persReq: false, varyPrice: false, varyStock: false, prices: {} as Record<string, string>, stocks: {} as Record<string, string> });
+  const emptyMore = () => ({ tags: "", pers: "", persReq: false, persExtra: [] as { prompt: string; required: boolean }[], varyPrice: false, varyStock: false, prices: {} as Record<string, string>, stocks: {} as Record<string, string> });
   let more = $state(emptyMore());
   let firstChoices = $derived([...new Set(opts[0].values.split(",").map(v => v.trim().slice(0, 40)).filter(Boolean))].slice(0, 30));
   // "Write it for me from the photos": fill every field the AI could take from the seller's notes;
@@ -145,7 +145,17 @@
   /** The product being edited (original hash), or null when adding. */
   let editingProduct = $state<Item<Product> | null>(null);
   let kind = $state<"digital" | "physical">("physical");
-  let ship = $state({ shipping_hot: "0", shipping_fiat: "0", stock: "", ships_to: "", processing_days: "3" });
+  let ship = $state({ shipping_hot: "0", shipping_fiat: "0", stock: "", ships_to: "", processing_days: "3", shipping_extra_fiat: "0", rates: [] as { country: string; price: string; extra: string }[] });
+  // Listing video: null = unchanged, "" = remove, data URL = new video.
+  let video = $state<string | null>(null);
+  let hasVideo = $state(false);
+  async function onVideo(e: Event) {
+    const f = (e.target as HTMLInputElement).files?.[0];
+    (e.target as HTMLInputElement).value = "";
+    if (!f) return;
+    if (!/^video\/(mp4|webm)$/.test(f.type) || f.size > 2_200_000) { msg = $t("videoTooBig"); return; }
+    video = await new Promise<string>((ok, bad) => { const r = new FileReader(); r.onload = () => ok(String(r.result)); r.onerror = bad; r.readAsDataURL(f); });
+  }
   let cats = $derived(kind === "physical" ? PHYSICAL_CATEGORIES : DIGITAL_CATEGORIES);
   $effect(() => { if (!(cats as readonly string[]).includes(p.category)) p.category = cats[0]; });
   let pFile: File | null = $state(null);
@@ -205,7 +215,7 @@
   }
   function openDraft(d: Draft) {
     cancelEdit(); pFile = null;
-    kind = d.kind; p = { ...emptyProduct(), ...d.p }; ship = { ...d.ship }; opts = d.opts.map(o => ({ ...o })); more = { ...emptyMore(), ...(d.more ?? {}) };
+    kind = d.kind; p = { ...emptyProduct(), ...d.p }; ship = Object.assign({ shipping_extra_fiat: "0", rates: [] }, d.ship); opts = d.opts.map(o => ({ ...o })); more = { ...emptyMore(), ...(d.more ?? {}) };
     draftId = d.id; formOpen = true; window.scrollTo({ top: 0 });
   }
   function dropDraft(id: string) {
@@ -371,11 +381,15 @@
     p = { title: v.title, description: v.description, price_hot: v.price_hot, price_fiat: v.price_fiat ?? "", category: v.category,
       cover_image: v.cover_image, images: [...(v.images ?? [])], section: v.section ?? "", featured: !!v.featured };
     ship = { shipping_hot: v.shipping_hot || "0", shipping_fiat: v.shipping_fiat || "0", stock: v.stock == null ? "" : String(v.stock),
-      ships_to: (v.ships_to ?? []).join(", "), processing_days: String(v.processing_days ?? 3) };
+      ships_to: (v.ships_to ?? []).join(", "), processing_days: String(v.processing_days ?? 3),
+      shipping_extra_fiat: v.shipping_extra_fiat || "0", rates: (v.ship_rates ?? []).map(r => ({ ...r })) };
+    video = null; hasVideo = false;
+    api.getVideo(pr.hash).then(x => { if (editingProduct === pr) hasVideo = !!x; }).catch(() => {});
     profilePick = readLS<Record<string, string>>("peercraft.shipProfileOf", {})[b64(pr.hash)] ?? "";
     opts = [0, 1].map(i => ({ name: v.options?.[i]?.name ?? "", values: (v.options?.[i]?.values ?? []).join(", ") }));
     const vals = v.options?.[0]?.values ?? [];
     more = { tags: (v.tags ?? []).join(", "), pers: v.personalization ?? "", persReq: !!v.personalization_required,
+      persExtra: (v.extra_personalization ?? []).map(f => ({ ...f })),
       varyPrice: !!v.option_prices?.length, varyStock: !!v.option_stock?.length,
       prices: Object.fromEntries(vals.map((x, i) => [x, v.option_prices?.[i] ?? ""])),
       stocks: Object.fromEntries(vals.map((x, i) => [x, v.option_stock?.[i] == null ? "" : String(v.option_stock[i])])) };
@@ -387,6 +401,7 @@
     p = { ...emptyProduct(), category: p.category };
     opts = [{ name: "", values: "" }, { name: "", values: "" }];
     more = emptyMore();
+    video = null; hasVideo = false;
   }
 
 
@@ -424,6 +439,9 @@
       if (!v.currency) v.currency = "USD";
       if (store) {
         const latest = await api.latestStoreRecord(store.hash);
+        // Offers, bundles, minimum order and custom orders are edited on other pages: keep the latest ones.
+        const lv = (latest ? item<Store>(latest)?.value : null) as Partial<Store> | null;
+        if (lv) Object.assign(v, { custom_orders: lv.custom_orders ?? false, min_order: lv.min_order ?? "", bundles: lv.bundles ?? [], offers: lv.offers ?? [] });
         await api.updateStore(store.hash, latest?.signed_action.hashed.hash ?? store.hash, v);
       } else {
         await api.createStore(v);
@@ -450,8 +468,14 @@
             ships_to: ship.ships_to.toUpperCase().split(/[^A-Z]+/).filter(c => c.length === 2),
             processing_days: Math.min(90, Math.max(0, Number(ship.processing_days) || 0)),
             shipping_fiat: p.price_fiat.trim() ? (ship.shipping_fiat.trim() === "" ? "0" : ship.shipping_fiat.trim()) : "",
+            shipping_extra_fiat: p.price_fiat.trim() ? (ship.shipping_extra_fiat.trim() || "0") : "",
+            ship_rates: p.price_fiat.trim() ? ship.rates
+              .map(r => ({ country: r.country.trim().toUpperCase(), price: r.price.trim() || "0", extra: r.extra.trim() || "0" }))
+              .filter((r, i, a) => /^[A-Z]{2}$/.test(r.country) && a.findIndex(x => x.country === r.country) === i) : [],
           }
-        : { kind: "digital", shipping_hot: "", shipping_fiat: "", stock: null, ships_to: [], processing_days: 0 };
+        : { kind: "digital", shipping_hot: "", shipping_fiat: "", stock: null, ships_to: [], processing_days: 0, shipping_extra_fiat: "", ship_rates: [] };
+      // A country with its own price must be one the listing ships to.
+      if (extra.ships_to.length) for (const r of extra.ship_rates) if (!extra.ships_to.includes(r.country)) extra.ships_to.push(r.country);
       if (!p.price_hot.trim()) extra.shipping_hot = "";
       const sections = store!.value.sections ?? [];
       const value: Product = {
@@ -460,6 +484,7 @@
         tags: cleanTags(more.tags),
         personalization: more.pers.trim().slice(0, 200),
         personalization_required: !!more.pers.trim() && more.persReq,
+        extra_personalization: more.pers.trim() ? more.persExtra.map(f => ({ prompt: f.prompt.trim().slice(0, 200), required: f.required })).filter(f => f.prompt).slice(0, 4) : [],
         option_prices: [], option_stock: [],
       };
       const ch = value.options?.[0]?.values ?? [];
@@ -478,10 +503,12 @@
         const latest = await api.latestProduct(editingProduct.hash);
         await api.updateProduct(editingProduct.hash, latest?.signed_action.hashed.hash ?? editingProduct.hash, value);
         if (kind === "digital" && pFile) await api.setFile(editingProduct.hash, await readFile(pFile));
+        if (video !== null) await api.setVideo(editingProduct.hash, video);
       } else {
         const created = await api.createProduct(value);
         rememberProfile(created.hash);
         if (kind === "digital" && pFile) await api.setFile(created.hash, await readFile(pFile));
+        if (video) await api.setVideo(created.hash, video);
       }
       if (draftId) dropDraft(draftId);
       draftId = null;
@@ -823,6 +850,15 @@
           <label class="drop">+ {$t("addPhotos")}<input type="file" accept="image/*" multiple onchange={onAnyPhotos} /></label>
         {/if}
       </div>
+      <h3>{$t("videoTitle")}</h3>
+      <p class="muted small">{$t("videoHelp")}</p>
+      {#if video}
+        <div class="vid"><!-- svelte-ignore a11y_media_has_caption --><video src={video} controls muted playsinline></video><button class="link danger" onclick={() => (video = hasVideo ? "" : null)}>{$t("delete")}</button></div>
+      {:else if hasVideo && video === null}
+        <p class="small">✓ {$t("videoHas")} <button class="link danger" onclick={() => (video = "")}>{$t("delete")}</button></p>
+      {:else}
+        <label class="drop vdrop">+ {$t("videoAdd")}<input type="file" accept="video/mp4,video/webm" onchange={onVideo} /></label>
+      {/if}
     </section>
     <section class="fcard" id="f-about">
       <h2>{$t("tabAbout")}</h2>
@@ -865,7 +901,16 @@
       {/if}
       <h3>{$t("persTitle")}</h3>
       <label>{$t("persLabel")}<input bind:value={more.pers} maxlength="200" placeholder={$t("persPh")} /></label>
-      {#if more.pers.trim()}<label class="check"><input type="checkbox" bind:checked={more.persReq} /> {$t("persReq")}</label>{/if}
+      {#if more.pers.trim()}<label class="check"><input type="checkbox" bind:checked={more.persReq} /> {$t("persReq")}</label>
+        {#each more.persExtra as f, i}
+          <div class="persx">
+            <label>{fill($t("persN"), i + 2)}<input bind:value={f.prompt} maxlength="200" placeholder={$t("persPh2")} /></label>
+            <label class="check"><input type="checkbox" bind:checked={f.required} /> {$t("persReq")}</label>
+            <button class="link danger" onclick={() => (more.persExtra = more.persExtra.filter((_, j) => j !== i))}>{$t("delete")}</button>
+          </div>
+        {/each}
+        {#if more.persExtra.length < 4}<button class="link" onclick={() => (more.persExtra = [...more.persExtra, { prompt: "", required: false }])}>＋ {$t("persAdd")}</button>{/if}
+      {/if}
     </section>
     <section class="fcard" id="f-price">
       <h2>{$t("tabPrice")}</h2>
@@ -892,7 +937,31 @@
           {#if takesFiat}<label>{$t("shippingFiat")}<input bind:value={ship.shipping_fiat} inputmode="decimal" placeholder="0" /></label>{/if}
           {#if takesHot}<label>{$t("shipping")}<input bind:value={ship.shipping_hot} inputmode="decimal" placeholder="0" /></label>{/if}
         </div>
+        {#if takesFiat}
+          <label class="half">{$t("shipExtra")}<input bind:value={ship.shipping_extra_fiat} inputmode="decimal" placeholder="0" /></label>
+          <p class="muted small">{$t("shipExtraHelp")}</p>
+        {/if}
         <label>{$t("shipsTo")}<input bind:value={ship.ships_to} placeholder="TR, DE, US" /></label>
+        {#if takesFiat}
+          <h3>{$t("shipRates")}</h3>
+          <p class="muted small">{$t("shipRatesHelp")}</p>
+          {#if ship.rates.length}
+            <table class="vary">
+              <thead><tr><th>{$t("shipCountry")}</th><th>{$t("shipFirst")} ({store.value.currency})</th><th>{$t("shipEachMore")}</th><th></th></tr></thead>
+              <tbody>
+                {#each ship.rates as r, i}
+                  <tr>
+                    <td><input bind:value={r.country} maxlength="2" placeholder="US" aria-label={$t("shipCountry")} oninput={() => (r.country = r.country.toUpperCase())} /></td>
+                    <td><input bind:value={r.price} inputmode="decimal" placeholder="0" aria-label={$t("shipFirst")} /></td>
+                    <td><input bind:value={r.extra} inputmode="decimal" placeholder="0" aria-label={$t("shipEachMore")} /></td>
+                    <td><button class="link danger" aria-label={$t("delete")} onclick={() => (ship.rates = ship.rates.filter((_, j) => j !== i))}>×</button></td>
+                  </tr>
+                {/each}
+              </tbody>
+            </table>
+          {/if}
+          <button class="link" onclick={() => (ship.rates = [...ship.rates, { country: "", price: "", extra: "" }])}>＋ {$t("shipAddCountry")}</button>
+        {/if}
         <label class="half">{$t("processing")}<input bind:value={ship.processing_days} inputmode="numeric" placeholder="3" /></label>
         <div class="profrow">
           <input bind:value={profileName} maxlength="40" placeholder={$t("profileNamePh")} aria-label={$t("profileNamePh")} />
@@ -1018,6 +1087,10 @@
   .menu .newsec button.btn { background: var(--ink); color: var(--bg); padding: 7px 16px; border-radius: 999px; font-weight: 600; }
   .menu .newsec button.btn:disabled { opacity: .45; }
   .bulk select { width: auto; min-width: 170px; }
+  .vid { display: flex; gap: 12px; align-items: flex-end; }
+  .vid video { width: 220px; max-height: 260px; border-radius: 10px; background: #000; }
+  .vdrop { width: 220px; height: 80px; }
+  .persx { display: grid; grid-template-columns: 1fr auto auto; gap: 10px; align-items: end; }
   .bulkform { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; margin: -6px 0 16px; background: var(--soft-bg, transparent); }
   .bulkform input { width: auto; min-width: 220px; }
   .bulkform .inl { display: inline-flex; align-items: center; gap: 4px; }

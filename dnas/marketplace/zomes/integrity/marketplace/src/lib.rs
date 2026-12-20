@@ -15,6 +15,8 @@ pub mod report;
 pub use report::*;
 pub mod message;
 pub use message::*;
+pub mod video;
+pub use video::*;
 pub mod rules;
 use hdi::prelude::*;
 
@@ -34,6 +36,7 @@ pub enum EntryTypes {
     Delivery(Delivery),
     Report(Report),
     Message(Message),
+    ProductVideo(ProductVideo),
 }
 
 #[derive(Serialize, Deserialize)]
@@ -56,6 +59,7 @@ pub enum LinkTypes {
     HiddenStores,
     AgentToMessages,
     ReviewReplies,
+    ProductToVideo,
 }
 
 // Validation you perform during the genesis process. Nobody else on the network performs it, only you.
@@ -105,6 +109,7 @@ pub fn validate(op: Op) -> ExternResult<ValidateCallbackResult> {
                     EntryTypes::Review(review) => validate_create_review(create_action, review),
                     EntryTypes::Report(report) => validate_create_report(create_action, report),
                     EntryTypes::Message(message) => validate_create_message(create_action, message),
+                    EntryTypes::ProductVideo(v) => validate_create_product_video(create_action, v),
                     EntryTypes::ProductFile(product_file) => {
                         validate_create_product_file(create_action, product_file)
                     }
@@ -124,6 +129,7 @@ pub fn validate(op: Op) -> ExternResult<ValidateCallbackResult> {
                     EntryTypes::Review(review) => validate_create_review(create_action, review),
                     EntryTypes::Report(report) => validate_create_report(create_action, report),
                     EntryTypes::Message(message) => validate_create_message(create_action, message),
+                    EntryTypes::ProductVideo(v) => validate_create_product_video(create_action, v),
                     EntryTypes::ProductFile(product_file) => {
                         validate_create_product_file(create_action, product_file)
                     }
@@ -176,6 +182,7 @@ pub fn validate(op: Op) -> ExternResult<ValidateCallbackResult> {
                     }
                     EntryTypes::Report(_) => Ok(ValidateCallbackResult::Invalid("Reports cannot be updated".to_string())),
                     EntryTypes::Message(_) => Ok(ValidateCallbackResult::Invalid("Messages cannot be updated".to_string())),
+                    EntryTypes::ProductVideo(_) => Ok(ValidateCallbackResult::Invalid("Videos cannot be updated".to_string())),
                     EntryTypes::Review(review) => {
                         let original_review = match Review::try_from(original_record) {
                             Ok(entry) => entry,
@@ -265,6 +272,7 @@ pub fn validate(op: Op) -> ExternResult<ValidateCallbackResult> {
                 }
                 EntryTypes::Report(_) => Ok(ValidateCallbackResult::Invalid("Reports cannot be deleted".to_string())),
                 EntryTypes::Message(_) => Ok(ValidateCallbackResult::Invalid("Messages cannot be deleted".to_string())),
+                EntryTypes::ProductVideo(_) => validate_delete_product_video(action, original_action),
                 EntryTypes::Review(original_review) => {
                     validate_delete_review(action, original_action, original_review)
                 }
@@ -294,6 +302,7 @@ pub fn validate(op: Op) -> ExternResult<ValidateCallbackResult> {
             LinkTypes::OrderToReports | LinkTypes::AgentToReports | LinkTypes::AllReports | LinkTypes::HiddenStores => validate_create_link_reports(action),
             LinkTypes::AgentToMessages => validate_create_link_message(action),
             LinkTypes::ReviewReplies => validate_create_link_review_replies(action),
+            LinkTypes::ProductToVideo => validate_create_link_product_to_video(action),
         },
         FlatOp::Link(OpLink::DeleteLink {
             link_type,
@@ -326,6 +335,7 @@ pub fn validate(op: Op) -> ExternResult<ValidateCallbackResult> {
                 validate_delete_link_agent_to_orders(action, original_action)
             }
             LinkTypes::OrderToReports | LinkTypes::AgentToReports | LinkTypes::AllReports | LinkTypes::HiddenStores | LinkTypes::AgentToMessages | LinkTypes::ReviewReplies => validate_delete_link_own(action, original_action),
+            LinkTypes::ProductToVideo => validate_delete_link_product_to_video(action, original_action),
         },
         FlatOp::CreateRecord(store_record) => {
             match store_record {
@@ -341,6 +351,7 @@ pub fn validate(op: Op) -> ExternResult<ValidateCallbackResult> {
                         EntryTypes::Review(review) => validate_create_review(action, review),
                         EntryTypes::Report(report) => validate_create_report(action, report),
                         EntryTypes::Message(message) => validate_create_message(action, message),
+                        EntryTypes::ProductVideo(v) => validate_create_product_video(action, v),
                         EntryTypes::ProductFile(product_file) => {
                             validate_create_product_file(action, product_file)
                         }
@@ -448,6 +459,7 @@ pub fn validate(op: Op) -> ExternResult<ValidateCallbackResult> {
                         }
                         EntryTypes::Report(_) => Ok(ValidateCallbackResult::Invalid("Reports cannot be updated".to_string())),
                     EntryTypes::Message(_) => Ok(ValidateCallbackResult::Invalid("Messages cannot be updated".to_string())),
+                    EntryTypes::ProductVideo(_) => Ok(ValidateCallbackResult::Invalid("Videos cannot be updated".to_string())),
                         EntryTypes::Review(review) => {
                             let result = validate_create_review(creation_action, review.clone())?;
                             if let ValidateCallbackResult::Valid = result {
@@ -587,6 +599,7 @@ pub fn validate(op: Op) -> ExternResult<ValidateCallbackResult> {
                         }
                         EntryTypes::Report(_) => Ok(ValidateCallbackResult::Invalid("Reports cannot be deleted".to_string())),
                 EntryTypes::Message(_) => Ok(ValidateCallbackResult::Invalid("Messages cannot be deleted".to_string())),
+                EntryTypes::ProductVideo(_) => validate_delete_product_video(action, original_action),
                         EntryTypes::Review(original_review) => {
                             validate_delete_review(action, original_action, original_review)
                         }
@@ -622,6 +635,7 @@ pub fn validate(op: Op) -> ExternResult<ValidateCallbackResult> {
                     LinkTypes::OrderToReports | LinkTypes::AgentToReports | LinkTypes::AllReports | LinkTypes::HiddenStores => validate_create_link_reports(action),
             LinkTypes::AgentToMessages => validate_create_link_message(action),
             LinkTypes::ReviewReplies => validate_create_link_review_replies(action),
+            LinkTypes::ProductToVideo => validate_create_link_product_to_video(action),
                 },
                 // Complementary validation to the `Link(OpLink::DeleteLink { .. })` Op, in which the record itself is validated
                 // If you want to optimize performance, you can remove the validation for a link type here and keep it in `Link`
@@ -672,6 +686,7 @@ pub fn validate(op: Op) -> ExternResult<ValidateCallbackResult> {
                             validate_delete_link_agent_to_orders(action, create_link)
                         }
                         LinkTypes::OrderToReports | LinkTypes::AgentToReports | LinkTypes::AllReports | LinkTypes::HiddenStores | LinkTypes::AgentToMessages | LinkTypes::ReviewReplies => validate_delete_link_own(action, create_link),
+                        LinkTypes::ProductToVideo => validate_delete_link_product_to_video(action, create_link),
                     }
                 }
                 OpRecord::CreatePrivateEntry { .. } => Ok(ValidateCallbackResult::Valid),

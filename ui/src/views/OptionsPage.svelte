@@ -7,6 +7,7 @@
   import Settings from "./Settings.svelte";
   import DataDownload from "./DataDownload.svelte";
   import Backup from "./Backup.svelte";
+  import StoreExtras from "./StoreExtras.svelte";
 
   let { api, net, change, close, saved }: { api: Api; net: NetSettings; change: (n: NetSettings) => void; close: () => void; saved: () => void } = $props();
   const TABS = [["options", "nOptions"], ["custom", "oCustom"], ["vacation", "vacationTitle"], ["data", "oData"]] as const;
@@ -22,7 +23,7 @@
   {:else if tab === "custom"}
     <h2>{$t("oCustom")}</h2>
     <p class="muted">{$t("oCustomP")}</p>
-    <div class="soon">{$t("oCustomSoon")}</div>
+    <StoreExtras {api} part="custom" />
   {:else if tab === "vacation"}<MyShop {api} mode="edit" part="options" {saved} />
   {:else}
     <h2>{$t("oData")}</h2>
@@ -37,6 +38,5 @@
   .tabs button { all: unset; cursor: pointer; padding: 10px 2px; font-weight: 600; color: var(--soft); border-bottom: 3px solid transparent; }
   .tabs button.on { color: var(--ink); border-color: var(--ink); }
   .tabs button:focus-visible { outline: 3px solid var(--blue); }
-  .soon { border: 1px dashed var(--line); border-radius: 12px; padding: 14px 16px; max-width: 760px; }
   h3 { margin-top: 28px; }
 </style>

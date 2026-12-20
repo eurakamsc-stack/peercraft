@@ -1,7 +1,7 @@
 // Shopping cart, kept on this computer only (like Etsy's basket).
 import { writable } from "svelte/store";
 
-export type CartLine = { key: string; store: string; qty: number; choices: string[]; personalization?: string };
+export type CartLine = { key: string; store: string; qty: number; choices: string[]; personalization?: string; extra?: string[]; added?: number };
 const KEY = "peercraft.cart";
 function load(): CartLine[] { try { return JSON.parse(localStorage.getItem(KEY) || "[]"); } catch { return []; } }
 
@@ -12,7 +12,7 @@ const same = (a: CartLine, key: string, choices: string[], pers = "") => a.key =
 export function addToCart(line: CartLine) {
   cart.update(list => {
     const i = list.findIndex(x => same(x, line.key, line.choices, line.personalization ?? ""));
-    if (i < 0) return [...list, line];
+    if (i < 0) return [...list, { ...line, added: line.added ?? Date.now() }];
     const next = [...list]; next[i] = { ...next[i], qty: Math.min(99, next[i].qty + line.qty) }; return next;
   });
 }
@@ -36,3 +36,8 @@ export function moveToCart(i: number) {
   if (line) addToCart(line);
 }
 export function dropLater(i: number) { later.update(l => l.filter((_, j) => j !== i)); }
+
+/** A new id shared by the orders of one checkout. */
+export const basketId = () => `b${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
+/** Basket lines older than a day (for the shop's "left in basket" offer). */
+export const waitingSince = (l: CartLine) => Date.now() - (l.added ?? Date.now()) > 864e5;

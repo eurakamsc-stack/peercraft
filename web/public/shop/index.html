@@ -88,7 +88,7 @@ header{position:sticky}.top{position:relative}
 @media(max-width:900px){.pp2{grid-template-columns:1fr}}
 .gal{display:grid;gap:14px;align-content:start}
 .thumbs{order:2;display:flex;flex-wrap:wrap;gap:10px;padding-left:56px}@media(max-width:600px){.thumbs{padding-left:0}}.thumbs button{padding:0;border:0;border-radius:8px;overflow:hidden;cursor:pointer;outline:2px solid transparent;outline-offset:2px;background:var(--tint);width:72px;height:72px;flex:none}
-.thumbs button.on{outline-color:var(--ink)}.thumbs img{width:100%;height:100%;object-fit:cover;display:block}
+.thumbs button.on{outline-color:var(--ink)}.thumbs .vt{background:#111;color:#fff;font-size:22px}.pvid{width:100%;height:100%;object-fit:contain;background:#000;display:block}.offer{background:#fff1e8;color:#222;border-radius:10px;padding:10px 12px;font-size:14px;margin:6px 0}.thumbs img{width:100%;height:100%;object-fit:cover;display:block}
 .stage{display:grid;grid-template-columns:48px minmax(0,1fr) 48px;gap:8px;align-items:center}.gal.one .stage{grid-template-columns:1fr}
 .stage .im{aspect-ratio:1;border-radius:14px;position:relative}.stage .im img{width:100%;height:100%;object-fit:cover;display:block}
 .arrow{width:46px;height:46px;border-radius:50%;border:0;background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.15);font-size:26px;line-height:1;cursor:pointer}
@@ -377,7 +377,7 @@ const fmtCur = (v, cur) => { try { return Number(v).toLocaleString(lang, {style:
 const show = (v, cur) => { const c = conv(v, cur); return c == null ? fmtCur(v, cur) : fmtCur(c, viewCur()); };
 // "≈ €41.20" next to a total that is charged in the shop's currency.
 const approx = (v, cur) => { const c = conv(v, cur); return c == null ? '' : '≈ ' + fmtCur(c, viewCur()); };
-fetch('/api/fx').then(r => r.json()).then(d => { if (d && d.rates && d.rates.USD) { FX = {rates: d.rates, cur: d.cur || ''}; fillCurSel(); if (viewCur()) applyLang(); } }).catch(() => {});
+fetch('/api/fx').then(r => r.json()).then(d => { if (d && d.rates && d.rates.USD) { FX = {rates: d.rates, cur: d.cur || ''}; if (d.c) state.cc = d.c; fillCurSel(); if (viewCur()) applyLang(); } }).catch(() => {});
 function fillCurSel() {
   const sel = $('#curSel'); if (!sel) return;
   const list = [...new Set([FX.cur, ...CURS].filter(Boolean))].filter(c => !FX.rates || FX.rates[c]);
@@ -388,6 +388,15 @@ function fillCurSel() {
 for (const [k, v] of Object.entries({"en": {"curShop": "Shop's currency", "fxNote": "Approximate price in {c}. You pay the seller in {s}."}, "tr": {"curShop": "Mağazanın para birimi", "fxNote": "{c} cinsinden yaklaşık fiyat. Satıcıya {s} olarak ödersin."}, "de": {"curShop": "Währung des Shops", "fxNote": "Ungefährer Preis in {c}. Du bezahlst den Verkäufer in {s}."}, "fr": {"curShop": "Devise de la boutique", "fxNote": "Prix approximatif en {c}. Vous payez le vendeur en {s}."}, "es": {"curShop": "Moneda de la tienda", "fxNote": "Precio aproximado en {c}. Pagas al vendedor en {s}."}, "it": {"curShop": "Valuta del negozio", "fxNote": "Prezzo indicativo in {c}. Paghi il venditore in {s}."}, "pt": {"curShop": "Moeda da loja", "fxNote": "Preço aproximado em {c}. Você paga ao vendedor em {s}."}, "nl": {"curShop": "Valuta van de winkel", "fxNote": "Geschatte prijs in {c}. Je betaalt de verkoper in {s}."}, "pl": {"curShop": "Waluta sklepu", "fxNote": "Przybliżona cena w {c}. Płacisz sprzedawcy w {s}."}, "ja": {"curShop": "ショップの通貨", "fxNote": "{c}での目安の価格です。お支払いは出品者の通貨（{s}）です。"}})) Object.assign(T[k], v);
 let state = {products: null, demo: false, error: false, cat: '', q: '', fav: false, store: ''};
 for (const [k, v] of Object.entries({"en": {"saleOff": "{n}% off", "saleShop": "Shop sale: {n}% off", "vacation": "This shop is on a break and isn't taking orders right now.", "pers": "Personalization", "optional": "optional", "from": "From", "replyFrom": "Reply from {n}"}, "tr": {"saleOff": "%{n} indirim", "saleShop": "Mağaza indirimi: %{n}", "vacation": "Bu mağaza şu an tatilde, sipariş almıyor.", "pers": "Kişiselleştirme", "optional": "isteğe bağlı", "from": "En düşük", "replyFrom": "{n} cevap verdi"}, "de": {"saleOff": "{n} % Rabatt", "saleShop": "Shop-Sale: {n} % Rabatt", "vacation": "Dieser Shop macht gerade Pause und nimmt keine Bestellungen an.", "pers": "Personalisierung", "optional": "optional", "from": "Ab", "replyFrom": "Antwort von {n}"}, "fr": {"saleOff": "-{n} %", "saleShop": "Soldes de la boutique : -{n} %", "vacation": "Cette boutique est en pause et ne prend pas de commandes pour le moment.", "pers": "Personnalisation", "optional": "facultatif", "from": "À partir de", "replyFrom": "Réponse de {n}"}, "es": {"saleOff": "{n} % de descuento", "saleShop": "Rebajas de la tienda: {n} %", "vacation": "Esta tienda está de descanso y no acepta pedidos por ahora.", "pers": "Personalización", "optional": "opcional", "from": "Desde", "replyFrom": "Respuesta de {n}"}, "it": {"saleOff": "-{n}%", "saleShop": "Saldi del negozio: -{n}%", "vacation": "Questo negozio è in pausa e al momento non accetta ordini.", "pers": "Personalizzazione", "optional": "facoltativo", "from": "Da", "replyFrom": "Risposta di {n}"}, "pt": {"saleOff": "{n}% de desconto", "saleShop": "Promoção da loja: {n}%", "vacation": "Esta loja está de pausa e não aceita pedidos agora.", "pers": "Personalização", "optional": "opcional", "from": "A partir de", "replyFrom": "Resposta de {n}"}, "nl": {"saleOff": "{n}% korting", "saleShop": "Winkeluitverkoop: {n}% korting", "vacation": "Deze winkel heeft even pauze en neemt nu geen bestellingen aan.", "pers": "Personalisatie", "optional": "optioneel", "from": "Vanaf", "replyFrom": "Reactie van {n}"}, "pl": {"saleOff": "-{n}%", "saleShop": "Wyprzedaż w sklepie: -{n}%", "vacation": "Ten sklep ma przerwę i teraz nie przyjmuje zamówień.", "pers": "Personalizacja", "optional": "opcjonalnie", "from": "Od", "replyFrom": "Odpowiedź od {n}"}, "ja": {"saleOff": "{n}%オフ", "saleShop": "ショップセール：{n}%オフ", "vacation": "このショップは現在お休み中で、注文を受け付けていません。", "pers": "名入れ・カスタマイズ", "optional": "任意", "from": "", "replyFrom": "{n}からの返信"}})) Object.assign(T[k], v);
+const T7 = {
+  en: {shipCountry: 'Country it ships to', chooseCountry: 'Choose a country', bundleOk: 'Buy-more offer: {n}% off', minNeed: "This shop's minimum order is {n} (before shipping).",
+    favOffer: 'You favourited this item: the shop gives you {n}% off with the code', thanksOffer: 'Thank-you gift: {n}% off your next order from this shop with the code',
+    video: 'Video', customNote: 'This shop makes custom orders: send them a message in the PeerCraft app.', bundleItems: 'Buy {n} items, save {m}%', bundleAmount: 'Spend {n}, save {m}%'},
+  tr: {shipCountry: 'Gönderileceği ülke', chooseCountry: 'Bir ülke seç', bundleOk: 'Çok alana indirim: %{n}', minNeed: 'Bu dükkânda en az sipariş tutarı {n} (kargo hariç).',
+    favOffer: 'Bu ürünü favorilere ekledin: dükkân bu kodla %{n} indirim veriyor', thanksOffer: 'Teşekkür hediyesi: bu dükkândan bir sonraki siparişinde bu kodla %{n} indirim',
+    video: 'Video', customNote: 'Bu dükkân özel sipariş alıyor: PeerCraft uygulamasından mesaj gönder.', bundleItems: '{n} ürün al, %{m} kazan', bundleAmount: '{n} harca, %{m} kazan'},
+};
+for (const l in T7) Object.assign(T[l], T7[l]);
 const t = () => Object.assign({}, T.en, T[lang]);
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -610,7 +619,8 @@ async function renderProduct(id) {
   const phys = p.kind === 'physical';
   const nPh = Math.max(1, p.photos || 1);
   const photo0 = sample ? sample._img : (page.cover_image && page.cover_image.startsWith('data:image/') ? page.cover_image : '');
-  const thumbs = nPh > 1 ? `<div class="thumbs">${Array.from({length: nPh}, (_, i) => `<button data-ph="${i}" aria-label="${i + 1} / ${nPh}" ${i ? '' : 'class="on"'}><img alt="" ${i === 0 && photo0 ? `src="${esc(photo0)}"` : ''}></button>`).join('')}</div>` : '';
+  const vthumb = page.has_video ? `<button class="vt" id="vidBtn" aria-label="${esc(t().video)}">▶</button>` : '';
+  const thumbs = nPh > 1 || vthumb ? `<div class="thumbs">${Array.from({length: nPh}, (_, i) => `<button data-ph="${i}" aria-label="${i + 1} / ${nPh}" ${i ? '' : 'class="on"'}><img alt="" ${i === 0 && photo0 ? `src="${esc(photo0)}"` : ''}></button>`).join('')}${vthumb}</div>` : '';
   const arrows = nPh > 1;
   const rated = (state.products || []).filter(x => x.store.id === st.id && x.rating_count);
   const sn = rated.reduce((a, x) => a + x.rating_count, 0), savg = sn ? rated.reduce((a, x) => a + x.rating_avg * x.rating_count, 0) / sn : 0;
@@ -667,11 +677,22 @@ async function renderProduct(id) {
   const show = async n => {
     cur = (n + nPh) % nPh;
     const src = await loadPh(cur);
-    const im = $('#mainPh'); const img = im.querySelector('img') || im.insertBefore(document.createElement('img'), im.firstChild);
+    const im = $('#mainPh'); const v = im.querySelector('video'); if (v) v.remove();
+    const img = im.querySelector('img') || im.insertBefore(document.createElement('img'), im.firstChild); img.hidden = false;
+    const vb = $('#vidBtn'); if (vb) vb.classList.remove('on');
     if (src) { img.src = src; img.alt = p.title; }
-    main.querySelectorAll('.thumbs button').forEach((b, i) => b.classList.toggle('on', i === cur));
+    main.querySelectorAll('.thumbs button[data-ph]').forEach((b, i) => b.classList.toggle('on', i === cur));
   };
-  main.querySelectorAll('.thumbs button').forEach(async (b, i) => { b.onclick = () => show(i); if (i) { const src = await loadPh(i); if (src) b.querySelector('img').src = src; } });
+  let vsrc = null;
+  const vb = $('#vidBtn');
+  if (vb) vb.onclick = async () => {
+    if (vsrc === null) vsrc = await call('web_product_video', p.id).catch(() => '');
+    if (!vsrc) return;
+    const im = $('#mainPh'); const img = im.querySelector('img'); if (img) img.hidden = true;
+    if (!im.querySelector('video')) { const v = document.createElement('video'); Object.assign(v, {src: vsrc, controls: true, autoplay: true, muted: true, loop: true, playsInline: true}); v.className = 'pvid'; im.insertBefore(v, im.firstChild); }
+    main.querySelectorAll('.thumbs button').forEach(b => b.classList.toggle('on', b === vb));
+  };
+  main.querySelectorAll('.thumbs button[data-ph]').forEach(async (b, i) => { b.onclick = () => show(i); if (i) { const src = await loadPh(i); if (src) b.querySelector('img').src = src; } });
   main.querySelectorAll('.arrow').forEach(b => b.onclick = () => show(cur + Number(b.dataset.step)));
   window.scrollTo(0, 0);
   wireCheckout(p);
@@ -681,6 +702,13 @@ function groupOf(c) { for (const [g, list] of Object.entries(GROUPS)) if (list.i
 // ---- buying in the browser (card / PayPal) -----------------------------------
 const fiatTotal = (price, qty, ship, pct = 0, sale = 0) => { const c = v => Math.round(Number(v || '0') * 100); const a = Math.round(c(price) * qty * (100 - (sale || 0)) / 100); return ((Math.round(a * (100 - (pct || 0)) / 100) + c(ship)) / 100).toFixed(2); };
 const money = (v, cur) => { try { return Number(v).toLocaleString(lang, {style: 'currency', currency: cur}); } catch { return `${v} ${cur}`; } };
+const cents = v => Math.round(Number(v || '0') * 100);
+// Shipping for this many items to this country: the country's own price, or the default one.
+const shipFor = (p, country, qty) => { const r = (p.ship_rates || []).find(x => x.country === country); const c = cents(r ? r.price : p.shipping_fiat) + cents(r ? r.extra : p.shipping_extra_fiat) * Math.max(0, qty - 1); return c ? (c / 100).toFixed(2) : '0'; };
+const bundleOf = (st, items, total) => Math.max(0, ...(st.bundles || []).filter(b => (b.min_items > 0 && items >= b.min_items) || (b.min_amount && cents(total) >= cents(b.min_amount))).map(b => b.percent));
+const COUNTRIES = 'AD AE AF AG AI AL AM AO AR AT AU AW AZ BA BB BD BE BF BG BH BI BJ BM BN BO BR BS BT BW BY BZ CA CD CF CG CH CI CL CM CN CO CR CU CV CY CZ DE DJ DK DM DO DZ EC EE EG ER ES ET FI FJ FO FR GA GB GD GE GH GI GL GM GN GQ GR GT GW GY HK HN HR HT HU ID IE IL IN IQ IR IS IT JM JO JP KE KG KH KM KN KR KW KY KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MG MK ML MM MN MO MR MT MU MV MW MX MY MZ NA NC NE NG NI NL NO NP NZ OM PA PE PF PG PH PK PL PR PS PT PY QA RE RO RS RU RW SA SB SC SD SE SG SI SK SL SM SN SO SR SS ST SV SY SZ TD TG TH TJ TL TM TN TO TR TT TW TZ UA UG US UY UZ VA VC VE VN VU WS XK YE ZA ZM ZW'.split(' ');
+const cname = c => { try { return new Intl.DisplayNames([lang], {type: 'region'}).of(c) || c; } catch { return c; } };
+const myCountry = () => { try { return localStorage.getItem('pc-country') || state.cc || ''; } catch { return state.cc || ''; } };
 const webMethods = p => (p.store.methods || []).filter(m => (m === 'card' && p.store.card_link) || (m === 'paypal' && p.store.paypal_me) || (m === 'cash' && p.store.pickup && p.kind === 'physical'));
 function buyArea(p) {
   if (p.store.vacation) return '';
@@ -693,13 +721,24 @@ function buyArea(p) {
   const pick = `<div class="pick" id="pick">
     ${(p.options || []).map((o, i) => !(o.values || []).length ? '' : `<label><span>${esc(o.name)}</span><select name="opt${i}" form="co" required><option value="">${esc(t().selOpt)}</option>${o.values.map(v => `<option>${esc(v)}</option>`).join('')}</select><p class="need" hidden>${esc(t().selOpt)}</p></label>`).join('')}
     ${p.personalization ? `<label><span>${esc(t().pers)}${p.personalization_required ? '' : ` (${esc(t().optional)})`}</span><small class="shop">${esc(p.personalization)}</small><textarea name="pers" form="co" rows="2" maxlength="500" ${p.personalization_required ? 'required' : ''}></textarea></label>` : ''}
+    ${p.personalization ? (p.extra_personalization || []).map((x, i) => `<label><span>${esc(x.prompt)}${x.required ? '' : ` (${esc(t().optional)})`}</span><textarea name="pers${i + 1}" form="co" rows="2" maxlength="500" ${x.required ? 'required' : ''}></textarea></label>`).join('') : ''}
     ${phys ? `<label><span>${t().qty}</span><select name="qty" form="co">${Array.from({length: 10}, (_, i) => `<option value="${i + 1}">${i + 1}</option>`).join('')}</select></label>` : ''}
   </div>`;
-  return `${pick}<button class="buy" id="buyNow" aria-expanded="false" aria-controls="co">${t().buyNow}</button>
+  const st = p.store;
+  const fav = favs.has(p.id) && (st.offers || []).find(o => o.kind === 'favorite');
+  const offers = `${fav ? `<p class="offer">♥ ${esc(t().favOffer.replace('{n}', fav.percent))} <code>${esc(fav.code)}</code></p>` : ''}
+    ${(st.bundles || []).length ? `<p class="shop" style="margin:0">${st.bundles.map(b => esc(b.min_items ? t().bundleItems.replace('{n}', b.min_items).replace('{m}', b.percent) : t().bundleAmount.replace('{n}', money(b.min_amount, st.currency)).replace('{m}', b.percent))).join(' · ')}</p>` : ''}
+    ${st.custom_orders ? `<p class="shop" style="margin:0">✎ ${esc(t().customNote)}</p>` : ''}`;
+  const allowed = p.ships_to.length ? p.ships_to : COUNTRIES;
+  const mc = myCountry();
+  const countrySel = phys ? `<label id="ctyBox"><span>${t().shipCountry}</span><select name="country" required><option value="">${esc(t().chooseCountry)}</option>${allowed.map(c => [c, cname(c)]).sort((a, b) => a[1].localeCompare(b[1])).map(([c, n]) => `<option value="${c}" ${c === mc ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></label>` : '';
+  return `${pick}${offers}<button class="buy" id="buyNow" aria-expanded="false" aria-controls="co">${t().buyNow}</button>
   <form class="co" id="co" hidden novalidate>
     ${ships}
     <fieldset><legend>${t().payBy}</legend>${ms.map((m, i) => `<label class="opt"><input type="radio" name="m" value="${m}" ${i ? '' : 'checked'}> ${t()[m]}</label>`).join('')}</fieldset>
-    ${p.store.has_discounts ? `<label><span>${t().code}</span><input type="text" name="dcode" maxlength="20" autocomplete="off" spellcheck="false" style="text-transform:uppercase;max-width:220px"></label><p class="shop" id="codeMsg" style="margin:0" aria-live="polite"></p>` : ''}
+    ${countrySel}
+    ${p.store.has_discounts || (p.store.offers || []).length ? `<label><span>${t().code}</span><input type="text" name="dcode" maxlength="20" autocomplete="off" spellcheck="false" style="text-transform:uppercase;max-width:220px"></label><p class="shop" id="codeMsg" style="margin:0" aria-live="polite"></p>` : ''}
+    <p class="shop" id="bundleMsg" style="margin:0" hidden></p><p class="msg" id="minMsg" hidden></p>
     <div class="sum"><span>${t().total}<span id="shipNote">${phys && Number(p.shipping_fiat) ? ` (${t().shipping} ${money(p.shipping_fiat, p.store.currency)})` : ''}</span></span><b id="coTotal"></b></div>
     <div class="step" id="payStep"><h3>${t().step1}</h3><a class="paylink" id="payLink" target="_blank" rel="noopener noreferrer"></a><p>${t().step1note}</p><p class="prot" id="payProt"></p></div>
     <div class="step" id="pickStep" hidden><p>${esc(t().pickupAt.replace('{p}', p.store.pickup || ''))}</p><p class="prot">${t().protCash}</p></div>
@@ -715,7 +754,7 @@ function buyArea(p) {
 function wireCheckout(p) {
   const f = $('#co'); if (!f) return;
   const cur = p.store.currency, phys = p.kind === 'physical';
-  let pct = 0, checked = '';
+  let pct = 0, checked = '', bundle = 0, below = false, basket = {items: 1, total: '0'};
   const checkCode = async () => {
     if (!f.dcode) return;
     const c = f.dcode.value.trim().toUpperCase(); if (c === checked) return; checked = c;
@@ -729,7 +768,18 @@ function wireCheckout(p) {
     const m = f.m.value || (f.querySelector('[name=m]:checked') || {}).value;
     const pickup = m === 'cash';
     const choice = f.opt0 ? f.opt0.value : '';
-    const total = fiatTotal(unitPrice(p, choice), qty, phys && !pickup ? p.shipping_fiat : '', pct, saleOf(p.store));
+    const country = f.country ? f.country.value : '';
+    const ship = phys && !pickup ? shipFor(p, country, qty) : '';
+    const items = fiatTotal(unitPrice(p, choice), qty, '', 0, saleOf(p.store));
+    bundle = bundleOf(p.store, qty, items);
+    const usePct = Math.max(pct, bundle);
+    const total = fiatTotal(unitPrice(p, choice), qty, ship, usePct, saleOf(p.store));
+    basket = {items: qty, total: items};
+    const bm = $('#bundleMsg'); if (bm) { bm.hidden = !(bundle && bundle > pct); bm.textContent = '✓ ' + t().bundleOk.replace('{n}', bundle); }
+    const mm = $('#minMsg'); below = !!p.store.min_order && Number(items) < Number(p.store.min_order);
+    if (mm) { mm.hidden = !below; mm.textContent = t().minNeed.replace('{n}', money(p.store.min_order, cur)); }
+    if ($('#shipNote')) $('#shipNote').textContent = phys && Number(ship) ? ` (${t().shipping} ${money(ship, cur)})` : '';
+    const cb = $('#ctyBox'); if (cb) { cb.hidden = pickup; f.country.required = !pickup; }
     if ($('#ppPrice')) $('#ppPrice').innerHTML = price(p, choice);
     $('#coTotal').textContent = money(total, cur) + (approx(total, cur) ? '  (' + approx(total, cur) + ')' : '');
     $('#payStep').hidden = pickup; $('#pickStep').hidden = !pickup;
@@ -766,14 +816,20 @@ function wireCheckout(p) {
     await checkCode();
     if (f.dcode && f.dcode.value.trim() && !pct) { msg.textContent = t().codeBad; msg.hidden = false; f.dcode.focus(); return; }
     const qty = update();
+    if (below) { msg.textContent = t().minNeed.replace('{n}', money(p.store.min_order, cur)); msg.hidden = false; return; }
+    const country = f.country && f.querySelector('[name=m]:checked').value !== 'cash' ? f.country.value : '';
+    if (country) { try { localStorage.setItem('pc-country', country); } catch {} }
     const code = [...crypto.getRandomValues(new Uint8Array(24))].map(b => b.toString(16).padStart(2, '0')).join('');
     const btn = $('#coPlace'); btn.disabled = true; btn.textContent = t().placing;
     try {
       await call('web_place_order', {_lang: lang,product_id: p.id, method: f.querySelector('[name=m]:checked').value, quantity: qty,
         pay_note: f.note.value.trim(), address: phys && f.querySelector('[name=m]:checked').value !== 'cash' ? f.address.value.trim() : '', email: f.email.value.trim(), code,
         choices: (p.options || []).map((_, i) => f['opt' + i] ? f['opt' + i].value : ''),
-        discount_code: f.dcode && pct ? f.dcode.value.trim().toUpperCase() : '',
-        personalization: f.pers ? f.pers.value.trim() : ''});
+        discount_code: f.dcode && pct && pct >= bundle ? f.dcode.value.trim().toUpperCase() : '',
+        personalization: f.pers ? f.pers.value.trim() : '',
+        extra_personalization: p.personalization ? (p.extra_personalization || []).map((_, i) => f['pers' + (i + 1)] ? f['pers' + (i + 1)].value.trim() : '') : [],
+        country: phys && f.querySelector('[name=m]:checked').value !== 'cash' ? country : '',
+        basket: 'w' + code.slice(0, 16), basket_items: basket.items, basket_total: basket.total});
       saveOrder({code, title: p.title, at: Date.now()});
       location.hash = '#/order/' + code;
     } catch (err) {
@@ -795,7 +851,7 @@ async function renderOrder(code) {
   if (!o) { box.innerHTML = `<div class="empty">${t().orderNotFound}</div>`; return; }
   const stat = {placed: t().st_placed, shipped: t().st_shipped, delivered: t().st_delivered}[o.status] || o.status;
   let ship = {}; try { ship = o.shipment ? JSON.parse(o.shipment) : {}; } catch {}
-  const total = fiatTotal(o.price_fiat, o.kind === 'physical' ? o.quantity : 1, o.shipping_fiat, o.discount_percent || 0, o.sale_percent || 0);
+  const total = fiatTotal(o.price_fiat, o.kind === 'physical' ? o.quantity : 1, o.shipping_fiat, o.discount_percent || o.bundle_percent || 0, o.sale_percent || 0);
   box.innerHTML = `<h1>${t().orderTitle}</h1>
     <div class="stat ${o.status === 'placed' ? '' : 'ok'}">${esc(stat)}</div>
     <dl><dt></dt><dd><a href="#/p/${encodeURIComponent(o.product_id)}">${esc(o.title)}</a></dd>
@@ -807,6 +863,7 @@ async function renderOrder(code) {
       ${ship.note ? `<dt></dt><dd>${esc(ship.note)}</dd>` : ''}</dl>
     ${o.status === 'delivered' ? `<button class="buy" id="dl">${t().download}</button>` : ''}
     <p class="keep">${t().keepLink}</p>
+    ${o.thanks_code ? `<p class="offer">🎁 ${esc(t().thanksOffer.replace('{n}', o.thanks_percent))} <code>${esc(o.thanks_code)}</code></p>` : ''}
     ${o.reported ? `<p class="keep">${t().repDone}</p>` : `<button class="paylink" id="repBtn" type="button">${t().rep}</button>
     <form class="co" id="repForm" hidden novalidate><h2 style="margin:0">${t().repTitle}</h2>
       <fieldset style="flex-direction:column">${['not_received','not_as_described','file_problem','other'].map((r, i) => `<label class="opt"><input type="radio" name="r" value="${r}" ${i ? '' : 'checked'}> ${t()['r_' + r]}</label>`).join('')}</fieldset>

@@ -2,8 +2,9 @@
   // Basket: items grouped by shop. Each shop is paid once (card or PayPal),
   // then one order per item goes to that shop.
   import type { Api, Item, Method, Product, Store } from "../lib/api";
-  import { b64, discountFor, fiatTotal, isPhysical, methodKey, methodsFor, priceFor, saleNow } from "../lib/api";
-  import { cart, dropLater, later, moveToCart, removeLine, removeLines, saveForLater, setQty } from "../lib/cart";
+  import { b64, bundleFor, discountFor, fiatTotal, isPhysical, methodKey, methodsFor, offerOf, priceFor, saleNow, shippingFor } from "../lib/api";
+  import { basketId, cart, dropLater, later, moveToCart, removeLine, removeLines, saveForLater, setQty, waitingSince } from "../lib/cart";
+  import { myCountry, rememberCountry, shipCountries } from "../lib/countries";
   import { fill, t } from "../lib/i18n";
   import Cover from "./Cover.svelte";
 
@@ -20,21 +21,32 @@
     }).catch(() => (loaded = true));
   });
 
-  type Line = { i: number; p: Item<Product>; qty: number; choices: string[]; pers: string };
+  type Line = { i: number; p: Item<Product>; qty: number; choices: string[]; pers: string; extra: string[]; old: boolean };
   let groups = $derived.by(() => {
     const out = new Map<string, Line[]>();
     $cart.forEach((l, i) => {
       const p = products[l.key]; if (!p) return;
       const k = b64(p.value.store_hash);
-      out.set(k, [...(out.get(k) ?? []), { i, p, qty: l.qty, choices: l.choices, pers: l.personalization ?? "" }]);
+      out.set(k, [...(out.get(k) ?? []), { i, p, qty: l.qty, choices: l.choices, pers: l.personalization ?? "", extra: l.extra ?? [], old: waitingSince(l) }]);
     });
     return [...out.entries()].map(([k, lines]) => ({ k, store: stores[k] ?? null, lines }));
   });
   let missing = $derived(loaded ? $cart.filter(l => !products[l.key]).length : 0);
 
   const physical = (p: Product) => isPhysical(p);
+  let country = $state(myCountry());
+  const lineShip = (l: Line, pickup = false) => (physical(l.p.value) && !pickup ? shippingFor(l.p.value, country, l.qty) : "");
   const lineTotal = (l: Line, pct = 0, pickup = false, sale = 0) =>
-    fiatTotal(priceFor(l.p.value, l.choices) || "0", physical(l.p.value) ? l.qty : 1, physical(l.p.value) && !pickup ? l.p.value.shipping_fiat ?? "0" : "", pct, sale);
+    fiatTotal(priceFor(l.p.value, l.choices) || "0", physical(l.p.value) ? l.qty : 1, lineShip(l, pickup), pct, sale);
+  const units = (ls: Line[]) => ls.reduce((a, l) => a + (physical(l.p.value) ? l.qty : 1), 0);
+  /** Items total after the shop sale (no shipping, no code): for buy-more offers and the minimum order. */
+  const itemsTotal = (ls: Line[], sale = 0) => (ls.reduce((a, l) => a + Math.round(Number(fiatTotal(priceFor(l.p.value, l.choices) || "0", physical(l.p.value) ? l.qty : 1, "", 0, sale)) * 100), 0) / 100).toFixed(2);
+  /** Countries every physical item in the group ships to. */
+  const groupCountries = (ls: Line[]) => {
+    const phys = ls.filter(l => physical(l.p.value));
+    const sets = phys.map(l => new Set(shipCountries(l.p.value.ships_to).map(c => c.code)));
+    return shipCountries().filter(c => sets.every(s => s.has(c.code)));
+  };
   const sum = (ls: Line[], pct = 0, pickup = false, sale = 0) => (ls.reduce((a, l) => a + Math.round(Number(lineTotal(l, pct, pickup, sale)) * 100), 0) / 100).toFixed(2);
   function common(store: Item<Store> | null, ls: Line[]): Method[] {
     if (!store) return [];
@@ -58,10 +70,17 @@
   async function placeAll(g: { k: string; store: Item<Store> | null; lines: Line[] }) {
     msg = "";
     const pickup = method === "cash";
-    const pct = discountFor(g.store?.value, code);
+    const sale = saleNow(g.store?.value);
+    const codePct = discountFor(g.store?.value, code);
+    const items = itemsTotal(g.lines, sale);
+    const bundle = bundleFor(g.store?.value, units(g.lines), items);
+    const useCode = codePct > 0 && codePct >= bundle;
     const needsAddress = !pickup && g.lines.some(l => physical(l.p.value));
-    if (!g.store || !method || (needsAddress && address.trim().length < 6) || (!pickup && !note.trim())) { msg = $t("errors"); return; }
+    if (!g.store || !method || (needsAddress && (address.trim().length < 6 || !country)) || (!pickup && !note.trim())) { msg = $t("errors"); return; }
+    if (g.store.value.min_order && Number(items) < Number(g.store.value.min_order)) { msg = fill($t("minOrderNeed"), `${g.store.value.min_order} ${g.store.value.currency ?? ""}`); return; }
     busy = true;
+    const basket = basketId();
+    if (needsAddress) rememberCountry(country);
     try {
       for (const l of g.lines) {
         const latest = await api.latestProduct(l.p.hash);
@@ -69,8 +88,10 @@
           product_hash: latest!.signed_action.hashed.hash, seller: l.p.author, price_hot: "", buyer_wallet: "", tx_hash: "",
           method, price_fiat: priceFor(l.p.value, l.choices), currency: g.store.value.currency ?? "", pay_note: note.trim().slice(0, 300),
           personalization: l.pers.slice(0, 500),
-          shipping_fiat: physical(l.p.value) && !pickup ? l.p.value.shipping_fiat ?? "" : "", choices: l.choices,
-          discount_code: pct ? code.trim().toUpperCase() : "", discount_percent: pct,
+          extra_personalization: (l.p.value.extra_personalization ?? []).map((_, j) => (l.extra[j] ?? "").slice(0, 500)),
+          shipping_fiat: lineShip(l, pickup), ship_country: physical(l.p.value) && !pickup ? country : "", choices: l.choices,
+          discount_code: useCode ? code.trim().toUpperCase() : "", discount_percent: useCode ? codePct : 0,
+          basket, basket_items: units(g.lines), basket_total: items,
         };
         if (physical(l.p.value)) await api.placeOrder({ ...o, quantity: l.qty }, pickup ? null : address.trim());
         else await api.createOrder(o);
@@ -93,9 +114,14 @@
     {@const ms = common(g.store, g.lines)}
     {@const cur = g.store?.value.currency}
     {@const here = active === g.k}
-    {@const pct = here ? discountFor(g.store?.value, code) : 0}
-    {@const pickup = here && method === "cash"}
     {@const sale = saleNow(g.store?.value)}
+    {@const codePct = here ? discountFor(g.store?.value, code) : 0}
+    {@const items = itemsTotal(g.lines, sale)}
+    {@const bundle = bundleFor(g.store?.value, units(g.lines), items)}
+    {@const pct = Math.max(codePct, bundle)}
+    {@const pickup = here && method === "cash"}
+    {@const cartOffer = g.lines.some(l => l.old) ? offerOf(g.store?.value, "cart") : null}
+    {@const belowMin = !!g.store?.value.min_order && Number(items) < Number(g.store.value.min_order)}
     {@const total = sum(g.lines, pct, pickup, sale)}
     <section class="shop">
       <h2>{g.store?.value.name ?? "…"}</h2>
@@ -107,7 +133,7 @@
               <div class="info">
                 <button class="ttl" onclick={() => open(l.p)}>{l.p.value.title}</button>
                 {#if l.choices.length}<p class="muted small">{(l.p.value.options ?? []).map((o, j) => `${o.name}: ${l.choices[j]}`).join(" · ")}</p>{/if}
-                {#if l.pers}<p class="muted small">{$t("persTitle")}: {l.pers}</p>{/if}
+                {#if l.pers}<p class="muted small">{$t("persTitle")}: {[l.pers, ...l.extra.filter(Boolean)].join(" · ")}</p>{/if}
                 <div class="row">
                   {#if physical(l.p.value)}
                     <label class="q">{$t("quantity")}
@@ -127,6 +153,9 @@
           <div class="sum"><span>{$t("total")}</span><b>{money(total, cur)}</b></div>
           <p class="muted small">{$t("cartShipNote")}</p>
           {#if sale}<p class="small ok">{fill($t("salePct"), sale)}</p>{/if}
+          {#if bundle && codePct < bundle}<p class="small ok">✓ {fill($t("bundleApplied"), bundle)}</p>{/if}
+          {#if cartOffer && !here}<p class="offer">🎁 {fill($t("offerCart"), cartOffer.percent)} <code>{cartOffer.code}</code></p>{/if}
+          {#if belowMin}<p class="small err">{fill($t("minOrderNeed"), `${g.store?.value.min_order} ${cur ?? ""}`)}</p>{/if}
           {#if g.store?.value.vacation}
             <p class="note"><b>{$t("vacationBadge")}</b>{#if g.store.value.vacation_note}<br />{g.store.value.vacation_note}{/if}</p>
           {:else if !ms.length}
@@ -139,9 +168,10 @@
                 {#each ms as m}<button role="radio" aria-checked={method === m} class:on={method === m} onclick={() => (method = m)}>{$t(methodKey(m) as any)}</button>{/each}
               </div>
             {/if}
-            {#if g.store?.value.discounts?.length}
+            {#if g.store?.value.discounts?.length || g.store?.value.offers?.length}
               <label>{$t("discountCode")}<input bind:value={code} maxlength="20" spellcheck="false" style="text-transform:uppercase" /></label>
-              {#if code.trim()}<p class="small" class:ok={pct > 0} class:err={!pct}>{pct ? fill($t("codeApplied"), pct) : $t("codeUnknown")}</p>{/if}
+              {#if cartOffer && !code.trim()}<button class="link" onclick={() => (code = cartOffer.code)}>🎁 {fill($t("offerCart"), cartOffer.percent)}</button>{/if}
+              {#if code.trim()}<p class="small" class:ok={codePct > 0} class:err={!codePct}>{codePct ? fill($t("codeApplied"), codePct) : $t("codeUnknown")}</p>{/if}
             {/if}
             {#if pickup}
               <p>{fill($t("pickupStep"), g.store?.value.pickup ?? "")}</p>
@@ -150,6 +180,7 @@
               <button class="btn wide" onclick={() => placeAll(g)} disabled={busy}>{busy ? $t("saving") : $t("placeOrder")}</button>
             {:else}
               {#if g.lines.some(l => physical(l.p.value))}
+                <label>{$t("shipCountryQ")}<select bind:value={country}><option value="">{$t("choose")}</option>{#each groupCountries(g.lines) as c}<option value={c.code}>{c.name}</option>{/each}</select></label>
                 <label>{$t("address")}<textarea rows="4" bind:value={address} maxlength="1500"></textarea></label>
                 <p class="muted small">🔒 {$t("addressNote")}</p>
               {/if}
@@ -215,6 +246,7 @@
   .methods button { border: 1.5px solid var(--line); background: var(--bg); border-radius: 999px; padding: 8px 16px; font-weight: 600; cursor: pointer; }
   .methods button.on { border-color: var(--ink); background: var(--ink); color: var(--bg); }
   .note { background: var(--bg); padding: 10px; border-radius: 10px; margin: 0; }
+  .offer { background: #fff1e8; color: #222; border-radius: 10px; padding: 8px 10px; margin: 0; font-size: 14px; }
   textarea { width: 100%; }
   .later { margin: 28px 0; max-width: 1200px; }
   .later h2 { font-size: 20px; margin: 0 0 12px; }

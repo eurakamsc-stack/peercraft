@@ -46,6 +46,19 @@ pub struct WebOrderInput {
     /// The buyer's answer to the product's personalization request, or "".
     #[serde(default)]
     pub personalization: String,
+    /// Answers to the extra personalization boxes, in order.
+    #[serde(default)]
+    pub extra_personalization: Vec<String>,
+    /// Two-letter country the item ships to (physical, not pickup).
+    #[serde(default)]
+    pub country: String,
+    /// Checkout id shared by the orders of one basket, its item count and items total from this shop.
+    #[serde(default)]
+    pub basket: String,
+    #[serde(default)]
+    pub basket_items: u32,
+    #[serde(default)]
+    pub basket_total: String,
 }
 
 #[derive(Serialize, Deserialize, Debug)]
@@ -70,6 +83,14 @@ pub struct WebOrderStatus {
     /// Shop sale in force when the order was placed.
     #[serde(default)]
     pub sale_percent: u8,
+    /// Buy-more percent (0 when none).
+    #[serde(default)]
+    pub bundle_percent: u8,
+    /// The shop's thank-you offer for the next order: code and percent ("" / 0 when none).
+    #[serde(default)]
+    pub thanks_code: String,
+    #[serde(default)]
+    pub thanks_percent: u8,
     pub placed_at: i64,
     /// "placed" (waiting for the seller), "shipped" or "delivered" (file ready).
     pub status: String,
@@ -176,12 +197,7 @@ pub fn web_place_order(input: WebOrderInput) -> ExternResult<WebOrderPlaced> {
     let discount_percent = if discount_code.is_empty() {
         0
     } else {
-        store
-            .discounts
-            .iter()
-            .find(|d| d.code == discount_code)
-            .map(|d| d.percent)
-            .ok_or(guest("This discount code is not valid"))?
+        store.code_percent(&discount_code).ok_or(guest("This discount code is not valid"))?
     };
     let ship_to = if physical && !pickup {
         let address = input.address.trim().to_string();
@@ -214,6 +230,12 @@ pub fn web_place_order(input: WebOrderInput) -> ExternResult<WebOrderPlaced> {
         discount_percent,
         sale_percent: 0, // set by create_order from the shop's current sale
         personalization: input.personalization.trim().to_string(),
+        extra_personalization: input.extra_personalization.iter().map(|a| a.trim().to_string()).collect(),
+        ship_country: if physical && !pickup { input.country.trim().to_uppercase() } else { String::new() },
+        basket: input.basket.trim().chars().take(64).collect(),
+        basket_items: input.basket_items,
+        basket_total: input.basket_total.trim().to_string(),
+        bundle_percent: 0, // set by create_order from the shop's buy-more offers
     };
     let record = crate::order::create_order(order)?;
     Ok(WebOrderPlaced {
@@ -236,6 +258,12 @@ pub fn web_order_status(code: String) -> ExternResult<Option<WebOrderStatus>> {
     let original = crate::sales::get_original_product_hash(order.product_hash.clone())?;
     let product: Option<Product> = get_latest_product(original.clone())?
         .and_then(|r| r.entry().to_app_option::<Product>().ok().flatten());
+    let thanks = match &product {
+        Some(p) => crate::store::get_latest_store(p.store_hash.clone())?
+            .and_then(|r| r.entry().to_app_option::<Store>().ok().flatten())
+            .and_then(|s| s.offers.into_iter().find(|o| o.kind == "thanks")),
+        None => None,
+    };
     let (title, kind) = product
         .map(|p| (p.title.clone(), if p.is_physical() { "physical" } else { "digital" }.to_string()))
         .unwrap_or_default();
@@ -251,6 +279,9 @@ pub fn web_order_status(code: String) -> ExternResult<Option<WebOrderStatus>> {
         currency: order.currency.clone(),
         discount_percent: order.discount_percent,
         sale_percent: order.sale_percent,
+        bundle_percent: order.bundle_percent,
+        thanks_code: thanks.as_ref().map(|o| o.code.clone()).unwrap_or_default(),
+        thanks_percent: thanks.as_ref().map_or(0, |o| o.percent),
         placed_at: record.action().timestamp().as_micros(),
         status: "placed".into(),
         shipment: String::new(),

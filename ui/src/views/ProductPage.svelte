@@ -1,7 +1,10 @@
 <script lang="ts">
   import { showPrice, approxPrice, viewCur } from "../lib/fx";
   import type { Api, Item, Method, Product, Review, Store } from "../lib/api";
-  import { b64, discountFor, fiatTotal, isPhysical, methodKey, methodsFor, priceFor, priceRange, saleNow, sameHash, stockFor } from "../lib/api";
+  import { b64, bundleFor, discountFor, fiatTotal, isPhysical, methodKey, methodsFor, offerOf, priceFor, priceRange, saleNow, sameHash, shippingFor, stockFor } from "../lib/api";
+  import { myCountry, rememberCountry, shipCountries } from "../lib/countries";
+  import { basketId } from "../lib/cart";
+  import { favItems } from "../lib/favs";
   import { checkPayment, connectWallet, injected, isAddress, isTxHash, orderTotal, payWithWallet } from "../lib/eth";
   import { fill, t } from "../lib/i18n";
   import type { NetSettings } from "../lib/settings";
@@ -46,7 +49,14 @@
   let range = $derived(priceRange(product.value));
   let vacation = $derived(!!store?.value.vacation);
   let pers = $state("");
-  let persOk = $derived(!product.value.personalization_required || pers.trim().length > 0);
+  let persX: string[] = $state([]);
+  let persOk = $derived((!product.value.personalization_required || pers.trim().length > 0) &&
+    (product.value.extra_personalization ?? []).every((f, i) => !f.required || (persX[i] ?? "").trim().length > 0));
+  let country = $state(myCountry());
+  let countries = $derived(shipCountries(product.value.ships_to));
+  $effect(() => { if (country && !countries.some(c => c.code === country)) country = ""; });
+  let video = $state("");
+  let showVideo = $state(false);
   let replies: Record<string, string> = $state({});
   let replyText: Record<string, string> = $state({});
   let replyOpen = $state("");
@@ -64,14 +74,22 @@
   let method = $state<Method | "">("");
   $effect(() => { if (!method || !methods.includes(method as Method)) method = methods[0] ?? ""; });
   let pickup = $derived(method === "cash");
-  let shippingFiat = $derived(physical && !pickup ? product.value.shipping_fiat || "0" : "");
+  let shippingFiat = $derived(physical && !pickup ? shippingFor(product.value, country, qty) : "");
   let code = $state("");
-  let pct = $derived(method !== "hot" ? discountFor(store?.value, code) : 0);
+  let codePct = $derived(method !== "hot" ? discountFor(store?.value, code) : 0);
+  // Items total after the sale: decides buy-more offers and the shop's minimum order.
+  let itemsTotal = $derived(product.value.price_fiat ? fiatTotal(unitFiat, physical ? qty : 1, "", 0, method !== "hot" ? sale : 0) : "0");
+  let bundle = $derived(method !== "hot" ? bundleFor(store?.value, physical ? qty : 1, itemsTotal) : 0);
+  // One discount per order: the code, or the buy-more offer when it is bigger.
+  let pct = $derived(Math.max(codePct, bundle));
+  let usesCode = $derived(codePct > 0 && codePct >= bundle);
+  let belowMin = $derived(method !== "hot" && !!store?.value.min_order && Number(itemsTotal) < Number(store.value.min_order));
+  let favOffer = $derived(!mine && $favItems.includes(product.key) ? offerOf(store?.value, "favorite") : null);
   let fiat = $derived(product.value.price_fiat ? fiatTotal(unitFiat, physical ? qty : 1, shippingFiat, pct, method !== "hot" ? sale : 0) : "");
   let cur = $derived(store?.value.currency ?? "");
   let payNote = $state("");
-  let shipOk = $derived(!physical || ((pickup || address.trim().length > 5) && qty >= 1 && qty <= maxQty));
-  let canOrder = $derived(shipOk && choicesOk && persOk && !vacation && (method === "hot" ? isAddress(wallet) && isTxHash(tx) : method !== ""));
+  let shipOk = $derived(!physical || ((pickup || (address.trim().length > 5 && (method === "hot" || !!country))) && qty >= 1 && qty <= maxQty));
+  let canOrder = $derived(shipOk && choicesOk && persOk && !vacation && !belowMin && (method === "hot" ? isAddress(wallet) && isTxHash(tx) : method !== ""));
   let paypalUrl = $derived(store?.value.paypal_me ? `https://paypal.me/${store.value.paypal_me}/${fiat}${cur}` : "");
   let avg = $derived(reviews.length ? reviews.reduce((s, r) => s + r.value.rating, 0) / reviews.length : 0);
 
@@ -84,11 +102,12 @@
   let shared = $state(false);
   $effect(() => {
     const p = product;
-    shown = 0; choices = []; pers = ""; replies = {}; buying = false; asking = false; sent = false; msg = ""; descOpen = false; qty = 1;
+    shown = 0; choices = []; pers = ""; persX = []; video = ""; showVideo = false; replies = {}; buying = false; asking = false; sent = false; msg = ""; descOpen = false; qty = 1;
     store = null; reviews = []; shopItems = []; similar = []; shopReviews = [];
     if (typeof window !== "undefined") window.scrollTo?.({ top: 0 });
     api.getStore(p.value.store_hash).then(s => (store = s));
     api.reviewsForProduct(p.hash).then(r => (reviews = r));
+    api.getVideo(p.hash).then(v => { if (product === p) video = v ?? ""; }).catch(() => {});
     api.productsForStore(p.value.store_hash).then(async list => {
       shopItems = list.filter(x => !sameHash(x.hash, p.hash)).sort((a, b) => Number(!!b.value.featured) - Number(!!a.value.featured) || b.time - a.time);
       shopReviews = (await Promise.all(list.map(x => api.reviewsForProduct(x.hash).catch(() => [])))).flat().sort((a, b) => b.time - a.time);
@@ -121,7 +140,7 @@
   let added = $state(false);
   let canCart = $derived(methods.some(m => m !== "hot"));
   function toCart() {
-    addToCart({ key: product.key, store: b64(product.value.store_hash), qty: physical ? qty : 1, choices: options.map((_, i) => choices[i]), personalization: pers.trim().slice(0, 500) });
+    addToCart({ key: product.key, store: b64(product.value.store_hash), qty: physical ? qty : 1, choices: options.map((_, i) => choices[i]), personalization: pers.trim().slice(0, 500), extra: persX.map(x => (x ?? "").trim().slice(0, 500)) });
     added = true;
   }
   function step(d: number) { shown = (shown + d + photos.length) % photos.length; }
@@ -153,9 +172,13 @@
         const o = {
           product_hash: revision, seller: product.author, price_hot: "", buyer_wallet: "", tx_hash: "",
           method, price_fiat: unitFiat, currency: cur, personalization: pers.trim().slice(0, 500), pay_note: payNote.trim().slice(0, 300),
-          shipping_fiat: physical && !pickup ? product.value.shipping_fiat ?? "" : "", choices: options.map((_, i) => choices[i]),
-          discount_code: pct ? code.trim().toUpperCase() : "", discount_percent: pct,
+          extra_personalization: (product.value.extra_personalization ?? []).map((_, i) => (persX[i] ?? "").trim().slice(0, 500)),
+          shipping_fiat: physical && !pickup ? shippingFiat : "", ship_country: physical && !pickup ? country : "",
+          choices: options.map((_, i) => choices[i]),
+          discount_code: usesCode ? code.trim().toUpperCase() : "", discount_percent: usesCode ? codePct : 0,
+          basket: basketId(), basket_items: physical ? qty : 1, basket_total: itemsTotal,
         };
+        if (physical && !pickup) rememberCountry(country);
         if (physical) await api.placeOrder({ ...o, quantity: qty }, pickup ? null : address.trim());
         else await api.createOrder(o);
         ordered(); busy = false; return;
@@ -167,6 +190,7 @@
         product_hash: revision, seller: product.author, price_hot: product.value.price_hot,
         buyer_wallet: wallet.trim(), tx_hash: tx.trim(), choices: options.map((_, i) => choices[i]),
         personalization: pers.trim().slice(0, 500),
+        extra_personalization: (product.value.extra_personalization ?? []).map((_, i) => (persX[i] ?? "").trim().slice(0, 500)),
       };
       if (physical) await api.placeOrder({ ...order, quantity: qty, shipping_hot: product.value.shipping_hot ?? "" }, address.trim());
       else await api.createOrder(order);
@@ -199,16 +223,17 @@
 
 <div class="wrap">
   <div class="gal" class:one={photos.length < 2}>
-    {#if photos.length > 1}
+    {#if photos.length > 1 || video}
       <div class="thumbs">
         {#each photos as ph, i}
-          <button class:on={shown === i} onclick={() => (shown = i)} aria-label={`${i + 1} / ${photos.length}`}><img src={ph} alt="" /></button>
+          <button class:on={shown === i && !showVideo} onclick={() => { shown = i; showVideo = false; }} aria-label={`${i + 1} / ${photos.length}`}><img src={ph} alt="" /></button>
         {/each}
+        {#if video}<button class="vt" class:on={showVideo} onclick={() => (showVideo = true)} aria-label={$t("videoTitle")}>▶</button>{/if}
       </div>
     {/if}
     <div class="stage">
       {#if photos.length > 1}<button class="arrow l" onclick={() => step(-1)} aria-label={$t("prevPhoto")}><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4"/></svg></button>{/if}
-      <div class="im"><Heart id={product.key} /><Cover src={photos[shown] ?? product.value.cover_image} category={product.value.category} title={product.value.title} /></div>
+      <div class="im"><Heart id={product.key} />{#if showVideo && video}<!-- svelte-ignore a11y_media_has_caption --><video class="pvid" src={video} controls autoplay muted loop playsinline></video>{:else}<Cover src={photos[shown] ?? product.value.cover_image} category={product.value.category} title={product.value.title} />{/if}</div>
       {#if photos.length > 1}<button class="arrow r" onclick={() => step(1)} aria-label={$t("nextPhoto")}><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.4"/></svg></button>{/if}
     </div>
   </div>
@@ -252,6 +277,10 @@
         <label class="field">{$t("persTitle")}{#if !product.value.personalization_required} <span class="muted small">({$t("optional")})</span>{/if}
           <span class="muted small">{product.value.personalization}</span>
           <textarea rows="2" bind:value={pers} maxlength="500"></textarea></label>
+        {#each product.value.extra_personalization ?? [] as f, i}
+          <label class="field">{f.prompt}{#if !f.required} <span class="muted small">({$t("optional")})</span>{/if}
+            <textarea rows="2" bind:value={persX[i]} maxlength="500"></textarea></label>
+        {/each}
       {/if}
       {#if physical && !soldOut}
         <label class="field">{$t("quantity")}<select bind:value={qty}>{#each Array.from({ length: maxQty }, (_, i) => i + 1) as n}<option value={n}>{n}</option>{/each}</select></label>
@@ -264,9 +293,12 @@
       {:else}
         <button class="btn cta" onclick={() => (buying = true)} disabled={!store || soldOut || !methods.length || !choicesOk || !persOk}>{soldOut ? $t("soldOut") : $t("buy")}</button>
       {/if}
+      {#if favOffer}<p class="offer">♥ {fill($t("offerFav"), favOffer.percent)} <code>{favOffer.code}</code></p>{/if}
+      {#if store?.value.bundles?.length}<p class="small muted">{store.value.bundles.map(b => b.min_items ? fill($t("bundleItems"), b.min_items, b.percent) : fill($t("bundleAmount"), `${b.min_amount} ${cur}`, b.percent)).join(" · ")}</p>{/if}
       {#if options.length && !choicesOk}<p class="muted small">{$t("pickOptions")}</p>{/if}
       {#if !persOk && choicesOk}<p class="muted small">{$t("persNeeded")}</p>{/if}
       <button class="ghost wide" onclick={() => (asking = !asking)}>{$t("askSeller")}</button>
+      {#if store?.value.custom_orders}<button class="ghost wide" onclick={() => { asking = true; question = fill($t("customAsk"), product.value.title); }}>{$t("customReq")}</button>{/if}
       {#if asking}
         <div class="askbox">
           <textarea rows="3" bind:value={question} maxlength="2000" placeholder={$t("askPh")}></textarea>
@@ -292,6 +324,9 @@
           </div>
         {/if}
         {#if physical && !pickup}
+          {#if method !== "hot"}
+            <label>{$t("shipCountryQ")}<select bind:value={country}><option value="">{$t("choose")}</option>{#each countries as c}<option value={c.code}>{c.name}</option>{/each}</select></label>
+          {/if}
           <label>{$t("address")}<textarea rows="4" bind:value={address} maxlength="1500"></textarea></label>
           <p class="muted small">🔒 {$t("addressNote")}</p>
         {/if}
@@ -311,12 +346,14 @@
           <label>{$t("yourWallet")}<input bind:value={wallet} placeholder="0x…" spellcheck="false" /></label>
           <label>{$t("txId")}<input bind:value={tx} placeholder="0x…" spellcheck="false" /></label>
         {:else}
-          {#if store.value.discounts?.length}
+          {#if store.value.discounts?.length || store.value.offers?.length}
             <label>{$t("discountCode")}<input bind:value={code} maxlength="20" spellcheck="false" style="text-transform:uppercase" /></label>
-            {#if code.trim()}<p class="small" class:ok={pct > 0} class:err={!pct}>{pct ? fill($t("codeApplied"), pct) : $t("codeUnknown")}</p>{/if}
+            {#if code.trim()}<p class="small" class:ok={codePct > 0} class:err={!codePct}>{codePct ? fill($t("codeApplied"), codePct) : $t("codeUnknown")}</p>{/if}
           {/if}
+          {#if bundle && !usesCode}<p class="small ok">✓ {fill($t("bundleApplied"), bundle)}</p>{/if}
+          {#if belowMin}<p class="small err">{fill($t("minOrderNeed"), `${store.value.min_order} ${cur}`)}</p>{/if}
           <div class="row"><span>{$t("amountDue")}:</span><code>{fiat} {cur}</code>
-            {#if physical}<span class="muted small">{qty} × {unitFiat}{sale ? ` − ${sale}%` : ""}{pct ? ` − ${pct}%` : ""}{pickup ? "" : ` + ${shippingFiat}`}</span>{/if}</div>
+            {#if physical}<span class="muted small">{qty} × {unitFiat}{sale ? ` − ${sale}%` : ""}{pct ? ` − ${pct}%` : ""}{pickup ? "" : ` + ${shippingFiat || "…"}`}</span>{/if}</div>
           {#if pickup}
             <p>{fill($t("pickupStep"), store.value.pickup ?? "")}</p>
             <p class="small warn">🤝 {$t("protCash")}</p>
@@ -457,6 +494,9 @@
   .thumbs button.on { outline-color: var(--ink); opacity: 1; }
   .thumbs button:focus-visible { outline-color: var(--blue); }
   .thumbs img { width: 76px; height: 76px; object-fit: cover; display: block; }
+  .thumbs .vt { width: 76px; height: 76px; display: grid; place-items: center; background: #111; color: #fff; font-size: 24px; }
+  .pvid { width: 100%; height: 100%; object-fit: contain; background: #000; }
+  .offer { background: #fff1e8; border-radius: 10px; padding: 10px 12px; font-size: 14px; color: #222; }
   .stage { position: relative; display: grid; grid-template-columns: 56px minmax(0, 1fr) 56px; align-items: center; gap: 8px; }
   .gal.one .stage, .stage:not(:has(.arrow)) { grid-template-columns: 1fr; }
   .arrow { width: 48px; height: 48px; border-radius: 50%; border: 0; background: #fff; box-shadow: 0 2px 10px rgba(0,0,0,.15); cursor: pointer; display: grid; place-items: center; color: #111; }

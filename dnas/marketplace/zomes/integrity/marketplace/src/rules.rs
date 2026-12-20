@@ -128,6 +128,36 @@ pub fn is_country(s: &str) -> bool {
     s.len() == 2 && s.chars().all(|c| c.is_ascii_uppercase())
 }
 
+/// Countries with their own shipping price on one product.
+pub const MAX_SHIP_RATES: usize = 60;
+/// Personalization boxes after the first one.
+pub const MAX_EXTRA_PERSONALIZATION: usize = 4;
+/// "Buy more, save more" offers per shop.
+pub const MAX_BUNDLES: usize = 5;
+/// Listing video: a data URL of at most this many characters (about 2.2 MB of video).
+pub const MAX_VIDEO_CHARS: usize = 3_000_000;
+/// Automatic offers: sent to buyers who left items in their basket, favourited
+/// an item, or just bought something (a thank-you code for next time).
+pub const OFFER_KINDS: [&str; 3] = ["cart", "favorite", "thanks"];
+
+/// A money amount ("0", "" or at most 2 decimals) in cents.
+pub fn cents(s: &str) -> Option<u64> {
+    let s = normalize_amount(s);
+    if s != "0" && !is_fiat_price(s) {
+        return None;
+    }
+    let mut parts = s.split('.');
+    let whole: u64 = parts.next()?.parse().ok()?;
+    let frac = parts.next().unwrap_or("");
+    let frac: u64 = format!("{:0<2}", frac).parse().ok()?;
+    whole.checked_mul(100)?.checked_add(frac)
+}
+
+/// Cents as a money amount: "0", "12.50".
+pub fn format_cents(c: u64) -> String {
+    if c == 0 { "0".into() } else { format!("{}.{:02}", c / 100, c % 100) }
+}
+
 pub fn char_len(s: &str) -> usize {
     s.chars().count()
 }
@@ -192,6 +222,11 @@ mod tests {
         assert!(is_discount_code("WELCOME10"));
         assert!(!is_discount_code("welcome"));
         assert!(!is_discount_code("AB"));
+        assert_eq!(cents("12.5"), Some(1250));
+        assert_eq!(cents(""), Some(0));
+        assert_eq!(cents("3"), Some(300));
+        assert_eq!(cents("1.05"), Some(105));
+        assert_eq!(cents("1.005"), None);
     }
     #[test]
     fn addresses() {

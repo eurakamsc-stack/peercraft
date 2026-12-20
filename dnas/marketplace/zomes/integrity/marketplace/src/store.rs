@@ -53,6 +53,37 @@ pub struct Store {
     pub vacation: bool,
     #[serde(default)]
     pub vacation_note: String,
+    /// Buyers may ask for a custom (made-to-order) item through a message.
+    #[serde(default)]
+    pub custom_orders: bool,
+    /// Smallest basket total (items, before shipping) for card/PayPal/pickup orders; "" = none.
+    #[serde(default)]
+    pub min_order: String,
+    /// "Buy more, save more": percent off when the basket from this shop is big enough.
+    #[serde(default)]
+    pub bundles: Vec<Bundle>,
+    /// Automatic offers (codes the app and website show at the right moment).
+    #[serde(default)]
+    pub offers: Vec<Offer>,
+}
+
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
+pub struct Bundle {
+    /// At least this many items from the shop (0 = not used)...
+    #[serde(default)]
+    pub min_items: u32,
+    /// ...or at least this basket total in the shop currency ("" = not used).
+    #[serde(default)]
+    pub min_amount: String,
+    pub percent: u8,
+}
+
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
+pub struct Offer {
+    /// "cart" (left in the basket), "favorite" (favourited an item) or "thanks" (after buying).
+    pub kind: String,
+    pub code: String,
+    pub percent: u8,
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
@@ -64,6 +95,17 @@ pub struct Discount {
 }
 
 impl Store {
+    /// Percent off a code gives in this shop (discount codes and automatic offers).
+    pub fn code_percent(&self, code: &str) -> Option<u8> {
+        self.discounts.iter().find(|d| d.code == code).map(|d| d.percent)
+            .or_else(|| self.offers.iter().find(|o| o.code == code).map(|o| o.percent))
+    }
+    /// Best "buy more, save more" percent for a basket of this size and total (cents).
+    pub fn bundle_for(&self, items: u32, total_cents: u64) -> u8 {
+        self.bundles.iter()
+            .filter(|b| (b.min_items > 0 && items >= b.min_items) || (!b.min_amount.is_empty() && cents(&b.min_amount).map_or(false, |m| total_cents >= m)))
+            .map(|b| b.percent).max().unwrap_or(0)
+    }
     /// Sale percent in force at this time (microseconds since 1970).
     pub fn sale_at(&self, micros: i64) -> u8 {
         if self.sale_percent == 0 || (self.sale_until > 0 && micros / 1000 > self.sale_until) { 0 } else { self.sale_percent }
@@ -106,6 +148,38 @@ pub fn validate_store_payment(store: &Store) -> ExternResult<ValidateCallbackRes
             return invalid("A discount must be between 1 and 90 percent");
         }
         if store.discounts[..i].iter().any(|o| o.code == d.code) {
+            return invalid("Discount codes must be different");
+        }
+    }
+    if !store.min_order.is_empty() && !is_fiat_price(&store.min_order) {
+        return invalid("Minimum order must be an amount with at most 2 decimals");
+    }
+    if store.bundles.len() > MAX_BUNDLES {
+        return invalid("A shop can have at most 5 buy-more offers");
+    }
+    for b in &store.bundles {
+        let by_amount = !b.min_amount.is_empty();
+        if (b.min_items == 0) == by_amount || b.min_items > 1000 || (by_amount && !is_fiat_price(&b.min_amount)) {
+            return invalid("A buy-more offer needs a number of items or a basket amount");
+        }
+        if b.percent == 0 || b.percent > MAX_DISCOUNT_PERCENT {
+            return invalid("A discount must be between 1 and 90 percent");
+        }
+    }
+    if store.offers.len() > OFFER_KINDS.len() {
+        return invalid("A shop has at most one automatic offer of each kind");
+    }
+    for (i, o) in store.offers.iter().enumerate() {
+        if !OFFER_KINDS.contains(&o.kind.as_str()) || store.offers[..i].iter().any(|x| x.kind == o.kind) {
+            return invalid("A shop has at most one automatic offer of each kind");
+        }
+        if !is_discount_code(&o.code) {
+            return invalid("Discount codes are 3 to 20 capital letters or digits");
+        }
+        if o.percent == 0 || o.percent > MAX_DISCOUNT_PERCENT {
+            return invalid("A discount must be between 1 and 90 percent");
+        }
+        if store.discounts.iter().any(|d| d.code == o.code) || store.offers[..i].iter().any(|x| x.code == o.code) {
             return invalid("Discount codes must be different");
         }
     }
