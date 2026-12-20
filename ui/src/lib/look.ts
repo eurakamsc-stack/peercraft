@@ -66,7 +66,8 @@ function fromHsl(h: number, s: number, l: number) {
   return hex(f(0) * 255, f(8) * 255, f(4) * 255);
 }
 
-/** Up to 6 colours that suit the shop: taken from its banner and logo (like a paint chart). */
+/** Up to 6 soft colours that suit the shop, taken from its banner and logo. Like a paint
+ *  chart: light, calm tones, so the shop name stays easy to read in dark text. */
 export async function suggestColors(images: string[]): Promise<string[]> {
   const buckets = new Map<string, { n: number; r: number; g: number; b: number }>();
   for (const src of images.filter(Boolean)) {
@@ -87,15 +88,14 @@ export async function suggestColors(images: string[]): Promise<string[]> {
   }
   const out: string[] = [];
   for (const e of [...buckets.values()].sort((a, b) => b.n - a.n)) {
-    const [h, s, l] = hsl(hex(e.r / e.n, e.g / e.n, e.b / e.n));
-    if (s < 0.12 && (l > 0.85 || l < 0.12)) continue; // plain white / black backgrounds
-    // Deep enough for white text, or soft enough for dark text: both stay readable.
-    for (const c of [fromHsl(h, Math.min(0.75, Math.max(s, 0.25)), Math.min(l, 0.36)), fromHsl(h, Math.min(0.55, Math.max(s, 0.2)), 0.86)]) {
-      if (out.every(o => Math.abs(lum(o) - lum(c)) > 0.02 || Math.abs(hsl(o)[0] - h) > 22)) out.push(c);
-    }
+    const [h, sat, l] = hsl(hex(e.r / e.n, e.g / e.n, e.b / e.n));
+    if (l < 0.06 || l > 0.97) continue;
+    // Soft version of the photo's colour: gentle saturation, light-to-mid lightness.
+    const c = fromHsl(h, Math.min(0.5, Math.max(sat * 0.8, sat < 0.08 ? 0.05 : 0.2)), Math.min(0.88, Math.max(0.66, l)));
+    if (out.every(o => Math.abs(hsl(o)[0] - h) > 18 || Math.abs(lum(o) - lum(c)) > 0.06)) out.push(c);
     if (out.length >= 6) break;
   }
-  return out.slice(0, 6);
+  return out;
 }
 /** Ready-made colours for shops with no banner yet. */
-export const BASE_COLORS = ["#1f3b33", "#7a2e3a", "#2f4b7c", "#8a5a2b", "#5b3f7a", "#e9dccb", "#dbe9e1", "#f3d9de"];
+export const BASE_COLORS = ["#f4efe2", "#d9cfc4", "#a8cdbd", "#e9a06c", "#b5b8a3", "#c9a27e", "#c7d4e8", "#e8c4cf"];

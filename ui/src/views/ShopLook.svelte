@@ -1,25 +1,20 @@
 <script lang="ts">
-  // Settings > Info & appearance: the shop's look (colour, slideshow / collage banner,
-  // featured layout). Free for every shop; saved on peer-craft.com (lib/look.ts).
+  // Pieces of the shop home editor (MyShop, Info & appearance): colour row, banner style
+  // and featured area. The look itself lives in MyShop and is saved with its Save button.
   import type { Item, Product } from "../lib/api";
   import { imageToDataUrl } from "../lib/files";
   import { fill, t } from "../lib/i18n";
-  import { BASE_COLORS, contrast, emptyLook, loadLook, lookImageUrl, saveLook, suggestColors, textOn, uploadLookImage, type Look } from "../lib/look";
-  
+  import { BASE_COLORS, contrast, lookImageUrl, suggestColors, textOn, uploadLookImage, type Look } from "../lib/look";
 
-  let { look = $bindable(emptyLook()), saver = $bindable(null), storeId, banner = "", logo = "", name = "", tagline = "", location = "", products = [], sections = [] }:
-    { look?: Look; saver?: (() => Promise<void>) | null; storeId: string; banner?: string; logo?: string; name?: string; tagline?: string; location?: string; products?: Item<Product>[]; sections?: string[] } = $props();
+  let { look = $bindable(), show, storeId, banner = "", logo = "", products = [], sections = [] }:
+    { look: Look; show: "color" | "banner" | "featured"; storeId: string; banner?: string; logo?: string; products?: Item<Product>[]; sections?: string[] } = $props();
 
   let suggested = $state<string[]>([]);
   let uploading = $state(-1);
   let msg = $state("");
-  let ok = $state(false);
+  $effect(() => { if (show === "color") suggestColors([banner, logo]).then(c => (suggested = c)); });
 
-
-  $effect(() => { const id = storeId; loadLook(id, true).then(l => { if (l) look = l; }); });
-  $effect(() => { suggestColors([banner, logo]).then(c => (suggested = c)); });
-
-  let colors = $derived([...new Set([...suggested, ...BASE_COLORS])].slice(0, 12));
+  let colors = $derived([...new Set([...suggested, ...BASE_COLORS])].slice(0, 10));
   let lowContrast = $derived(!!look.color && contrast(look.color, textOn(look.color)) < 4.5);
   let maxFeat = $derived(look.featured.layout === "mixed" ? 5 : 4);
   let starred = $derived(products.filter(p => p.value.featured).length);
@@ -36,37 +31,26 @@
     } catch (err: any) { msg = err?.message === "Failed to fetch" ? $t("lkOffline") : err?.message ?? String(err); }
     uploading = -1;
   }
-  function removePhoto(i: number) { look.banner.images.splice(i, 1); }
   function toggleSec(name: string) {
     const k = "s:" + name, items = look.featured.items;
     look.featured.items = items.includes(k) ? items.filter(x => x !== k) : [...items, k].slice(0, 5);
   }
-  // The page's Save button saves the look too (MyShop calls saver).
-  async function save() {
-    msg = ""; ok = false;
-    if (look.banner.kind === "collage" && look.banner.images.length < 2) { msg = $t("lkNeed2"); throw new Error(msg); }
-    try { look = await saveLook(storeId, $state.snapshot(look) as Look); ok = true; }
-    catch (err: any) { msg = err?.message === "Failed to fetch" ? $t("lkOffline") : err?.message ?? String(err); throw new Error(msg); }
-  }
-  $effect(() => { saver = save; });
 </script>
 
-<section class="look">
-  <div class="lh"><h2>{$t("lkTitle")}</h2><span class="free">{$t("lkFree")}</span></div>
-  <p class="muted">{$t("lkIntro")}</p>
-
-  <h3>{$t("lkColor")}</h3>
-  <p class="muted small">{$t("lkColorHelp")}</p>
-  <div class="sw" role="radiogroup" aria-label={$t("lkColor")}>
-    <button class="swatch none" role="radio" aria-checked={!look.color} title={$t("lkNoColor")} onclick={() => (look.color = "")}>⌀</button>
-    {#each colors as c}
-      <button class="swatch" role="radio" aria-checked={look.color === c} aria-label={c} style="background:{c}" onclick={() => (look.color = c)}></button>
-    {/each}
-    <label class="custom">{$t("lkCustom")}<input type="color" value={look.color || "#1f3b33"} oninput={e => (look.color = (e.target as HTMLInputElement).value)} /></label>
+{#if show === "color"}
+  <div class="colors">
+    <h2>{$t("lkColor")} <span class="free">{$t("lkFree")}</span></h2>
+    <div class="sw" role="radiogroup" aria-label={$t("lkColor")}>
+      <button class="swatch none" role="radio" aria-checked={!look.color} title={$t("lkNoColor")} aria-label={$t("lkNoColor")} onclick={() => (look.color = "")}>⌀</button>
+      {#each colors as c}
+        <button class="swatch" role="radio" aria-checked={look.color === c} aria-label={c} style="background:{c}" onclick={() => (look.color = c)}></button>
+      {/each}
+      <label class="custom" title={$t("lkCustom")}><span class="plus">+</span><input type="color" value={look.color || "#a8cdbd"} oninput={e => (look.color = (e.target as HTMLInputElement).value)} aria-label={$t("lkCustom")} /></label>
+    </div>
+    <p class="muted small">{$t("lkColorHelp")}</p>
+    {#if lowContrast}<p class="warn small">{$t("lkLowContrast")}</p>{/if}
   </div>
-  {#if lowContrast}<p class="warn small">{$t("lkLowContrast")}</p>{/if}
-
-  <h3>{$t("lkBanner")}</h3>
+{:else if show === "banner"}
   <div class="kinds" role="radiogroup" aria-label={$t("lkBanner")}>
     {#each [["one", "lkOne", "lkOneP"], ["carousel", "lkCarousel", "lkCarouselP"], ["collage", "lkCollage", "lkCollageP"]] as [k, l, p]}
       <button class="kind" role="radio" aria-checked={look.banner.kind === k} onclick={() => (look.banner.kind = k as Look["banner"]["kind"])}>
@@ -92,15 +76,15 @@
                 <optgroup label={$t("lkListings")}>{#each products as p}<option value={"p:" + p.key}>{p.value.title.slice(0, 70)}</option>{/each}</optgroup>
               </select></label>
             {#if look.banner.kind === "carousel"}<label class="small">{$t("lkCaption")}<input bind:value={im.text} maxlength="80" /></label>{/if}
-            <button class="link danger" onclick={() => removePhoto(i)}>{$t("delete")}</button>
+            <button class="link danger" onclick={() => look.banner.images.splice(i, 1)}>{$t("delete")}</button>
           {/if}
         </div>
       {/each}
     </div>
     {#if look.banner.kind === "collage" && look.banner.images.length < 2}<p class="warn small">{$t("lkNeed2")}</p>{/if}
   {/if}
-
-  <h3>{$t("lkFeatured")}</h3>
+  {#if msg}<p class="err">{msg}</p>{/if}
+{:else}
   <div class="kinds two" role="radiogroup" aria-label={$t("lkFeatured")}>
     {#each [["row", "lkRow"], ["mixed", "lkMixed"]] as [k, l]}
       <button class="kind" role="radio" aria-checked={look.featured.layout === k} onclick={() => (look.featured.layout = k as Look["featured"]["layout"])}>
@@ -113,33 +97,25 @@
     <div class="secs">{#each sections as s}<label class="check"><input type="checkbox" checked={look.featured.items.includes("s:" + s)} onchange={() => toggleSec(s)} /> {s}</label>{/each}</div>
   {/if}
   <p class="muted small">{fill($t("lkFeatHelp"), maxFeat)} ★ {starred}</p>
-
-  {#if ok}<p class="okm">✓ {$t("lkSaved")}</p>{/if}
-  {#if msg}<p class="err">{msg}</p>{/if}
-</section>
-
-
+{/if}
 
 <style>
-  .look { margin-top: 26px; padding-top: 18px; border-top: 1px solid var(--line); display: grid; gap: 10px; }
-  .lh { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
-  .lh h2 { margin: 0; }
-  .free { background: var(--okbg); color: var(--oktx); border-radius: 999px; padding: 4px 12px; font-weight: 700; font-size: 13px; }
-  h3 { margin: 14px 0 0; }
-  .sw { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
-  .swatch { width: 40px; height: 40px; border-radius: 50%; border: 2px solid var(--line); cursor: pointer; padding: 0; }
-  .swatch[aria-checked="true"] { outline: 3px solid var(--ink); outline-offset: 2px; }
-  .swatch.none { background: var(--bg); color: var(--soft); font-size: 18px; }
-  .custom { display: flex; align-items: center; gap: 8px; font-size: 14px; margin-left: 6px; }
-  .custom input { width: 44px; height: 36px; padding: 0; border: 0; background: none; }
+  .colors h2 { margin: 0 0 12px; font-size: 20px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .free { background: var(--okbg); color: var(--oktx); border-radius: 999px; padding: 3px 10px; font-weight: 700; font-size: 12px; }
+  .sw { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+  .swatch { width: 56px; height: 56px; border-radius: 50%; border: 1px solid #0001; cursor: pointer; padding: 0; }
+  .swatch[aria-checked="true"] { outline: 3px solid var(--ink); outline-offset: 3px; }
+  .swatch.none { background: var(--bg); color: var(--soft); font-size: 20px; border: 1px solid var(--line); }
+  .custom { position: relative; width: 56px; height: 56px; border-radius: 50%; border: 1px dashed var(--soft); display: grid; place-items: center; cursor: pointer; overflow: hidden; }
+  .custom .plus { font-size: 24px; color: var(--soft); }
+  .custom input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
   .warn { color: var(--warn, #9a5b00); }
   .kinds { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
-  .kinds.two { grid-template-columns: repeat(2, minmax(0, 220px)); }
-  @media (max-width: 700px) { .kinds { grid-template-columns: 1fr; } }
-  .kind { all: unset; box-sizing: border-box; cursor: pointer; border: 1px solid var(--line); border-radius: 12px; padding: 12px; display: grid; gap: 4px; }
-  .kind[aria-checked="true"] { border: 2px solid var(--ink); padding: 11px; }
+  .kinds.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .kind { all: unset; box-sizing: border-box; cursor: pointer; border: 1px solid var(--line); border-radius: 12px; padding: 10px; display: grid; gap: 4px; align-content: start; font-size: 14px; }
+  .kind[aria-checked="true"] { border: 2px solid var(--ink); padding: 9px; }
   .kind:focus-visible { outline: 3px solid var(--blue); }
-  .pic { display: grid; height: 46px; gap: 3px; border-radius: 6px; overflow: hidden; }
+  .pic { display: grid; height: 40px; gap: 3px; border-radius: 6px; overflow: hidden; }
   .pic i { background: var(--hover); display: block; }
   .pic.one { grid-template-columns: 1fr; } .pic.one i + i { display: none; }
   .pic.carousel { grid-template-columns: 1fr; position: relative; } .pic.carousel i + i { display: none; }
@@ -147,12 +123,10 @@
   .pic.collage { grid-template-columns: repeat(3, 1fr); }
   .pic.frow { grid-template-columns: repeat(4, 1fr); } .pic.frow i:nth-child(5) { display: none; }
   .pic.fmixed { grid-template-columns: 2fr 1fr 1fr; grid-template-rows: 1fr 1fr; } .pic.fmixed i:first-child { grid-row: span 2; }
-  .slots { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; }
+  .slots { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
   .slot { border: 1px dashed var(--line); border-radius: 12px; padding: 10px; display: grid; gap: 6px; align-content: start; }
-  .slot img { width: 100%; height: 90px; object-fit: cover; border-radius: 8px; }
+  .slot img { width: 100%; height: 70px; object-fit: cover; border-radius: 8px; }
   .up { cursor: pointer; font-weight: 600; color: var(--blue); }
   .up input { display: none; }
   .secs { display: flex; flex-wrap: wrap; gap: 6px 16px; }
-  .row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-top: 6px; }
-  .okm { color: var(--ok); font-weight: 600; }
 </style>

@@ -11,15 +11,20 @@
   import { loadLook, textOn, type Look } from "../lib/look";
   import LookBanner from "./LookBanner.svelte";
 
-  let { api, shopKey, open, back, edit = () => {}, lookOverride = null, storeOverride = null }: {
+  let { api, shopKey, open, back, edit = () => {}, lookOverride = null, storeOverride = null, onedit = null }: {
     api: Api; shopKey: string; open: (p: Item<Product>) => void; back: () => void; edit?: () => void;
     /** Settings preview: show this (unsaved) look instead of the saved one. */
     lookOverride?: Look | null;
     /** Settings preview: show these (unsaved) shop details. */
     storeOverride?: Store | null;
+    /** Shop home editor: show pencil buttons; called with the part to edit. */
+    onedit?: ((part: "banner" | "head" | "announce" | "featured" | "about" | "sections") => void) | null;
   } = $props();
+  let ed = $derived(!!onedit);
 
-  let store = $state<Item<Store> | null>(null);
+  let raw = $state<Item<Store> | null>(null);
+  // Unsaved changes from the settings editor are shown on top of the saved shop.
+  let store = $derived(raw && storeOverride ? { ...raw, value: { ...raw.value, ...storeOverride } } : raw);
   let products: Item<Product>[] = $state([]);
   let reviews: Item<Review>[] = $state([]);
   let loaded = $state(false);
@@ -37,10 +42,10 @@
 
   async function load() {
     const found = (await api.allStores()).find(s => s.key === shopKey) ?? null;
-    store = found ? (await api.getStore(found.hash)) ?? found : null;
-    if (store && storeOverride) store = { ...store, value: { ...store.value, ...storeOverride } };
-    if (store) {
-      products = (await api.productsForStore(store.hash)).sort((a, b) => b.time - a.time);
+    const st = found ? (await api.getStore(found.hash)) ?? found : null;
+    raw = st;
+    if (st) {
+      products = (await api.productsForStore(st.hash)).sort((a, b) => b.time - a.time);
       reviews = (await Promise.all(products.map(p => api.reviewsForProduct(p.hash).catch(() => [])))).flat().sort((a, b) => b.time - a.time);
     }
     loaded = true;
@@ -100,19 +105,23 @@
   }
 </script>
 
-<button class="link" onclick={back}>← {$t("back")}</button>
+{#if !ed}<button class="link" onclick={back}>← {$t("back")}</button>{/if}
 {#if !loaded}<p class="muted">…</p>
 {:else if !store}<div class="empty">{$t("noMatch")}</div>
 {:else}
 <div class="themed" class:has={!!themed} style={themed}>
   {#if (look && look.banner.kind !== "one" && look.banner.images.length) || store.value.banner?.startsWith("data:image/")}
-    <div class="banner"><LookBanner {look} storeId={shopKey} fallback={store.value.banner?.startsWith("data:image/") ? store.value.banner : ""} onlink={follow} />{#if mine}<button class="editb" onclick={edit}>✎ {$t("editShop")}</button>{/if}</div>
+    <div class="banner"><LookBanner {look} storeId={shopKey} fallback={store.value.banner?.startsWith("data:image/") ? store.value.banner : ""} onlink={follow} />
+      {#if ed}<button class="editb" onclick={() => onedit?.("banner")}>✎ {$t("edit")}</button>{:else if mine}<button class="editb" onclick={edit}>✎ {$t("editShop")}</button>{/if}</div>
+  {:else if ed}
+    <button class="banner addban" onclick={() => onedit?.("banner")}>+ {$t("banner")}</button>
   {/if}
 
   <header class="shead">
-    <div class="slogo">{#if store.value.logo?.startsWith("data:image/")}<img src={store.value.logo} alt="" />{:else}{store.value.name.charAt(0).toUpperCase()}{/if}</div>
+    <div class="slogo">{#if store.value.logo?.startsWith("data:image/")}<img src={store.value.logo} alt="" />{:else}{store.value.name.charAt(0).toUpperCase()}{/if}
+      {#if ed}<button class="pen" title={$t("logo")} aria-label={$t("logo")} onclick={() => onedit?.("head")}>✎</button>{/if}</div>
     <div class="who">
-      <h1>{store.value.name}</h1>
+      <h1>{store.value.name}{#if ed} <button class="pen inl" aria-label={$t("edit")} onclick={() => onedit?.("head")}>✎ {$t("edit")}</button>{/if}</h1>
       {#if store.value.tagline}<p class="tag">{store.value.tagline}</p>{/if}
       {#if store.value.location}<p class="muted">{store.value.location}</p>{/if}
       <p class="stats">
@@ -122,7 +131,7 @@
       </p>
     </div>
     <div class="acts">
-      {#if mine}{#if !store.value.banner}<button class="ghost" onclick={edit}>✎ {$t("editShop")}</button>{/if}
+      {#if ed}{:else if mine}{#if !store.value.banner}<button class="ghost" onclick={edit}>✎ {$t("editShop")}</button>{/if}
       {:else}<button class="ghost" aria-pressed={$followedShops.includes(store.key)} onclick={() => toggle(followedShops, store!.key)}>{$followedShops.includes(store.key) ? "♥ " + $t("following") : "♡ " + $t("follow")}</button>
         <button class="ghost" onclick={() => (asking = !asking)}>💬 {$t("contact")}</button>{/if}
     </div>
@@ -137,7 +146,8 @@
   {#if msg}<p class="err">{msg}</p>{/if}
   {#if store.value.vacation}<div class="announce vac"><b>{$t("vacationBadge")}</b>{#if store.value.vacation_note}<br />{store.value.vacation_note}{/if}</div>{/if}
   {#if saleNow(store.value)}<div class="announce salebar">{fill($t("salePct"), saleNow(store.value))}{#if store.value.sale_until} · {fill($t("saleEnds"), new Date(store.value.sale_until).toLocaleDateString(undefined, { day: "numeric", month: "long" }))}{/if}</div>{/if}
-  {#if store.value.announcement}<div class="announce">{store.value.announcement}</div>{/if}
+  {#if store.value.announcement}<div class="announce">{store.value.announcement}{#if ed} <button class="pen inl" onclick={() => onedit?.("announce")}>✎ {$t("edit")}</button>{/if}</div>
+  {:else if ed}<button class="announce addann" onclick={() => onedit?.("announce")}>+ {$t("announcement")}</button>{/if}
 
   <div class="tabs" role="tablist">
     {#each [["items", "items"], ["reviews", "reviews"], ["about", "aboutTab"], ["policies", "policiesTab"]] as [k, label]}
@@ -157,11 +167,12 @@
             <li><button class:on={section === s.name} onclick={() => (section = s.name)}><span>{s.name}</span><span>{s.n}</span></button></li>
           {/each}
         </ul>
-        {#if !mine}<button class="ghost wide" onclick={() => (asking = true)}>💬 {$t("contactSeller")}</button>{/if}
+        {#if ed}<button class="pen inl" onclick={() => onedit?.("sections")}>✎ {$t("sections")}</button>
+        {:else if !mine}<button class="ghost wide" onclick={() => (asking = true)}>💬 {$t("contactSeller")}</button>{/if}
       </aside>
       <div>
-        {#if featured.length}
-          <h2>{$t("featured")}</h2>
+        {#if featured.length || ed}
+          <h2>{$t("featured")}{#if ed} <button class="pen inl" onclick={() => onedit?.("featured")}>✎ {$t("edit")}</button>{/if}</h2>
           <div class="grid feat" class:mixed>
             {#each featured as f (f.kind === "p" ? f.p.key : "s:" + f.name)}
               {#if f.kind === "p"}
@@ -218,6 +229,7 @@
         <span class="muted small">{new Date(r.time).toLocaleDateString()}</span></div>
     {/each}
   {:else if tab === "about"}
+    {#if ed}<button class="pen inl" onclick={() => onedit?.("about")}>✎ {$t("edit")}</button>{/if}
     <p class="pre">{store.value.description || "—"}</p>
   {:else}
     <p class="pre">{store.value.policies || $t("noPolicies")}</p>
@@ -228,7 +240,10 @@
 <style>
   .vac { background: var(--warnbg); }
   /* Shop colour (shop look): the name area, tabs, sections and buttons. */
-  .themed.has .shead { background: var(--sc); color: var(--sct); border-radius: 16px; padding: 18px 20px; }
+  /* The colour band runs edge to edge, right under the banner (no gaps). */
+  .themed.has .shead { background: var(--sc); color: var(--sct); border-radius: 0; margin-left: var(--bleed, calc(50% - 50vw)); margin-right: var(--bleed, calc(50% - 50vw));
+    padding: 22px calc(-1 * var(--bleed, calc(50% - 50vw))); }
+  .themed.has .banner + .shead { margin-top: 0; }
   .themed.has .shead :global(.muted) { color: inherit; opacity: .85; }
   .themed.has .shead .ghost { color: var(--sct); border-color: currentColor; background: transparent; }
   .themed.has .tabs button.on { border-bottom-color: var(--sc); border-bottom-width: 3px; }
@@ -245,9 +260,15 @@
   .rphotos { display: flex; gap: 8px; flex-wrap: wrap; margin: 6px 0; } .rphotos img { width: 96px; height: 96px; object-fit: cover; border-radius: 12px; }
   .empty { border: 1px dashed var(--line); border-radius: 16px; padding: 28px; color: var(--soft); }
   /* Edge to edge, whatever padding the page has. */
-  .banner { position: relative; margin: 10px calc(50% - 50vw) 0; border-radius: 0; overflow: hidden; background: var(--card); }
+  .banner { position: relative; margin: 10px var(--bleed, calc(50% - 50vw)) 0; border-radius: 0; overflow: hidden; background: var(--card); }
   :global(html), :global(body) { overflow-x: clip; }
-  .editb { position: absolute; left: 16px; bottom: 16px; border: 0; border-radius: 999px; background: #222; color: #fff; padding: 10px 18px; font-weight: 700; cursor: pointer; }
+  .addban { all: unset; box-sizing: border-box; display: grid; place-items: center; width: auto; height: 160px; cursor: pointer; font-weight: 700; color: var(--soft); border-bottom: 2px dashed var(--line); }
+  .addban:hover, .addann:hover { color: var(--ink); }
+  .addann { all: unset; box-sizing: border-box; display: block; width: 100%; cursor: pointer; color: var(--soft); border: 2px dashed var(--line); border-radius: 12px; padding: 12px 16px; margin: 8px 0 4px; }
+  .slogo { position: relative; }
+  .pen { position: absolute; right: 4px; bottom: 4px; border: 0; border-radius: 999px; background: #fff; color: #222; box-shadow: 0 2px 8px #0003; width: 30px; height: 30px; cursor: pointer; font-size: 14px; }
+  .pen.inl { position: static; width: auto; height: auto; padding: 5px 12px; font-size: 13px; font-weight: 700; vertical-align: middle; margin-left: 8px; }
+  .editb { position: absolute; z-index: 3; right: 16px; bottom: 16px; border: 0; border-radius: 999px; background: #222; color: #fff; padding: 10px 18px; font-weight: 700; cursor: pointer; }
   .shead { display: flex; gap: 18px; align-items: center; flex-wrap: wrap; margin: 20px 0 10px; }
   .slogo { width: 96px; height: 96px; flex: none; border-radius: 10px; overflow: hidden; background: var(--card); display: grid; place-items: center; font-size: 40px; font-weight: 700; }
   .slogo img { width: 100%; height: 100%; object-fit: cover; }

@@ -15,7 +15,8 @@
   import ShopPreview from "./ShopPreview.svelte";
   import ShopLook from "./ShopLook.svelte";
   import LivePreview from "./LivePreview.svelte";
-  import { emptyLook, type Look } from "../lib/look";
+  import { emptyLook, loadLook, saveLook, type Look } from "../lib/look";
+  import ShopPage from "./ShopPage.svelte";
 
   let { api, filter = "", mode = "listings", part = "all", editShop = () => {}, saved = () => {}, nav = () => {} }: { api: Api; filter?: string; mode?: "listings" | "edit"; part?: ShopPart; editShop?: () => void; saved?: () => void; nav?: (v: "set-shipping" | "set-info") => void } = $props();
   // Edit shop is split into the Shop Manager pages: Settings > Your shop / Info & appearance / Options / Policies,
@@ -27,7 +28,14 @@
   let store = $state<Item<Store> | null>(null);
   let livePrev = $state(false);
   let shopLook = $state<Look>(emptyLook());
-  let lookSaver = $state<(() => Promise<void>) | null>(null);
+  /** Shop home editor (Info & appearance): which part's drawer is open. */
+  let drawer = $state<"" | "banner" | "head" | "announce" | "featured" | "about" | "sections">("");
+  let lookReady = $state(false);
+  async function saveShopLook() {
+    const l = $state.snapshot(shopLook) as Look;
+    if (l.banner.kind === "collage" && l.banner.images.length < 2) throw new Error($t("lkNeed2"));
+    shopLook = await saveLook(store!.key, l);
+  }
   let loaded = $state(false);
   let products: Item<Product>[] = $state([]);
   // Listings page state.
@@ -178,6 +186,7 @@
       const latest = await api.getStore(store.hash);
       if (latest) store = latest;
       products = (await api.productsForStore(store.hash)).sort((a, b) => b.time - a.time);
+      if (part === "info" && !lookReady) { const key = store.key; loadLook(key, true).then(l => { shopLook = l ?? emptyLook(); lookReady = true; }); }
       // File info only matters for digital items; fetch in the background so the page shows at once.
       for (const pr of products) if (pr.value.kind !== "physical") api.fileInfo(pr.hash).then(f => (files[pr.key] = f)).catch(() => {});
     }
@@ -463,7 +472,7 @@
       if (first || mode === "edit") saved();
     } catch (e: any) { msg = e?.message ?? String(e); }
     // Info & appearance: the shop look (colours, banners) is saved with the same button.
-    if (store && part === "info" && lookSaver) { try { await lookSaver(); } catch (e: any) { msg = e?.message ?? String(e); } }
+    if (store && part === "info" && lookReady && !msg) { try { await saveShopLook(); } catch (e: any) { msg = e?.message === "Failed to fetch" ? $t("lkOffline") : e?.message ?? String(e); } }
     busy = false;
   }
 
@@ -575,6 +584,55 @@
 {:else if !store && mode !== "edit"}
   <div class="emptyl"><p>{$t("listingsNeedShop")}</p><p class="muted small">{$t("importAfterShop")}</p><button class="btn" onclick={editShop}>{$t("openShop")}</button></div>
   <Backup {api} done={load} />
+{:else if store && part === "info"}
+  <!-- Shop home editor: colour row on top, the real shop page below with ✎ buttons, side drawer for each part. -->
+  <div class="vedit">
+    <div class="vhead">
+      <h1>{$t("nInfo")}</h1>
+      <a class="ghost" href={"https://peer-craft.com/shop/#/s/" + encodeURIComponent(store.key)} target="_blank" rel="noopener">↗ {$t("viewOnWeb")}</a>
+    </div>
+    <div class="vcolors"><ShopLook bind:look={shopLook} show="color" storeId={store.key} banner={s.banner} logo={s.logo} /></div>
+    <p class="muted small vhint">✎ {$t("lkEditHint")}</p>
+    <div class="vpage">
+      <ShopPage {api} shopKey={store.key} storeOverride={liveStore} lookOverride={lookReady ? shopLook : null} onedit={k => (drawer = k)} open={() => {}} back={() => {}} />
+    </div>
+    <div class="row savebar">
+      <button class="btn" onclick={saveStore} disabled={busy || !storeValid}>{busy ? $t("saving") : $t("save")}</button>
+      {#if okMsg}<span class="okm">✓ {okMsg}</span>{/if}
+      {#if msg}<span class="err">{msg}</span>{/if}
+    </div>
+  </div>
+  {#if drawer}
+    <div class="dshade" role="presentation" onclick={() => (drawer = "")}></div>
+    <aside class="drawer" aria-label={$t("edit")}>
+      <div class="dtop"><b>{$t(({ banner: "banner", head: "nYourShop", announce: "announcement", featured: "lkFeatured", about: "shopDesc", sections: "sections" } as const)[drawer])}</b>
+        <button class="ghost sm" onclick={() => (drawer = "")}>{$t("done")}</button></div>
+      {#if drawer === "banner"}
+        <ShopLook bind:look={shopLook} show="banner" storeId={store.key} {products} sections={[...new Set(sectionsText.split("\n").map(x => x.trim()).filter(Boolean))]} />
+        {#if shopLook.banner.kind === "one"}
+          <label>{$t("banner")}<input type="file" accept="image/*" onchange={onBanner} /></label>
+          <p class="muted small">{$t("bannerHelp")}</p>
+          {#if s.banner}<img class="bannerprev" src={s.banner} alt="" /><button class="link danger" onclick={() => (s.banner = "")}>{$t("delete")}</button>{/if}
+        {/if}
+      {:else if drawer === "head"}
+        <label>{$t("shopName")}<input bind:value={s.name} maxlength="80" /></label>
+        <label>{$t("logo")}<input type="file" accept="image/*" onchange={onLogo} /></label>
+        {#if s.logo}<img class="logo" src={s.logo} alt="" />{/if}
+        <label>{$t("tagline")}<input bind:value={s.tagline} maxlength="120" placeholder={$t("taglinePh")} /></label>
+        <label>{$t("location")}<input bind:value={s.location} maxlength="80" placeholder="Terrebonne, Québec" /></label>
+      {:else if drawer === "announce"}
+        <label>{$t("announcement")}<textarea bind:value={s.announcement} rows="5" maxlength="2000"></textarea></label>
+      {:else if drawer === "featured"}
+        <ShopLook bind:look={shopLook} show="featured" storeId={store.key} {products} sections={[...new Set(sectionsText.split("\n").map(x => x.trim()).filter(Boolean))]} />
+      {:else if drawer === "about"}
+        <label>{$t("shopDesc")}<textarea bind:value={s.description} rows="10" maxlength="2000"></textarea></label>
+      {:else}
+        <label>{$t("sections")}<textarea bind:value={sectionsText} rows="8" placeholder={$t("sectionsPh")}></textarea></label>
+        <p class="muted small">{$t("sectionsHelp")}</p>
+      {/if}
+      <button class="btn" onclick={async () => { await saveStore(); if (!msg) drawer = ""; }} disabled={busy || !storeValid}>{busy ? $t("saving") : $t("save")}</button>
+    </aside>
+  {/if}
 {:else if !store || editing || mode === "edit"}
   <div class="editcols" class:one={!!store}>
   <div class="panel">
@@ -612,7 +670,6 @@
     <label>{$t("shopDesc")}<textarea bind:value={s.description} rows="3" maxlength="2000"></textarea></label>
     <label>{$t("sections")}<textarea bind:value={sectionsText} rows="4" placeholder={$t("sectionsPh")}></textarea></label>
     <p class="muted small">{$t("sectionsHelp")}</p>
-    {#if store && part === "info"}<ShopLook bind:look={shopLook} bind:saver={lookSaver} storeId={store.key} banner={s.banner} logo={s.logo} name={s.name} tagline={s.tagline} location={s.location} {products} sections={(store.value.sections ?? []).filter(Boolean)} />{/if}
     {/if}
     {#if show("pay")}
     {#if !store || part === "all"}<h2 class="sub">{$t("payTo")}</h2>{/if}
@@ -1026,7 +1083,18 @@
   .okm { color: var(--ok); font-weight: 600; }
   .miss { flex-basis: 100%; }
   .editcols { display: grid; grid-template-columns: minmax(0, 560px) minmax(0, 1fr); gap: 28px; align-items: start; }
-  .editcols.one { grid-template-columns: minmax(0, 720px); }
+  .editcols.one { grid-template-columns: minmax(0, 880px); }
+  .vedit { display: grid; gap: 12px; }
+  .vhead { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  .vhead h1 { margin: 0; }
+  .vhead a.ghost { text-decoration: none; }
+  .vcolors { background: var(--card); border-radius: 16px; padding: 18px 20px; }
+  .vhint { margin: 0; }
+  .vpage { --bleed: -24px; border: 1px solid var(--line); border-radius: 16px; overflow: hidden; padding: 0 24px 24px; background: var(--bg); }
+  .vpage :global(.banner) { margin-top: 0 !important; }
+  .dshade { position: fixed; inset: 0; background: #0004; z-index: 900; }
+  .drawer { position: fixed; top: 0; right: 0; bottom: 0; width: min(440px, 100vw); z-index: 901; background: var(--bg); box-shadow: -8px 0 30px #0003; padding: 18px 20px; overflow: auto; display: grid; gap: 12px; align-content: start; }
+  .dtop { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 18px; }
   @media (max-width: 960px) { .editcols { grid-template-columns: 1fr; } }
   .disc { align-items: center; gap: 8px; } .disc input:first-child { flex: 1; } .disc input:nth-child(2) { width: 64px; }
   .logo { width: 84px; height: 84px; border-radius: 50%; object-fit: cover; }
