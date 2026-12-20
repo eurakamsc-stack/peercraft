@@ -100,6 +100,8 @@ export const EN2 = {
   lkPhoto: "Photo {n}", lkAddPhoto: "Add a photo", lkLinkTo: "Opens", lkNoLink: "Nothing", lkListings: "Listings", lkSections: "Sections", lkCaption: "Short text on the photo (optional)", lkSize: "Best size: 1600 × 400 for a slideshow, square-ish photos for a collage.", lkNeed2: "A collage needs at least 2 photos.",
   lkFeatured: "Featured area", lkRow: "4 the same size", lkMixed: "1 large + 4 small", lkFeatSecs: "Also feature these sections", lkFeatHelp: "Starred listings are featured too (★ in Listings). Up to {n} items show.",
   lkSave: "Save look", lkSaved: "Saved. Buyers see it on your shop page in the app and on peer-craft.com.", lkPreview: "Preview", lkUploading: "Uploading…", lkOffline: "Could not reach peer-craft.com. Check your internet and try again.",
+  rsTitle: "Want it when it's back?", rsHelp: "Leave your e-mail: you get one message when this item is in stock again, then your address is deleted.", rsPh: "Your e-mail", rsBtn: "Tell me", rsOk: "Done! You'll get an e-mail when it's back.", rsErr: "That didn't work. Check the address and your internet, then try again.",
+  rsWaiting: "{n} people asked to be told when this is back. Add stock and they get an e-mail within the hour.", rsNone: "Buyers can ask to be told when this is back in stock.",
 };
 export const TR2: Record<keyof typeof EN2, string> = {
   gMorning: "Günaydın, {n}", gAfternoon: "İyi günler, {n}", gEvening: "İyi akşamlar, {n}", dHome: "Ana sayfa",
@@ -202,4 +204,6 @@ export const TR2: Record<keyof typeof EN2, string> = {
   lkPhoto: "Fotoğraf {n}", lkAddPhoto: "Fotoğraf ekle", lkLinkTo: "Tıklayınca açılan", lkNoLink: "Hiçbir şey", lkListings: "Ürünler", lkSections: "Bölümler", lkCaption: "Fotoğrafın üstünde kısa yazı (isteğe bağlı)", lkSize: "En iyi boyut: kayan banner için 1600 × 400, kolaj için kareye yakın fotoğraflar.", lkNeed2: "Kolaj için en az 2 fotoğraf gerekir.",
   lkFeatured: "Öne çıkanlar alanı", lkRow: "4 eşit boy", lkMixed: "1 büyük + 4 küçük", lkFeatSecs: "Bu bölümleri de öne çıkar", lkFeatHelp: "Yıldızlı ürünler de öne çıkar (Ürünler sayfasında ★). En fazla {n} tane görünür.",
   lkSave: "Görünümü kaydet", lkSaved: "Kaydedildi. Alıcılar bunu uygulamada ve peer-craft.com'da dükkân sayfanda görür.", lkPreview: "Önizleme", lkUploading: "Yükleniyor…", lkOffline: "peer-craft.com'a ulaşılamadı. İnternetini kontrol edip tekrar dene.",
+  rsTitle: "Gelince haber verelim mi?", rsHelp: "E-postanı bırak: bu ürün tekrar stoğa girince tek bir mesaj alırsın, sonra adresin silinir.", rsPh: "E-postan", rsBtn: "Haber ver", rsOk: "Tamam! Ürün gelince e-posta alacaksın.", rsErr: "Olmadı. Adresi ve internetini kontrol edip tekrar dene.",
+  rsWaiting: "{n} kişi bu ürün gelince haber verilmesini istedi. Stok eklersen bir saat içinde e-posta alırlar.", rsNone: "Alıcılar bu ürün tekrar gelince haber verilmesini isteyebilir.",
 };

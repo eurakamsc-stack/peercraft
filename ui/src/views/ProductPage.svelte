@@ -1,5 +1,6 @@
 <script lang="ts">
   import { showPrice, approxPrice, viewCur } from "../lib/fx";
+  import RestockAsk from "./RestockAsk.svelte";
   import type { Api, Item, Method, Product, Review, Store } from "../lib/api";
   import { b64, bundleFor, discountFor, fiatTotal, isPhysical, methodKey, methodsFor, offerOf, priceFor, priceRange, saleNow, sameHash, shippingFor, stockFor } from "../lib/api";
   import { myCountry, rememberCountry, shipCountries } from "../lib/countries";
@@ -293,6 +294,7 @@
       {:else}
         <button class="btn cta" onclick={() => (buying = true)} disabled={!store || soldOut || !methods.length || !choicesOk || !persOk}>{soldOut ? $t("soldOut") : $t("buy")}</button>
       {/if}
+      {#if soldOut}<RestockAsk productId={product.key} {mine} />{/if}
       {#if favOffer}<p class="offer">♥ {fill($t("offerFav"), favOffer.percent)} <code>{favOffer.code}</code></p>{/if}
       {#if store?.value.bundles?.length}<p class="small muted">{store.value.bundles.map(b => b.min_items ? fill($t("bundleItems"), b.min_items, b.percent) : fill($t("bundleAmount"), `${b.min_amount} ${cur}`, b.percent)).join(" · ")}</p>{/if}
       {#if options.length && !choicesOk}<p class="muted small">{$t("pickOptions")}</p>{/if}

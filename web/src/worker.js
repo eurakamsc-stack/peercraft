@@ -6,6 +6,7 @@
 //               page shows its sample products.
 //  /download    sends the visitor to the installer for their computer from the
 //               latest public GitHub release (falls back to the releases page).
+import { restockCheck, restockCount, restockJoin, restockPreflight, restockStop } from "./restock.js";
 import { getLook, getLookImage, saveLook, saveLookImage } from "./shoplook.js";
 import { movePreflight, movedMap, ownerMoves, shopKey, shopMove, shopMoved } from "./shopmove.js";
 import { fx } from "./fx.js";
@@ -143,6 +144,9 @@ export default {
   // Daily copy of the membership records (kept 35 days), in case one is overwritten by mistake.
   async scheduled(event, env, ctx) {
     if (!env.MEMBERS) return;
+    // Hourly: "back in stock" e-mails. Daily (03:17): the backups below.
+    ctx.waitUntil(restockCheck(env).catch(() => {}));
+    if (event.cron !== "17 3 * * *") return;
     const v = await env.MEMBERS.get("members");
     if (v) await env.MEMBERS.put("backup:members:" + new Date().toISOString().slice(0, 10), v, { expirationTtl: 35 * 86400 });
     const fv = await env.MEMBERS.get("founders");
@@ -169,6 +173,10 @@ export default {
     if (url.pathname === "/api/owner") return ownerApi(env, request);
     if (url.pathname === "/api/owner/founders") return ownerFounders(env, request, r => checkOwner(env, r));
     if (url.pathname.startsWith("/api/shop/") && request.method === "OPTIONS") return movePreflight();
+    if (url.pathname.startsWith("/api/restock") && request.method === "OPTIONS") return restockPreflight();
+    if (url.pathname === "/api/restock" && request.method === "POST") return restockJoin(env, request);
+    if (url.pathname.startsWith("/api/restock/count/")) return restockCount(env, decodeURIComponent(url.pathname.slice(19)));
+    if (url.pathname === "/api/restock/stop") return restockStop(env, url);
     if (url.pathname === "/api/shop/look" && request.method === "POST") return saveLook(env, request, id => storeExists(env, id));
     if (url.pathname === "/api/shop/look/img" && request.method === "POST") return saveLookImage(env, request, id => storeExists(env, id));
     if (url.pathname.startsWith("/api/shop/look/") && request.method === "GET") {

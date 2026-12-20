@@ -24,7 +24,7 @@
     "OWNER_EMAIL": "info@aillo.ca"
   },
   // Daily backup of the membership records (see scheduled() in worker.js).
-  "triggers": { "crons": ["17 3 * * *"] },
+  "triggers": { "crons": ["17 3 * * *", "23 * * * *"] },
   "kv_namespaces": [{ "binding": "MEMBERS", "id": "cf680bd06cb34b75882692c31ea9d4a4" }],
   // Keep secrets set in the dashboard when deploying.
   "keep_vars": true,
