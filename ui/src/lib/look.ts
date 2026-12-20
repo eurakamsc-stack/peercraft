@@ -1,0 +1,101 @@
+// Shop appearance (free for every shop): colour theme, slideshow / collage banner,
+// featured area layout. Stored on the PeerCraft site (web/src/shoplook.js), proven
+// with the shop's move secret (movekey.ts), so it works without a breaking update.
+import { moveSecret } from "./movekey";
+
+const SITE = "https://peer-craft.com";
+export type LookImage = { id: string; link: string; text: string; x: number; y: number };
+export type Look = {
+  color: string;
+  banner: { kind: "one" | "carousel" | "collage"; images: LookImage[] };
+  featured: { layout: "row" | "mixed"; items: string[] };
+  at?: number;
+};
+export const emptyLook = (): Look => ({ color: "", banner: { kind: "one", images: [] }, featured: { layout: "row", items: [] } });
+
+const cache = new Map<string, Look | null>();
+export async function loadLook(storeId: string, fresh = false): Promise<Look | null> {
+  if (!fresh && cache.has(storeId)) return cache.get(storeId)!;
+  try {
+    const r = await fetch(`${SITE}/api/shop/look/${encodeURIComponent(storeId)}`, { cache: fresh ? "no-store" : "default" });
+    const look = r.ok ? ((await r.json()).look as Look | null) : null;
+    cache.set(storeId, look);
+    return look;
+  } catch { return null; }
+}
+export const lookImageUrl = (storeId: string, id: string) => `${SITE}/api/shop/look/${encodeURIComponent(storeId)}/img/${id}`;
+
+export async function uploadLookImage(storeId: string, dataUrl: string): Promise<string> {
+  const r = await fetch(`${SITE}/api/shop/look/img`, { method: "POST", headers: { "content-type": "application/json" },
+    body: JSON.stringify({ store: storeId, secret: moveSecret(), data: dataUrl }) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || `HTTP ${r.status}`);
+  return j.id;
+}
+export async function saveLook(storeId: string, look: Look): Promise<Look> {
+  const r = await fetch(`${SITE}/api/shop/look`, { method: "POST", headers: { "content-type": "application/json" },
+    body: JSON.stringify({ store: storeId, secret: moveSecret(), look }) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || `HTTP ${r.status}`);
+  cache.set(storeId, j.look);
+  return j.look;
+}
+
+// ---- colours ----
+const hex = (r: number, g: number, b: number) => "#" + [r, g, b].map(v => Math.round(v).toString(16).padStart(2, "0")).join("");
+const rgb = (h: string) => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+function lum(h: string) {
+  const [r, g, b] = rgb(h).map(v => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+export const contrast = (a: string, b: string) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+/** White or near-black text, whichever reads better on the colour. */
+export const textOn = (c: string) => (contrast(c, "#ffffff") >= contrast(c, "#1b1b1b") ? "#ffffff" : "#1b1b1b");
+
+function hsl(h: string): [number, number, number] {
+  const [r, g, b] = rgb(h).map(v => v / 255);
+  const mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2;
+  if (mx === mn) return [0, 0, l];
+  const d = mx - mn, s = l > 0.5 ? d / (2 - mx - mn) : d / (mx + mn);
+  const hh = mx === r ? (g - b) / d + (g < b ? 6 : 0) : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  return [hh * 60, s, l];
+}
+function fromHsl(h: number, s: number, l: number) {
+  const k = (n: number) => (n + h / 30) % 12, a = s * Math.min(l, 1 - l);
+  const f = (n: number) => l - a * Math.max(-1, Math.min(k(n) - 3, Math.min(9 - k(n), 1)));
+  return hex(f(0) * 255, f(8) * 255, f(4) * 255);
+}
+
+/** Up to 6 colours that suit the shop: taken from its banner and logo (like a paint chart). */
+export async function suggestColors(images: string[]): Promise<string[]> {
+  const buckets = new Map<string, { n: number; r: number; g: number; b: number }>();
+  for (const src of images.filter(Boolean)) {
+    try {
+      const img = new Image();
+      img.crossOrigin = "anonymous";
+      await new Promise((ok, bad) => { img.onload = ok; img.onerror = bad; img.src = src; });
+      const c = document.createElement("canvas"); c.width = 64; c.height = 64;
+      const x = c.getContext("2d")!; x.drawImage(img, 0, 0, 64, 64);
+      const d = x.getImageData(0, 0, 64, 64).data;
+      for (let i = 0; i < d.length; i += 4) {
+        if (d[i + 3] < 200) continue;
+        const k = [d[i] >> 5, d[i + 1] >> 5, d[i + 2] >> 5].join();
+        const e = buckets.get(k) ?? { n: 0, r: 0, g: 0, b: 0 };
+        e.n++; e.r += d[i]; e.g += d[i + 1]; e.b += d[i + 2]; buckets.set(k, e);
+      }
+    } catch {}
+  }
+  const out: string[] = [];
+  for (const e of [...buckets.values()].sort((a, b) => b.n - a.n)) {
+    const [h, s, l] = hsl(hex(e.r / e.n, e.g / e.n, e.b / e.n));
+    if (s < 0.12 && (l > 0.85 || l < 0.12)) continue; // plain white / black backgrounds
+    // Deep enough for white text, or soft enough for dark text: both stay readable.
+    for (const c of [fromHsl(h, Math.min(0.75, Math.max(s, 0.25)), Math.min(l, 0.36)), fromHsl(h, Math.min(0.55, Math.max(s, 0.2)), 0.86)]) {
+      if (out.every(o => Math.abs(lum(o) - lum(c)) > 0.02 || Math.abs(hsl(o)[0] - h) > 22)) out.push(c);
+    }
+    if (out.length >= 6) break;
+  }
+  return out.slice(0, 6);
+}
+/** Ready-made colours for shops with no banner yet. */
+export const BASE_COLORS = ["#1f3b33", "#7a2e3a", "#2f4b7c", "#8a5a2b", "#5b3f7a", "#e9dccb", "#dbe9e1", "#f3d9de"];

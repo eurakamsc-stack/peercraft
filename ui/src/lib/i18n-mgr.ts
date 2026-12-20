@@ -94,6 +94,12 @@ export const EN2 = {
   bkPastTitle: "Past orders from your backup ({n})", bkPastNote: "From your backup of {n}. These orders can't be changed any more, but you can still read them.",
   bkTotal: "Total", bkBuyer: "Buyer", bkAddress: "Address",
   taskBackup: "Back up your shop", taskBackupNever: "No full backup yet: if this computer breaks, your orders are lost.", taskBackupOld: "Last full backup {n} days ago.",
+  lkTitle: "Shop look", lkFree: "Free for every shop", lkIntro: "Colours, a slideshow or collage banner, and how your featured items are laid out. Other marketplaces charge a monthly fee for these; on PeerCraft they are free.",
+  lkColor: "Shop colour", lkColorHelp: "Colours your shop's name area, tabs and buttons. The ones on the left come from your banner and logo, so they match.", lkNoColor: "No colour", lkCustom: "Pick any colour", lkLowContrast: "Text may be hard to read on this colour.",
+  lkBanner: "Banner style", lkOne: "One photo", lkOneP: "The banner you set above.", lkCarousel: "Slideshow", lkCarouselP: "Up to 4 photos that change by themselves. Each can open a listing or section.", lkCollage: "Collage", lkCollageP: "2 to 4 photos side by side.",
+  lkPhoto: "Photo {n}", lkAddPhoto: "Add a photo", lkLinkTo: "Opens", lkNoLink: "Nothing", lkListings: "Listings", lkSections: "Sections", lkCaption: "Short text on the photo (optional)", lkSize: "Best size: 1600 × 400 for a slideshow, square-ish photos for a collage.", lkNeed2: "A collage needs at least 2 photos.",
+  lkFeatured: "Featured area", lkRow: "4 the same size", lkMixed: "1 large + 4 small", lkFeatSecs: "Also feature these sections", lkFeatHelp: "Starred listings are featured too (★ in Listings). Up to {n} items show.",
+  lkSave: "Save look", lkSaved: "Saved. Buyers see it on your shop page in the app and on peer-craft.com.", lkPreview: "Preview", lkUploading: "Uploading…", lkOffline: "Could not reach peer-craft.com. Check your internet and try again.",
 };
 export const TR2: Record<keyof typeof EN2, string> = {
   gMorning: "Günaydın, {n}", gAfternoon: "İyi günler, {n}", gEvening: "İyi akşamlar, {n}", dHome: "Ana sayfa",
@@ -190,4 +196,10 @@ export const TR2: Record<keyof typeof EN2, string> = {
   bkPastTitle: "Yedekten gelen eski siparişler ({n})", bkPastNote: "{n} tarihli yedeğinden. Bu siparişler artık değiştirilemez ama okuyabilirsin.",
   bkTotal: "Tutar", bkBuyer: "Alıcı", bkAddress: "Adres",
   taskBackup: "Dükkânını yedekle", taskBackupNever: "Henüz tam yedek yok: bu bilgisayar bozulursa siparişlerin kaybolur.", taskBackupOld: "Son tam yedek {n} gün önce.",
+  lkTitle: "Dükkân görünümü", lkFree: "Her dükkâna ücretsiz", lkIntro: "Renkler, kayan ya da kolaj banner ve öne çıkan ürünlerinin düzeni. Başka pazar yerleri bunlar için aylık ücret alıyor; PeerCraft'ta ücretsiz.",
+  lkColor: "Dükkân rengi", lkColorHelp: "Dükkân adının olduğu alanı, sekmeleri ve düğmeleri boyar. Soldaki renkler banner'ından ve logondan alındı, yani uyumlu.", lkNoColor: "Renk yok", lkCustom: "İstediğin rengi seç", lkLowContrast: "Bu renkte yazılar zor okunabilir.",
+  lkBanner: "Banner şekli", lkOne: "Tek fotoğraf", lkOneP: "Yukarıda seçtiğin banner.", lkCarousel: "Kayan banner", lkCarouselP: "Kendiliğinden değişen en fazla 4 fotoğraf. Her biri bir ürünü ya da bölümü açabilir.", lkCollage: "Kolaj", lkCollageP: "Yan yana 2 ile 4 fotoğraf.",
+  lkPhoto: "Fotoğraf {n}", lkAddPhoto: "Fotoğraf ekle", lkLinkTo: "Tıklayınca açılan", lkNoLink: "Hiçbir şey", lkListings: "Ürünler", lkSections: "Bölümler", lkCaption: "Fotoğrafın üstünde kısa yazı (isteğe bağlı)", lkSize: "En iyi boyut: kayan banner için 1600 × 400, kolaj için kareye yakın fotoğraflar.", lkNeed2: "Kolaj için en az 2 fotoğraf gerekir.",
+  lkFeatured: "Öne çıkanlar alanı", lkRow: "4 eşit boy", lkMixed: "1 büyük + 4 küçük", lkFeatSecs: "Bu bölümleri de öne çıkar", lkFeatHelp: "Yıldızlı ürünler de öne çıkar (Ürünler sayfasında ★). En fazla {n} tane görünür.",
+  lkSave: "Görünümü kaydet", lkSaved: "Kaydedildi. Alıcılar bunu uygulamada ve peer-craft.com'da dükkân sayfanda görür.", lkPreview: "Önizleme", lkUploading: "Yükleniyor…", lkOffline: "peer-craft.com'a ulaşılamadı. İnternetini kontrol edip tekrar dene.",
 };

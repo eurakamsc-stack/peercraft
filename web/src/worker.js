@@ -6,6 +6,7 @@
 //               page shows its sample products.
 //  /download    sends the visitor to the installer for their computer from the
 //               latest public GitHub release (falls back to the releases page).
+import { getLook, getLookImage, saveLook, saveLookImage } from "./shoplook.js";
 import { movePreflight, movedMap, ownerMoves, shopKey, shopMove, shopMoved } from "./shopmove.js";
 import { fx } from "./fx.js";
 import { aiListing, aiPreflight, aiStatus } from "./ai.js";
@@ -168,6 +169,12 @@ export default {
     if (url.pathname === "/api/owner") return ownerApi(env, request);
     if (url.pathname === "/api/owner/founders") return ownerFounders(env, request, r => checkOwner(env, r));
     if (url.pathname.startsWith("/api/shop/") && request.method === "OPTIONS") return movePreflight();
+    if (url.pathname === "/api/shop/look" && request.method === "POST") return saveLook(env, request, id => storeExists(env, id));
+    if (url.pathname === "/api/shop/look/img" && request.method === "POST") return saveLookImage(env, request, id => storeExists(env, id));
+    if (url.pathname.startsWith("/api/shop/look/") && request.method === "GET") {
+      const [store, img, id] = url.pathname.slice(15).split("/");
+      return img === "img" ? getLookImage(env, store, id || "") : getLook(env, store);
+    }
     if (url.pathname === "/api/shop/key" && request.method === "POST") return shopKey(env, request, id => storeExists(env, id));
     if (url.pathname === "/api/shop/move" && request.method === "POST") return shopMove(env, request, id => storeExists(env, id));
     if (url.pathname === "/api/shop/moved" && request.method === "GET") return shopMoved(env);

@@ -8,6 +8,8 @@
   import Cover from "./Cover.svelte";
   import Heart from "./Heart.svelte";
   import { followedShops, toggle } from "../lib/favs";
+  import { loadLook, textOn, type Look } from "../lib/look";
+  import LookBanner from "./LookBanner.svelte";
 
   let { api, shopKey, open, back, edit = () => {} }: {
     api: Api; shopKey: string; open: (p: Item<Product>) => void; back: () => void; edit?: () => void;
@@ -27,6 +29,7 @@
   let sort = $state<"new" | "pop" | "old" | "low" | "high">("new");
   let page = $state(0);
   const PER = 28;
+  let look = $state<Look | null>(null);
 
   async function load() {
     const found = (await api.allStores()).find(s => s.key === shopKey) ?? null;
@@ -37,7 +40,7 @@
     }
     loaded = true;
   }
-  $effect(() => { shopKey; loaded = false; section = ""; tab = "items"; page = 0; load(); });
+  $effect(() => { shopKey; loaded = false; section = ""; tab = "items"; page = 0; look = null; load(); loadLook(shopKey).then(l => (look = l)); });
   $effect(() => { section; q; sort; page = 0; });
 
   let mine = $derived(!!store && sameHash(store.author, api.me()));
@@ -59,7 +62,22 @@
   let pages = $derived(Math.max(1, Math.ceil(sorted.length / PER)));
   let shown = $derived(sorted.slice(page * PER, page * PER + PER));
   function goPage(n: number) { page = n; document.querySelector(".shopbody")?.scrollIntoView({ behavior: "smooth", block: "start" }); }
-  let featured = $derived(!section && !q.trim() ? products.filter(p => p.value.featured).slice(0, 4) : []);
+  // Featured area: sections the seller chose (shop look), then starred listings.
+  type Feat = { kind: "p"; p: Item<Product> } | { kind: "s"; name: string; n: number; cover?: Item<Product> };
+  let mixed = $derived(look?.featured.layout === "mixed");
+  let featured = $derived.by((): Feat[] => {
+    if (section || q.trim()) return [];
+    const secs: Feat[] = (look?.featured.items ?? []).filter(x => x.startsWith("s:")).map(x => x.slice(2))
+      .map(name => ({ name, list: products.filter(p => p.value.section === name) })).filter(x => x.list.length)
+      .map(x => ({ kind: "s" as const, name: x.name, n: x.list.length, cover: x.list.find(p => p.value.cover_image) ?? x.list[0] }));
+    const stars: Feat[] = products.filter(p => p.value.featured).map(p => ({ kind: "p" as const, p }));
+    return [...secs, ...stars].slice(0, mixed ? 5 : 4);
+  });
+  function follow(link: string) {
+    if (link.startsWith("s:")) { tab = "items"; section = link.slice(2); document.querySelector(".shopbody")?.scrollIntoView({ behavior: "smooth", block: "start" }); }
+    else if (link.startsWith("p:")) { const p = products.find(x => x.key === link.slice(2)); if (p) open(p); }
+  }
+  let themed = $derived(look?.color ? `--sc:${look.color};--sct:${textOn(look.color)}` : "");
   let avg = $derived(reviews.length ? reviews.reduce((s, r) => s + r.value.rating, 0) / reviews.length : 0);
   let since = $derived(store ? new Date(store.time).toLocaleDateString(undefined, { month: "long", year: "numeric" }) : "");
 
@@ -80,8 +98,9 @@
 {#if !loaded}<p class="muted">…</p>
 {:else if !store}<div class="empty">{$t("noMatch")}</div>
 {:else}
-  {#if store.value.banner?.startsWith("data:image/")}
-    <div class="banner"><img src={store.value.banner} alt="" />{#if mine}<button class="editb" onclick={edit}>✎ {$t("editShop")}</button>{/if}</div>
+<div class="themed" class:has={!!themed} style={themed}>
+  {#if (look && look.banner.kind !== "one" && look.banner.images.length) || store.value.banner?.startsWith("data:image/")}
+    <div class="banner"><LookBanner {look} storeId={shopKey} fallback={store.value.banner?.startsWith("data:image/") ? store.value.banner : ""} onlink={follow} />{#if mine}<button class="editb" onclick={edit}>✎ {$t("editShop")}</button>{/if}</div>
   {/if}
 
   <header class="shead">
@@ -137,12 +156,19 @@
       <div>
         {#if featured.length}
           <h2>{$t("featured")}</h2>
-          <div class="grid">
-            {#each featured as p (p.key)}
-              <div class="cw"><Heart id={p.key} /><button class="card" onclick={() => open(p)}>
-                <div class="im"><Cover src={p.value.cover_image} category={p.value.category} title={p.value.title} /></div>
-                <span class="title">{p.value.title}</span><span class="price">{price(p.value)}</span>
-              </button></div>
+          <div class="grid feat" class:mixed>
+            {#each featured as f (f.kind === "p" ? f.p.key : "s:" + f.name)}
+              {#if f.kind === "p"}
+                <div class="cw"><Heart id={f.p.key} /><button class="card" onclick={() => open(f.p)}>
+                  <div class="im"><Cover src={f.p.value.cover_image} category={f.p.value.category} title={f.p.value.title} /></div>
+                  <span class="title">{f.p.value.title}</span><span class="price">{price(f.p.value)}</span>
+                </button></div>
+              {:else}
+                <div class="cw"><button class="card" onclick={() => follow("s:" + f.name)}>
+                  <div class="im">{#if f.cover}<Cover src={f.cover.value.cover_image} category={f.cover.value.category} title={f.name} />{/if}</div>
+                  <span class="title"><b>{f.name}</b></span><span class="muted small">{fill($t("nItems"), f.n)}</span>
+                </button></div>
+              {/if}
             {/each}
           </div>
         {/if}
@@ -190,16 +216,30 @@
   {:else}
     <p class="pre">{store.value.policies || $t("noPolicies")}</p>
   {/if}
+</div>
 {/if}
 
 <style>
   .vac { background: var(--warnbg); }
+  /* Shop colour (shop look): the name area, tabs, sections and buttons. */
+  .themed.has .shead { background: var(--sc); color: var(--sct); border-radius: 16px; padding: 18px 20px; }
+  .themed.has .shead :global(.muted) { color: inherit; opacity: .85; }
+  .themed.has .shead .ghost { color: var(--sct); border-color: currentColor; background: transparent; }
+  .themed.has .tabs button.on { border-bottom-color: var(--sc); border-bottom-width: 3px; }
+  .themed.has .secs { border-right-color: var(--sc); }
+  .themed.has .secs button.on { background: var(--sc); color: var(--sct); }
+  .themed.has .pager button.on { background: var(--sc); color: var(--sct); }
+  .themed.has .announce:not(.vac):not(.salebar) { border-left: 5px solid var(--sc); }
+  .themed.has .rev b { color: var(--sc); }
+  .grid.feat { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .grid.feat.mixed { grid-template-columns: 2fr 1fr 1fr; }
+  .grid.feat.mixed > :first-child { grid-row: span 2; }
+  @media (max-width: 760px) { .grid.feat, .grid.feat.mixed { grid-template-columns: repeat(2, minmax(0, 1fr)); } .grid.feat.mixed > :first-child { grid-column: span 2; grid-row: auto; } }
   .salebar { background: var(--okbg); color: var(--oktx); font-weight: 600; }
   .rphotos { display: flex; gap: 8px; flex-wrap: wrap; margin: 6px 0; } .rphotos img { width: 96px; height: 96px; object-fit: cover; border-radius: 12px; }
   .empty { border: 1px dashed var(--line); border-radius: 16px; padding: 28px; color: var(--soft); }
   /* Edge to edge, whatever padding the page has. */
   .banner { position: relative; margin: 10px calc(50% - 50vw) 0; border-radius: 0; overflow: hidden; background: var(--card); }
-  .banner img { width: 100%; height: clamp(150px, 21vw, 400px); object-fit: cover; display: block; }
   :global(html), :global(body) { overflow-x: clip; }
   .editb { position: absolute; left: 16px; bottom: 16px; border: 0; border-radius: 999px; background: #222; color: #fff; padding: 10px 18px; font-weight: 700; cursor: pointer; }
   .shead { display: flex; gap: 18px; align-items: center; flex-wrap: wrap; margin: 20px 0 10px; }

@@ -13,6 +13,7 @@
   import ImportProducts from "./ImportProducts.svelte";
   import Backup from "./Backup.svelte";
   import ShopPreview from "./ShopPreview.svelte";
+  import ShopLook from "./ShopLook.svelte";
 
   let { api, filter = "", mode = "listings", part = "all", editShop = () => {}, saved = () => {}, nav = () => {} }: { api: Api; filter?: string; mode?: "listings" | "edit"; part?: ShopPart; editShop?: () => void; saved?: () => void; nav?: (v: "set-shipping" | "set-info") => void } = $props();
   // Edit shop is split into the Shop Manager pages: Settings > Your shop / Info & appearance / Options / Policies,
@@ -602,6 +603,7 @@
     <label>{$t("shopDesc")}<textarea bind:value={s.description} rows="3" maxlength="2000"></textarea></label>
     <label>{$t("sections")}<textarea bind:value={sectionsText} rows="4" placeholder={$t("sectionsPh")}></textarea></label>
     <p class="muted small">{$t("sectionsHelp")}</p>
+    {#if store && part === "info"}<ShopLook storeId={store.key} banner={s.banner} logo={s.logo} {products} sections={(store.value.sections ?? []).filter(Boolean)} />{/if}
     {/if}
     {#if show("pay")}
     {#if !store || part === "all"}<h2 class="sub">{$t("payTo")}</h2>{/if}

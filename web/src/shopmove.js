@@ -94,6 +94,18 @@ async function doMove(env, oldId, newId) {
     for (const [sub, id] of Object.entries(m.subs || {})) if (id === oldId) m.subs[sub] = newId;
     await env.MEMBERS.put("members", JSON.stringify(m));
   }
+  // The shop's look (colours, banners) goes too, unless the new shop already has one.
+  // Listing links are dropped: listings get new ids in the new shop.
+  const look = await env.MEMBERS.get("look:" + oldId, { type: "json" });
+  if (look && !(await env.MEMBERS.get("look:" + newId))) {
+    for (const im of look.banner?.images || []) {
+      const { value, metadata } = await env.MEMBERS.getWithMetadata("lookimg:" + oldId + ":" + im.id, { type: "arrayBuffer" });
+      if (value) await env.MEMBERS.put("lookimg:" + newId + ":" + im.id, value, { metadata });
+      if (im.link && im.link.startsWith("p:")) im.link = "";
+    }
+    if (look.featured) look.featured.items = (look.featured.items || []).filter(x => !x.startsWith("p:"));
+    await env.MEMBERS.put("look:" + newId, JSON.stringify(look));
+  }
 }
 
 export async function ownerMoves(env, request, checkOwner) {
