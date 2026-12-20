@@ -2,8 +2,8 @@
   // The shop banner as the seller set it: one photo, a slideshow or a collage (lib/look.ts).
   import { lookImageUrl, type Look } from "../lib/look";
 
-  let { look, storeId, fallback = "", onlink = () => {} }:
-    { look: Look | null; storeId: string; fallback?: string; onlink?: (link: string) => void } = $props();
+  let { look, storeId, fallback = "", onlink = () => {}, small = false }:
+    { look: Look | null; storeId: string; fallback?: string; onlink?: (link: string) => void; small?: boolean } = $props();
 
   let imgs = $derived(look?.banner.kind !== "one" ? look?.banner.images ?? [] : []);
   let kind = $derived(imgs.length ? look!.banner.kind : "one");
@@ -19,7 +19,7 @@
 </script>
 
 {#if kind === "carousel"}
-  <div class="lb car" role="region" aria-roledescription="carousel" onmouseenter={() => (paused = true)} onmouseleave={() => (paused = false)}>
+  <div class="lb car" class:small role="region" aria-roledescription="carousel" onmouseenter={() => (paused = true)} onmouseleave={() => (paused = false)}>
     {#each imgs as im, i (im.id)}
       <button class="slide" class:on={i === at} tabindex={i === at && im.link ? 0 : -1} aria-hidden={i !== at} disabled={!im.link} onclick={() => onlink(im.link)}>
         <img src={lookImageUrl(storeId, im.id)} alt={im.text} style="object-position:{im.x}% {im.y}%" />
@@ -33,17 +33,19 @@
     {/if}
   </div>
 {:else if kind === "collage"}
-  <div class="lb col" style="grid-template-columns:repeat({imgs.length},1fr)">
+  <div class="lb col" class:small style="grid-template-columns:repeat({imgs.length},1fr)">
     {#each imgs as im (im.id)}
       <button class="tile" disabled={!im.link} onclick={() => onlink(im.link)}><img src={lookImageUrl(storeId, im.id)} alt={im.text} style="object-position:{im.x}% {im.y}%" /></button>
     {/each}
   </div>
 {:else if fallback}
-  <div class="lb"><img src={fallback} alt="" /></div>
+  <div class="lb" class:small><img src={fallback} alt="" /></div>
 {/if}
 
 <style>
   .lb { position: relative; height: clamp(150px, 21vw, 400px); overflow: hidden; background: var(--card); }
+  /* Preview in a narrow column: same shape as the wide banner (about 4 : 1). */
+  .lb.small { height: auto; aspect-ratio: 4 / 1; }
   .lb img { width: 100%; height: 100%; object-fit: cover; display: block; }
   .slide, .tile { all: unset; display: block; width: 100%; height: 100%; }
   .slide:not(:disabled), .tile:not(:disabled) { cursor: pointer; }

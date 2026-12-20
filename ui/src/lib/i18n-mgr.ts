@@ -102,6 +102,7 @@ export const EN2 = {
   lkSave: "Save look", lkSaved: "Saved. Buyers see it on your shop page in the app and on peer-craft.com.", lkPreview: "Preview", lkUploading: "Uploading…", lkOffline: "Could not reach peer-craft.com. Check your internet and try again.",
   rsTitle: "Want it when it's back?", rsHelp: "Leave your e-mail: you get one message when this item is in stock again, then your address is deleted.", rsPh: "Your e-mail", rsBtn: "Tell me", rsOk: "Done! You'll get an e-mail when it's back.", rsErr: "That didn't work. Check the address and your internet, then try again.",
   rsWaiting: "{n} people asked to be told when this is back. Add stock and they get an e-mail within the hour.", rsNone: "Buyers can ask to be told when this is back in stock.",
+  lkLive: "Preview your shop", lkLiveNote: "This is exactly how buyers see your shop (not saved yet).", lkBack: "Back to settings",
 };
 export const TR2: Record<keyof typeof EN2, string> = {
   gMorning: "Günaydın, {n}", gAfternoon: "İyi günler, {n}", gEvening: "İyi akşamlar, {n}", dHome: "Ana sayfa",
@@ -206,4 +207,5 @@ export const TR2: Record<keyof typeof EN2, string> = {
   lkSave: "Görünümü kaydet", lkSaved: "Kaydedildi. Alıcılar bunu uygulamada ve peer-craft.com'da dükkân sayfanda görür.", lkPreview: "Önizleme", lkUploading: "Yükleniyor…", lkOffline: "peer-craft.com'a ulaşılamadı. İnternetini kontrol edip tekrar dene.",
   rsTitle: "Gelince haber verelim mi?", rsHelp: "E-postanı bırak: bu ürün tekrar stoğa girince tek bir mesaj alırsın, sonra adresin silinir.", rsPh: "E-postan", rsBtn: "Haber ver", rsOk: "Tamam! Ürün gelince e-posta alacaksın.", rsErr: "Olmadı. Adresi ve internetini kontrol edip tekrar dene.",
   rsWaiting: "{n} kişi bu ürün gelince haber verilmesini istedi. Stok eklersen bir saat içinde e-posta alırlar.", rsNone: "Alıcılar bu ürün tekrar gelince haber verilmesini isteyebilir.",
+  lkLive: "Dükkânını önizle", lkLiveNote: "Alıcılar dükkânını tam olarak böyle görür (henüz kaydedilmedi).", lkBack: "Ayarlara dön",
 };

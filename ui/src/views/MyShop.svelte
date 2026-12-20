@@ -14,6 +14,8 @@
   import Backup from "./Backup.svelte";
   import ShopPreview from "./ShopPreview.svelte";
   import ShopLook from "./ShopLook.svelte";
+  import LivePreview from "./LivePreview.svelte";
+  import { emptyLook, type Look } from "../lib/look";
 
   let { api, filter = "", mode = "listings", part = "all", editShop = () => {}, saved = () => {}, nav = () => {} }: { api: Api; filter?: string; mode?: "listings" | "edit"; part?: ShopPart; editShop?: () => void; saved?: () => void; nav?: (v: "set-shipping" | "set-info") => void } = $props();
   // Edit shop is split into the Shop Manager pages: Settings > Your shop / Info & appearance / Options / Policies,
@@ -23,6 +25,9 @@
   const partTitle: Record<ShopPart, string> = { all: "editShop", basics: "nYourShop", info: "nInfo", pay: "nPaySettings", sales: "pYourCodes", options: "", policies: "nPolicies" };
 
   let store = $state<Item<Store> | null>(null);
+  let livePrev = $state(false);
+  let shopLook = $state<Look>(emptyLook());
+  let lookSaver = $state<(() => Promise<void>) | null>(null);
   let loaded = $state(false);
   let products: Item<Product>[] = $state([]);
   // Listings page state.
@@ -108,6 +113,8 @@
   }
   $effect(() => { JSON.stringify([s, sectionsText, discs, sale]); const id = setTimeout(keepShopDraft, 600); return () => clearTimeout(id); });
   let sectionsText = $state("");
+  // What the shop page would look like with the changes typed so far (preview).
+  let liveStore = $derived({ ...$state.snapshot(s), sections: [...new Set(sectionsText.split("\n").map(x => x.trim()).filter(Boolean))].slice(0, 20) } as Store);
   /** Discount codes as typed. */
   let discs = $state<{ code: string; percent: string }[]>([]);
   const cleanDiscounts = () => {
@@ -455,6 +462,8 @@
       okMsg = $t("savedShop");
       if (first || mode === "edit") saved();
     } catch (e: any) { msg = e?.message ?? String(e); }
+    // Info & appearance: the shop look (colours, banners) is saved with the same button.
+    if (store && part === "info" && lookSaver) { try { await lookSaver(); } catch (e: any) { msg = e?.message ?? String(e); } }
     busy = false;
   }
 
@@ -567,7 +576,7 @@
   <div class="emptyl"><p>{$t("listingsNeedShop")}</p><p class="muted small">{$t("importAfterShop")}</p><button class="btn" onclick={editShop}>{$t("openShop")}</button></div>
   <Backup {api} done={load} />
 {:else if !store || editing || mode === "edit"}
-  <div class="editcols">
+  <div class="editcols" class:one={!!store}>
   <div class="panel">
     {#if !store}<h1>{$t("openShop")}</h1>{:else if part === "sales"}<h2 class="sub">{$t("pYourCodes")}</h2>{:else if partTitle[part]}<h1>{$t(partTitle[part] as any)}</h1>{/if}
     {#if show("basics") && store && part === "basics"}
@@ -603,7 +612,7 @@
     <label>{$t("shopDesc")}<textarea bind:value={s.description} rows="3" maxlength="2000"></textarea></label>
     <label>{$t("sections")}<textarea bind:value={sectionsText} rows="4" placeholder={$t("sectionsPh")}></textarea></label>
     <p class="muted small">{$t("sectionsHelp")}</p>
-    {#if store && part === "info"}<ShopLook storeId={store.key} banner={s.banner} logo={s.logo} {products} sections={(store.value.sections ?? []).filter(Boolean)} />{/if}
+    {#if store && part === "info"}<ShopLook bind:look={shopLook} bind:saver={lookSaver} storeId={store.key} banner={s.banner} logo={s.logo} name={s.name} tagline={s.tagline} location={s.location} {products} sections={(store.value.sections ?? []).filter(Boolean)} />{/if}
     {/if}
     {#if show("pay")}
     {#if !store || part === "all"}<h2 class="sub">{$t("payTo")}</h2>{/if}
@@ -649,12 +658,14 @@
     <div class="row savebar">
       {#if storeMissing}<span class="small muted miss">{storeMissing}</span>{/if}
       <button class="btn" onclick={saveStore} disabled={busy || !storeValid}>{busy ? $t("saving") : store ? $t("save") : $t("create")}</button>
+      {#if store && part !== "pay" && part !== "sales"}<button class="ghost" onclick={() => (livePrev = true)}>👁 {$t("lkLive")}</button>{/if}
       {#if okMsg}<span class="okm">✓ {okMsg}</span>{/if}
       {#if !store && draftNote}<span class="small muted">✓ {draftNote}</span>{/if}
     </div>
     {#if msg}<p class="err">{msg}</p>{/if}
   </div>
-  {#if !store || part === "all" || part === "basics" || part === "info"}<ShopPreview {s} sections={[...new Set(sectionsText.split("\n").map(x => x.trim()).filter(Boolean))].slice(0, 20)} {products} />{/if}
+  {#if store && livePrev}<LivePreview {api} storeId={store.key} storeValue={liveStore} look={part === "info" ? $state.snapshot(shopLook) as Look : null} onclose={() => (livePrev = false)} onsave={async () => { await saveStore(); if (!msg) livePrev = false; }} saving={busy} />{/if}
+  {#if !store}<ShopPreview {s} sections={[...new Set(sectionsText.split("\n").map(x => x.trim()).filter(Boolean))].slice(0, 20)} {products} />{/if}
   </div>
 {:else if !formOpen}
   <div class="lhead">
@@ -1015,6 +1026,7 @@
   .okm { color: var(--ok); font-weight: 600; }
   .miss { flex-basis: 100%; }
   .editcols { display: grid; grid-template-columns: minmax(0, 560px) minmax(0, 1fr); gap: 28px; align-items: start; }
+  .editcols.one { grid-template-columns: minmax(0, 720px); }
   @media (max-width: 960px) { .editcols { grid-template-columns: 1fr; } }
   .disc { align-items: center; gap: 8px; } .disc input:first-child { flex: 1; } .disc input:nth-child(2) { width: 64px; }
   .logo { width: 84px; height: 84px; border-radius: 50%; object-fit: cover; }

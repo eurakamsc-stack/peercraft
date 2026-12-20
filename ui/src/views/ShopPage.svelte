@@ -11,8 +11,12 @@
   import { loadLook, textOn, type Look } from "../lib/look";
   import LookBanner from "./LookBanner.svelte";
 
-  let { api, shopKey, open, back, edit = () => {} }: {
+  let { api, shopKey, open, back, edit = () => {}, lookOverride = null, storeOverride = null }: {
     api: Api; shopKey: string; open: (p: Item<Product>) => void; back: () => void; edit?: () => void;
+    /** Settings preview: show this (unsaved) look instead of the saved one. */
+    lookOverride?: Look | null;
+    /** Settings preview: show these (unsaved) shop details. */
+    storeOverride?: Store | null;
   } = $props();
 
   let store = $state<Item<Store> | null>(null);
@@ -34,13 +38,15 @@
   async function load() {
     const found = (await api.allStores()).find(s => s.key === shopKey) ?? null;
     store = found ? (await api.getStore(found.hash)) ?? found : null;
+    if (store && storeOverride) store = { ...store, value: { ...store.value, ...storeOverride } };
     if (store) {
       products = (await api.productsForStore(store.hash)).sort((a, b) => b.time - a.time);
       reviews = (await Promise.all(products.map(p => api.reviewsForProduct(p.hash).catch(() => [])))).flat().sort((a, b) => b.time - a.time);
     }
     loaded = true;
   }
-  $effect(() => { shopKey; loaded = false; section = ""; tab = "items"; page = 0; look = null; load(); loadLook(shopKey).then(l => (look = l)); });
+  $effect(() => { shopKey; loaded = false; section = ""; tab = "items"; page = 0; look = null; load(); loadLook(shopKey).then(l => { if (!lookOverride) look = l; }); });
+  $effect(() => { if (lookOverride) look = lookOverride; });
   $effect(() => { section; q; sort; page = 0; });
 
   let mine = $derived(!!store && sameHash(store.author, api.me()));

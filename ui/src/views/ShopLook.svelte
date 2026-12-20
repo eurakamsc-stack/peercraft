@@ -5,17 +5,16 @@
   import { imageToDataUrl } from "../lib/files";
   import { fill, t } from "../lib/i18n";
   import { BASE_COLORS, contrast, emptyLook, loadLook, lookImageUrl, saveLook, suggestColors, textOn, uploadLookImage, type Look } from "../lib/look";
-  import LookBanner from "./LookBanner.svelte";
+  
 
-  let { storeId, banner = "", logo = "", products = [], sections = [] }:
-    { storeId: string; banner?: string; logo?: string; products?: Item<Product>[]; sections?: string[] } = $props();
+  let { look = $bindable(emptyLook()), saver = $bindable(null), storeId, banner = "", logo = "", name = "", tagline = "", location = "", products = [], sections = [] }:
+    { look?: Look; saver?: (() => Promise<void>) | null; storeId: string; banner?: string; logo?: string; name?: string; tagline?: string; location?: string; products?: Item<Product>[]; sections?: string[] } = $props();
 
-  let look = $state<Look>(emptyLook());
   let suggested = $state<string[]>([]);
-  let busy = $state(false);
   let uploading = $state(-1);
   let msg = $state("");
   let ok = $state(false);
+
 
   $effect(() => { const id = storeId; loadLook(id, true).then(l => { if (l) look = l; }); });
   $effect(() => { suggestColors([banner, logo]).then(c => (suggested = c)); });
@@ -42,12 +41,14 @@
     const k = "s:" + name, items = look.featured.items;
     look.featured.items = items.includes(k) ? items.filter(x => x !== k) : [...items, k].slice(0, 5);
   }
+  // The page's Save button saves the look too (MyShop calls saver).
   async function save() {
-    msg = ""; ok = false; busy = true;
+    msg = ""; ok = false;
+    if (look.banner.kind === "collage" && look.banner.images.length < 2) { msg = $t("lkNeed2"); throw new Error(msg); }
     try { look = await saveLook(storeId, $state.snapshot(look) as Look); ok = true; }
-    catch (err: any) { msg = err?.message === "Failed to fetch" ? $t("lkOffline") : err?.message ?? String(err); }
-    busy = false;
+    catch (err: any) { msg = err?.message === "Failed to fetch" ? $t("lkOffline") : err?.message ?? String(err); throw new Error(msg); }
   }
+  $effect(() => { saver = save; });
 </script>
 
 <section class="look">
@@ -113,21 +114,11 @@
   {/if}
   <p class="muted small">{fill($t("lkFeatHelp"), maxFeat)} ★ {starred}</p>
 
-  <h3>{$t("lkPreview")}</h3>
-  <div class="prev" style={look.color ? `--sc:${look.color};--sct:${textOn(look.color)}` : ""}>
-    <LookBanner {look} {storeId} fallback={banner} />
-    <div class="phead" class:colored={!!look.color}>
-      <div class="plogo">{#if logo}<img src={logo} alt="" />{/if}</div>
-      <div><b>…</b><div class="pbtn">♡</div></div>
-    </div>
-  </div>
-
-  <div class="row">
-    <button class="btn" onclick={save} disabled={busy || uploading >= 0 || (look.banner.kind === "collage" && look.banner.images.length < 2)}>{busy ? $t("saving") : $t("lkSave")}</button>
-    {#if ok}<span class="okm">✓ {$t("lkSaved")}</span>{/if}
-  </div>
+  {#if ok}<p class="okm">✓ {$t("lkSaved")}</p>{/if}
   {#if msg}<p class="err">{msg}</p>{/if}
 </section>
+
+
 
 <style>
   .look { margin-top: 26px; padding-top: 18px; border-top: 1px solid var(--line); display: grid; gap: 10px; }
@@ -162,11 +153,6 @@
   .up { cursor: pointer; font-weight: 600; color: var(--blue); }
   .up input { display: none; }
   .secs { display: flex; flex-wrap: wrap; gap: 6px 16px; }
-  .prev { border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
-  .phead { display: flex; gap: 12px; align-items: center; padding: 12px; }
-  .phead.colored { background: var(--sc); color: var(--sct); }
-  .plogo { width: 48px; height: 48px; border-radius: 8px; background: var(--card); overflow: hidden; } .plogo img { width: 100%; height: 100%; object-fit: cover; }
-  .pbtn { display: inline-block; margin-top: 4px; border: 1px solid currentColor; border-radius: 999px; padding: 2px 12px; }
   .row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-top: 6px; }
   .okm { color: var(--ok); font-weight: 600; }
 </style>
