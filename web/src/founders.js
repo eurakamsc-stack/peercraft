@@ -1,3 +1,5 @@
+import { send } from "./mail.js";
+
 // Founding sellers: the first 100 sellers use PeerCraft free for life.
 // Seats are split by category; a full category takes a waitlist.
 // One KV value (binding MEMBERS, key "founders"): { list: [{ id, name, email, category, link, lang, at, status }] }
@@ -64,6 +66,14 @@ export async function founderJoin(env, request) {
   const waitlist = seats(f)[category].left === 0;
   f.list.push({ id: crypto.randomUUID().slice(0, 8), name, email, category, link, lang: clean(b.lang, 5), at: Date.now(), status: waitlist ? "wait" : "new" });
   await save(env, f);
+  // A short note to the owner (var OWNER_EMAIL), when e-mail is set up.
+  if (env.OWNER_EMAIL && env.RESEND_API_KEY) {
+    const e = s => String(s).replace(/[&<>"']/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
+    try {
+      await send(env, env.OWNER_EMAIL, `PeerCraft: yeni kurucu satıcı başvurusu (${name})`,
+        `<p><b>${e(name)}</b> (${e(email)}) ${waitlist ? "bekleme listesine katıldı" : "listeye katıldı"}.</p><p>Kategori: ${e(category)}<br>Bağlantı: ${e(link || "–")}</p><p><a href="https://peer-craft.com/owner/">Başvuruları gör</a></p>`);
+    } catch (err) {}
+  }
   return json({ ok: true, waitlist });
 }
 
