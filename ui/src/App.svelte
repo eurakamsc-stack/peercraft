@@ -15,6 +15,7 @@
   import Dashboard from "./views/Dashboard.svelte";
   import Discover from "./views/Discover.svelte";
   import MyShop from "./views/MyShop.svelte";
+  import Apps from "./views/Apps.svelte";
   import Finances from "./views/Finances.svelte";
   import Orders from "./views/Orders.svelte";
   import ProductPage from "./views/ProductPage.svelte";
@@ -34,7 +35,7 @@
   // Shop Manager pages follow the Shop Manager menu: groups (Stats, Marketing, Finances, Help, Settings) open into sub-pages.
   type View = "favs" | "cart" | "discover" | "dash" | "shop" | "editshop" | "orders" | "sales" | "settings" | "msgs" | "stats" | "reports" | "marketing" | "finances" | "help"
     | "service" | "visibility" | "mk-sales" | "mk-social" | "mk-show" | "fin-account" | "fin-statements" | "fin-pay"
-    | "set-shop" | "set-info" | "set-options" | "set-shipping" | "set-policies" | "set-ai";
+    | "set-shop" | "set-info" | "set-options" | "set-shipping" | "set-policies" | "set-ai" | "apps";
   let view: View = $state("dash");
   let product: Item<Product> | null = $state(null);
   let query = $state("");
@@ -50,7 +51,7 @@
   const alias: Partial<Record<string, View>> = { import: "shop", editshop: "set-info", marketing: "mk-sales", finances: "fin-account", settings: "set-options" };
   function go(v: View | "import") { view = alias[v] ?? (v as View); product = null; flash = ""; openGroup = groupOf(view); }
   const managerViews: View[] = ["dash", "shop", "editshop", "sales", "settings", "msgs", "stats", "reports", "marketing", "finances", "help",
-    "service", "visibility", "mk-sales", "mk-social", "mk-show", "fin-account", "fin-statements", "fin-pay", "set-shop", "set-info", "set-options", "set-shipping", "set-policies", "set-ai"];
+    "service", "visibility", "mk-sales", "mk-social", "mk-show", "fin-account", "fin-statements", "fin-pay", "set-shop", "set-info", "set-options", "set-shipping", "set-policies", "set-ai", "apps"];
   let inManager = $derived(managerViews.includes(view) && !product);
   const I = {
     dash: "M3 11 12 3.5 21 11v9.5a.5.5 0 0 1-.5.5H15v-6.5H9V21H3.5a.5.5 0 0 1-.5-.5z",
@@ -63,6 +64,7 @@
     reports: "M5 2h2v20H5zM8 3h12l-3 5 3 5H8z",
     marketing: "M3 9h4l9-5v16l-9-5H6l1 5H4l-1-5zM18 9a3 3 0 0 1 0 6z",
     finances: "M12 2 22 7v2H2V7zM4 11h3v7H4zm6.5 0h3v7h-3zM17 11h3v7h-3zM2 20h20v2H2z",
+    apps: "M3 3h8v8H3zM13 3h8v8h-8zM3 13h8v8H3zM16 13h2v3h3v2h-3v3h-2v-3h-3v-2h3z",
     help: "M12 2a10 10 0 1 1 0 20 10 10 0 0 1 0-20zm-1 14v2h2v-2zm1-10a4 4 0 0 0-4 4h2a2 2 0 1 1 3 1.7c-1.2.7-2 1.6-2 3.3h2c0-1 .5-1.5 1.4-2A4 4 0 0 0 12 6z",
     settings: "M12 15.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM19.4 13l2.1 1.6-2 3.5-2.5-1a7.6 7.6 0 0 1-2.2 1.3L14.5 21h-5l-.4-2.6a7.6 7.6 0 0 1-2.2-1.3l-2.5 1-2-3.5L4.6 13a7.8 7.8 0 0 1 0-2.6L2.5 8.8l2-3.5 2.5 1A7.6 7.6 0 0 1 9.1 5L9.5 2.4h5l.4 2.6a7.6 7.6 0 0 1 2.2 1.3l2.5-1 2 3.5-2.2 1.6a7.8 7.8 0 0 1 0 2.6z",
   };
@@ -80,8 +82,9 @@
     { v: "reports", k: "reportsNav", d: I.reports },
     { k: "marketing", d: I.marketing, kids: [{ v: "mk-sales", k: "nSalesDisc" }, { v: "mk-social", k: "nSocial" }, { v: "mk-show", k: "vitTitle" }] },
     { k: "finances", d: I.finances, kids: [{ v: "fin-account", k: "nPayAccount" }, { v: "fin-statements", k: "nStatements" }, { v: "fin-pay", k: "nPaySettings" }] },
+    { v: "apps", k: "nApps", d: I.apps },
     { k: "help", d: I.help, kids: [{ v: "help", k: "nHelpCenter" }, { k: "nHandbook", href: "https://peer-craft.com/faq/#sellers" }, { k: "nSiteFaq", href: "https://peer-craft.com/faq/" }] },
-    { k: "settingsNav", d: I.settings, kids: [{ v: "set-shop", k: "nYourShop" }, { v: "set-info", k: "nInfo" }, { v: "set-options", k: "nOptions" }, { v: "set-shipping", k: "nShipping" }, { v: "set-policies", k: "nPolicies" }, { v: "set-ai", k: "aiTitle" }] },
+    { k: "settingsNav", d: I.settings, kids: [{ v: "set-shop", k: "nYourShop" }, { v: "set-info", k: "nInfo" }, { v: "set-options", k: "nOptions" }, { v: "set-shipping", k: "nShipping" }, { v: "set-policies", k: "nPolicies" }] },
   ];
   const groupOf = (v: View) => side.find(e => e.kids?.some(c => c.v === v))?.k ?? "";
   let openGroup = $state("");
@@ -241,11 +244,13 @@
       {:else if view === "finances" || view === "fin-account" || view === "fin-statements"}
         {#key view}<Finances {api} part={view === "fin-statements" ? "statements" : "account"} go={v => go(v)} />{/key}
       {:else if view === "shop"}
-        <MyShop {api} filter={sideSearch} editShop={() => go("editshop")} saved={() => (myStore = null)} />
+        <MyShop {api} filter={sideSearch} editShop={() => go("editshop")} nav={v => go(v)} saved={() => (myStore = null)} />
       {:else if view === "stats" || view === "service"}
         {#key view}<Stats {api} part={view === "service" ? "service" : "traffic"} />{/key}
       {:else if view === "msgs" || view === "reports" || view === "help"}
         <Extra {api} page={view} go={v => go(v)} />
+      {:else if view === "apps"}
+        <Apps go={v => go(v)} />
       {:else if view === "mk-social"}
         <Social {api} />
       {:else if view === "visibility"}

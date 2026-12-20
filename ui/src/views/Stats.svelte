@@ -15,6 +15,7 @@
   let reviews: Item<Review>[] = $state([]);
   let msgs: ChatMessage[] = $state([]);
   let loaded = $state(false);
+  let reports = $state(0);
   let days = $state(30);
   let sortBy = $state<"orders" | "revenue" | "units" | "title">("orders");
 
@@ -35,6 +36,7 @@
     for (const p of products) rs.push(...(await api.reviewsForProduct(p.hash).catch(() => [])));
     reviews = rs;
     msgs = await api.myMessages().catch(() => []);
+    reports = (await api.reportsAboutMe().catch(() => [])).filter(r => r.time >= Date.now() - 90 * 864e5).length;
   }
   load();
 
@@ -75,7 +77,32 @@
     }
     return out;
   });
-  let maxBar = $derived(Math.max(1, ...bars.map(b => b.n)));
+  // Chart can show orders or revenue (the shop currency); compare with the period before, like a second line.
+  let metric = $state<"orders" | "revenue">("orders");
+  let compare = $state<"none" | "prev">("prev");
+  const mainCur = () => store?.value.currency || "";
+  const inRange = (a: number, b: number) => sales.filter(s => s.order.time >= a && s.order.time < b);
+  const val = (list: Sale[]) => metric === "orders" ? list.length : list.filter(s => unit(s) === mainCur()).reduce((x, s) => x + total(s), 0);
+  let bars2 = $derived.by(() => {
+    const span = days === 365 ? 0 : days * 864e5;
+    return bars.map((b, i) => {
+      let a: number, e: number;
+      if (days === 365) { const d = new Date(); d.setDate(1); d.setHours(0, 0, 0, 0); d.setMonth(d.getMonth() - 11 + i); a = d.getTime(); d.setMonth(d.getMonth() + 1); e = d.getTime(); }
+      else { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - (days - 1) + i); a = d.getTime(); e = a + 864e5; }
+      const back = days === 365 ? 365 * 864e5 : span;
+      return { label: b.label, n: val(inRange(a, e)), p: compare === "prev" ? val(inRange(a - back, e - back)) : 0 };
+    });
+  });
+  let maxBar = $derived(Math.max(1, ...bars2.map(b => Math.max(b.n, b.p))));
+  // Buyer stats for the period: reviews received, repeat buyers (bought more than once, ever).
+  let periodReviews = $derived(reviews.filter(r => r.time >= since).length);
+  let repeat = $derived.by(() => {
+    const count: Record<string, number> = {};
+    for (const s of sales) { const k = s.order.value.buyer_wallet.toLowerCase() || b64(s.order.author); count[k] = (count[k] ?? 0) + 1; }
+    const inP = new Set(inPeriod.map(s => s.order.value.buyer_wallet.toLowerCase() || b64(s.order.author)));
+    return [...inP].filter(k => count[k] > 1).length;
+  });
+  let pendingOrders = $derived(inPeriod.filter(s => !s.done).length);
 
   // One row per listing, including listings with no orders yet.
   type Row = { key: string; title: string; cover: string; category: string; orders: number; units: number; revenue: Record<string, number>; rating: number; nrev: number; stock: number | null | undefined; physical: boolean };
@@ -130,6 +157,9 @@
     return { n, ok: times.length, median: times.length ? times[Math.floor(times.length / 2)] : 0 };
   });
   let avgRating = $derived(reviews.length ? reviews.reduce((a, r) => a + r.value.rating, 0) / reviews.length : 0);
+  let fast = $derived(replies.n > 0 && replies.ok / replies.n >= 0.95 && replies.median <= 864e5);
+  let smooth = $derived(onTime.n > 0 && onTime.ok / onTime.n >= 0.95);
+  let great = $derived(reviews.length > 0 && avgRating >= 4.8);
   const pct = (a: number, b: number) => (b ? Math.round((a / b) * 100) + "%" : "–");
   const hours = (ms: number) => (ms < 36e5 ? fill($t("inMinutes"), Math.max(1, Math.round(ms / 6e4))) : ms < 864e5 * 2 ? fill($t("inHours"), Math.round(ms / 36e5)) : fill($t("inDays"), Math.round(ms / 864e5)));
 </script>
@@ -151,24 +181,41 @@
   {#if part !== "service"}
   <div class="kpis">
     <div><span>{$t("statOrders")}</span><b>{inPeriod.length}</b>
-      {#if change !== null}<small class:up={change > 0} class:down={change < 0}>{change > 0 ? "▲" : change < 0 ? "▼" : "="} {Math.abs(change)}% {$t("vsBefore")}</small>{/if}</div>
+      {#if change !== null && compare === "prev"}<small class:up={change > 0} class:down={change < 0}>{change > 0 ? "▲" : change < 0 ? "▼" : "="} {Math.abs(change)}% {$t("vsBefore")}</small>{/if}</div>
     <div><span>{$t("statRevenue")}</span><b class="rev">{money(revenue)}</b></div>
     <div><span>{$t("statItems")}</span><b>{itemsSold}</b></div>
     <div><span>{$t("statBuyers")}</span><b>{buyers}</b></div>
   </div>
 
   <section class="chart" aria-label={$t("ordersOverTime")}>
-    <h2>{$t("ordersOverTime")}</h2>
+    <div class="head">
+      <div class="mtabs" role="tablist">
+        <button role="tab" aria-selected={metric === "orders"} class:on={metric === "orders"} onclick={() => (metric = "orders")}>{$t("statOrders")}</button>
+        <button role="tab" aria-selected={metric === "revenue"} class:on={metric === "revenue"} onclick={() => (metric = "revenue")}>{$t("statRevenue")}{mainCur() ? ` (${mainCur()})` : ""}</button>
+      </div>
+      <label class="per">{$t("stCompare")}<select bind:value={compare}><option value="none">{$t("stNone")}</option><option value="prev">{$t("stPrev")}</option></select></label>
+    </div>
     {#if !inPeriod.length}<p class="muted">{$t("noOrdersPeriod")}</p>{/if}
-    <div class="bars" style={`--n:${bars.length}`}>
-      {#each bars as b, i}
-        <div class="bar" title={`${b.label}: ${b.n}`}>
+    <div class="bars" style={`--n:${bars2.length}`}>
+      {#each bars2 as b, i}
+        <div class="bar" title={`${b.label}: ${fmt(b.n)}${compare === "prev" ? ` · ${$t("stPrev")}: ${fmt(b.p)}` : ""}`}>
+          {#if compare === "prev"}<em style={`height:${(b.p / maxBar) * 100}%`}></em>{/if}
           <i style={`height:${(b.n / maxBar) * 100}%`} class:zero={!b.n}></i>
-          {#if bars.length <= 12 || i % Math.ceil(bars.length / 8) === 0}<span>{b.label}</span>{/if}
+          {#if bars2.length <= 12 || i % Math.ceil(bars2.length / 8) === 0}<span>{b.label}</span>{/if}
         </div>
       {/each}
     </div>
+    {#if compare === "prev"}<p class="legend small"><span class="k now"></span>{$t("stThis")} <span class="k prev"></span>{$t("stPrev")}</p>{/if}
     <p class="muted small">{$t("visitsNote")}</p>
+  </section>
+
+  <section>
+    <h2>{$t("stBuyers")}</h2>
+    <div class="kpis three">
+      <div><span>{$t("reviewsWord")}</span><b>{periodReviews}</b></div>
+      <div><span>{$t("stRepeat")}</span><b>{repeat}</b></div>
+      <div><span>{$t("stOpen")}</span><b>{pendingOrders}</b></div>
+    </div>
   </section>
 
   <section>
@@ -207,18 +254,32 @@
   {:else}
   <section>
     <p class="muted">{$t("serviceHelp")}</p>
-    <div class="svc">
+    <div class="badges">
+      <div class:got={fast}><b>{fast ? "✓" : "○"} {$t("bFast")}</b><small>{$t("bFastP")}</small></div>
+      <div class:got={smooth}><b>{smooth ? "✓" : "○"} {$t("bShip")}</b><small>{$t("bShipP")}</small></div>
+      <div class:got={great}><b>{great ? "✓" : "○"} {$t("bReviews")}</b><small>{$t("bReviewsP")}</small></div>
+    </div>
+    <p class="star">{fast && smooth && great ? "★ " + $t("bStar") : $t("bStarHow")}</p>
+    <div class="svc four">
       <div>
         <span>{$t("svcReplies")}</span><b>{pct(replies.ok, replies.n)}</b>
         <small>{replies.n ? fill($t("svcRepliesN"), replies.ok, replies.n) : $t("svcNone")}{#if replies.ok} · {$t("svcTypical")} {hours(replies.median)}{/if}</small>
+        <small class="std">{$t("stdReplies")}</small><small class="std">{$t("goalReplies")}</small>
       </div>
       <div>
         <span>{$t("svcOnTime")}</span><b>{pct(onTime.ok, onTime.n)}</b>
         <small>{onTime.n ? fill($t("svcOnTimeN"), onTime.ok, onTime.n) : $t("svcNone")}</small>
+        <small class="std">{$t("stdShip")}</small><small class="std">{$t("goalShip")}</small>
       </div>
       <div>
         <span>{$t("svcRating")}</span><b>{reviews.length ? avgRating.toFixed(1) : "–"}</b>
         <small>{fill($t("svcReviewsN"), reviews.length)}</small>
+        <small class="std">{$t("stdRating")}</small><small class="std">{$t("goalRating")}</small>
+      </div>
+      <div>
+        <span>{$t("svcCases")}</span><b>{reports}</b>
+        <small>{fill($t("svcCasesN"), reports, sales.filter(s => s.order.time >= Date.now() - SVC).length)}</small>
+        <small class="std">{$t("stdCases")}</small>
       </div>
     </div>
     <p class="muted small">{$t("svcLocalNote")}</p>
@@ -233,6 +294,25 @@
   section { margin-top: 40px; }
   .kpis, .svc { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border: 1px solid var(--line); border-radius: 12px; padding: 22px 0; margin-top: 12px; }
   .svc { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .svc.four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .kpis.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  @media (max-width: 900px) { .svc.four, .kpis.three { grid-template-columns: 1fr 1fr; row-gap: 18px; } }
+  .std { color: var(--soft); font-size: 13px; }
+  .badges { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 16px; }
+  .badges div { border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; display: grid; gap: 4px; }
+  .badges div.got { border-color: var(--ok); }
+  .badges div.got b { color: var(--ok); }
+  .badges small { color: var(--soft); }
+  .star { font-weight: 600; }
+  .mtabs { display: flex; gap: 20px; }
+  .mtabs button { all: unset; cursor: pointer; font-weight: 700; font-size: 20px; color: var(--soft); border-bottom: 3px solid transparent; padding-bottom: 4px; }
+  .mtabs button.on { color: var(--ink); border-color: var(--ink); }
+  .mtabs button:focus-visible { outline: 3px solid var(--blue); }
+  .bar em { position: absolute; left: 50%; bottom: 0; width: 3px; transform: translateX(-50%); background: var(--soft); opacity: .55; border-radius: 2px; }
+  .legend { display: flex; gap: 8px; align-items: center; color: var(--soft); }
+  .k { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
+  .k.now { background: var(--brand, #f1641e); }
+  .k.prev { background: var(--soft); opacity: .55; }
   .kpis div, .svc div { display: grid; gap: 6px; padding: 0 24px; border-left: 1px solid var(--line); align-content: start; }
   .kpis div:first-child, .svc div:first-child { border-left: 0; }
   .kpis span, .svc span { font-weight: 600; }

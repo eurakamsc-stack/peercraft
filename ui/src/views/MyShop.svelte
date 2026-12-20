@@ -14,7 +14,7 @@
   import Backup from "./Backup.svelte";
   import ShopPreview from "./ShopPreview.svelte";
 
-  let { api, filter = "", mode = "listings", part = "all", editShop = () => {}, saved = () => {} }: { api: Api; filter?: string; mode?: "listings" | "edit"; part?: ShopPart; editShop?: () => void; saved?: () => void } = $props();
+  let { api, filter = "", mode = "listings", part = "all", editShop = () => {}, saved = () => {}, nav = () => {} }: { api: Api; filter?: string; mode?: "listings" | "edit"; part?: ShopPart; editShop?: () => void; saved?: () => void; nav?: (v: "set-shipping" | "set-info") => void } = $props();
   // Edit shop is split into the Shop Manager pages: Settings > Your shop / Info & appearance / Options / Policies,
   // Finances > Payment settings, Marketing > Sales and discounts. A new shop sees everything at once.
   const show = (x: ShopPart) => !store || part === "all" || part === x;
@@ -33,6 +33,7 @@
   let status = $state<"all" | "active" | "soldout" | "drafts">("all");
   let onlyFeatured = $state(false);
   let secFilter = $state("");
+  let profFilter = $state("");
   let picked = $state<string[]>([]);
   let formOpen = $state(false);
   let previewing = $state(false);
@@ -43,7 +44,8 @@
     const list = products.filter(x =>
       (!needle || (x.value.title + " " + x.value.description).toLowerCase().includes(needle)) &&
       status !== "drafts" && (status === "all" || (status === "soldout") === isSoldOut(x)) &&
-      (!onlyFeatured || x.value.featured) && (!secFilter || x.value.section === secFilter));
+      (!onlyFeatured || x.value.featured) && (!secFilter || x.value.section === secFilter) &&
+      (!profFilter || (profFilter === "__none" ? !profileOf[x.key] : profileOf[x.key] === profFilter)));
     const by: Record<typeof sort, (a: Item<Product>, b: Item<Product>) => number> = {
       new: (a, b) => b.time - a.time, old: (a, b) => a.time - b.time, az: (a, b) => a.value.title.localeCompare(b.value.title),
       plow: (a, b) => priceNum(a) - priceNum(b), phigh: (a, b) => priceNum(b) - priceNum(a),
@@ -187,7 +189,8 @@
   const writeLS = (k: string, v: unknown) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e: any) { msg = $t("draftTooBig"); } };
   let drafts = $state<Draft[]>(readLS("peercraft.drafts", []));
   let draftId = $state<string | null>(null);
-  let profiles = $state<ShipProfile[]>(readLS("peercraft.shipProfiles", []));
+  let profiles = $state<ShipProfile[]>(readLS("peercraft.profiles", []));
+  let profileOf = $state<Record<string, string>>(readLS("peercraft.shipProfileOf", {}));
   let profileName = $state("");
   let profilePick = $state("");
   let draftMsg = $state("");
@@ -219,12 +222,12 @@
     if (!name) return;
     const pr: ShipProfile = { name, shipping_fiat: ship.shipping_fiat, shipping_hot: ship.shipping_hot, ships_to: ship.ships_to, processing_days: ship.processing_days };
     profiles = [...profiles.filter(x => x.name !== name), pr];
-    writeLS("peercraft.shipProfiles", profiles);
+    writeLS("peercraft.profiles", profiles);
     profilePick = name; profileName = "";
   }
   function deleteProfile(name: string) {
     profiles = profiles.filter(x => x.name !== name);
-    writeLS("peercraft.shipProfiles", profiles);
+    writeLS("peercraft.profiles", profiles);
     profilePick = "";
   }
 
@@ -276,6 +279,47 @@
     if (bulkSec === "") return;
     await moveToSection(list, bulkSec === "__none" ? "" : bulkSec); picked = []; bulkSec = "";
   }
+  // Bulk edit: add tags, change prices by a percentage, apply a shipping profile.
+  let bulkAct = $state<"" | "tags" | "price" | "ship">("");
+  let bulkTags = $state("");
+  let bulkPct = $state("");
+  let bulkProf = $state("");
+  let bulkDone = $state("");
+  const scale = (v: string | undefined, pct: number) => {
+    if (!v || !Number(v)) return v;
+    return Math.max(0.01, Math.round(Number(v) * (100 + pct)) / 100).toFixed(2);
+  };
+  async function runBulk() {
+    const list = products.filter(x => picked.includes(x.key));
+    if (!list.length || !bulkAct) return;
+    msg = ""; bulkDone = ""; busy = true; let ok = 0;
+    const tags = bulkTags.split(",").map(x => x.trim().toLowerCase()).filter(Boolean);
+    const pct = Number(bulkPct.replace(",", "."));
+    const prof = profiles.find(x => x.name === bulkProf);
+    for (const pr of list) {
+      try {
+        const v = pr.value;
+        let value: Product | null = null;
+        if (bulkAct === "tags" && tags.length) value = { ...v, tags: [...new Set([...(v.tags ?? []), ...tags])].slice(0, 13) };
+        else if (bulkAct === "price" && pct && pct > -100) value = { ...v, price_fiat: scale(v.price_fiat, pct), option_prices: v.option_prices?.map(x => scale(x, pct) ?? x) };
+        else if (bulkAct === "ship" && prof && isPhysical(v)) value = {
+          ...v, ships_to: prof.ships_to.toUpperCase().split(/[^A-Z]+/).filter(c => c.length === 2),
+          processing_days: Math.min(90, Math.max(0, Number(prof.processing_days) || 0)),
+          shipping_fiat: v.price_fiat ? (prof.shipping_fiat.trim() || "0") : v.shipping_fiat,
+        };
+        if (!value) continue;
+        await saveProductValue(pr, value);
+        if (bulkAct === "ship" && prof) profileOf[pr.key] = prof.name;
+        ok++;
+      } catch (e: any) { msg ||= e?.message ?? String(e); }
+    }
+    if (bulkAct === "ship") { try { localStorage.setItem("peercraft.shipProfileOf", JSON.stringify(profileOf)); } catch {} }
+    bulkDone = fill($t("bulkDone"), ok);
+    bulkAct = ""; bulkTags = ""; bulkPct = ""; bulkProf = ""; picked = [];
+    busy = false;
+    await load();
+  }
+  const webLink = (pr: Item<Product>) => `https://peer-craft.com/shop/#/p/${encodeURIComponent(pr.key)}`;
   async function setFeatured(on: boolean) {
     msg = ""; busy = true;
     try { for (const pr of products.filter(x => picked.includes(x.key) && !!x.value.featured !== on)) await saveProductValue(pr, { ...pr.value, featured: on }); picked = []; await load(); }
@@ -615,8 +659,31 @@
             <button type="submit" class="btn sm" disabled={busy || !newSecName.trim()}>{$t("add")}</button><button type="button" class="link" onclick={() => { newSecFor = ""; bulkSec = ""; }}>{$t("cancel")}</button>
           </form>
         {/if}
+        <select class="sm" disabled={!picked.length || busy} bind:value={bulkAct} aria-label={$t("bulkEdit")}>
+          <option value="">{$t("bulkEdit")} ▾</option>
+          <option value="tags">{$t("bulkTags")}</option>
+          <option value="price">{$t("bulkPrice")}</option>
+          <option value="ship" disabled={!profiles.length}>{$t("bulkShip")}</option>
+        </select>
         <button class="ghost sm dangerb" disabled={!picked.length} onclick={removePicked}>{$t("delete")}{picked.length ? ` (${picked.length})` : ""}</button>
       </div>
+      {#if bulkAct && picked.length}
+        <form class="bulkform" onsubmit={e => { e.preventDefault(); runBulk(); }}>
+          <b>{fill($t("bulkFor"), picked.length)}</b>
+          {#if bulkAct === "tags"}
+            <!-- svelte-ignore a11y_autofocus -->
+            <input bind:value={bulkTags} placeholder={$t("tagsPh")} aria-label={$t("bulkTags")} autofocus />
+          {:else if bulkAct === "price"}
+            <label class="inl"><input bind:value={bulkPct} inputmode="decimal" placeholder="10" aria-label={$t("bulkPrice")} />%</label>
+            <span class="small muted">{$t("bulkPriceHelp")}</span>
+          {:else}
+            <select bind:value={bulkProf} aria-label={$t("bulkShip")}><option value="">{$t("chooseProfile")}</option>{#each profiles as sp}<option value={sp.name}>{sp.name}</option>{/each}</select>
+          {/if}
+          <button type="submit" class="btn sm" disabled={busy || (bulkAct === "tags" ? !bulkTags.trim() : bulkAct === "price" ? !Number(bulkPct.replace(",", ".")) : !bulkProf)}>{$t("apply")}</button>
+          <button type="button" class="link" onclick={() => (bulkAct = "")}>{$t("cancel")}</button>
+        </form>
+      {/if}
+      {#if bulkDone}<p class="okm small">✓ {bulkDone}</p>{/if}
       {#if msg}<p class="err">{msg}</p>{/if}
       {#if status === "drafts"}
         {#if !drafts.length}<p class="muted">{$t("noDrafts")}</p>{/if}
@@ -648,7 +715,10 @@
                 <input type="checkbox" checked={picked.includes(pr.key)} onchange={() => togglePick(pr.key)} aria-label={pr.value.title} />
                 <button class="starb" class:on={pr.value.featured} aria-pressed={!!pr.value.featured} title={$t("featuredLabel")} onclick={() => toggleStar(pr)}>★</button>
                 <details class="gear"><summary aria-label={$t("edit")}>⚙ ▾</summary>
-                  <div class="menu"><button onclick={() => editProduct(pr)}>{$t("edit")}</button><button onclick={() => copyListing(pr)}>{$t("copyListing")}</button><button class="danger" onclick={() => remove(pr)}>{$t("delete")}</button>
+                  <div class="menu"><button onclick={() => editProduct(pr)}>{$t("edit")}</button><button onclick={() => copyListing(pr)}>{$t("copyListing")}</button>
+                    <a href={webLink(pr)} target="_blank" rel="noopener">{$t("viewOnWeb")} ↗</a>
+                    <button onclick={e => { closeMenu(e); navigator.clipboard?.writeText(webLink(pr)); }}>{$t("copyLink")}</button>
+                    <button class="danger" onclick={() => remove(pr)}>{$t("delete")}</button>
                     <div class="msep">{$t("secMenu")}</div>
                     {#if newSecFor === pr.key}
                       <form class="newsec" onsubmit={e => { e.preventDefault(); newSectionFor([pr]); }}>
@@ -679,6 +749,7 @@
               <span class="small muted">{stockText(pr)}</span>
               <span class="pr">{priceText(pr)}</span>
               <button class="link" onclick={() => editProduct(pr)}>{$t("edit")}</button>
+              <a class="link" href={webLink(pr)} target="_blank" rel="noopener">{$t("viewOnWeb")} ↗</a>
               <button class="link danger" onclick={() => remove(pr)}>{$t("delete")}</button>
             </div>
           {/each}
@@ -714,6 +785,11 @@
       {#if store.value.sections?.length}
         <label>{$t("sections")}<select bind:value={secFilter}><option value="">{$t("all")}</option>{#each store.value.sections as sec}<option value={sec}>{sec}</option>{/each}</select></label>
       {/if}
+      <button class="link mng" onclick={() => nav("set-info")}>{$t("mngSections")}</button>
+      {#if profiles.length}
+        <label>{$t("shipProfile")}<select bind:value={profFilter}><option value="">{$t("all")}</option>{#each profiles as sp}<option value={sp.name}>{sp.name}</option>{/each}<option value="__none">{$t("noProfile")}</option></select></label>
+      {/if}
+      <button class="link mng" onclick={() => nav("set-shipping")}>{$t("mngProfiles")}</button>
       <button class="link" onclick={editShop}>✎ {$t("editShop")}</button>
     </aside>
   </div>
@@ -942,6 +1018,13 @@
   .menu .newsec button.btn { background: var(--ink); color: var(--bg); padding: 7px 16px; border-radius: 999px; font-weight: 600; }
   .menu .newsec button.btn:disabled { opacity: .45; }
   .bulk select { width: auto; min-width: 170px; }
+  .bulkform { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; margin: -6px 0 16px; background: var(--soft-bg, transparent); }
+  .bulkform input { width: auto; min-width: 220px; }
+  .bulkform .inl { display: inline-flex; align-items: center; gap: 4px; }
+  .bulkform .inl input { min-width: 0; width: 80px; }
+  .mng { font-size: 13px; text-align: left; margin-top: -6px; }
+  .gear .menu a { display: block; padding: 8px 12px; color: inherit; text-decoration: none; }
+  .gear .menu a:hover { background: var(--hover, rgba(0,0,0,.05)); }
   .newsec input { width: 100%; }
   .newsec .row { display: flex; gap: 10px; align-items: center; }
   .newsec.inline { display: inline-flex; padding: 0; align-items: center; }
