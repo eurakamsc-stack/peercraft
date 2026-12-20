@@ -41,6 +41,95 @@ export async function founderSeats(env) {
   return json({ seats: seats(await load(env)), total: 100 });
 }
 
+const esc = s => String(s ?? "").replace(/[&<>"']/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
+
+const CAT = {
+  en: { jewelry: "Jewelry", clothing: "Clothing", home: "Home & living", handmade_art: "Art & prints", bags: "Bags & purses", accessories: "Accessories",
+    bath: "Bath & beauty", ceramics: "Ceramics", candles: "Candles", textiles: "Textiles", craft: "Craft supplies", paper: "Paper & party",
+    wedding: "Weddings", kids: "Kids & baby", vintage: "Vintage", toys: "Toys & games", pets: "Pet supplies", shoes: "Shoes",
+    books: "Books, films & music", electronics: "Electronics", other: "Other handmade", digital: "Digital products" },
+  tr: { jewelry: "Takı", clothing: "Giyim", home: "Ev ve yaşam", handmade_art: "El yapımı sanat", bags: "Çanta ve cüzdan", accessories: "Aksesuar",
+    bath: "Banyo ve güzellik", ceramics: "Seramik", candles: "Mum", textiles: "Tekstil", craft: "Hobi malzemeleri", paper: "Kırtasiye ve parti",
+    wedding: "Düğün", kids: "Çocuk ve bebek", vintage: "Vintage", toys: "Oyun ve oyuncak", pets: "Evcil hayvan", shoes: "Ayakkabı",
+    books: "Kitap, film ve müzik", electronics: "Elektronik", other: "Diğer el yapımı", digital: "Dijital ürünler" },
+  fr: { jewelry: "Bijoux", clothing: "Vêtements", home: "Maison et déco", handmade_art: "Art et impressions", bags: "Sacs", accessories: "Accessoires",
+    bath: "Bain et beauté", ceramics: "Céramique", candles: "Bougies", textiles: "Textile", craft: "Fournitures créatives", paper: "Papeterie et fête",
+    wedding: "Mariage", kids: "Enfants et bébés", vintage: "Vintage", toys: "Jeux et jouets", pets: "Animaux", shoes: "Chaussures",
+    books: "Livres, films et musique", electronics: "Électronique", other: "Autre fait main", digital: "Produits numériques" },
+};
+
+const MAIL = {
+  en: {
+    subj: w => w ? "You're on the PeerCraft waitlist" : "Your founding seller seat is reserved",
+    badge: w => w ? "Waitlist" : "Founding seller", hi: n => `Hi ${n},`,
+    lead: w => w ? "Thank you! The seats in your category are taken for now, so you're on the waitlist. When a seat opens, it's yours."
+      : "Thank you for joining! Your seat among PeerCraft's first 100 sellers is reserved.",
+    cat: "Category", next: "What happens next",
+    steps: ["We look at your application, usually within a few days.", "We send you the PeerCraft app by e-mail.", "You open your shop: no monthly fee, ever. In return, you share your shop once a month on Instagram or Pinterest."],
+    more: "How PeerCraft works", foot: "You get this e-mail because you joined the founding sellers list on peer-craft.com. Just reply if you have a question." },
+  tr: {
+    subj: w => w ? "PeerCraft bekleme listesindesin" : "Kurucu satıcı yerin ayrıldı",
+    badge: w => w ? "Bekleme listesi" : "Kurucu satıcı", hi: n => `Merhaba ${n},`,
+    lead: w => w ? "Teşekkürler! Kategorindeki yerler şimdilik dolu, bu yüzden bekleme listesindesin. Bir yer açılınca o yer senin."
+      : "Katıldığın için teşekkürler! PeerCraft'ın ilk 100 satıcısı arasında yerin ayrıldı.",
+    cat: "Kategori", next: "Bundan sonra ne olacak",
+    steps: ["Başvuruna bakıyoruz, genelde birkaç gün içinde.", "PeerCraft uygulamasını sana e-postayla gönderiyoruz.", "Dükkânını açıyorsun: aylık ücret hiç yok. Karşılığında dükkânını ayda bir Instagram veya Pinterest'te paylaşıyorsun."],
+    more: "PeerCraft nasıl çalışır", foot: "Bu e-postayı peer-craft.com'da kurucu satıcı listesine katıldığın için aldın. Sorun olursa bu e-postayı yanıtlaman yeterli." },
+  fr: {
+    subj: w => w ? "Vous êtes sur la liste d'attente PeerCraft" : "Votre place de vendeur fondateur est réservée",
+    badge: w => w ? "Liste d'attente" : "Vendeur fondateur", hi: n => `Bonjour ${n},`,
+    lead: w => w ? "Merci ! Les places de votre catégorie sont prises pour l'instant : vous êtes sur la liste d'attente. Dès qu'une place se libère, elle est à vous."
+      : "Merci de nous rejoindre ! Votre place parmi les 100 premiers vendeurs PeerCraft est réservée.",
+    cat: "Catégorie", next: "La suite",
+    steps: ["Nous regardons votre demande, en général sous quelques jours.", "Nous vous envoyons l'application PeerCraft par e-mail.", "Vous ouvrez votre boutique : aucun abonnement mensuel, jamais. En échange, vous partagez votre boutique une fois par mois sur Instagram ou Pinterest."],
+    more: "Comment fonctionne PeerCraft", foot: "Vous recevez cet e-mail car vous avez rejoint la liste des vendeurs fondateurs sur peer-craft.com. Répondez simplement si vous avez une question." },
+};
+
+// One look for both e-mails: dark header with the logo, white card, warm background.
+function shell(badge, inner, foot) {
+  return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
+<body style="margin:0;padding:0;background:#f3eee7">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f3eee7"><tr><td align="center" style="padding:32px 14px">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff;border-radius:18px;overflow:hidden;font-family:Helvetica,Arial,sans-serif;color:#1b1b1b">
+<tr><td style="background:#141414;padding:22px 28px">
+<span style="font-size:22px;font-weight:800;color:#ffffff;letter-spacing:-0.3px">peer<span style="color:#ff5b1f">craft</span></span>
+<span style="float:right;background:#ff5b1f;color:#ffffff;font-size:12px;font-weight:700;padding:6px 12px;border-radius:999px;margin-top:2px">${esc(badge)}</span>
+</td></tr>
+<tr><td style="padding:30px 28px 8px;font-size:15px;line-height:1.6">${inner}</td></tr>
+<tr><td style="padding:18px 28px 26px;font-size:12px;line-height:1.5;color:#8a8580;border-top:1px solid #f0ebe4">${foot}</td></tr>
+</table></td></tr></table></body></html>`;
+}
+const btn = (href, label) => `<a href="${esc(href)}" style="display:inline-block;background:#ff5b1f;color:#ffffff;text-decoration:none;font-weight:700;font-size:15px;padding:13px 24px;border-radius:999px">${esc(label)}</a>`;
+
+function applicantMail(lang, name, category, waitlist) {
+  const m = MAIL[lang], c = (CAT[lang] || CAT.en)[category] || category;
+  const steps = m.steps.map((s, i) => `<tr><td valign="top" style="padding:0 12px 12px 0"><span style="display:inline-block;width:26px;height:26px;line-height:26px;text-align:center;border-radius:50%;background:#fff1ea;color:#ff5b1f;font-weight:800;font-size:13px">${i + 1}</span></td><td style="padding:3px 0 12px;font-size:15px">${esc(s)}</td></tr>`).join("");
+  return shell(m.badge(waitlist), `
+<p style="margin:0 0 6px;font-size:15px;color:#6b6660">${esc(m.hi(name))}</p>
+<h1 style="margin:0 0 14px;font-size:24px;line-height:1.3;color:#141414">${esc(m.lead(waitlist))}</h1>
+<p style="margin:0 0 22px;font-size:14px;color:#6b6660">${esc(m.cat)}: <b style="color:#1b1b1b">${esc(c)}</b></p>
+<p style="margin:0 0 12px;font-size:13px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;color:#141414">${esc(m.next)}</p>
+<table role="presentation" cellpadding="0" cellspacing="0">${steps}</table>
+<p style="margin:14px 0 22px">${btn("https://peer-craft.com/faq/#sellers", m.more)}</p>`, esc(m.foot));
+}
+
+function ownerMail(r) {
+  const c = CAT.tr[r.category] || r.category;
+  const link = r.link ? (/^https?:\/\//i.test(r.link) ? r.link : r.link.startsWith("@") ? "https://instagram.com/" + r.link.slice(1) : "https://" + r.link) : "";
+  const row = (k, v) => `<tr><td style="padding:9px 0;color:#8a8580;width:130px;font-size:14px;border-bottom:1px solid #f0ebe4">${k}</td><td style="padding:9px 0;font-size:14px;border-bottom:1px solid #f0ebe4">${v}</td></tr>`;
+  return shell(r.waitlist ? "Bekleme listesi" : "Yeni başvuru", `
+<h1 style="margin:0 0 6px;font-size:22px;color:#141414">${esc(r.name)} kurucu satıcı olmak istiyor</h1>
+<p style="margin:0 0 18px;color:#6b6660;font-size:14px">${r.waitlist ? "Bu kategori dolu olduğu için bekleme listesine eklendi." : `Bu kategoride ${r.left} yer kaldı.`}</p>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+${row("E-posta", `<a href="mailto:${esc(r.email)}" style="color:#1b1b1b">${esc(r.email)}</a>`)}
+${row("Kategori", esc(c))}
+${row("Dükkân / Instagram", link ? `<a href="${esc(link)}" style="color:#ff5b1f">${esc(r.link)}</a>` : "–")}
+${row("Dili", esc((r.lang || "en").toUpperCase()))}
+</table>
+<p style="margin:24px 0 22px">${btn("https://peer-craft.com/owner/", "Başvuruları aç")}</p>`,
+    "Bu e-posta sana, site sahibine gelir. Başvurana ayrıca kendi dilinde bir hoş geldin e-postası gitti.");
+}
+
 const clean = (s, n) => String(s ?? "").replace(/[\u0000-\u001f<>]/g, " ").trim().slice(0, n);
 
 export async function founderJoin(env, request) {
@@ -66,13 +155,17 @@ export async function founderJoin(env, request) {
   const waitlist = seats(f)[category].left === 0;
   f.list.push({ id: crypto.randomUUID().slice(0, 8), name, email, category, link, lang: clean(b.lang, 5), at: Date.now(), status: waitlist ? "wait" : "new" });
   await save(env, f);
-  // A short note to the owner (var OWNER_EMAIL), when e-mail is set up.
-  if (env.OWNER_EMAIL && env.RESEND_API_KEY) {
-    const e = s => String(s).replace(/[&<>"']/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
-    try {
-      await send(env, env.OWNER_EMAIL, `PeerCraft: yeni kurucu satıcı başvurusu (${name})`,
-        `<p><b>${e(name)}</b> (${e(email)}) ${waitlist ? "bekleme listesine katıldı" : "listeye katıldı"}.</p><p>Kategori: ${e(category)}<br>Bağlantı: ${e(link || "–")}</p><p><a href="https://peer-craft.com/owner/">Başvuruları gör</a></p>`);
-    } catch (err) {}
+  // E-mails, when sending is set up: a welcome to the applicant in their language,
+  // and a note to the owner (var OWNER_EMAIL).
+  if (env.RESEND_API_KEY) {
+    const lang = MAIL[b.lang] ? b.lang : "en";
+    try { await send(env, email, MAIL[lang].subj(waitlist), applicantMail(lang, name, category, waitlist)); } catch (err) {}
+    if (env.OWNER_EMAIL) {
+      try {
+        await send(env, env.OWNER_EMAIL, `Yeni kurucu satıcı başvurusu: ${name}`,
+          ownerMail({ name, email, category, link, lang, waitlist, left: seats(f)[category].left }));
+      } catch (err) {}
+    }
   }
   return json({ ok: true, waitlist });
 }

@@ -3,13 +3,18 @@
 <meta name="robots" content="noindex,nofollow"><title>PeerCraft · Sahip</title>
 <link rel="icon" href="/favicon.svg">
 <style>
-body{font-family:system-ui,-apple-system,Segoe UI,sans-serif;margin:0;background:#f6f6f3;color:#111}
+body{font-family:system-ui,-apple-system,Segoe UI,sans-serif;margin:0;background:#f3eee7;color:#1b1b1b}
+.top{display:flex;align-items:center;gap:12px;background:#141414;color:#fff;border-radius:16px;padding:16px 20px;margin-bottom:22px}
+.logo{font-weight:800;font-size:22px;letter-spacing:-.3px}.logo b{color:#ff5b1f}
+.tag{background:#ff5b1f;color:#fff;font-size:12px;font-weight:700;padding:5px 11px;border-radius:999px}
+.login{max-width:460px;padding:24px}.login h2{margin:0 0 6px;font-size:20px}.login input{width:100%;box-sizing:border-box;margin:8px 0}
+.login button{width:100%;padding:11px;margin-top:4px}.small{font-size:13px}
 main{max-width:1100px;margin:0 auto;padding:28px 20px}
 h1{font-size:26px;margin:0 0 4px}.muted{color:#666}
-.card{background:#fff;border:1px solid #e6e6e3;border-radius:14px;padding:16px 18px;margin:16px 0}
+.card{background:#fff;border:1px solid #e9e2d8;border-radius:16px;padding:16px 18px;margin:16px 0}
 input{font:inherit;padding:9px 12px;border:1px solid #ccc;border-radius:10px;width:260px}
 button{font:inherit;padding:7px 12px;border-radius:10px;border:1px solid #ccc;background:#fff;cursor:pointer}
-button.p{background:#111;color:#fff;border-color:#111}
+button.p{background:#ff5b1f;color:#fff;border-color:#ff5b1f;font-weight:700}
 table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;padding:9px 8px;border-bottom:1px solid #eee}
 th{font-weight:600;color:#555}.st{font-weight:600;border-radius:99px;padding:2px 9px;font-size:12px}
 .trial{background:#e8f0ff;color:#1d4ed8}.active{background:#e3f6ea;color:#167a3a}.free{background:#f3e8ff;color:#7e22ce}
@@ -18,9 +23,16 @@ th{font-weight:600;color:#555}.st{font-weight:600;border-radius:99px;padding:2px
 .ok{color:#167a3a}.no{color:#b91c1c}.kpis{display:flex;gap:26px;flex-wrap:wrap}.kpis b{font-size:24px;display:block}
 td button{padding:4px 8px;font-size:12px;margin:1px}
 </style></head><body><main>
-<h1>PeerCraft sahip sayfası</h1>
-<p class="muted">Sadece site sahibi içindir. Şifre bu bilgisayarda saklanır.</p>
-<div class="card" id="login"><input id="key" type="password" placeholder="Sahip şifresi"> <button class="p" id="go">Aç</button> <span id="err" class="no"></span></div>
+<div class="top"><span class="logo">peer<b>craft</b></span><span class="tag">Yönetim</span></div>
+<h1>PeerCraft yönetim sayfası</h1>
+<p class="muted">Kurucu satıcı başvurularını ve web vitrini üyeliklerini buradan görürsün.</p>
+<div class="card login" id="login">
+  <h2>Giriş</h2>
+  <p>Cloudflare'de <b>OWNER_KEY</b> olarak kaydettiğin şifreyi yaz.</p>
+  <input id="key" type="password" placeholder="Yönetim şifren" autocomplete="current-password"> <button class="p" id="go">Giriş yap</button>
+  <p id="err" class="no"></p>
+  <p class="muted small">Bu bilgisayar şifreni hatırlar, bir dahaki sefere tekrar yazman gerekmez. Bu sayfa sadece senin için; başka kimseyle paylaşma.</p>
+</div>
 <div id="out" hidden>
   <h2 style="margin:22px 0 0">Kurucu satıcı başvuruları</h2>
   <div class="card kpis" id="fk"></div>
