@@ -201,10 +201,11 @@
         <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.5 3a7.5 7.5 0 0 1 6 12l5 5-1.5 1.5-5-5a7.5 7.5 0 1 1-4.5-13.5zm0 2.5a5 5 0 1 0 0 10 5 5 0 0 0 0-10z" fill="currentColor"/></svg>
         <input type="search" placeholder={$t("search")} aria-label={$t("searchListings")} bind:value={sideSearch} oninput={() => { if (view !== "shop") go("shop"); }} />
       </form>
+      {/if}
       {#each side as e}
         {#if e.kids}
-          <button class="grp" class:on={groupOf(view) === e.k && openGroup !== e.k} aria-expanded={openGroup === e.k} onclick={() => (openGroup = openGroup === e.k ? "" : e.k)}>
-            <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d={e.d} fill="currentColor" fill-rule="evenodd"/></svg>{$t(e.k as any)}<span class="chev" aria-hidden="true">{openGroup === e.k ? "▴" : "▾"}</span>
+          <button class="grp" class:on={groupOf(view) === e.k && openGroup !== e.k} aria-expanded={openGroup === e.k} title={$t(e.k as any)} onclick={() => { if (!sideOpen) { sideOpen = true; openGroup = e.k; } else openGroup = openGroup === e.k ? "" : e.k; }}>
+            <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d={e.d} fill="currentColor" fill-rule="evenodd"/></svg><span class="lbl">{$t(e.k as any)}</span><span class="chev" aria-hidden="true">{openGroup === e.k ? "▴" : "▾"}</span>
           </button>
           {#if openGroup === e.k && sideOpen}
             {#each e.kids as c}
@@ -213,11 +214,12 @@
             {/each}
           {/if}
         {:else}
-          <button class:on={view === e.v} aria-current={view === e.v ? "page" : undefined} onclick={() => go(e.v!)}>
-            <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d={e.d} fill="currentColor" fill-rule="evenodd"/></svg>{$t(e.k as any)}
+          <button class:on={view === e.v} aria-current={view === e.v ? "page" : undefined} title={$t(e.k as any)} onclick={() => go(e.v!)}>
+            <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d={e.d} fill="currentColor" fill-rule="evenodd"/></svg><span class="lbl">{$t(e.k as any)}</span>
           </button>
         {/if}
       {/each}
+      {#if sideOpen}
       <h3>{$t("channels")}</h3>
       <button onclick={() => go("editshop")}><span class="ch">P</span><span class="two">PeerCraft<small>{myStore?.name ?? "…"}</small></span><span class="pen" aria-hidden="true">✎</span></button>
       <button onclick={() => go("mk-show")}><span class="ch lt">↗</span><span class="two">{$t("webWindow")}<small>peer-craft.com/shop</small></span></button>
@@ -327,7 +329,10 @@
   .side .kid.kid { all: unset; box-sizing: border-box; cursor: pointer; display: block; padding: 8px 14px 8px 52px; border-radius: 10px; font-size: 15px; color: var(--ink); }
   .side .kid:hover { background: var(--hover); }
   .side .kid.on { background: var(--hover); font-weight: 600; }
-  .side.closed .kid, .side.closed .chev { display: none; }
+  .side.closed .kid, .side.closed .chev, .side.closed .lbl { display: none; }
+  .side.closed { padding: 22px 8px; }
+  .side.closed .sh { margin: 0 0 10px; justify-content: center; }
+  .side.closed button:not(.burger) { justify-content: center; padding: 11px 0; }
   .side button.on { background: var(--hover); font-weight: 700; }
   .side button:focus-visible, .side .burger:focus-visible { outline: 3px solid var(--blue); }
   .side h3 { font-size: 15px; font-weight: 700; margin: 22px 14px 6px; color: var(--soft); }
