@@ -55,9 +55,9 @@ function clean(l) {
 export const lookPreflight = () => new Response(null, { headers: cors });
 
 export async function getLook(env, store) {
-  if (!env.MEMBERS || !ID.test(store)) return json({ look: null }, 200, "public, max-age=30");
+  if (!env.MEMBERS || !ID.test(store)) return json({ look: null });
   const look = await env.MEMBERS.get("look:" + store, { type: "json" });
-  return json({ look: look || null }, 200, "public, max-age=30");
+  return json({ look: look || null });
 }
 
 export async function getLookImage(env, store, id) {
@@ -76,8 +76,10 @@ export async function saveLook(env, request, storeExists) {
   const keep = new Set(look.banner.images.map(x => x.id));
   const list = await env.MEMBERS.list({ prefix: "lookimg:" + b.store + ":" });
   for (const k of list.keys) if (!keep.has(k.name.split(":").pop())) await env.MEMBERS.delete(k.name);
-  // Only images that exist are kept.
+  // Only images that exist are kept. The KV list can miss an image uploaded a moment ago
+  // (it lags up to a minute), so check those one by one.
   const have = new Set(list.keys.map(k => k.name.split(":").pop()));
+  for (const x of look.banner.images) if (!have.has(x.id) && (await env.MEMBERS.get("lookimg:" + b.store + ":" + x.id, { type: "arrayBuffer" }))) have.add(x.id);
   look.banner.images = look.banner.images.filter(x => have.has(x.id));
   if (!look.banner.images.length) look.banner.kind = "one";
   await env.MEMBERS.put("look:" + b.store, JSON.stringify(look));
