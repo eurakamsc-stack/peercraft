@@ -69,6 +69,17 @@ header{position:sticky}.top{position:relative}
 .subchips{display:flex;gap:14px;overflow-x:auto;padding:4px 2px 12px;scrollbar-width:thin}.subchip{flex:none;width:118px;display:grid;justify-items:center;gap:8px;text-align:center;color:inherit;text-decoration:none;font-weight:600;font-size:14px}
 .subchip .hubi{max-width:96px}.subchip .hubi i{font-size:40px}.subchip.on .hubi{outline:3px solid var(--ink);outline-offset:3px}
 .pattrs{display:grid;grid-template-columns:minmax(120px,max-content) 1fr;gap:8px 18px;margin:12px 0 16px}.pattrs dt{color:var(--soft)}.pattrs dd{margin:0;font-weight:600}
+.fleft{display:flex;align-items:center;gap:14px;flex-wrap:wrap}.fbtn{border:1px solid var(--line);background:#fff;border-radius:999px;padding:9px 18px;font:inherit;font-weight:600;cursor:pointer}.fbtn b{background:var(--ink);color:#fff;border-radius:999px;padding:1px 8px;font-size:13px;margin-left:4px}
+.fchips{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 0;align-items:center}.fchip{border:0;background:#f0efea;border-radius:999px;padding:7px 14px;font:inherit;cursor:pointer}.fchip:hover{background:#e6e4dc}.fchips .link{background:none;border:0;text-decoration:underline;cursor:pointer;font:inherit}
+.fback{position:fixed;inset:0;background:#0006;z-index:60}.fdlg{position:fixed;top:0;left:0;bottom:0;width:min(420px,100vw);background:#fff;z-index:61;display:flex;flex-direction:column;box-shadow:4px 0 30px #0003}
+.fhead{display:flex;justify-content:space-between;align-items:center;padding:18px 22px;border-bottom:1px solid var(--line)}.fhead h2{margin:0;font-size:22px}.fx{border:0;background:none;font-size:30px;cursor:pointer;line-height:1}
+#fform{overflow:auto;padding:6px 22px 20px;flex:1}#fform fieldset{border:0;border-bottom:1px solid var(--line);padding:16px 0;margin:0}#fform legend{float:left;width:100%;font-weight:700;font-size:17px;padding:0;margin-bottom:6px}#fform legend+*{clear:both}
+.fopt{display:flex;align-items:center;gap:10px;padding:6px 0;cursor:pointer}.fopt input{width:18px;height:18px;accent-color:var(--ink)}
+.fminmax{display:flex;gap:8px;align-items:center;margin-top:8px}.fminmax input{width:100%;border:1px solid var(--line);border-radius:10px;padding:9px 12px;font:inherit}
+.ffoot{display:flex;gap:10px;align-items:center;justify-content:flex-end;padding:14px 22px;border-top:1px solid var(--line)}.ffoot .link{margin-right:auto;background:none;border:0;text-decoration:underline;cursor:pointer;font:inherit}
+.btnp{background:var(--ink);color:#fff;border:0;border-radius:999px;padding:11px 22px;font:inherit;font-weight:700;cursor:pointer}.ffoot .ghostbtn{cursor:pointer;font:inherit}
+.fsb{display:inline-block;align-self:flex-start;width:max-content;margin-top:4px;padding:2px 8px;border-radius:999px;background:#e6f4ea;color:#1e6b34;font-size:12px;font-weight:600}
+.bottomcrumb{margin:30px 0 40px;color:var(--soft)}
 .hubempty{background:#f0efea;border-radius:16px;padding:28px;text-align:center;color:var(--soft);margin:24px 0 40px}
 @media (max-width:900px){.hubrow{grid-template-columns:repeat(3,minmax(0,1fr))}}@media (max-width:520px){.hubrow{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:22px 16px;padding-block:12px 40px}
@@ -499,6 +510,7 @@ const catHref = (c, sb) => c ? '#/c/' + c + (sb ? '/' + sb : '') : '#/';
 // Category pages: #/c/<group> is a guide page (band + round subcategory pictures, makers, a row per
 // subcategory, then everything with sort and pages); #/c/<group>/<sub> is one subcategory.
 function goCat(c, sb) {
+  if ((c || '') !== state.cat) state.f = {};
   state.cat = c || ''; state.sub = sb || ''; state.catPage = 0; renderCats();
   const h = catHref(state.cat, state.sub);
   if (location.hash === h || (!state.cat && location.hash.length <= 2)) { renderList(); scrollTo(0, 0); } else location.hash = h;
@@ -518,7 +530,9 @@ function sortCat(list) {
     low: (a, b) => pr(a) - pr(b), high: (a, b) => pr(b) - pr(a)}[state.catSort || 'new'];
   return cmp ? [...list].sort(cmp) : list;
 }
-function catGrid(list, title) {
+function catGrid(all, title) {
+  loadFilterData();
+  const list = applyF(all), nf = fCount();
   const T_ = t(), PER = 48, pages = Math.max(1, Math.ceil(list.length / PER));
   const pg = Math.min(Math.max(0, state.catPage || 0), pages - 1), sort = state.catSort || 'new';
   const sorter = `<label class="ssort">${esc(T_.sortBy)} <select id="catSort">${[['pop', T_.sPopular], ['new', T_.sNew], ['old', T_.sOld], ['low', T_.sLow], ['high', T_.sHigh]]
@@ -528,7 +542,7 @@ function catGrid(list, title) {
     ${Array.from({length: pages}, (_, i) => `<button data-cpage="${i}" aria-current="${i === pg ? 'page' : 'false'}">${i + 1}</button>`).join('')}
     <button data-cpage="${pg + 1}" ${pg < pages - 1 ? '' : 'disabled'} aria-label="${esc(T_.nextPage)}">›</button></nav>` : '';
   const items = sortCat(list).slice(pg * PER, pg * PER + PER);
-  return `<div class="shbar catbar" id="catAll"><h2 class="sh2">${esc(title)} <small>(${list.length})</small></h2>${sorter}</div>` +
+  return `<div class="shbar catbar" id="catAll"><div class="fleft"><button class="fbtn" data-fopen>☰ ${esc(T_.fAll)}${nf ? ` <b>${nf}</b>` : ''}</button><h2 class="sh2">${esc(title)} <small>(${list.length})</small></h2></div>${sorter}</div>${filterChips()}` +
     `<div class="grid">${items.length ? items.map(card).join('') : `<div class="empty">${t().none}</div>`}</div>${pager}`;
 }
 function makers(inCat) {
@@ -563,7 +577,7 @@ function hubHead(cat, all) {
   const rows = subs.filter(x => x.ps.length && x.key !== 'other').sort((a, b) => b.ps.length - a.ps.length);
   if (rows.length > 1) html += rows.slice(0, 3).map(x => `<section class="hubsec"><div class="shbar"><h2 class="sh2">${esc(x.label)}</h2><a class="seeall" href="${catHref(cat, x.key)}">${esc(T_.hubSeeAll)} (${x.ps.length}) →</a></div>` +
     `<div class="grid row1">${sortCat(x.ps).slice(0, 6).map(card).join('')}</div></section>`).join('');
-  return html + catGrid(inCat, T_.hubAllIn.replace('{c}', T_.grp[cat] || cat));
+  return html + catGrid(inCat, T_.hubAllIn.replace('{c}', T_.grp[cat] || cat)) + bottomRows(cat);
 }
 function subPage(cat, key, all) {
   const T_ = t(), kinds = GROUPS[cat] || [cat];
@@ -574,7 +588,134 @@ function subPage(cat, key, all) {
   const chip = sb => { const p = inCat.find(x => subOf(x) === sb.k);
     return `<a class="subchip${sb.k === key ? ' on' : ''}" href="${catHref(cat, sb.k)}" ${sb.k === key ? 'aria-current="page"' : ''}><span class="hubi">${p ? `<img alt="" data-img="${esc(p.id)}" hidden>` : `<i>${esc(sb.e || '✨')}</i>`}</span><span>${esc(subLabel(sb))}</span></a>`; };
   return crumbs + `<div class="subhead"><h1>${esc(me ? subLabel(me) : key)}</h1></div><div class="subchips">${subs.map(chip).join('')}</div>` +
-    catGrid(list, me ? subLabel(me) : key);
+    catGrid(list, me ? subLabel(me) : key) + bottomRows(cat);
+}
+
+const FTX = {"en": {"fAll": "All filters", "fApply": "Apply", "fCancel": "Cancel", "fClear": "Clear all", "fOffers": "Special offers", "fSale": "On sale", "fPers": "Can be personalised", "fLoc": "Shop location", "fAny": "Anywhere", "fFmt": "Item type", "fPhys": "Physical items", "fDig": "Digital downloads", "fPrice": "Price", "fAnyPrice": "Any price", "fUnder": "Under {n}", "fOver": "Over {n}", "fMin": "Min", "fMax": "Max", "recentT": "Recently viewed", "similarT": "Similar to what you viewed", "allCats": "All categories", "fShow": "Show {n} items"}, "tr": {"fAll": "Tüm filtreler", "fApply": "Uygula", "fCancel": "Vazgeç", "fClear": "Hepsini temizle", "fOffers": "Özel fırsatlar", "fSale": "İndirimde", "fPers": "Kişiselleştirilebilir", "fLoc": "Dükkânın yeri", "fAny": "Her yer", "fFmt": "Ürün türü", "fPhys": "Fiziksel ürünler", "fDig": "Dijital indirmeler", "fPrice": "Fiyat", "fAnyPrice": "Tüm fiyatlar", "fUnder": "{n} altı", "fOver": "{n} üstü", "fMin": "En az", "fMax": "En çok", "recentT": "Son baktıkların", "similarT": "Baktıklarına benzer", "allCats": "Tüm kategoriler", "fShow": "{n} ürünü göster"}, "de": {"fAll": "Alle Filter", "fApply": "Anwenden", "fCancel": "Abbrechen", "fClear": "Alle löschen", "fOffers": "Angebote", "fSale": "Im Angebot", "fPers": "Personalisierbar", "fLoc": "Standort des Shops", "fAny": "Überall", "fFmt": "Artikelart", "fPhys": "Physische Artikel", "fDig": "Digitale Downloads", "fPrice": "Preis", "fAnyPrice": "Alle Preise", "fUnder": "Unter {n}", "fOver": "Über {n}", "fMin": "Min.", "fMax": "Max.", "recentT": "Zuletzt angesehen", "similarT": "Ähnlich wie zuletzt angesehen", "allCats": "Alle Kategorien", "fShow": "{n} Artikel zeigen"}, "fr": {"fAll": "Tous les filtres", "fApply": "Appliquer", "fCancel": "Annuler", "fClear": "Tout effacer", "fOffers": "Offres spéciales", "fSale": "En promotion", "fPers": "Personnalisable", "fLoc": "Lieu de la boutique", "fAny": "Partout", "fFmt": "Type d’article", "fPhys": "Articles physiques", "fDig": "Téléchargements numériques", "fPrice": "Prix", "fAnyPrice": "Tous les prix", "fUnder": "Moins de {n}", "fOver": "Plus de {n}", "fMin": "Min", "fMax": "Max", "recentT": "Vus récemment", "similarT": "Proches de ce que vous avez vu", "allCats": "Toutes les catégories", "fShow": "Voir {n} articles"}, "es": {"fAll": "Todos los filtros", "fApply": "Aplicar", "fCancel": "Cancelar", "fClear": "Borrar todo", "fOffers": "Ofertas especiales", "fSale": "En oferta", "fPers": "Personalizable", "fLoc": "Ubicación de la tienda", "fAny": "Cualquier lugar", "fFmt": "Tipo de artículo", "fPhys": "Artículos físicos", "fDig": "Descargas digitales", "fPrice": "Precio", "fAnyPrice": "Cualquier precio", "fUnder": "Menos de {n}", "fOver": "Más de {n}", "fMin": "Mín.", "fMax": "Máx.", "recentT": "Vistos recientemente", "similarT": "Parecidos a lo que viste", "allCats": "Todas las categorías", "fShow": "Ver {n} artículos"}, "it": {"fAll": "Tutti i filtri", "fApply": "Applica", "fCancel": "Annulla", "fClear": "Cancella tutto", "fOffers": "Offerte speciali", "fSale": "In saldo", "fPers": "Personalizzabile", "fLoc": "Posizione del negozio", "fAny": "Ovunque", "fFmt": "Tipo di articolo", "fPhys": "Articoli fisici", "fDig": "Download digitali", "fPrice": "Prezzo", "fAnyPrice": "Qualsiasi prezzo", "fUnder": "Meno di {n}", "fOver": "Più di {n}", "fMin": "Min", "fMax": "Max", "recentT": "Visti di recente", "similarT": "Simili a quelli che hai visto", "allCats": "Tutte le categorie", "fShow": "Mostra {n} articoli"}, "pt": {"fAll": "Todos os filtros", "fApply": "Aplicar", "fCancel": "Cancelar", "fClear": "Limpar tudo", "fOffers": "Ofertas especiais", "fSale": "Em promoção", "fPers": "Personalizável", "fLoc": "Local da loja", "fAny": "Qualquer lugar", "fFmt": "Tipo de item", "fPhys": "Itens físicos", "fDig": "Downloads digitais", "fPrice": "Preço", "fAnyPrice": "Qualquer preço", "fUnder": "Menos de {n}", "fOver": "Mais de {n}", "fMin": "Mín.", "fMax": "Máx.", "recentT": "Vistos recentemente", "similarT": "Parecidos com o que você viu", "allCats": "Todas as categorias", "fShow": "Mostrar {n} itens"}, "nl": {"fAll": "Alle filters", "fApply": "Toepassen", "fCancel": "Annuleren", "fClear": "Alles wissen", "fOffers": "Aanbiedingen", "fSale": "In de uitverkoop", "fPers": "Personaliseerbaar", "fLoc": "Locatie van de winkel", "fAny": "Overal", "fFmt": "Soort artikel", "fPhys": "Fysieke artikelen", "fDig": "Digitale downloads", "fPrice": "Prijs", "fAnyPrice": "Alle prijzen", "fUnder": "Onder {n}", "fOver": "Boven {n}", "fMin": "Min.", "fMax": "Max.", "recentT": "Onlangs bekeken", "similarT": "Lijkt op wat je bekeek", "allCats": "Alle categorieën", "fShow": "Toon {n} artikelen"}, "pl": {"fAll": "Wszystkie filtry", "fApply": "Zastosuj", "fCancel": "Anuluj", "fClear": "Wyczyść wszystko", "fOffers": "Oferty specjalne", "fSale": "W promocji", "fPers": "Można spersonalizować", "fLoc": "Lokalizacja sklepu", "fAny": "Gdziekolwiek", "fFmt": "Rodzaj produktu", "fPhys": "Produkty fizyczne", "fDig": "Pliki do pobrania", "fPrice": "Cena", "fAnyPrice": "Dowolna cena", "fUnder": "Poniżej {n}", "fOver": "Powyżej {n}", "fMin": "Min.", "fMax": "Maks.", "recentT": "Ostatnio oglądane", "similarT": "Podobne do oglądanych", "allCats": "Wszystkie kategorie", "fShow": "Pokaż {n} produktów"}, "ja": {"fAll": "すべてのフィルター", "fApply": "適用", "fCancel": "キャンセル", "fClear": "すべてクリア", "fOffers": "特別オファー", "fSale": "セール中", "fPers": "名入れ可能", "fLoc": "ショップの所在地", "fAny": "どこでも", "fFmt": "商品の種類", "fPhys": "実物の商品", "fDig": "デジタルダウンロード", "fPrice": "価格", "fAnyPrice": "すべての価格", "fUnder": "{n}未満", "fOver": "{n}以上", "fMin": "最小", "fMax": "最大", "recentT": "最近見た商品", "similarT": "最近見た商品に似ています", "allCats": "すべてのカテゴリ", "fShow": "{n}点を表示"}};
+for (const l in FTX) Object.assign(T[l], FTX[l]);
+// ---- Category filters ("All filters"): offers, shop location, item type, price, and the
+// details sellers fill in per category (web/src/attrs.js index + /attrs.json for names).
+state.f = {};
+let AIDX = null, ADEF = null;
+function loadFilterData() {
+  if (AIDX) return;
+  AIDX = {};
+  Promise.all([fetch('/api/attrs').then(r => r.json()), ADEF || fetch('/attrs.json').then(r => r.json())])
+    .then(([i, d]) => { AIDX = (i && i.idx) || {}; ADEF = d; if (state.cat && !state.store && !location.hash.startsWith('#/p/')) renderList(); })
+    .catch(() => {});
+}
+const FKEYS = ['recipient', 'color', 'occasion', 'holiday', 'style', 'metal', 'scent', 'sizes', 'medium', 'pet', 'age', 'files'];
+const attrOf = p => { const x = AIDX && AIDX[p.id]; return x && x.s === p.store.id ? x.a : null; };
+const fPrice = p => { const v = Number(lowPrice(p)) * (1 - (saleOf(p.store) || 0) / 100); const c = conv(v, p.store.currency); return c == null ? v : c; };
+const fCur = () => viewCur() || ((state.products || [])[0] || {store: {}}).store.currency || 'USD';
+const PRICES = [['u25', 0, 25], ['25', 25, 50], ['50', 50, 100], ['o100', 100, Infinity]];
+const countryName = (cc, l) => { try { return new Intl.DisplayNames([l], {type: 'region'}).of(cc); } catch { return cc; } };
+function inCountry(p, cc) {
+  const loc = fold(p.store.location || '');
+  return !!cc && !!loc && [countryName(cc, 'en'), countryName(cc, lang), countryName(cc, 'fr')].some(n => n && loc.includes(fold(n)));
+}
+function applyF(list) {
+  const f = state.f;
+  return list.filter(p => {
+    if (f.free && !(p.kind === 'physical' && p.price_fiat && Number(p.shipping_fiat || 0) === 0)) return false;
+    if (f.sale && !saleOf(p.store)) return false;
+    if (f.pers && !p.personalization) return false;
+    if (f.loc === 'mine' && !inCountry(p, state.cc)) return false;
+    if (f.fmt && p.kind !== f.fmt) return false;
+    if (f.pmin != null || f.pmax != null) { if (!p.price_fiat) return false; const v = fPrice(p); if (f.pmin != null && v < f.pmin) return false; if (f.pmax != null && v >= f.pmax) return false; }
+    for (const k of FKEYS) if (f[k] && f[k].length) {
+      const a = attrOf(p), v = a && a[k];
+      if (!v || !(Array.isArray(v) ? v : [v]).some(x => f[k].includes(x))) return false;
+    }
+    return true;
+  });
+}
+const fCount = () => Object.entries(state.f).filter(([k, v]) => k !== 'pmax' && v != null && v !== '' && v !== false && !(Array.isArray(v) && !v.length)).reduce((n, [k, v]) => n + (Array.isArray(v) ? v.length : 1), 0);
+const vName = v => (ADEF && ADEF.values[v] ? ADEF.values[v][lang] || ADEF.values[v].en : v);
+const kName = k => (ADEF && ADEF.fields[k] ? ADEF.fields[k].n[lang] || ADEF.fields[k].n.en : k);
+function priceLabel(key) {
+  const c = fCur(), m = v => fmtCur(v, c).replace(/[.,]00(?=\D*$)/, '');
+  const T_ = t();
+  return key === 'u25' ? T_.fUnder.replace('{n}', m(25)) : key === 'o100' ? T_.fOver.replace('{n}', m(100)) : key === '25' ? `${m(25)} – ${m(50)}` : `${m(50)} – ${m(100)}`;
+}
+function filterChips() {
+  const f = state.f, T_ = t(), chips = [];
+  if (f.free) chips.push(['free', T_.freeShip]); if (f.sale) chips.push(['sale', T_.fSale]); if (f.pers) chips.push(['pers', T_.fPers]);
+  if (f.loc === 'mine') chips.push(['loc', countryName(state.cc, lang)]);
+  if (f.fmt) chips.push(['fmt', f.fmt === 'physical' ? T_.fPhys : T_.fDig]);
+  if (f.pmin != null || f.pmax != null) { const pr = PRICES.find(x => x[1] === (f.pmin ?? 0) && x[2] === (f.pmax ?? Infinity)); chips.push(['price', pr ? priceLabel(pr[0]) : `${f.pmin ?? 0} – ${f.pmax ?? '∞'}`]); }
+  for (const k of FKEYS) for (const v of f[k] || []) chips.push([k + ':' + v, vName(v)]);
+  return chips.length ? `<div class="fchips">${chips.map(([k, l]) => `<button class="fchip" data-funset="${esc(k)}">${esc(l)} <span aria-hidden="true">×</span></button>`).join('')}<button class="link" data-fclear>${esc(T_.fClear)}</button></div>` : '';
+}
+let fBase = [];
+function openFilters(base) {
+  fBase = base; loadFilterData();
+  const T_ = t(), f = state.f;
+  const radio = (name, val, label, on) => `<label class="fopt"><input type="radio" name="${name}" value="${esc(val)}" ${on ? 'checked' : ''}> ${esc(label)}</label>`;
+  const check = (name, val, label, on) => `<label class="fopt"><input type="checkbox" name="${name}" value="${esc(val)}" ${on ? 'checked' : ''}> ${esc(label)}</label>`;
+  const pKey = (PRICES.find(x => x[1] === (f.pmin ?? -1) && x[2] === (f.pmax ?? Infinity)) || [''])[0];
+  const custom = !pKey && (f.pmin != null || f.pmax != null);
+  // Details: only fields and values that listings here actually have.
+  const seen = {};
+  for (const p of base) { const a = attrOf(p); if (a) for (const k of FKEYS) if (a[k]) for (const v of Array.isArray(a[k]) ? a[k] : [a[k]]) (seen[k] = seen[k] || new Set()).add(v); }
+  const details = FKEYS.filter(k => seen[k]).map(k => {
+    const order = ADEF && ADEF.fields[k] && ADEF.fields[k].v || [];
+    const vals = [...seen[k]].sort((a, b) => (order.indexOf(a) + 1 || 999) - (order.indexOf(b) + 1 || 999));
+    return `<fieldset><legend>${esc(kName(k))}</legend>${vals.map(v => check('a_' + k, v, vName(v), (f[k] || []).includes(v))).join('')}</fieldset>`;
+  }).join('');
+  const hasPhys = base.some(p => p.kind === 'physical'), hasDig = base.some(p => p.kind !== 'physical');
+  const html = `<div class="fback" data-fclose></div><aside class="fdlg" role="dialog" aria-modal="true" aria-labelledby="fdlgT"><div class="fhead"><h2 id="fdlgT">${esc(T_.fAll)}</h2><button class="fx" data-fclose aria-label="${esc(T_.fCancel)}">×</button></div>
+    <form id="fform"><fieldset><legend>${esc(T_.fOffers)}</legend>${check('free', '1', T_.freeShip, f.free)}${check('sale', '1', T_.fSale, f.sale)}${check('pers', '1', T_.fPers, f.pers)}</fieldset>
+    ${state.cc ? `<fieldset><legend>${esc(T_.fLoc)}</legend>${radio('loc', '', T_.fAny, f.loc !== 'mine')}${radio('loc', 'mine', countryName(state.cc, lang), f.loc === 'mine')}</fieldset>` : ''}
+    ${hasPhys && hasDig ? `<fieldset><legend>${esc(T_.fFmt)}</legend>${radio('fmt', '', T_.hubAll || T_.all, !f.fmt)}${radio('fmt', 'physical', T_.fPhys, f.fmt === 'physical')}${radio('fmt', 'digital', T_.fDig, f.fmt === 'digital')}</fieldset>` : ''}
+    <fieldset><legend>${esc(T_.fPrice)} (${esc(fCur())})</legend>${radio('price', '', T_.fAnyPrice, !pKey && !custom)}${PRICES.map(x => radio('price', x[0], priceLabel(x[0]), pKey === x[0])).join('')}
+      <div class="fminmax"><input name="pmin" inputmode="decimal" placeholder="${esc(T_.fMin)}" aria-label="${esc(T_.fMin)}" value="${custom && f.pmin != null ? f.pmin : ''}"><span>–</span><input name="pmax" inputmode="decimal" placeholder="${esc(T_.fMax)}" aria-label="${esc(T_.fMax)}" value="${custom && f.pmax != null && f.pmax !== Infinity ? f.pmax : ''}"></div></fieldset>
+    ${details}</form>
+    <div class="ffoot"><button class="link" data-fclearform>${esc(T_.fClear)}</button><button class="ghostbtn" data-fclose>${esc(T_.fCancel)}</button><button class="btnp" data-fapply id="fApply">${esc(T_.fApply)}</button></div></aside>`;
+  let box = $('#fbox'); if (!box) { box = document.createElement('div'); box.id = 'fbox'; document.body.appendChild(box); }
+  box.innerHTML = html; document.body.style.overflow = 'hidden';
+  const live = () => { const n = applyF.call(null, fBase.filter(() => true)).length; };
+  $('#fform').addEventListener('input', () => { const save = state.f; state.f = readForm(); $('#fApply').textContent = T_.fShow.replace('{n}', applyF(fBase).length); state.f = save; });
+  $('#fdlgT').focus?.(); box.querySelector('input')?.focus();
+}
+function readForm() {
+  const fm = $('#fform'), g = n => fm.querySelector(`[name="${n}"]:checked`), f = {};
+  if (g('free')) f.free = true; if (g('sale')) f.sale = true; if (g('pers')) f.pers = true;
+  if (g('loc') && g('loc').value) f.loc = g('loc').value; if (g('fmt') && g('fmt').value) f.fmt = g('fmt').value;
+  const pr = g('price') && PRICES.find(x => x[0] === g('price').value);
+  const num = n => { const v = parseFloat((fm.querySelector(`[name="${n}"]`).value || '').replace(',', '.')); return isFinite(v) ? v : null; };
+  const mn = num('pmin'), mx = num('pmax');
+  if (mn != null || mx != null) { if (mn != null) f.pmin = mn; if (mx != null) f.pmax = mx; }
+  else if (pr) { f.pmin = pr[1]; if (pr[2] !== Infinity) f.pmax = pr[2]; }
+  for (const k of FKEYS) { const v = [...fm.querySelectorAll(`[name="a_${k}"]:checked`)].map(x => x.value); if (v.length) f[k] = v; }
+  return f;
+}
+function closeFilters() { const b = $('#fbox'); if (b) b.innerHTML = ''; document.body.style.overflow = ''; const o = $('[data-fopen]'); if (o) o.focus(); }
+document.addEventListener('click', e => {
+  if (e.target.closest('[data-fopen]')) { const c = state.cat, kinds = GROUPS[c] || [c]; openFilters((state.products || []).filter(p => kinds.includes(p.category) && (!state.sub || subOf(p) === state.sub))); return; }
+  if (e.target.closest('[data-fclose]')) { closeFilters(); return; }
+  if (e.target.closest('[data-fclearform]')) { e.preventDefault(); $('#fform').querySelectorAll('input').forEach(i => { if (i.type === 'checkbox') i.checked = false; else if (i.type === 'radio') i.checked = i.value === ''; else i.value = ''; }); $('#fform').dispatchEvent(new Event('input')); return; }
+  if (e.target.closest('[data-fapply]')) { state.f = readForm(); state.catPage = 0; closeFilters(); renderList(); return; }
+  const u = e.target.closest('[data-funset]');
+  if (u) { const k = u.dataset.funset, f = {...state.f}; if (k.includes(':')) { const [a, v] = k.split(':'); f[a] = (f[a] || []).filter(x => x !== v); } else if (k === 'price') { delete f.pmin; delete f.pmax; } else delete f[k]; state.f = f; state.catPage = 0; renderList(); return; }
+  if (e.target.closest('[data-fclear]')) { state.f = {}; state.catPage = 0; renderList(); }
+});
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('#fbox') && $('#fbox').innerHTML) closeFilters(); });
+
+// ---- Recently viewed (this browser only) -----------------------------------
+const recent = () => { try { return JSON.parse(localStorage.getItem('pc-recent') || '[]'); } catch { return []; } };
+function rememberView(id) { if (String(id).startsWith('sample-')) return; try { localStorage.setItem('pc-recent', JSON.stringify([id, ...recent().filter(x => x !== id)].slice(0, 24))); } catch {} }
+function bottomRows(cat) {
+  const T_ = t(), all = state.products || [], ids = recent();
+  const seen = ids.map(id => all.find(p => p.id === id)).filter(Boolean).slice(0, 6);
+  let html = '';
+  if (seen.length) {
+    html += `<section class="hubsec"><h2 class="sh2">${esc(T_.recentT)}</h2><div class="grid row1">${seen.map(card).join('')}</div></section>`;
+    const subs = new Set(seen.map(subOf)), cats = new Set(seen.map(p => p.category));
+    const like = all.filter(p => !ids.includes(p.id) && cats.has(p.category) && subs.has(subOf(p))).slice(0, 6);
+    if (like.length) html += `<section class="hubsec"><h2 class="sh2">${esc(T_.similarT)}</h2><div class="grid row1">${like.map(card).join('')}</div></section>`;
+  }
+  return html + `<nav class="crumbs left bottomcrumb" aria-label="Breadcrumb"><a href="#/" data-cat="">${esc(T_.allCats)}</a><span aria-hidden="true">/</span><a href="${catHref(cat)}">${esc(T_.grp[cat] || cat)}</a>${state.sub ? `<span aria-hidden="true">/</span><span>${esc((subsIn(cat).find(x => x.k === state.sub) || {n: {}}).n[lang] || (subsIn(cat).find(x => x.k === state.sub) || {n: {en: state.sub}}).n.en || state.sub)}</span>` : ''}</nav>`;
 }
 
 // Category details the seller filled in (web/src/attrs.js; field names: /attrs.json).
@@ -733,7 +874,7 @@ function card(p) {
   const art = p._img ? sampleArt(p) : `<img alt="" data-img="${esc(p.id)}" loading="lazy" hidden>`;
   const link = '#/p/' + encodeURIComponent(p.id);
   return `<a class="item" href="${link}"><div class="im">${art}${favBtn(p)}</div><h3>${esc(p.title)}</h3>` +
-    `<div class="shop">${esc(t().by)} ${esc(p.store.name)}${p._img ? ' · ' + t().sample : ''}</div>${stars(p.rating_avg, p.rating_count)}<div class="price">${price(p)}</div></a>`;
+    `<div class="shop">${esc(t().by)} ${esc(p.store.name)}${p._img ? ' · ' + t().sample : ''}</div>${stars(p.rating_avg, p.rating_count)}<div class="price">${price(p)}</div>${p.kind === 'physical' && p.price_fiat && Number(p.shipping_fiat || 0) === 0 ? `<div class="fsb">${esc(t().freeShip)}</div>` : ''}</a>`;
 }
 function fillImages(root) {
   root.querySelectorAll('img[data-img]').forEach(async img => {
@@ -961,7 +1102,7 @@ async function renderProduct(id) {
   ${like.length ? `<section class="psec"><h2>${esc(T_.mayLike)}</h2><div class="grid">${like.map(card).join('')}</div></section>` : ''}
   ${listed ? `<p class="shop listed">${esc(T_.listedOn.replace('{n}', listed))}</p>` : ''}`;
   fillImages(main);
-  setupTranslate(p); showAttrs(p);
+  setupTranslate(p); showAttrs(p); rememberView(p.id);
   // Photos: load extra ones on demand.
   const photos = [photo0];
   let cur = 0;

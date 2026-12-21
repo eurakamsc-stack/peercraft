@@ -3,6 +3,8 @@
 // Kept here on the website, like the shop look, so no network change is needed:
 //   POST /api/attrs {store, product, secret, a}  -> KV "attr:<product>" = {store, a, at}
 //   GET  /api/attrs/<product>                     -> {a} (only if it belongs to the listing's shop)
+//   GET  /api/attrs                               -> {idx: {product: {s: store, a}}} for the site's filters
+//        (one KV key "attrs:index", rewritten on each save)
 // Signed with the shop's move secret. A listing's details can only be written by the shop that
 // wrote them first.
 
@@ -35,8 +37,9 @@ export async function saveAttrs(env, request, owns) {
   if (have && have.store !== b.store) return json({ error: "not your listing" }, 403);
   const a = clean(b.a);
   if (JSON.stringify(a).length > 6000) return json({ error: "too long" }, 400);
-  if (!Object.keys(a).length) { if (have) await env.MEMBERS.delete(k); return json({ ok: true }); }
+  if (!Object.keys(a).length) { if (have) await env.MEMBERS.delete(k); await index(env, b.product, null); return json({ ok: true }); }
   await env.MEMBERS.put(k, JSON.stringify({ store: b.store, a, at: Date.now() }));
+  await index(env, b.product, { s: b.store, a });
   return json({ ok: true });
 }
 
@@ -44,4 +47,14 @@ export async function getAttrs(env, product) {
   if (!ID.test(product || "")) return json({ error: "bad request" }, 400);
   const v = await env.MEMBERS.get("attr:" + product, { type: "json" });
   return json(v ? { store: v.store, a: v.a } : { a: null });
+}
+
+async function index(env, product, v) {
+  const idx = (await env.MEMBERS.get("attrs:index", { type: "json" })) || {};
+  if (v) idx[product] = v; else delete idx[product];
+  await env.MEMBERS.put("attrs:index", JSON.stringify(idx));
+}
+export async function attrsIndex(env) {
+  const idx = (await env.MEMBERS.get("attrs:index", { type: "json" })) || {};
+  return json({ idx });
 }

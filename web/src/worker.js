@@ -9,7 +9,7 @@
 import { restockCheck, restockCount, restockJoin, restockPreflight, restockStop } from "./restock.js";
 import { getLook, getLookImage, owns, saveLook, saveLookImage } from "./shoplook.js";
 import { freshPreflight, saveFresh, withFresh } from "./fresh.js";
-import { attrsPreflight, saveAttrs, getAttrs } from "./attrs.js";
+import { attrsPreflight, saveAttrs, getAttrs, attrsIndex } from "./attrs.js";
 import { movePreflight, movedMap, ownerMoves, shopKey, shopMove, shopMoved } from "./shopmove.js";
 import { fx } from "./fx.js";
 import { aiListing, aiPreflight, aiStatus } from "./ai.js";
@@ -221,6 +221,7 @@ export default {
     if (url.pathname === "/api/shop/move" && request.method === "POST") return shopMove(env, request, id => storeExists(env, id));
     if (url.pathname.startsWith("/api/attrs") && request.method === "OPTIONS") return attrsPreflight();
     if (url.pathname === "/api/attrs" && request.method === "POST") return saveAttrs(env, request, (st, sec) => owns(env, st, sec, id => storeExists(env, id)));
+    if (url.pathname === "/api/attrs" && request.method === "GET") return attrsIndex(env);
     if (url.pathname.startsWith("/api/attrs/") && request.method === "GET") return getAttrs(env, decodeURIComponent(url.pathname.slice(11)));
     if (url.pathname === "/api/shop/fresh" && request.method === "OPTIONS") return freshPreflight();
     if (url.pathname === "/api/shop/fresh" && request.method === "POST") return saveFresh(env, request, (st, sec) => owns(env, st, sec, id => storeExists(env, id)));

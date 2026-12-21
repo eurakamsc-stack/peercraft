@@ -194,13 +194,62 @@ X={
 XE={'furniture':'🪑','bedding':'🛏️','bathroom':'🛁','office':'🖇️','outdoor':'🌿','curtains':'🪟','spiritual':'🔮','dresses':'👗','skirts':'👖','sleep':'😴','swim':'👙','costumes':'🎭','belts':'🪢','gloves':'🧤','patches':'🏷️','fiber':'🧵','mixed':'✂️','kits':'📦','sewing':'🪡','stickers':'⭐','haircare':'💆','kparty':'🎈','wjewelry':'💍','wgifts':'🎁','women':'👚'}
 
 for c,v in X.items(): D[c]=D[c]+v
+
+X2={
+'jewelry':[
+ ('watches','Watches','Saat','Montres','Uhren','Relojes','Orologi','Relógios','Horloges','Zegarki','腕時計','watch montre saat uhr reloj orologio relógio horloge zegarek'),
+ ('jboxes','Jewelry boxes','Takı kutusu','Rangements pour bijoux','Schmuckkästchen','Joyeros','Portagioie','Porta-joias','Sieradendozen','Szkatułki','ジュエリーボックス','jewelry box boîte à bijoux takı kutusu organizer'),
+ ('cufflinks','Cufflinks & tie clips','Kol düğmesi ve kravat iğnesi','Boutons de manchette','Manschettenknöpfe','Gemelos','Gemelli','Abotoaduras','Manchetknopen','Spinki do mankietów','カフスボタン','cufflink manchette kol düğmesi tie clip'),
+],
+'bags':[
+ ('travel','Travel & luggage','Seyahat çantası','Bagages et voyage','Reisetaschen','Bolsos de viaje','Borse da viaggio','Malas e viagem','Reistassen','Torby podróżne','旅行バッグ','travel voyage seyahat luggage duffel weekender'),
+ ('beltbags','Belt bags','Bel çantası','Sacs bananes','Gürteltaschen','Riñoneras','Marsupi','Pochetes','Heuptassen','Nerki','ウエストバッグ','belt bag banane bel çantası fanny'),
+ ('makeupbags','Makeup bags','Makyaj çantası','Trousses de toilette','Kosmetiktaschen','Neceseres','Pochette trucchi','Nécessaires','Toilettassen','Kosmetyczki','化粧ポーチ','makeup trousse makyaj toiletry cosmetic'),
+],
+'bath':[
+ ('makeup','Makeup','Makyaj','Maquillage','Make-up','Maquillaje','Trucco','Maquiagem','Make-up','Makijaż','メイク','makeup maquillage makyaj lipstick rouge ruj'),
+ ('oils','Essential oils','Uçucu yağlar','Huiles essentielles','Ätherische Öle','Aceites esenciales','Oli essenziali','Óleos essenciais','Etherische oliën','Olejki eteryczne','エッセンシャルオイル','essential oil huile essentielle uçucu yağ'),
+ ('spa','Spa & relaxation','Spa ve rahatlama','Spa et relaxation','Spa & Entspannung','Spa y relajación','Spa e relax','Spa e relaxamento','Spa & ontspanning','Spa i relaks','スパ・リラックス','spa relax massage'),
+],
+'pets':[
+ ('pclothes','Pet clothing','Hayvan kıyafeti','Vêtements pour animaux','Tierkleidung','Ropa para mascotas','Abbigliamento per animali','Roupas para pets','Dierenkleding','Ubranka dla zwierząt','ペット服','pet sweater bandana manteau chien'),
+ ('carriers','Carriers & houses','Taşıma çantası ve kulübe','Transport et logis','Transport & Häuschen','Transportines y casitas','Trasportini e cucce','Transporte e casinhas','Draagtassen & huisjes','Transportery i domki','キャリー・ハウス','carrier house niche kulübe'),
+ ('pmemorial','Pet memorials','Anı ürünleri','Souvenirs d\'animaux','Tiergedenken','Recuerdos de mascotas','Ricordi per animali','Lembranças de pets','Gedenkstukken','Pamiątki po zwierzętach','メモリアル','memorial urn urne portrait'),
+],
+'handmade_art':[
+ ('glassart','Glass art','Cam sanatı','Art du verre','Glaskunst','Arte en vidrio','Arte del vetro','Arte em vidro','Glaskunst','Sztuka szkła','ガラスアート','glass verre cam stained vitrail'),
+ ('collectibles','Collectibles','Koleksiyon','Collections','Sammlerstücke','Coleccionables','Collezionismo','Colecionáveis','Verzamelobjecten','Kolekcje','コレクション','collectible koleksiyon'),
+ ('miniatures','Dolls & miniatures','Bebek ve minyatür','Poupées et miniatures','Puppen & Miniaturen','Muñecas y miniaturas','Bambole e miniature','Bonecas e miniaturas','Poppen & miniaturen','Lalki i miniatury','人形・ミニチュア','miniature dollhouse figurine'),
+],
+'electronics':[
+ ('cases','Cases & covers','Kılıflar','Étuis et housses','Hüllen','Fundas','Custodie','Capas','Hoesjes','Etui','ケース','case étui kılıf laptop sleeve'),
+ ('stickers_e','Stickers & skins','Çıkartma ve kaplama','Autocollants et skins','Sticker & Skins','Pegatinas y skins','Adesivi e skin','Adesivos e skins','Stickers & skins','Naklejki i skórki','ステッカー・スキン','skin sticker decal'),
+ ('car','Car accessories','Araba aksesuarları','Accessoires auto','Autozubehör','Accesorios de coche','Accessori auto','Acessórios para carro','Auto-accessoires','Akcesoria samochodowe','カー用品','car voiture araba'),
+],
+'accessories':[
+ ('aprons','Aprons','Önlük','Tabliers','Schürzen','Delantales','Grembiuli','Aventais','Schorten','Fartuchy','エプロン','apron tablier önlük'),
+ ('umbrellas','Umbrellas','Şemsiye','Parapluies','Regenschirme','Paraguas','Ombrelli','Guarda-chuvas','Paraplu\'s','Parasole','傘','umbrella parapluie şemsiye'),
+ ('masks','Masks','Maske','Masques','Masken','Máscaras','Maschere','Máscaras','Maskers','Maski','マスク','mask masque maske'),
+],
+'wedding':[
+ ('wattire','Wedding attire','Düğün kıyafeti','Tenues de mariage','Hochzeitskleidung','Ropa de boda','Abiti da cerimonia','Trajes de casamento','Trouwkleding','Stroje ślubne','ウェディングウェア','veil voile duvak gown'),
+],
+'toys':[
+ ('outdoor_t','Outdoor play','Dış mekân oyunları','Jeux de plein air','Draußen spielen','Juegos al aire libre','Giochi all\'aperto','Brincadeiras ao ar livre','Buitenspeelgoed','Zabawy na zewnątrz','外遊び','kite cerf-volant uçurtma outdoor'),
+],
+'home':[
+ ('food','Food & drinks','Yiyecek ve içecek','Nourriture et boissons','Essen & Trinken','Comida y bebida','Cibo e bevande','Comidas e bebidas','Eten & drinken','Jedzenie i napoje','食品・飲み物','tea thé çay coffee café kahve jam confiture reçel honey miel bal'),
+],
+}
+XE2={'watches':'⌚','jboxes':'🗃️','cufflinks':'👔','travel':'🧳','beltbags':'👝','makeupbags':'💄','makeup':'💄','oils':'🌿','spa':'🧖','pclothes':'🐾','carriers':'🏠','pmemorial':'🕊️','glassart':'🔷','collectibles':'🪙','miniatures':'🏠','cases':'💼','stickers_e':'🏷️','car':'🚗','aprons':'🧑‍🍳','umbrellas':'☂️','masks':'🎭','wattire':'👰','outdoor_t':'🪁','food':'🍯'}
+for c,v in X2.items(): D[c]=D[c]+v
 out={}
 for cat,subs in D.items():
   out[cat]=[{'k':s[0],'n':dict(zip(L,s[1:11])),'w':s[11].split()} for s in subs]
 open(os.path.join(os.path.dirname(__file__),'..','public','subcats.json'),'w').write(json.dumps(out,ensure_ascii=False,separators=(',',':')))
 print(len(out), sum(len(v) for v in out.values()))
 E={'rings':'💍','necklaces':'📿','earrings':'✨','bracelets':'🔗','anklets':'🦶','brooches':'📌','body':'💎','sets':'🎁','women':'👗','men':'👔','kidswear':'🧒','knit':'🧶','outer':'🧥','tshirts':'👕','womens':'👠','mens':'👞','kidshoes':'👟','slippers':'🩴','handbags':'👜','totes':'🛍️','backpacks':'🎒','wallets':'👛','pouches':'👝','wall':'🖼️','kitchen':'🍽️','lighting':'💡','pillows':'🛋️','storage':'🧺','plants':'🪴','mugs':'☕','plates':'🥣','vases':'🏺','figures':'🗿','scented':'🕯️','decor':'🕯️','holders':'🪔','melts':'🫧','quilts':'🛏️','table':'🧵','rugs':'🟫','macrame':'🪢','hair':'🎀','hats':'👒','scarves':'🧣','keychains':'🔑','sunglasses':'🕶️','paintings':'🎨','prints':'🖼️','photo':'📷','sculpture':'🗿','drawings':'✏️','soap':'🧼','skincare':'🧴','bathbombs':'🛁','fragrance':'🌸','booksb':'📚','zines':'📰','vinyl':'💿','films':'🎬','beads':'🔮','yarn':'🧶','fabric':'🧵','patterns':'📐','tools':'🛠️','cards':'💌','stationery':'📓','party':'🎉','wrap':'🎁','bridal':'👰','invites':'✉️','wdecor':'💐','favors':'🍬','baby':'🍼','kidsroom':'🧸','kclothes':'👚','learning':'🔤','plush':'🧸','wooden':'🪵','games':'🧩','dolls':'🪆','collars':'🐕','beds':'🛏️','ptoys':'🎾','ptreats':'🦴','phone':'📱','audio':'🎧','gadgets':'🔌','vjewelry':'💍','vclothing':'👗','vhome':'🏺','collect':'🪙','planners':'🗓️','social':'📱','cv':'📄','printables':'🖨️','fiction':'📖','guides':'🧭','tracks':'🎵','samples':'🎛️','script':'✒️','display':'🔠','digiprints':'🖼️','clipart':'🖍️','brushes':'🖌️','crafts':'✂️','business':'📈'}
-E.update(XE)
+E.update(XE); E.update(XE2)
 for v in out.values():
   for x in v: x['e']=E.get(x['k'],'✨')
 open(os.path.join(os.path.dirname(__file__),'..','public','subcats.json'),'w').write(json.dumps(out,ensure_ascii=False,separators=(',',':')))
