@@ -110,6 +110,14 @@ export async function checkout(env, request, node, origin) {
     "metadata[peercraft]": "1", "metadata[codes]": codes.map(c => c.slice(0, 64)).join(","),
     "payment_intent_data[description]": "PeerCraft: " + name,
   });
+  // Shops registered for sales tax (e.g. GST/QST over $30k in Québec): Stripe Tax on the shop's own
+  // account adds the right tax for the buyer's address (the shop's registrations, its 0.5% fee).
+  const look = await env.MEMBERS.get("look:" + store, { type: "json" }).catch(() => null);
+  if (look && look.tax && look.taxids && Object.keys(look.taxids).length) {
+    form.set("automatic_tax[enabled]", "true");
+    form.set("line_items[0][price_data][tax_behavior]", "exclusive");
+    form.set("billing_address_collection", "required");
+  }
   const r = await fetch("https://api.stripe.com/v1/checkout/sessions", { method: "POST",
     headers: { authorization: "Bearer " + env.STRIPE_CONNECT_KEY, "stripe-account": a.acct, "content-type": "application/x-www-form-urlencoded" }, body: form });
   const j = await r.json().catch(() => ({}));

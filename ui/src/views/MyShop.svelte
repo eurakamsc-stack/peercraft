@@ -20,6 +20,8 @@
   import LivePreview from "./LivePreview.svelte";
   import { emptyLook, loadLook, saveLook, type Look } from "../lib/look";
   import StripeConnect from "./StripeConnect.svelte";
+  import TaxSettings from "./TaxSettings.svelte";
+  import { taxProblem, type TaxInfo } from "../lib/tax";
   import ShopPage from "./ShopPage.svelte";
 
   let { api, filter = "", mode = "listings", part = "all", editShop = () => {}, saved = () => {}, nav = () => {} }: { api: Api; filter?: string; mode?: "listings" | "edit"; part?: ShopPart; editShop?: () => void; saved?: () => void; nav?: (v: "set-shipping" | "set-info") => void } = $props();
@@ -38,6 +40,8 @@
   // Klarna: switched on by the seller in their own Stripe account; we only show buyers that it is there.
   let klarna = $state(false);
   let klarnaWas = false;
+  let taxInfo = $state<TaxInfo>({ tax: false, c: "", p: "", ids: {} });
+  let taxWas = "";
   async function saveShopLook() {
     const l = $state.snapshot(shopLook) as Look;
     if (l.banner.kind === "collage" && l.banner.images.length < 2) throw new Error($t("lkNeed2"));
@@ -197,7 +201,7 @@
       const latest = await api.getStore(store.hash);
       if (latest) store = latest;
       products = (await api.productsForStore(store.hash)).sort((a, b) => b.time - a.time);
-      if (part === "pay") { const key = store.key; loadLook(key, true).then(l => { klarna = !!l?.klarna; klarnaWas = klarna; }); }
+      if (part === "pay") { const key = store.key; loadLook(key, true).then(l => { klarna = !!l?.klarna; klarnaWas = klarna; taxInfo = { tax: !!l?.tax, c: l?.taxc ?? "", p: l?.taxp ?? "", ids: { ...(l?.taxids ?? {}) } }; taxWas = JSON.stringify(taxInfo); }); }
       if (part === "info" && !lookReady) { const key = store.key; loadLook(key, true).then(l => { shopLook = l ?? emptyLook(); lookReady = true; }); }
       // File info only matters for digital items; fetch in the background so the page shows at once.
       for (const pr of products) if (pr.value.kind !== "physical") api.fileInfo(pr.hash).then(f => (files[pr.key] = f)).catch(() => {});
@@ -466,7 +470,9 @@
 
 
   async function saveStore() {
-    msg = ""; okMsg = ""; busy = true;
+    msg = ""; okMsg = "";
+    if (store && part === "pay") { const tp = taxProblem(taxInfo); if (tp) { msg = $t(tp as any); return; } }
+    busy = true;
     try {
       const v = {
         ...s, wallet_address: s.wallet_address.trim(), card_link: s.card_link.trim(),
@@ -500,8 +506,9 @@
     } catch (e: any) { msg = e?.message ?? String(e); }
     // Info & appearance: the shop look (colours, banners) is saved with the same button.
     if (store && part === "info" && lookReady && !msg) { try { await saveShopLook(); } catch (e: any) { msg = e?.message === "Failed to fetch" ? $t("lkOffline") : e?.message ?? String(e); } }
-    if (store && part === "pay" && !msg && klarna !== klarnaWas) {
-      try { const cur = (await loadLook(store.key, true)) ?? emptyLook(); await saveLook(store.key, { ...cur, klarna }); klarnaWas = klarna; }
+    if (store && part === "pay" && !msg && (klarna !== klarnaWas || JSON.stringify(taxInfo) !== taxWas)) {
+      try { const cur = (await loadLook(store.key, true)) ?? emptyLook(); const ti = $state.snapshot(taxInfo);
+        await saveLook(store.key, { ...cur, klarna, tax: ti.tax, taxc: ti.c, taxp: ti.p, taxids: ti.ids }); klarnaWas = klarna; taxWas = JSON.stringify(ti); }
       catch (e: any) { msg = e?.message === "Failed to fetch" ? $t("lkOffline") : e?.message ?? String(e); }
     }
     busy = false;
@@ -717,6 +724,7 @@
         <ol><li>{$t("klarnaS1")}</li><li>{$t("klarnaS2")}</li><li>{$t("klarnaS3")}</li></ol>
         <p class="muted">{$t("klarnaFee")}</p>
       </details>
+      <TaxSettings bind:value={taxInfo} />
     {/if}
     <label>{$t("paypalMe")}<input bind:value={s.paypal_me} placeholder="paypal.me/yourname" spellcheck="false" /></label>
     <label>{$t("pickupPlace")}<input bind:value={s.pickup} maxlength="200" placeholder={$t("pickupPh")} /></label>

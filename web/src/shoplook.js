@@ -49,6 +49,11 @@ function clean(l) {
     banner: { kind: images.length ? kind : "one", images },
     featured: { layout: f.layout === "mixed" ? "mixed" : "row", items: (Array.isArray(f.items) ? f.items : []).map(link).filter(Boolean).slice(0, 5) },
     klarna: l.klarna === true,
+    tax: l.tax === true,
+    taxc: /^[A-Z]{2}$/.test(l.taxc || "") ? l.taxc : "",
+    taxp: /^[A-Z]{2}$/.test(l.taxp || "") ? l.taxp : "",
+    taxids: Object.fromEntries(Object.entries(l.taxids && typeof l.taxids === "object" ? l.taxids : {})
+      .filter(([k, v]) => /^[a-z]{2,6}$/.test(k) && typeof v === "string" && /^[A-Za-z0-9 .\/-]{1,40}$/.test(v.trim())).slice(0, 4).map(([k, v]) => [k, v.trim()])),
     at: Date.now(),
   };
 }
