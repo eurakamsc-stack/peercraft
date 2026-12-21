@@ -3,7 +3,8 @@
   import { fieldsFor, fieldName, valueName, UNITS, type Attrs } from "../lib/attrs";
   import { t, lang, fill } from "../lib/i18n";
   let { category, sub, attrs = $bindable() }: { category: string; sub: string; attrs: Attrs } = $props();
-  let fields = $derived(fieldsFor(category, sub));
+  // "What it is" for subcategory Other has its own box under the subcategory list.
+  let fields = $derived(fieldsFor(category, sub).filter(([k]) => k !== "other_kind"));
   const many = (k: string) => (Array.isArray(attrs[k]) ? (attrs[k] as string[]) : []);
   function toggle(k: string, v: string, max: number) {
     const l = many(k);

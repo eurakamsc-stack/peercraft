@@ -54,6 +54,7 @@ N = {k: row(v) for k, v in {
  'era':'Made in|Yapıldığı dönem|Époque|Entstehungszeit|Época|Epoca|Época|Periode|Okres|年代',
  'condition':'Condition|Durum|État|Zustand|Estado|Condizioni|Estado|Staat|Stan|状態',
  'files':'File types|Dosya türleri|Types de fichiers|Dateitypen|Tipos de archivo|Tipi di file|Tipos de arquivo|Bestandstypen|Typy plików|ファイル形式',
+ 'other_kind':'What it is|Ne olduğu|Ce que c\'est|Was es ist|Qué es|Che cos\'è|O que é|Wat het is|Co to jest|どんなものか',
  'software':'Opens with|Açıldığı program|S\'ouvre avec|Öffnet mit|Se abre con|Si apre con|Abre com|Opent met|Otwiera się w|対応ソフト',
 }.items()}
 # Translated values
@@ -148,7 +149,7 @@ F = {  # type, values, max
  'age': {'t':'many','v':['ag_0','ag_1','ag_3','ag_6','ag_12','ag_adult'],'max':6}, 'pet': {'t':'many','v':['p_dog','p_cat','p_bird','p_small','p_horse'],'max':5},
  'pet_size': {'t':'many','v':['XS','S','M','L','XL'],'max':5}, 'compatible': {'t':'text'},
  'era': {'t':'one','v':['Before 1900','1900s','1910s','1920s','1930s','1940s','1950s','1960s','1970s','1980s','1990s','2000s']}, 'condition': {'t':'one','v':['cd_new','cd_good','cd_worn']},
- 'files': {'t':'many','v':['PDF','PNG','JPG','SVG','DOCX','XLSX','Canva','PSD','MP3','WAV','MP4','OTF/TTF','ZIP'],'max':6}, 'software': {'t':'text'},
+ 'files': {'t':'many','v':['PDF','PNG','JPG','SVG','DOCX','XLSX','Canva','PSD','MP3','WAV','MP4','OTF/TTF','ZIP'],'max':6}, 'software': {'t':'text'}, 'other_kind': {'t':'text'},
 }
 GIFT = ['occasion','holiday','recipient']
 C = {  # fields per category (shown in this order)

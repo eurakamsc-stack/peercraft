@@ -466,7 +466,8 @@ function subOf(p) {
   const tg = (p.tags || []).find(x => x.startsWith('sub:'));
   let k = tg ? tg.slice(4) : '';
   if (!k) k = guessSub(p.category, p.title, p.tags || []);
-  if (Object.keys(SUBS).length) subCache.set(p.id, k);
+  // Not in any fixed subcategory (or the seller chose "Other"): it goes under Other.
+  if (Object.keys(SUBS).length) { if (!k || !(SUBS[p.category] || []).some(x => x.k === k)) k = 'other'; subCache.set(p.id, k); }
   return k;
 }
 // Same as guessSub in ui/src/lib/subcats.ts: the word that comes first in the title (then tags) wins.
@@ -480,16 +481,16 @@ function guessSub(cat, title, tags) {
   return '';
 }
 const HUB2 = {
-  en: {hubMakers: 'Meet the makers', hubSeeAll: 'See all', hubMore: 'Show more ({n})', hubLess: 'Show less', hubAllIn: 'All in {c}'},
-  tr: {hubMakers: 'Üreticilerle tanış', hubSeeAll: 'Hepsini gör', hubMore: 'Daha fazla ({n})', hubLess: 'Daha az', hubAllIn: '{c}: tüm ürünler'},
-  de: {hubMakers: 'Lerne die Macher kennen', hubSeeAll: 'Alle ansehen', hubMore: 'Mehr zeigen ({n})', hubLess: 'Weniger zeigen', hubAllIn: 'Alles in {c}'},
-  fr: {hubMakers: 'Les créateurs', hubSeeAll: 'Tout voir', hubMore: 'Voir plus ({n})', hubLess: 'Voir moins', hubAllIn: 'Tout {c}'},
-  es: {hubMakers: 'Conoce a los creadores', hubSeeAll: 'Ver todo', hubMore: 'Ver más ({n})', hubLess: 'Ver menos', hubAllIn: 'Todo en {c}'},
-  it: {hubMakers: 'Conosci i creatori', hubSeeAll: 'Vedi tutto', hubMore: 'Mostra altro ({n})', hubLess: 'Mostra meno', hubAllIn: 'Tutto in {c}'},
-  pt: {hubMakers: 'Conheça quem faz', hubSeeAll: 'Ver tudo', hubMore: 'Ver mais ({n})', hubLess: 'Ver menos', hubAllIn: 'Tudo em {c}'},
-  nl: {hubMakers: 'Maak kennis met de makers', hubSeeAll: 'Alles bekijken', hubMore: 'Meer tonen ({n})', hubLess: 'Minder tonen', hubAllIn: 'Alles in {c}'},
-  pl: {hubMakers: 'Poznaj twórców', hubSeeAll: 'Zobacz wszystko', hubMore: 'Pokaż więcej ({n})', hubLess: 'Pokaż mniej', hubAllIn: 'Wszystko: {c}'},
-  ja: {hubMakers: '作り手に会う', hubSeeAll: 'すべて見る', hubMore: 'もっと見る（{n}）', hubLess: '閉じる', hubAllIn: '{c}のすべて'},
+  en: {hubOther: 'Other', hubMakers: 'Meet the makers', hubSeeAll: 'See all', hubMore: 'Show more ({n})', hubLess: 'Show less', hubAllIn: 'All in {c}'},
+  tr: {hubOther: 'Diğer', hubMakers: 'Üreticilerle tanış', hubSeeAll: 'Hepsini gör', hubMore: 'Daha fazla ({n})', hubLess: 'Daha az', hubAllIn: '{c}: tüm ürünler'},
+  de: {hubOther: 'Sonstiges', hubMakers: 'Lerne die Macher kennen', hubSeeAll: 'Alle ansehen', hubMore: 'Mehr zeigen ({n})', hubLess: 'Weniger zeigen', hubAllIn: 'Alles in {c}'},
+  fr: {hubOther: 'Autres', hubMakers: 'Les créateurs', hubSeeAll: 'Tout voir', hubMore: 'Voir plus ({n})', hubLess: 'Voir moins', hubAllIn: 'Tout {c}'},
+  es: {hubOther: 'Otros', hubMakers: 'Conoce a los creadores', hubSeeAll: 'Ver todo', hubMore: 'Ver más ({n})', hubLess: 'Ver menos', hubAllIn: 'Todo en {c}'},
+  it: {hubOther: 'Altro', hubMakers: 'Conosci i creatori', hubSeeAll: 'Vedi tutto', hubMore: 'Mostra altro ({n})', hubLess: 'Mostra meno', hubAllIn: 'Tutto in {c}'},
+  pt: {hubOther: 'Outros', hubMakers: 'Conheça quem faz', hubSeeAll: 'Ver tudo', hubMore: 'Ver mais ({n})', hubLess: 'Ver menos', hubAllIn: 'Tudo em {c}'},
+  nl: {hubOther: 'Overig', hubMakers: 'Maak kennis met de makers', hubSeeAll: 'Alles bekijken', hubMore: 'Meer tonen ({n})', hubLess: 'Minder tonen', hubAllIn: 'Alles in {c}'},
+  pl: {hubOther: 'Inne', hubMakers: 'Poznaj twórców', hubSeeAll: 'Zobacz wszystko', hubMore: 'Pokaż więcej ({n})', hubLess: 'Pokaż mniej', hubAllIn: 'Wszystko: {c}'},
+  ja: {hubOther: 'その他', hubMakers: '作り手に会う', hubSeeAll: 'すべて見る', hubMore: 'もっと見る（{n}）', hubLess: '閉じる', hubAllIn: '{c}のすべて'},
 };
 for (const l in HUB2) Object.assign(T[l], HUB2[l]);
 let CATINFO = {};
@@ -505,6 +506,7 @@ function goCat(c, sb) {
 function subsIn(cat) {
   const seen = new Set(), out = [];
   for (const k of GROUPS[cat] || [cat]) for (const sb of SUBS[k] || []) if (!seen.has(sb.k)) { seen.add(sb.k); out.push(sb); }
+  if (out.length) out.push({k: 'other', n: {[lang]: t().hubOther}, e: '✨'});
   return out;
 }
 const subLabel = sb => sb.n[lang] || sb.n.en;
@@ -548,7 +550,7 @@ function hubHead(cat, all) {
   const inCat = all.filter(p => kinds.includes(p.category));
   const subs = subsIn(cat).map(sb => ({key: sb.k, label: subLabel(sb), e: sb.e || '✨', ps: inCat.filter(x => subOf(x) === sb.k)}));
   // Subcategories that have listings come first, the rest keep their fixed order.
-  const tiles = [...subs.filter(x => x.ps.length), ...subs.filter(x => !x.ps.length)];
+  const tiles = [...subs.filter(x => x.ps.length && x.key !== 'other'), ...subs.filter(x => x.key === 'other' && x.ps.length), ...subs.filter(x => !x.ps.length && x.key !== 'other')];
   const bg = HUB_COLORS[CATS.indexOf(cat) % HUB_COLORS.length];
   const info = (CATINFO[cat] || {})[lang] || (CATINFO[cat] || {}).en || T_.hubSub;
   const circle = x => `<a class="hubc" href="${catHref(cat, x.key)}"><span class="hubi">${x.ps[0] ? `<img alt="" data-img="${esc(x.ps[0].id)}" hidden>` : `<i>${esc(x.e)}</i>`}</span><span class="hubl">${esc(x.label)} <span aria-hidden="true">→</span></span></a>`;
@@ -558,7 +560,7 @@ function hubHead(cat, all) {
     (tiles.length ? `<div class="hubrow">${shown.map(circle).join('')}</div>${more}` : '') + '</section>';
   if (!inCat.length) return html + `<p class="hubempty">${esc(T_.hubEmpty)}</p>`;
   html += makers(inCat);
-  const rows = subs.filter(x => x.ps.length).sort((a, b) => b.ps.length - a.ps.length);
+  const rows = subs.filter(x => x.ps.length && x.key !== 'other').sort((a, b) => b.ps.length - a.ps.length);
   if (rows.length > 1) html += rows.slice(0, 3).map(x => `<section class="hubsec"><div class="shbar"><h2 class="sh2">${esc(x.label)}</h2><a class="seeall" href="${catHref(cat, x.key)}">${esc(T_.hubSeeAll)} (${x.ps.length}) →</a></div>` +
     `<div class="grid row1">${sortCat(x.ps).slice(0, 6).map(card).join('')}</div></section>`).join('');
   return html + catGrid(inCat, T_.hubAllIn.replace('{c}', T_.grp[cat] || cat));

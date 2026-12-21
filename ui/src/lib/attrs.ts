@@ -13,7 +13,7 @@ export const UNITS = D.units;
 
 /** Field keys for a category + subcategory, in order, no repeats. */
 export function fieldsFor(category: string, sub: string): [string, Field][] {
-  const keys = [...(D.cats[category] ?? []), ...(D.subs[sub] ?? [])];
+  const keys = [...(sub === "other" ? ["other_kind"] : []), ...(D.cats[category] ?? []), ...(D.subs[sub] ?? [])];
   return [...new Set(keys)].filter(k => D.fields[k]).map(k => [k, D.fields[k]]);
 }
 export const fieldName = (f: Field, lang: string) => f.n[lang] ?? f.n.en;

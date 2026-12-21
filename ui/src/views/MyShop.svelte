@@ -146,7 +146,7 @@
   let sub = $state("");
   let attrs = $state<Attrs>({});
   // A subcategory belongs to one category: picking another category clears it.
-  $effect(() => { if (sub && !subsOf(p.category).some(x => x.k === sub)) sub = ""; });
+  $effect(() => { if (sub && sub !== "other" && !subsOf(p.category).some(x => x.k === sub)) sub = ""; });
   let firstChoices = $derived([...new Set(opts[0].values.split(",").map(v => v.trim().slice(0, 40)).filter(Boolean))].slice(0, 30));
   // "Write it for me from the photos": fill every field the AI could take from the seller's notes;
   // empty answers leave what the seller already typed.
@@ -510,7 +510,7 @@
       const value: Product = {
         ...p, section: sections.includes(p.section) ? p.section : "", options: cleanOptions(),
         price_hot: p.price_hot.trim(), price_fiat: takesFiat ? p.price_fiat.trim() : "", ...extra, store_hash: store!.hash,
-        tags: [...(subsOf(p.category).some(x => x.k === sub) ? ["sub:" + sub] : []), ...cleanTags(more.tags).filter(x => !x.startsWith("sub:"))].slice(0, 13),
+        tags: [...(sub === "other" || subsOf(p.category).some(x => x.k === sub) ? ["sub:" + sub] : []), ...cleanTags(more.tags).filter(x => !x.startsWith("sub:"))].slice(0, 13),
         personalization: more.pers.trim().slice(0, 200),
         personalization_required: !!more.pers.trim() && more.persReq,
         extra_personalization: more.pers.trim() ? more.persExtra.map(f => ({ prompt: f.prompt.trim().slice(0, 200), required: f.required })).filter(f => f.prompt).slice(0, 4) : [],
@@ -952,7 +952,10 @@
       <label>{$t("description")}<textarea bind:value={p.description} rows="6" maxlength="5000"></textarea></label>
       <label>{$t("category")}<select bind:value={p.category}>{#each cats as c}<option value={c}>{$t(c)}</option>{/each}</select></label>
       {#if subsOf(p.category).length}
-        <label>{$t("subcategory")}<select bind:value={sub}><option value="">{$t("subChoose")}</option>{#each subsOf(p.category) as x}<option value={x.k}>{subName(x, $lang)}</option>{/each}</select></label>
+        <label>{$t("subcategory")}<select bind:value={sub}><option value="">{$t("subChoose")}</option>{#each subsOf(p.category) as x}<option value={x.k}>{subName(x, $lang)}</option>{/each}<option value="other">{$t("subOther")}</option></select></label>
+        {#if sub === "other"}
+          <label>{$t("subOtherWhat")}<input value={(attrs.other_kind as string) ?? ""} oninput={e => (attrs.other_kind = e.currentTarget.value)} maxlength="80" placeholder={$t("subOtherPh")} /></label>
+        {/if}
       {/if}
       <label>{$t("tagsLabel")}<input bind:value={more.tags} placeholder={$t("tagsPh")} /></label>
       <p class="muted small">{fill($t("tagsHelp"), cleanTags(more.tags).length)}</p>
