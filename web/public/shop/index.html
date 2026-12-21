@@ -55,8 +55,19 @@ header{position:sticky}.top{position:relative}
 .hubband.flat{padding-bottom:42px}.hubband>*{text-align:center;margin-left:auto!important;margin-right:auto!important}.hubband h1{font-family:Georgia,'Times New Roman',serif;font-weight:500;font-size:clamp(34px,4.6vw,60px);margin:0 0 10px;letter-spacing:-.01em}.hubband p{margin:0 auto;max-width:70ch;font-size:clamp(16px,1.5vw,20px);font-weight:600}
 .hubrow{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:26px 18px;margin-top:-110px;padding-bottom:10px}
 .hubc{all:unset;cursor:pointer;display:grid;justify-items:center;gap:12px;text-align:center}.hubc:focus-visible{outline:3px solid var(--ink);outline-offset:4px;border-radius:12px}
-.hubi{width:100%;max-width:220px;aspect-ratio:1;border-radius:50%;overflow:hidden;background:#f0efea;display:grid;place-items:center;box-shadow:0 2px 10px #0001}.hubi img{width:100%;height:100%;object-fit:cover}.hubi i{font-style:normal;font-size:clamp(40px,5vw,72px);opacity:.85}
+.hubi{width:100%;max-width:170px;aspect-ratio:1;border-radius:50%;overflow:hidden;background:#f0efea;display:grid;place-items:center;box-shadow:0 2px 10px #0001}.hubi img{width:100%;height:100%;object-fit:cover}.hubi i{font-style:normal;font-size:clamp(40px,5vw,72px);opacity:.85}
 .hubc:hover .hubi{transform:scale(1.03)}.hubi{transition:transform .2s}.hubc.on .hubi{outline:4px solid var(--ink);outline-offset:3px}.hubl{font-weight:600;font-size:16px}
+.hubc{text-decoration:none;color:inherit}.hubmore{text-align:center;margin:6px 0 10px}.hubmore button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:10px 22px;font:inherit;font-weight:600;cursor:pointer}
+.hubsec{margin:34px 0 6px}.seeall{font-weight:600;color:inherit}.grid.row1{grid-template-columns:repeat(6,minmax(0,1fr));padding-bottom:6px}@media(max-width:1100px){.grid.row1{grid-template-columns:repeat(3,minmax(0,1fr))}}@media(max-width:620px){.grid.row1{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.makers{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-top:10px}@media(max-width:900px){.makers{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.maker{display:block;border:1px solid var(--line);border-radius:16px;overflow:hidden;color:inherit;text-decoration:none;background:#fff}.maker:hover{box-shadow:0 4px 16px #0002}
+.mpics{display:grid;grid-template-columns:2fr 1fr;grid-template-rows:1fr 1fr;aspect-ratio:16/9;gap:2px;background:#f0efea}.mpics>*{width:100%;height:100%;object-fit:cover;min-height:0}.mpics>:first-child{grid-row:1/3}
+.mwho{display:flex;gap:12px;align-items:center;padding:12px 14px}.mwho b{display:block}.mwho .count{display:block;font-size:14px;color:var(--soft)}
+.mlogo{width:48px;height:48px;border-radius:10px;overflow:hidden;flex:none;display:grid;place-items:center;background:#e9dccb;font-weight:700}.mlogo img{width:100%;height:100%;object-fit:cover}
+.catbar{margin-top:34px}.crumbs.left{justify-content:flex-start;margin:22px 0 8px}
+.subhead h1{font-family:Georgia,'Times New Roman',serif;font-weight:500;font-size:clamp(30px,3.6vw,46px);margin:0 0 14px}
+.subchips{display:flex;gap:14px;overflow-x:auto;padding:4px 2px 12px;scrollbar-width:thin}.subchip{flex:none;width:118px;display:grid;justify-items:center;gap:8px;text-align:center;color:inherit;text-decoration:none;font-weight:600;font-size:14px}
+.subchip .hubi{max-width:96px}.subchip .hubi i{font-size:40px}.subchip.on .hubi{outline:3px solid var(--ink);outline-offset:3px}
 .hubempty{background:#f0efea;border-radius:16px;padding:28px;text-align:center;color:var(--soft);margin:24px 0 40px}
 @media (max-width:900px){.hubrow{grid-template-columns:repeat(3,minmax(0,1fr))}}@media (max-width:520px){.hubrow{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:22px 16px;padding-block:12px 40px}
@@ -467,20 +478,100 @@ function guessSub(cat, title, tags) {
   }
   return '';
 }
+const HUB2 = {
+  en: {hubMakers: 'Meet the makers', hubSeeAll: 'See all', hubMore: 'Show more ({n})', hubLess: 'Show less', hubAllIn: 'All in {c}'},
+  tr: {hubMakers: 'Üreticilerle tanış', hubSeeAll: 'Hepsini gör', hubMore: 'Daha fazla ({n})', hubLess: 'Daha az', hubAllIn: '{c}: tüm ürünler'},
+  de: {hubMakers: 'Lerne die Macher kennen', hubSeeAll: 'Alle ansehen', hubMore: 'Mehr zeigen ({n})', hubLess: 'Weniger zeigen', hubAllIn: 'Alles in {c}'},
+  fr: {hubMakers: 'Les créateurs', hubSeeAll: 'Tout voir', hubMore: 'Voir plus ({n})', hubLess: 'Voir moins', hubAllIn: 'Tout {c}'},
+  es: {hubMakers: 'Conoce a los creadores', hubSeeAll: 'Ver todo', hubMore: 'Ver más ({n})', hubLess: 'Ver menos', hubAllIn: 'Todo en {c}'},
+  it: {hubMakers: 'Conosci i creatori', hubSeeAll: 'Vedi tutto', hubMore: 'Mostra altro ({n})', hubLess: 'Mostra meno', hubAllIn: 'Tutto in {c}'},
+  pt: {hubMakers: 'Conheça quem faz', hubSeeAll: 'Ver tudo', hubMore: 'Ver mais ({n})', hubLess: 'Ver menos', hubAllIn: 'Tudo em {c}'},
+  nl: {hubMakers: 'Maak kennis met de makers', hubSeeAll: 'Alles bekijken', hubMore: 'Meer tonen ({n})', hubLess: 'Minder tonen', hubAllIn: 'Alles in {c}'},
+  pl: {hubMakers: 'Poznaj twórców', hubSeeAll: 'Zobacz wszystko', hubMore: 'Pokaż więcej ({n})', hubLess: 'Pokaż mniej', hubAllIn: 'Wszystko: {c}'},
+  ja: {hubMakers: '作り手に会う', hubSeeAll: 'すべて見る', hubMore: 'もっと見る（{n}）', hubLess: '閉じる', hubAllIn: '{c}のすべて'},
+};
+for (const l in HUB2) Object.assign(T[l], HUB2[l]);
+let CATINFO = {};
+fetch('/cathub.json').then(r => r.json()).then(d => { CATINFO = d; if (state.cat && !state.store && !location.hash.startsWith('#/p/')) renderList(); }).catch(() => {});
+const catHref = (c, sb) => c ? '#/c/' + c + (sb ? '/' + sb : '') : '#/';
+// Category pages: #/c/<group> is a guide page (band + round subcategory pictures, makers, a row per
+// subcategory, then everything with sort and pages); #/c/<group>/<sub> is one subcategory.
+function goCat(c, sb) {
+  state.cat = c || ''; state.sub = sb || ''; state.catPage = 0; renderCats();
+  const h = catHref(state.cat, state.sub);
+  if (location.hash === h || (!state.cat && location.hash.length <= 2)) { renderList(); scrollTo(0, 0); } else location.hash = h;
+}
+function subsIn(cat) {
+  const seen = new Set(), out = [];
+  for (const k of GROUPS[cat] || [cat]) for (const sb of SUBS[k] || []) if (!seen.has(sb.k)) { seen.add(sb.k); out.push(sb); }
+  return out;
+}
+const subLabel = sb => sb.n[lang] || sb.n.en;
+function sortCat(list) {
+  const rank = new Map((state.products || []).map((p, i) => [p.id, i]));
+  const pr = p => Number(p.price_fiat || p.price_hot || 0);
+  const pop = p => p.rating_count * (p.rating_avg || 0) * 100 - (rank.get(p.id) || 0);
+  const cmp = {pop: (a, b) => pop(b) - pop(a), new: (a, b) => rank.get(a.id) - rank.get(b.id), old: (a, b) => rank.get(b.id) - rank.get(a.id),
+    low: (a, b) => pr(a) - pr(b), high: (a, b) => pr(b) - pr(a)}[state.catSort || 'new'];
+  return cmp ? [...list].sort(cmp) : list;
+}
+function catGrid(list, title) {
+  const T_ = t(), PER = 48, pages = Math.max(1, Math.ceil(list.length / PER));
+  const pg = Math.min(Math.max(0, state.catPage || 0), pages - 1), sort = state.catSort || 'new';
+  const sorter = `<label class="ssort">${esc(T_.sortBy)} <select id="catSort">${[['pop', T_.sPopular], ['new', T_.sNew], ['old', T_.sOld], ['low', T_.sLow], ['high', T_.sHigh]]
+    .map(([k, l]) => `<option value="${k}" ${k === sort ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></label>`;
+  const pager = pages > 1 ? `<nav class="pager" aria-label="${esc(T_.pageOf.replace('{n}', pg + 1).replace('{m}', pages))}">
+    <button data-cpage="${pg - 1}" ${pg ? '' : 'disabled'} aria-label="${esc(T_.prevPage)}">‹</button>
+    ${Array.from({length: pages}, (_, i) => `<button data-cpage="${i}" aria-current="${i === pg ? 'page' : 'false'}">${i + 1}</button>`).join('')}
+    <button data-cpage="${pg + 1}" ${pg < pages - 1 ? '' : 'disabled'} aria-label="${esc(T_.nextPage)}">›</button></nav>` : '';
+  const items = sortCat(list).slice(pg * PER, pg * PER + PER);
+  return `<div class="shbar catbar" id="catAll"><h2 class="sh2">${esc(title)} <small>(${list.length})</small></h2>${sorter}</div>` +
+    `<div class="grid">${items.length ? items.map(card).join('') : `<div class="empty">${t().none}</div>`}</div>${pager}`;
+}
+function makers(inCat) {
+  const by = new Map();
+  for (const p of inCat) { const m = by.get(p.store.id) || {st: p.store, ps: []}; m.ps.push(p); by.set(p.store.id, m); }
+  const list = [...by.values()].sort((a, b) => b.ps.length - a.ps.length).slice(0, 4);
+  if (!list.length) return '';
+  const one = ({st, ps}) => {
+    const rated = ps.filter(p => p.rating_count), n = rated.reduce((a, p) => a + p.rating_count, 0);
+    const avg = n ? rated.reduce((a, p) => a + p.rating_avg * p.rating_count, 0) / n : 0;
+    const logo = st.logo && st.logo.startsWith('data:image/') ? `<img src="${esc(st.logo)}" alt="">` : `<span>${esc((st.name || '?').trim().charAt(0).toUpperCase())}</span>`;
+    const pics = ps.slice(0, 3).map(p => p._img ? sampleArt(p) : `<img alt="" data-img="${esc(p.id)}" loading="lazy" hidden>`).join('');
+    return `<a class="maker" href="#/s/${encodeURIComponent(st.id)}"><div class="mpics">${pics}</div><div class="mwho"><span class="mlogo">${logo}</span><div><b>${esc(st.name)}</b>${stars(avg, n)}<span class="count">${t().count(ps.length)}</span></div></div></a>`;
+  };
+  return `<section class="hubsec"><h2 class="sh2">${esc(t().hubMakers)}</h2><div class="makers">${list.map(one).join('')}</div></section>`;
+}
 function hubHead(cat, all) {
   const T_ = t(), kinds = GROUPS[cat] || [cat];
   const inCat = all.filter(p => kinds.includes(p.category));
-  const seen = new Set(), tiles = [];
-  for (const k of kinds) for (const sb of SUBS[k] || []) {
-    if (seen.has(sb.k) || tiles.length >= 12) continue;
-    seen.add(sb.k);
-    tiles.push({key: sb.k, label: sb.n[lang] || sb.n.en, e: sb.e || '✨', p: inCat.find(x => subOf(x) === sb.k)});
-  }
+  const subs = subsIn(cat).map(sb => ({key: sb.k, label: subLabel(sb), e: sb.e || '✨', ps: inCat.filter(x => subOf(x) === sb.k)}));
+  // Subcategories that have listings come first, the rest keep their fixed order.
+  const tiles = [...subs.filter(x => x.ps.length), ...subs.filter(x => !x.ps.length)];
   const bg = HUB_COLORS[CATS.indexOf(cat) % HUB_COLORS.length];
-  const circle = x => `<button class="hubc${state.sub === x.key ? ' on' : ''}" data-sub="${esc(x.key)}"><span class="hubi">${x.p ? `<img alt="" data-img="${esc(x.p.id)}" hidden>` : `<i>${esc(x.e)}</i>`}</span><span class="hubl">${esc(x.label)} <span aria-hidden="true">→</span></span></button>`;
-  return `<section class="hub" style="--hub:${bg};--hubt:${textOn(bg)}"><div class="hubband${tiles.length ? '' : ' flat'}"><h1>${esc(T_.grp[cat] || cat)}</h1><p>${esc(T_.hubSub)}</p></div>` +
-    (tiles.length ? `<div class="hubrow">${tiles.map(circle).join('')}</div>` : '') +
-    (inCat.length ? '' : `<p class="hubempty">${esc(T_.hubEmpty)}</p>`) + '</section>';
+  const info = (CATINFO[cat] || {})[lang] || (CATINFO[cat] || {}).en || T_.hubSub;
+  const circle = x => `<a class="hubc" href="${catHref(cat, x.key)}"><span class="hubi">${x.ps[0] ? `<img alt="" data-img="${esc(x.ps[0].id)}" hidden>` : `<i>${esc(x.e)}</i>`}</span><span class="hubl">${esc(x.label)} <span aria-hidden="true">→</span></span></a>`;
+  const SHOW = 12, open = state.hubOpen === cat, shown = open ? tiles : tiles.slice(0, SHOW);
+  const more = tiles.length > SHOW ? `<div class="hubmore"><button data-hubmore="${esc(cat)}">${esc(open ? T_.hubLess : T_.hubMore.replace('{n}', tiles.length - SHOW))}</button></div>` : '';
+  let html = `<section class="hub" style="--hub:${bg};--hubt:${textOn(bg)}"><div class="hubband${tiles.length ? '' : ' flat'}"><h1>${esc(T_.grp[cat] || cat)}</h1><p>${esc(info)}</p></div>` +
+    (tiles.length ? `<div class="hubrow">${shown.map(circle).join('')}</div>${more}` : '') + '</section>';
+  if (!inCat.length) return html + `<p class="hubempty">${esc(T_.hubEmpty)}</p>`;
+  html += makers(inCat);
+  const rows = subs.filter(x => x.ps.length).sort((a, b) => b.ps.length - a.ps.length);
+  if (rows.length > 1) html += rows.slice(0, 3).map(x => `<section class="hubsec"><div class="shbar"><h2 class="sh2">${esc(x.label)}</h2><a class="seeall" href="${catHref(cat, x.key)}">${esc(T_.hubSeeAll)} (${x.ps.length}) →</a></div>` +
+    `<div class="grid row1">${sortCat(x.ps).slice(0, 6).map(card).join('')}</div></section>`).join('');
+  return html + catGrid(inCat, T_.hubAllIn.replace('{c}', T_.grp[cat] || cat));
+}
+function subPage(cat, key, all) {
+  const T_ = t(), kinds = GROUPS[cat] || [cat];
+  const inCat = all.filter(p => kinds.includes(p.category));
+  const subs = subsIn(cat), me = subs.find(x => x.k === key);
+  const list = inCat.filter(p => subOf(p) === key);
+  const crumbs = `<nav class="crumbs left" aria-label="Breadcrumb"><a href="#/" data-cat="">${esc(T_.home)}</a><span aria-hidden="true">›</span><a href="${catHref(cat)}">${esc(T_.grp[cat] || cat)}</a><span aria-hidden="true">›</span><span aria-current="page">${esc(me ? subLabel(me) : key)}</span></nav>`;
+  const chip = sb => { const p = inCat.find(x => subOf(x) === sb.k);
+    return `<a class="subchip${sb.k === key ? ' on' : ''}" href="${catHref(cat, sb.k)}" ${sb.k === key ? 'aria-current="page"' : ''}><span class="hubi">${p ? `<img alt="" data-img="${esc(p.id)}" hidden>` : `<i>${esc(sb.e || '✨')}</i>`}</span><span>${esc(subLabel(sb))}</span></a>`; };
+  return crumbs + `<div class="subhead"><h1>${esc(me ? subLabel(me) : key)}</h1></div><div class="subchips">${subs.map(chip).join('')}</div>` +
+    catGrid(list, me ? subLabel(me) : key);
 }
 
 async function setupTranslate(p) {
@@ -639,9 +730,12 @@ function renderList() {
   }
   const list = visible();
   if (state.store) { renderShop(note); return; }
-  const hub = state.cat && !state.fav && !state.q.trim() ? hubHead(state.cat, state.products) : '';
-  if (hub && !list.length) { main.innerHTML = note + hub + (state.sub ? `<div class="empty" style="margin:20px 0 40px">${t().none}</div>` : ''); fillImages(main); return; }
-  main.innerHTML = note + hub + `<div class="intro">${state.fav ? `<div><h1>${t().favTitle}</h1><p>${t().favEmpty}</p></div>` : `<h1 class="sr">${esc(t().title)}</h1><span></span>`}<span class="count">${t().count(list.length)}</span></div>` +
+  if (state.cat && !state.fav && !state.q.trim()) {
+    main.innerHTML = note + (state.sub ? subPage(state.cat, state.sub, state.products) : hubHead(state.cat, state.products));
+    document.title = (t().grp[state.cat] || state.cat) + ' · PeerCraft';
+    fillImages(main); return;
+  }
+  main.innerHTML = note + `<div class="intro">${state.fav ? `<div><h1>${t().favTitle}</h1><p>${t().favEmpty}</p></div>` : `<h1 class="sr">${esc(t().title)}</h1><span></span>`}<span class="count">${t().count(list.length)}</span></div>` +
     `<div class="grid">${list.length ? list.map(card).join('') : `<div class="empty">${t().none}</div>`}</div>`;
   fillImages(main);
 }
@@ -811,7 +905,7 @@ async function renderProduct(id) {
   const logo = st.logo && st.logo.startsWith('data:image/') ? `<img src="${esc(st.logo)}" alt="">` : `<span>${esc((st.name || '?').charAt(0).toUpperCase())}</span>`;
   const catName = T_.cat[p.category] || p.category;
   const listed = p.updated_at ? new Date(p.updated_at / 1000).toLocaleDateString(lang, {day: 'numeric', month: 'long', year: 'numeric'}) : '';
-  main.innerHTML = `<nav class="crumbs" aria-label="Breadcrumb"><a href="#/">${esc(T_.home)}</a><span aria-hidden="true">›</span><a href="#/" data-cat="${esc(groupOf(p.category))}">${esc(catName)}</a></nav>
+  main.innerHTML = `<nav class="crumbs" aria-label="Breadcrumb"><a href="#/">${esc(T_.home)}</a><span aria-hidden="true">›</span><a href="${catHref(groupOf(p.category))}">${esc(catName)}</a></nav>
   <div class="pp2">
     <div class="gal ${thumbs ? '' : 'one'}">${thumbs}
       <div class="stage">${arrows ? `<button class="arrow" data-step="-1" aria-label="${esc(T_.prev)}">‹</button>` : ''}<div class="im" id="mainPh">${photo0 ? `<img src="${esc(photo0)}" alt="${esc(p.title)}">` : ''}${favBtn(p)}</div>${arrows ? `<button class="arrow" data-step="1" aria-label="${esc(T_.next)}">›</button>` : ''}</div>
@@ -1082,6 +1176,8 @@ function route() {
   const o = location.hash.match(/^#\/order\/([0-9a-f]{32,128})$/);
   if (o && API) return renderOrder(o[1]);
   if (location.hash === '#/orders') return renderOrders();
+  const cm = location.hash.match(/^#\/c\/([a-z_]+)(?:\/([a-z0-9_]+))?$/);
+  if (cm) { const c = cm[1] in GROUPS ? cm[1] : ''; if (c !== state.cat || (cm[2] || '') !== state.sub) state.catPage = 0; state.cat = c; state.sub = c ? cm[2] || '' : ''; renderCats(); }
   const sm = location.hash.match(/^#\/s\/(.+)$/);
   const ns = sm ? decodeURIComponent(sm[1]) : '';
   if (ns !== state.store) { state.section = ''; state.shopQ = ''; state.shopTab = 'items'; state.shopPage = 0; }
@@ -1110,10 +1206,7 @@ $('#curSel').addEventListener('change', e => { try { localStorage.setItem('pc-cu
 $('#langSel').addEventListener('change', e => {
   lang = e.target.value; try { localStorage.setItem('pc-lang', lang); localStorage.setItem('pc-lang-manual', '1'); } catch {} applyLang();
 });
-function pickCat(c) {
-  state.cat = c; state.sub = ''; renderCats(); closePanel();
-  if (location.hash.length > 2) location.hash = '#/'; else renderList();
-}
+function pickCat(c) { closePanel(); goCat(c, ''); }
 function closePanel() { $('#catPanel').hidden = true; $('#catBtn').setAttribute('aria-expanded', 'false'); }
 $('#catBtn').addEventListener('click', e => {
   e.stopPropagation();
@@ -1126,8 +1219,9 @@ $('#catPanel').addEventListener('click', e => { const b = e.target.closest('[dat
 document.addEventListener('click', e => { if (!e.target.closest('#catPanel')) closePanel(); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#catPanel').hidden) { closePanel(); $('#catBtn').focus(); } });
 $('#main').addEventListener('click', e => {
-  const c = e.target.closest('.crumbs [data-cat]'); if (c) { state.cat = c.dataset.cat; state.sub = ''; renderCats(); return; }
-  const h = e.target.closest('[data-sub]'); if (h) { state.sub = state.sub === h.dataset.sub ? '' : h.dataset.sub; renderList(); return; }
+  const c = e.target.closest('.crumbs [data-cat]'); if (c) { e.preventDefault(); goCat(c.dataset.cat, ''); return; }
+  const hm = e.target.closest('[data-hubmore]'); if (hm) { state.hubOpen = state.hubOpen === hm.dataset.hubmore ? '' : hm.dataset.hubmore; renderList(); return; }
+  const cp = e.target.closest('[data-cpage]'); if (cp && !cp.disabled) { state.catPage = Number(cp.dataset.cpage); renderList(); const h = $('#catAll'); if (h) h.scrollIntoView({block: 'start'}); return; }
   const b = e.target.closest('[data-fav]'); if (!b) return;
   e.preventDefault(); e.stopPropagation();
   const id = b.dataset.fav; favs.has(id) ? favs.delete(id) : favs.add(id); saveFavs();
@@ -1135,9 +1229,9 @@ $('#main').addEventListener('click', e => {
 });
 $('#cats').addEventListener('click', e => {
   const b = e.target.closest('[data-cat]'); if (!b) return;
-  state.cat = b.dataset.cat; state.sub = ''; renderCats();
-  if (location.hash.length > 2) location.hash = '#/'; else renderList();
+  goCat(b.dataset.cat, '');
 });
+document.addEventListener('change', e => { if (e.target.id === 'catSort') { state.catSort = e.target.value; state.catPage = 0; renderList(); } });
 $('#searchForm').addEventListener('submit', e => { e.preventDefault(); if (location.hash.length > 2) location.hash = '#/'; else renderList(); });
 $('#q').addEventListener('input', e => { state.q = e.target.value; if (!location.hash.startsWith('#/p/')) renderList(); });
 addEventListener('hashchange', () => { route(); $('#main').focus({preventScroll: true}); scrollTo(0, 0); });
