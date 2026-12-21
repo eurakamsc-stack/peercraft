@@ -4,6 +4,7 @@
   import Visibility from "./views/Visibility.svelte";
   import OptionsPage from "./views/OptionsPage.svelte";
   import { onMount } from "svelte";
+  import { toast } from "./lib/toast";
   import { startCarry } from "./lib/carry";
   import { loadMoved, registerShop } from "./lib/movekey";
   import { myShop } from "./lib/backup";
@@ -290,6 +291,7 @@
     {/if}
   </main>
 </div>
+<div class="savedtoast" role="status" aria-live="polite">{#if $toast}<span>✓ {$t("savedOk")}</span>{/if}</div>
 {#if !inManager}<Footer go={(v: View) => { shopFilter = ""; go(v); }} />{/if}
 
 <style>
@@ -354,4 +356,7 @@
     .mgr main { padding: 24px 16px 64px; }
   }
   @media (max-width: 640px) { .top { flex-wrap: wrap; } .search { order: 3; flex-basis: 100%; max-width: none; } .langsel { margin-left: auto; } }
+  .savedtoast { position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%); z-index: 1000; pointer-events: none; }
+  .savedtoast span { display: inline-block; background: #1e6b34; color: #fff; font-weight: 700; padding: 12px 22px; border-radius: 999px; box-shadow: 0 6px 24px rgba(0,0,0,.25); animation: tin .2s ease-out; }
+  @keyframes tin { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 </style>

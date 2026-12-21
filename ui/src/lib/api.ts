@@ -1,3 +1,4 @@
+import { isWrite, saved } from "./toast";
 import { isMoved } from "./movekey";
 import { freshProduct, freshStore } from "./fresh";
 import type { ActionHash, AgentPubKey, AppClient, Link, Record } from "@holochain/client";
@@ -234,7 +235,9 @@ export function api(client: AppClient) {
     payload = plain(payload);
     for (let i = 0; ; i++) {
       try {
-        return (await client.callZome({ role_name: "marketplace", zome_name: "marketplace", fn_name, payload })) as T;
+        const out = (await client.callZome({ role_name: "marketplace", zome_name: "marketplace", fn_name, payload })) as T;
+        if (isWrite(fn_name)) saved();
+        return out;
       } catch (e: any) {
         const m = String(e?.message ?? e);
         const notReady = /signer undefined/i.test(m);

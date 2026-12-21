@@ -1,3 +1,4 @@
+import { saved } from "./toast";
 // Shop appearance (free for every shop): colour theme, slideshow / collage banner,
 // featured area layout. Stored on the PeerCraft site (web/src/shoplook.js), proven
 // with the shop's move secret (movekey.ts), so it works without a breaking update.
@@ -38,6 +39,7 @@ export async function saveLook(storeId: string, look: Look): Promise<Look> {
   const j = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(j.error || `HTTP ${r.status}`);
   cache.set(storeId, j.look);
+  saved();
   return j.look;
 }
 

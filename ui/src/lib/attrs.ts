@@ -1,3 +1,4 @@
+import { saved } from "./toast";
 // Category details for a listing ("Details" in the listing form): which fields show depends on
 // the category and subcategory (web/public/attrs.json, shared with the website). Saved on the
 // PeerCraft site next to the listing (web/src/attrs.js), signed with the shop's move secret,
@@ -43,7 +44,7 @@ export async function loadAttrs(productId: string, storeId: string): Promise<Att
 }
 export async function saveAttrs(storeId: string, productId: string, a: Attrs): Promise<void> {
   await fetch(`${SITE}/api/attrs`, { method: "POST", headers: { "content-type": "application/json" },
-    body: JSON.stringify({ store: storeId, product: productId, secret: moveSecret(), a }) }).catch(() => {});
+    body: JSON.stringify({ store: storeId, product: productId, secret: moveSecret(), a }) }).then(r => { if (r.ok) saved(); }).catch(() => {});
 }
 
 /** [field name, value text] rows to show on a product page, in the visitor's language. */
