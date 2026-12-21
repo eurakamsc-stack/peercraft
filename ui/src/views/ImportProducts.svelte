@@ -3,6 +3,9 @@
   import { imageToDataUrl } from "../lib/files";
   import { t } from "../lib/i18n";
   import { detectColumns, parseCsv, toDrafts, toFiat, toHot, type Draft, type Field } from "../lib/importer";
+  import { b64 } from "../lib/api";
+  import { loadAttrs, saveAttrs } from "../lib/attrs";
+  import { guessSub } from "../lib/subcats";
 
   let { api, store, done }: { api: Api; store: Item<Store>; done: () => void } = $props();
 
@@ -15,6 +18,15 @@
   let rate = $state("");      // optional: 1 CSV currency = ? HOT
   let shipping = $state("0");
   let days = $state("3");
+  // Not in Etsy's file: the shipping profile and personalisation are asked here once for all rows.
+  type ShipProfile = { name: string; shipping_fiat: string; shipping_hot: string; ships_to: string; processing_days: string };
+  const readLS = <T,>(k: string, d: T): T => { try { return JSON.parse(localStorage.getItem(k) || "") ?? d; } catch { return d; } };
+  const profiles: ShipProfile[] = (() => { const all = [...readLS<ShipProfile[]>("peercraft.shipProfiles", []), ...readLS<ShipProfile[]>("peercraft.profiles", [])]; return all.filter((x, i) => x && x.name && all.findIndex(y => y.name === x.name) === i); })();
+  let profName = $state("");
+  let prof = $derived(profiles.find(x => x.name === profName) ?? null);
+  $effect(() => { if (prof) { shipping = prof.shipping_fiat || "0"; days = prof.processing_days || "0"; } });
+  let persPrompt = $state("");
+  let persCount = $derived(drafts.filter(d => d.include && d.pers).length);
   let busy = $state(false);
   let progress = $state(0);
   let msg = $state("");
@@ -84,6 +96,16 @@
       const k = same_(p.value.title);
       existing.set(k, [...(existing.get(k) ?? []), p]);
     }
+    const shipsTo = prof ? prof.ships_to.toUpperCase().split(/[^A-Z]+/).filter(c => c.length === 2) : [];
+    const prompt = (persPrompt.trim() || $t("impPersPh")).slice(0, 200);
+    const profileOf = readLS<Record<string, string>>("peercraft.shipProfileOf", {});
+    const storeId = b64(store.hash);
+    /** Materials go to the listing's details (kept on the website), only if not filled yet. */
+    const addMaterials = async (key: string, m: string) => {
+      if (!m) return;
+      const a = await loadAttrs(key, storeId);
+      if (!a.material) await saveAttrs(storeId, key, { ...a, material: m });
+    };
     for (const d of chosen) {
       try {
         const copies = existing.get(same_(d.title));
@@ -100,11 +122,19 @@
             }
             if (!(v.tags?.length) && d.tags.length) { v.tags = [...d.tags]; changed = true; }
             if ((!v.category || v.category === "other") && d.category !== "other") { v.category = d.category; changed = true; }
+            if (!(v.options?.length) && d.options.length) { v.options = d.options.map(o => ({ ...o, values: [...o.values] })); v.option_prices = []; v.option_stock = []; changed = true; }
+            if (!v.personalization && d.pers) { v.personalization = prompt; v.personalization_required = false; changed = true; }
+            if (prof && v.kind === "physical") {
+              const next = { ships_to: shipsTo, processing_days: Math.min(90, Math.max(0, Number(prof.processing_days) || 0)), shipping_fiat: v.price_fiat ? (prof.shipping_fiat.trim() || "0") : v.shipping_fiat };
+              if (JSON.stringify([v.ships_to ?? [], v.processing_days ?? 0, v.shipping_fiat ?? ""]) !== JSON.stringify([next.ships_to, next.processing_days, next.shipping_fiat])) { Object.assign(v, next); changed = true; }
+              profileOf[have.key] = prof.name;
+            }
             if (changed) {
               const latest = await api.latestProduct(have.hash);
               await api.updateProduct(have.hash, latest?.signed_action.hashed.hash ?? have.hash, v);
               updated++;
             }
+            await addMaterials(have.key, d.materials);
           }
           progress++;
           continue;
@@ -113,18 +143,24 @@
         if (d.image && !img) noImage++;
         const images = (await Promise.all(d.images.map(cover))).filter(Boolean).slice(0, 4);
         const price_fiat = fiat(d), price_hot = hot(d);
-        await api.createProduct({
+        const sub = guessSub(d.category, d.title, d.tags);
+        const made = await api.createProduct({
           store_hash: store.hash, title: d.title, description: d.description,
-          price_hot, price_fiat, category: d.category, cover_image: img, images, tags: [...d.tags],
+          price_hot, price_fiat, category: d.category, cover_image: img, images,
+          tags: [...d.tags.slice(0, sub ? 12 : 13), ...(sub ? ["sub:" + sub] : [])],
+          options: d.options.map(o => ({ ...o, values: [...o.values] })),
+          personalization: d.pers ? prompt : "", personalization_required: false,
           ...(kind === "physical"
-            ? { kind: "physical", stock: d.quantity, ships_to: [], processing_days: Math.min(90, Math.max(0, Number(days) || 0)),
+            ? { kind: "physical", stock: d.quantity, ships_to: shipsTo, processing_days: Math.min(90, Math.max(0, Number(days) || 0)),
                 shipping_fiat: price_fiat ? ship : "", shipping_hot: price_hot ? "0" : "" }
             : { kind: "digital", stock: null, ships_to: [], processing_days: 0, shipping_fiat: "", shipping_hot: "" }),
         });
+        if (made) { await addMaterials(made.key, d.materials); if (prof && kind === "physical") profileOf[made.key] = prof.name; }
         ok++;
       } catch (e: any) { failed++; firstError ||= `${d.title}: ${e?.message ?? String(e)}`; }
       progress++;
     }
+    try { localStorage.setItem("peercraft.shipProfileOf", JSON.stringify(profileOf)); } catch {}
     busy = false;
     report = $t(kind === "physical" ? "impDonePhys" : "impDone").replace("{n}", String(ok)) + (updated ? " " + $t("impUpdated").replace("{n}", String(updated)) : "") + (noImage ? " " + $t("impNoImg").replace("{n}", String(noImage)) : "");
     if (failed) msg = $t("impFailed").replace("{n}", String(failed)) + " " + firstError;
@@ -162,12 +198,22 @@
       <p class="small muted">{$t("impConv").replace("{a}", currency).replace("{b}", shopCur)}</p>
     {/if}
     {#if kind === "physical"}
+      {#if profiles.length}
+        <label>{$t("impProfile")}
+          <select bind:value={profName}><option value="">{$t("impNoProfile")}</option>{#each profiles as sp}<option value={sp.name}>{sp.name}</option>{/each}</select>
+        </label>
+      {/if}
       <div class="row2">
         <label>{$t("shippingFiat")} ({shopCur})<input bind:value={shipping} inputmode="decimal" placeholder="0" /></label>
         <label>{$t("processing")}<input bind:value={days} inputmode="numeric" placeholder="3" /></label>
       </div>
       <p class="small muted">{$t("impShipHelp")}</p>
     {/if}
+    <div class="pers">
+      <b>{$t("impPersT")}</b>
+      <p class="small muted">{$t("impPersHelp").replace("{n}", String(persCount))}</p>
+      <label>{$t("impPersAsk")}<input bind:value={persPrompt} maxlength="200" placeholder={$t("impPersPh")} /></label>
+    </div>
     <details>
       <summary>{$t("impHotOpt")}</summary>
       <label class="rate">1 {currency} = <input bind:value={rate} inputmode="decimal" placeholder="?" /> HOT</label>
@@ -175,12 +221,13 @@
     </details>
 
     <div class="scroll"><table>
-      <thead><tr><th></th><th>{$t("title")}</th><th>{$t("category")}</th><th>{currency}</th><th>{shopCur}</th>{#if kind === "physical"}<th>{$t("stockCol")}</th>{/if}{#if rate.trim()}<th>HOT</th>{/if}</tr></thead>
+      <thead><tr><th></th><th>{$t("title")}</th><th>{$t("impPersCol")}</th><th>{$t("category")}</th><th>{currency}</th><th>{shopCur}</th>{#if kind === "physical"}<th>{$t("stockCol")}</th>{/if}{#if rate.trim()}<th>HOT</th>{/if}</tr></thead>
       <tbody>
         {#each drafts as d}
           <tr class:off={!d.include}>
             <td><input type="checkbox" bind:checked={d.include} aria-label={d.title} /></td>
-            <td>{d.title}</td>
+            <td>{d.title}{#if d.options.length}<div class="small muted">{d.options.map(o => `${o.name}: ${o.values.length}`).join(" · ")}</div>{/if}</td>
+            <td class="c"><input type="checkbox" bind:checked={d.pers} aria-label={$t("impPersCol")} /></td>
             <td><select bind:value={d.category}>{#each kind === "physical" ? PHYSICAL_CATEGORIES : DIGITAL_CATEGORIES as c}<option value={c}>{$t(c)}</option>{/each}</select></td>
             <td>{Number.isFinite(d.price) ? d.price : "?"}</td>
             <td>{fiat(d) || "—"}</td>
@@ -206,6 +253,9 @@
   .map { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 10px; margin-top: 10px; }
   .rate { display: flex; align-items: center; gap: 8px; font-weight: 600; }
   .rate input { width: 120px; }
+  .pers { display: grid; gap: 6px; border: 1px solid var(--line, #ddd); border-radius: 12px; padding: 12px 14px; }
+  .pers input { width: 100%; }
+  td.c { text-align: center; }
   .kinds { display: flex; gap: 22px; flex-wrap: wrap; font-weight: 600; }
   .kinds label { display: flex; align-items: center; gap: 8px; }
   .row2 { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; }

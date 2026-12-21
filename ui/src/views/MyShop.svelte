@@ -320,7 +320,10 @@
     await moveToSection(list, bulkSec === "__none" ? "" : bulkSec); picked = []; bulkSec = "";
   }
   // Bulk edit: add tags, change prices by a percentage, apply a shipping profile.
-  let bulkAct = $state<"" | "tags" | "price" | "ship">("");
+  let bulkAct = $state<"" | "tags" | "price" | "ship" | "pers">("");
+  let bulkPersMode = $state<"on" | "off">("on");
+  let bulkPersText = $state("");
+  let bulkPersReq = $state(false);
   let bulkTags = $state("");
   let bulkPct = $state("");
   let bulkProf = $state("");
@@ -347,6 +350,9 @@
           processing_days: Math.min(90, Math.max(0, Number(prof.processing_days) || 0)),
           shipping_fiat: v.price_fiat ? (prof.shipping_fiat.trim() || "0") : v.shipping_fiat,
         };
+        else if (bulkAct === "pers") value = bulkPersMode === "off"
+          ? { ...v, personalization: "", personalization_required: false, extra_personalization: [] }
+          : { ...v, personalization: (bulkPersText.trim() || $t("impPersPh")).slice(0, 200), personalization_required: bulkPersReq };
         if (!value) continue;
         await saveProductValue(pr, value);
         if (bulkAct === "ship" && prof) profileOf[pr.key] = prof.name;
@@ -780,6 +786,7 @@
           <option value="tags">{$t("bulkTags")}</option>
           <option value="price">{$t("bulkPrice")}</option>
           <option value="ship" disabled={!profiles.length}>{$t("bulkShip")}</option>
+          <option value="pers">{$t("bulkPers")}</option>
         </select>
         <button class="ghost sm dangerb" disabled={!picked.length} onclick={removePicked}>{$t("delete")}{picked.length ? ` (${picked.length})` : ""}</button>
       </div>
@@ -792,10 +799,14 @@
           {:else if bulkAct === "price"}
             <label class="inl"><input bind:value={bulkPct} inputmode="decimal" placeholder="10" aria-label={$t("bulkPrice")} />%</label>
             <span class="small muted">{$t("bulkPriceHelp")}</span>
+          {:else if bulkAct === "pers"}
+            <label class="inl"><input type="radio" bind:group={bulkPersMode} value="on" /> {$t("bulkPersOn")}</label>
+            {#if bulkPersMode === "on"}<input bind:value={bulkPersText} maxlength="200" placeholder={$t("impPersPh")} aria-label={$t("bulkPersOn")} /><label class="inl"><input type="checkbox" bind:checked={bulkPersReq} /> {$t("bulkPersReq")}</label>{/if}
+            <label class="inl"><input type="radio" bind:group={bulkPersMode} value="off" /> {$t("bulkPersOff")}</label>
           {:else}
             <select bind:value={bulkProf} aria-label={$t("bulkShip")}><option value="">{$t("chooseProfile")}</option>{#each profiles as sp}<option value={sp.name}>{sp.name}</option>{/each}</select>
           {/if}
-          <button type="submit" class="btn sm" disabled={busy || (bulkAct === "tags" ? !bulkTags.trim() : bulkAct === "price" ? !Number(bulkPct.replace(",", ".")) : !bulkProf)}>{$t("apply")}</button>
+          <button type="submit" class="btn sm" disabled={busy || (bulkAct === "tags" ? !bulkTags.trim() : bulkAct === "price" ? !Number(bulkPct.replace(",", ".")) : bulkAct === "pers" ? false : !bulkProf)}>{$t("apply")}</button>
           <button type="button" class="link" onclick={() => (bulkAct = "")}>{$t("cancel")}</button>
         </form>
       {/if}

@@ -78,6 +78,13 @@ header{position:sticky}.top{position:relative}
 .fminmax{display:flex;gap:8px;align-items:center;margin-top:8px}.fminmax input{width:100%;border:1px solid var(--line);border-radius:10px;padding:9px 12px;font:inherit}
 .ffoot{display:flex;gap:10px;align-items:center;justify-content:flex-end;padding:14px 22px;border-top:1px solid var(--line)}.ffoot .link{margin-right:auto;background:none;border:0;text-decoration:underline;cursor:pointer;font:inherit}
 .btnp{background:var(--ink);color:#fff;border:0;border-radius:999px;padding:11px 22px;font:inherit;font-weight:700;cursor:pointer}.ffoot .ghostbtn{cursor:pointer;font:inherit}
+.cartn{position:absolute;top:2px;right:0;min-width:18px;height:18px;border-radius:9px;background:var(--brand);color:#fff;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;padding:0 4px;box-sizing:border-box}.cartn[hidden]{display:none}
+.addcart{width:100%;margin-top:10px;background:none;cursor:pointer;font:inherit;font-weight:700;font-size:16px}.acmsg{margin:10px 0 0;font-size:14px;background:var(--tint);border-radius:10px;padding:10px 12px}.acmsg a{font-weight:700;color:var(--ink)}
+.cartw{max-width:1100px;margin:0 auto 60px}.carth{font-family:'Iowan Old Style','Palatino Linotype',Palatino,Georgia,serif;font-weight:400;font-size:34px;margin:26px 0 4px}.cartmore{max-width:260px;margin-top:18px}
+.cgroup{border:1px solid var(--line);border-radius:16px;padding:18px 22px;margin-top:22px}.cgroup h2 a{color:inherit}.ccols{display:grid;grid-template-columns:1.4fr 1fr;gap:28px}@media(max-width:800px){.ccols{grid-template-columns:1fr}}
+.cline{display:grid;grid-template-columns:96px 1fr auto;gap:14px;padding:12px 0;border-bottom:1px solid var(--line)}.cline:last-child{border-bottom:0}.cim{width:96px;height:96px;border-radius:12px;overflow:hidden;background:var(--card);display:block}.cim img{width:100%;height:100%;object-fit:cover}
+.cinfo{display:grid;gap:6px;align-content:start}.cinfo>a{color:var(--ink);text-decoration:none;font-weight:600}.crow{display:flex;gap:14px;align-items:center}.crow select{border:1px solid var(--line);border-radius:999px;padding:6px 12px;font:inherit}.linkbtn{background:none;border:0;padding:0;font:inherit;text-decoration:underline;cursor:pointer;color:var(--soft)}.cprice{font-weight:700;text-align:right}
+.cprice small{display:block;font-weight:400;margin-top:4px}.cside select{width:100%;font:inherit;border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:#fff}.csum{display:grid;gap:6px;font-size:15px}.csum>div{display:flex;justify-content:space-between}.csum [hidden]{display:none!important}
 .fsb{display:inline-block;align-self:flex-start;width:max-content;margin-top:4px;padding:2px 8px;border-radius:999px;background:#e6f4ea;color:#1e6b34;font-size:12px;font-weight:600}
 .bottomcrumb{margin:30px 0 40px;color:var(--soft)}
 .hubempty{background:#f0efea;border-radius:16px;padding:28px;text-align:center;color:var(--soft);margin:24px 0 40px}
@@ -212,6 +219,7 @@ footer.big{background:#1f3b33;color:#f3efe6;margin-top:56px}.fin{display:grid;gr
     <select id="langSel" class="langsel" aria-label="Language"></select>
     <select id="curSel" class="langsel cursel" aria-label="Currency" hidden></select>
     <a class="ico" id="favBtn" href="#/favorites" data-tt="favs"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-4.4-7.5-10.1A4.4 4.4 0 0 1 12 7.6a4.4 4.4 0 0 1 7.5 2.8c0 5.7-7.5 10.1-7.5 10.1z" fill="currentColor"/></svg><span class="dot" id="favDot" hidden></span></a>
+    <a class="ico" id="cartBtn" href="#/cart" data-tt="cart"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 4h2.2l2.3 11h10.8l2-8H6.6"/><circle cx="9.5" cy="19.5" r="1.4"/><circle cx="17" cy="19.5" r="1.4"/></svg><span class="cartn" id="cartN" hidden></span></a>
     <a class="ico" href="/#sellers" data-tt="sell"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 9.5 5.5 4h13L20 9.5M4 9.5h16M4 9.5a2.7 2.7 0 0 0 5.3 0 2.7 2.7 0 0 0 5.4 0 2.7 2.7 0 0 0 5.3 0M5.5 12.5V20h13v-7.5M10 20v-4.5h4V20"/></svg></a>
     <a class="get" id="getApp" data-t="getApp" href="/#download">Get the app</a>
   </div>
@@ -593,6 +601,9 @@ function subPage(cat, key, all) {
 
 const FTX = {"en": {"fAll": "All filters", "fApply": "Apply", "fCancel": "Cancel", "fClear": "Clear all", "fOffers": "Special offers", "fSale": "On sale", "fPers": "Can be personalised", "fLoc": "Shop location", "fAny": "Anywhere", "fFmt": "Item type", "fPhys": "Physical items", "fDig": "Digital downloads", "fPrice": "Price", "fAnyPrice": "Any price", "fUnder": "Under {n}", "fOver": "Over {n}", "fMin": "Min", "fMax": "Max", "recentT": "Recently viewed", "similarT": "Similar to what you viewed", "allCats": "All categories", "fShow": "Show {n} items"}, "tr": {"fAll": "Tüm filtreler", "fApply": "Uygula", "fCancel": "Vazgeç", "fClear": "Hepsini temizle", "fOffers": "Özel fırsatlar", "fSale": "İndirimde", "fPers": "Kişiselleştirilebilir", "fLoc": "Dükkânın yeri", "fAny": "Her yer", "fFmt": "Ürün türü", "fPhys": "Fiziksel ürünler", "fDig": "Dijital indirmeler", "fPrice": "Fiyat", "fAnyPrice": "Tüm fiyatlar", "fUnder": "{n} altı", "fOver": "{n} üstü", "fMin": "En az", "fMax": "En çok", "recentT": "Son baktıkların", "similarT": "Baktıklarına benzer", "allCats": "Tüm kategoriler", "fShow": "{n} ürünü göster"}, "de": {"fAll": "Alle Filter", "fApply": "Anwenden", "fCancel": "Abbrechen", "fClear": "Alle löschen", "fOffers": "Angebote", "fSale": "Im Angebot", "fPers": "Personalisierbar", "fLoc": "Standort des Shops", "fAny": "Überall", "fFmt": "Artikelart", "fPhys": "Physische Artikel", "fDig": "Digitale Downloads", "fPrice": "Preis", "fAnyPrice": "Alle Preise", "fUnder": "Unter {n}", "fOver": "Über {n}", "fMin": "Min.", "fMax": "Max.", "recentT": "Zuletzt angesehen", "similarT": "Ähnlich wie zuletzt angesehen", "allCats": "Alle Kategorien", "fShow": "{n} Artikel zeigen"}, "fr": {"fAll": "Tous les filtres", "fApply": "Appliquer", "fCancel": "Annuler", "fClear": "Tout effacer", "fOffers": "Offres spéciales", "fSale": "En promotion", "fPers": "Personnalisable", "fLoc": "Lieu de la boutique", "fAny": "Partout", "fFmt": "Type d’article", "fPhys": "Articles physiques", "fDig": "Téléchargements numériques", "fPrice": "Prix", "fAnyPrice": "Tous les prix", "fUnder": "Moins de {n}", "fOver": "Plus de {n}", "fMin": "Min", "fMax": "Max", "recentT": "Vus récemment", "similarT": "Proches de ce que vous avez vu", "allCats": "Toutes les catégories", "fShow": "Voir {n} articles"}, "es": {"fAll": "Todos los filtros", "fApply": "Aplicar", "fCancel": "Cancelar", "fClear": "Borrar todo", "fOffers": "Ofertas especiales", "fSale": "En oferta", "fPers": "Personalizable", "fLoc": "Ubicación de la tienda", "fAny": "Cualquier lugar", "fFmt": "Tipo de artículo", "fPhys": "Artículos físicos", "fDig": "Descargas digitales", "fPrice": "Precio", "fAnyPrice": "Cualquier precio", "fUnder": "Menos de {n}", "fOver": "Más de {n}", "fMin": "Mín.", "fMax": "Máx.", "recentT": "Vistos recientemente", "similarT": "Parecidos a lo que viste", "allCats": "Todas las categorías", "fShow": "Ver {n} artículos"}, "it": {"fAll": "Tutti i filtri", "fApply": "Applica", "fCancel": "Annulla", "fClear": "Cancella tutto", "fOffers": "Offerte speciali", "fSale": "In saldo", "fPers": "Personalizzabile", "fLoc": "Posizione del negozio", "fAny": "Ovunque", "fFmt": "Tipo di articolo", "fPhys": "Articoli fisici", "fDig": "Download digitali", "fPrice": "Prezzo", "fAnyPrice": "Qualsiasi prezzo", "fUnder": "Meno di {n}", "fOver": "Più di {n}", "fMin": "Min", "fMax": "Max", "recentT": "Visti di recente", "similarT": "Simili a quelli che hai visto", "allCats": "Tutte le categorie", "fShow": "Mostra {n} articoli"}, "pt": {"fAll": "Todos os filtros", "fApply": "Aplicar", "fCancel": "Cancelar", "fClear": "Limpar tudo", "fOffers": "Ofertas especiais", "fSale": "Em promoção", "fPers": "Personalizável", "fLoc": "Local da loja", "fAny": "Qualquer lugar", "fFmt": "Tipo de item", "fPhys": "Itens físicos", "fDig": "Downloads digitais", "fPrice": "Preço", "fAnyPrice": "Qualquer preço", "fUnder": "Menos de {n}", "fOver": "Mais de {n}", "fMin": "Mín.", "fMax": "Máx.", "recentT": "Vistos recentemente", "similarT": "Parecidos com o que você viu", "allCats": "Todas as categorias", "fShow": "Mostrar {n} itens"}, "nl": {"fAll": "Alle filters", "fApply": "Toepassen", "fCancel": "Annuleren", "fClear": "Alles wissen", "fOffers": "Aanbiedingen", "fSale": "In de uitverkoop", "fPers": "Personaliseerbaar", "fLoc": "Locatie van de winkel", "fAny": "Overal", "fFmt": "Soort artikel", "fPhys": "Fysieke artikelen", "fDig": "Digitale downloads", "fPrice": "Prijs", "fAnyPrice": "Alle prijzen", "fUnder": "Onder {n}", "fOver": "Boven {n}", "fMin": "Min.", "fMax": "Max.", "recentT": "Onlangs bekeken", "similarT": "Lijkt op wat je bekeek", "allCats": "Alle categorieën", "fShow": "Toon {n} artikelen"}, "pl": {"fAll": "Wszystkie filtry", "fApply": "Zastosuj", "fCancel": "Anuluj", "fClear": "Wyczyść wszystko", "fOffers": "Oferty specjalne", "fSale": "W promocji", "fPers": "Można spersonalizować", "fLoc": "Lokalizacja sklepu", "fAny": "Gdziekolwiek", "fFmt": "Rodzaj produktu", "fPhys": "Produkty fizyczne", "fDig": "Pliki do pobrania", "fPrice": "Cena", "fAnyPrice": "Dowolna cena", "fUnder": "Poniżej {n}", "fOver": "Powyżej {n}", "fMin": "Min.", "fMax": "Maks.", "recentT": "Ostatnio oglądane", "similarT": "Podobne do oglądanych", "allCats": "Wszystkie kategorie", "fShow": "Pokaż {n} produktów"}, "ja": {"fAll": "すべてのフィルター", "fApply": "適用", "fCancel": "キャンセル", "fClear": "すべてクリア", "fOffers": "特別オファー", "fSale": "セール中", "fPers": "名入れ可能", "fLoc": "ショップの所在地", "fAny": "どこでも", "fFmt": "商品の種類", "fPhys": "実物の商品", "fDig": "デジタルダウンロード", "fPrice": "価格", "fAnyPrice": "すべての価格", "fUnder": "{n}未満", "fOver": "{n}以上", "fMin": "最小", "fMax": "最大", "recentT": "最近見た商品", "similarT": "最近見た商品に似ています", "allCats": "すべてのカテゴリ", "fShow": "{n}点を表示"}};
 for (const l in FTX) Object.assign(T[l], FTX[l]);
+const CTX = {"en": {"cart": "Cart", "addCart": "Add to cart", "added": "Added to your cart.", "viewCart": "View cart", "cartT": "Your cart", "cartEmpty": "Your cart is empty.", "cartN": "{n} items in your cart", "remove": "Remove", "gone": "This item is no longer available.", "fromShop": "From {n}", "itemsT": "Items", "discT": "Discount", "placeN": "Place order ({n} items)", "placedT": "Your order was sent to the shop", "placedP": "Keep these links to follow each item:", "keepShop": "Keep shopping", "appOnly": "This shop sells these items only in the PeerCraft app.", "noCountry": "These items have no country they all ship to: buy them separately.", "eachShop": "Each shop is paid separately, on its own payment page."}, "tr": {"cart": "Sepet", "addCart": "Sepete ekle", "added": "Sepetine eklendi.", "viewCart": "Sepete git", "cartT": "Sepetin", "cartEmpty": "Sepetin boş.", "cartN": "Sepetinde {n} ürün var", "remove": "Kaldır", "gone": "Bu ürün artık satışta değil.", "fromShop": "{n} dükkânından", "itemsT": "Ürünler", "discT": "İndirim", "placeN": "Siparişi ver ({n} ürün)", "placedT": "Siparişin dükkâna gönderildi", "placedP": "Her ürünü takip etmek için bu bağlantıları sakla:", "keepShop": "Alışverişe devam et", "appOnly": "Bu dükkân bu ürünleri yalnızca PeerCraft uygulamasında satıyor.", "noCountry": "Bu ürünlerin hepsinin gönderildiği ortak bir ülke yok: ayrı ayrı satın al.", "eachShop": "Her dükkânın ödemesi ayrı yapılır, kendi ödeme sayfasında."}, "de": {"cart": "Warenkorb", "addCart": "In den Warenkorb", "added": "Zum Warenkorb hinzugefügt.", "viewCart": "Zum Warenkorb", "cartT": "Dein Warenkorb", "cartEmpty": "Dein Warenkorb ist leer.", "cartN": "{n} Artikel im Warenkorb", "remove": "Entfernen", "gone": "Dieser Artikel ist nicht mehr verfügbar.", "fromShop": "Von {n}", "itemsT": "Artikel", "discT": "Rabatt", "placeN": "Bestellen ({n} Artikel)", "placedT": "Deine Bestellung ist beim Shop", "placedP": "Bewahre diese Links auf, um jeden Artikel zu verfolgen:", "keepShop": "Weiter einkaufen", "appOnly": "Dieser Shop verkauft diese Artikel nur in der PeerCraft-App.", "noCountry": "Diese Artikel haben kein gemeinsames Versandland: bitte einzeln kaufen.", "eachShop": "Jeder Shop wird separat bezahlt, auf seiner eigenen Zahlungsseite."}, "fr": {"cart": "Panier", "addCart": "Ajouter au panier", "added": "Ajouté à votre panier.", "viewCart": "Voir le panier", "cartT": "Votre panier", "cartEmpty": "Votre panier est vide.", "cartN": "{n} articles dans votre panier", "remove": "Retirer", "gone": "Cet article n’est plus disponible.", "fromShop": "De {n}", "itemsT": "Articles", "discT": "Réduction", "placeN": "Commander ({n} articles)", "placedT": "Votre commande a été envoyée à la boutique", "placedP": "Gardez ces liens pour suivre chaque article :", "keepShop": "Continuer mes achats", "appOnly": "Cette boutique vend ces articles seulement dans l’app PeerCraft.", "noCountry": "Ces articles n’ont pas de pays d’expédition commun : achetez-les séparément.", "eachShop": "Chaque boutique est payée séparément, sur sa propre page de paiement."}, "es": {"cart": "Carrito", "addCart": "Añadir al carrito", "added": "Añadido a tu carrito.", "viewCart": "Ver carrito", "cartT": "Tu carrito", "cartEmpty": "Tu carrito está vacío.", "cartN": "{n} artículos en tu carrito", "remove": "Quitar", "gone": "Este artículo ya no está disponible.", "fromShop": "De {n}", "itemsT": "Artículos", "discT": "Descuento", "placeN": "Hacer pedido ({n} artículos)", "placedT": "Tu pedido se envió a la tienda", "placedP": "Guarda estos enlaces para seguir cada artículo:", "keepShop": "Seguir comprando", "appOnly": "Esta tienda vende estos artículos solo en la app PeerCraft.", "noCountry": "Estos artículos no tienen un país de envío común: cómpralos por separado.", "eachShop": "Cada tienda se paga por separado, en su propia página de pago."}, "it": {"cart": "Carrello", "addCart": "Aggiungi al carrello", "added": "Aggiunto al carrello.", "viewCart": "Vai al carrello", "cartT": "Il tuo carrello", "cartEmpty": "Il tuo carrello è vuoto.", "cartN": "{n} articoli nel carrello", "remove": "Rimuovi", "gone": "Questo articolo non è più disponibile.", "fromShop": "Da {n}", "itemsT": "Articoli", "discT": "Sconto", "placeN": "Ordina ({n} articoli)", "placedT": "Il tuo ordine è stato inviato al negozio", "placedP": "Conserva questi link per seguire ogni articolo:", "keepShop": "Continua gli acquisti", "appOnly": "Questo negozio vende questi articoli solo nell’app PeerCraft.", "noCountry": "Questi articoli non hanno un paese di spedizione comune: acquistali separatamente.", "eachShop": "Ogni negozio si paga a parte, sulla propria pagina di pagamento."}, "pt": {"cart": "Carrinho", "addCart": "Adicionar ao carrinho", "added": "Adicionado ao carrinho.", "viewCart": "Ver carrinho", "cartT": "Seu carrinho", "cartEmpty": "Seu carrinho está vazio.", "cartN": "{n} itens no carrinho", "remove": "Remover", "gone": "Este item não está mais disponível.", "fromShop": "De {n}", "itemsT": "Itens", "discT": "Desconto", "placeN": "Fazer pedido ({n} itens)", "placedT": "Seu pedido foi enviado à loja", "placedP": "Guarde estes links para acompanhar cada item:", "keepShop": "Continuar comprando", "appOnly": "Esta loja vende estes itens só no app PeerCraft.", "noCountry": "Estes itens não têm um país de envio em comum: compre separadamente.", "eachShop": "Cada loja é paga separadamente, na sua própria página de pagamento."}, "nl": {"cart": "Winkelwagen", "addCart": "In winkelwagen", "added": "Toegevoegd aan je winkelwagen.", "viewCart": "Naar winkelwagen", "cartT": "Je winkelwagen", "cartEmpty": "Je winkelwagen is leeg.", "cartN": "{n} artikelen in je winkelwagen", "remove": "Verwijderen", "gone": "Dit artikel is niet meer beschikbaar.", "fromShop": "Van {n}", "itemsT": "Artikelen", "discT": "Korting", "placeN": "Bestellen ({n} artikelen)", "placedT": "Je bestelling is naar de winkel gestuurd", "placedP": "Bewaar deze links om elk artikel te volgen:", "keepShop": "Verder winkelen", "appOnly": "Deze winkel verkoopt deze artikelen alleen in de PeerCraft-app.", "noCountry": "Deze artikelen hebben geen gemeenschappelijk verzendland: koop ze apart.", "eachShop": "Elke winkel wordt apart betaald, op de eigen betaalpagina."}, "pl": {"cart": "Koszyk", "addCart": "Dodaj do koszyka", "added": "Dodano do koszyka.", "viewCart": "Zobacz koszyk", "cartT": "Twój koszyk", "cartEmpty": "Twój koszyk jest pusty.", "cartN": "{n} produktów w koszyku", "remove": "Usuń", "gone": "Ten produkt nie jest już dostępny.", "fromShop": "Od {n}", "itemsT": "Produkty", "discT": "Rabat", "placeN": "Zamów ({n} produkty)", "placedT": "Zamówienie wysłano do sklepu", "placedP": "Zachowaj te linki, aby śledzić każdy produkt:", "keepShop": "Kontynuuj zakupy", "appOnly": "Ten sklep sprzedaje te produkty tylko w aplikacji PeerCraft.", "noCountry": "Te produkty nie mają wspólnego kraju wysyłki: kup je osobno.", "eachShop": "Każdy sklep opłacasz osobno, na jego własnej stronie płatności."}, "ja": {"cart": "カート", "addCart": "カートに入れる", "added": "カートに追加しました。", "viewCart": "カートを見る", "cartT": "カート", "cartEmpty": "カートは空です。", "cartN": "カートに{n}点の商品", "remove": "削除", "gone": "この商品は現在販売されていません。", "fromShop": "{n}より", "itemsT": "商品", "discT": "割引", "placeN": "注文する（{n}点）", "placedT": "注文をショップに送りました", "placedP": "各商品の状況はこれらのリンクで確認できます：", "keepShop": "買い物を続ける", "appOnly": "このショップはこれらの商品をPeerCraftアプリでのみ販売しています。", "noCountry": "これらの商品に共通の配送先の国がありません。別々に購入してください。", "eachShop": "ショップごとに、それぞれの支払いページで別々にお支払いください。"}};
+for (const l in CTX) Object.assign(T[l], CTX[l]);
+
 // ---- Category filters ("All filters"): offers, shop location, item type, price, and the
 // details sellers fill in per category (web/src/attrs.js index + /attrs.json for names).
 state.f = {};
@@ -1167,7 +1178,7 @@ function buyArea(p) {
   const allowed = p.ships_to.length ? p.ships_to : COUNTRIES;
   const mc = myCountry();
   const countrySel = phys ? `<label id="ctyBox"><span>${t().shipCountry}</span><select name="country" required><option value="">${esc(t().chooseCountry)}</option>${allowed.map(c => [c, cname(c)]).sort((a, b) => a[1].localeCompare(b[1])).map(([c, n]) => `<option value="${c}" ${c === mc ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></label>` : '';
-  return `${pick}${offers}<button class="buy" id="buyNow" aria-expanded="false" aria-controls="co">${t().buyNow}</button>
+  return `${pick}${offers}<button class="buy" id="buyNow" aria-expanded="false" aria-controls="co">${t().buyNow}</button><button class="ghostbtn addcart" id="addCart" type="button">${esc(t().addCart)}</button><p class="acmsg" id="acMsg" role="status" hidden></p>
   <form class="co" id="co" hidden novalidate>
     ${ships}
     <fieldset><legend>${t().payBy}</legend>${ms.map((m, i) => `<label class="opt"><input type="radio" name="m" value="${m}" ${i ? '' : 'checked'}> ${t()[m]}</label>`).join('')}</fieldset>
@@ -1240,6 +1251,15 @@ function wireCheckout(p) {
     return true;
   };
   if (f.dcode) { f.dcode.addEventListener('change', checkCode); f.dcode.addEventListener('blur', checkCode); }
+  $('#addCart').addEventListener('click', () => {
+    if (missingChoice()) return;
+    const needP = [f.pers, ...(p.extra_personalization || []).map((_, i) => f['pers' + (i + 1)])].find(el => el && el.required && !el.value.trim());
+    if (needP) { needP.focus(); needP.classList.add('bad'); return; }
+    cartAdd({id: p.id, qty: phys ? Math.min(99, Math.max(1, parseInt(f.qty.value) || 1)) : 1,
+      choices: (p.options || []).map((_, i) => f['opt' + i] ? f['opt' + i].value : ''), pers: f.pers ? f.pers.value.trim() : '',
+      extra: p.personalization ? (p.extra_personalization || []).map((_, i) => f['pers' + (i + 1)] ? f['pers' + (i + 1)].value.trim() : '') : []});
+    const m = $('#acMsg'); m.innerHTML = `✓ ${esc(t().added)} <a href="#/cart">${esc(t().viewCart)} →</a>`; m.hidden = false;
+  });
   $('#buyNow').addEventListener('click', () => { if (missingChoice()) return; f.hidden = false; $('#buyNow').hidden = true; f.querySelector('input').focus(); });
   f.addEventListener('submit', async e => {
     e.preventDefault();
@@ -1272,6 +1292,163 @@ function wireCheckout(p) {
     }
   });
 }
+// ---- cart: several items from one shop in one checkout (kept in this browser) ----
+// Each shop is paid once; then one order per item goes to that shop, all with the same basket id
+// (so the shop's buy-more offers and minimum order count the whole basket).
+const cartLoad = () => { try { return JSON.parse(localStorage.getItem('pc-cart') || '[]'); } catch { return []; } };
+let cart = cartLoad();
+function cartSave() { try { localStorage.setItem('pc-cart', JSON.stringify(cart)); } catch {} cartBadge(); }
+function cartBadge() { const d = $('#cartN'); if (!d) return; const n = cart.reduce((a, l) => a + (l.qty || 1), 0); d.textContent = n; d.hidden = !n; }
+const sameLine = (a, b) => a.id === b.id && a.choices.join('\u0001') === b.choices.join('\u0001') && (a.pers || '') === (b.pers || '') && (a.extra || []).join('\u0001') === (b.extra || []).join('\u0001');
+function cartAdd(line) {
+  const i = cart.findIndex(x => sameLine(x, line));
+  if (i < 0) cart.push({...line, at: Date.now()}); else cart[i].qty = Math.min(99, cart[i].qty + line.qty);
+  cartSave();
+}
+const physOf = p => p.kind === 'physical';
+const lineUnits = (l, p) => physOf(p) ? l.qty : 1;
+function cartGroups() {
+  const all = state.products || [], g = new Map(), gone = [];
+  cart.forEach((l, i) => { const p = all.find(x => x.id === l.id); if (!p) { gone.push(i); return; } const k = p.store.id; if (!g.has(k)) g.set(k, {store: p.store, lines: []}); g.get(k).lines.push({...l, i, p}); });
+  return {groups: [...g.values()], gone};
+}
+const commonMethods = ls => ['card', 'paypal', 'cash'].filter(m => ls.every(l => webMethods(l.p).includes(m)));
+const commonCountries = ls => { const ph = ls.filter(l => physOf(l.p)); return COUNTRIES.filter(c => ph.every(l => !(l.p.ships_to || []).length || l.p.ships_to.includes(c))); };
+const itemsOf = (ls, sale) => (ls.reduce((a, l) => a + cents(fiatTotal(unitPrice(l.p, l.choices[0] || ''), lineUnits(l, l.p), '', 0, sale)), 0) / 100).toFixed(2);
+const unitsOf = ls => ls.reduce((a, l) => a + lineUnits(l, l.p), 0);
+const lineShip = (l, country, pickup) => physOf(l.p) && !pickup ? shipFor(l.p, country, l.qty) : '';
+const groupTotal = (ls, country, pct, pickup, sale) => (ls.reduce((a, l) => a + cents(fiatTotal(unitPrice(l.p, l.choices[0] || ''), lineUnits(l, l.p), lineShip(l, country, pickup), pct, sale)), 0) / 100).toFixed(2);
+const shipTotal = (ls, country, pickup) => (ls.reduce((a, l) => a + cents(lineShip(l, country, pickup)), 0) / 100).toFixed(2);
+
+function renderCart() {
+  const main = $('#main'), T_ = t();
+  document.title = T_.cartT + ' · PeerCraft';
+  if (!state.products) { main.innerHTML = `<div class="skel" style="height:200px;margin:30px 0"></div>`; return; }
+  const {groups, gone} = cartGroups();
+  if (gone.length) { cart = cart.filter((_, i) => !gone.includes(i)); cartSave(); }
+  if (!groups.length) { main.innerHTML = `<div class="cartw"><h1 class="carth">${esc(T_.cartT)}</h1>${gone.length ? `<p class="shop">${esc(T_.gone)}</p>` : ''}<div class="empty">${esc(T_.cartEmpty)}</div><a class="ghostbtn cartmore" href="#/">${esc(T_.keepShop)}</a></div>`; return; }
+  main.innerHTML = `<div class="cartw"><h1 class="carth">${esc(T_.cartT)}</h1><p class="shop">${esc(T_.cartN.replace('{n}', cart.reduce((a, l) => a + (l.qty || 1), 0)))}${groups.length > 1 ? ' · ' + esc(T_.eachShop) : ''}</p>
+    ${gone.length ? `<p class="shop">${esc(T_.gone)}</p>` : ''}
+    ${groups.map((g, gi) => cartGroupHtml(g, gi)).join('')}</div>`;
+  groups.forEach((g, gi) => wireCartGroup(g, gi));
+  fillImages(main);
+}
+function cartGroupHtml(g, gi) {
+  const T_ = t(), st = g.store, ms = commonMethods(g.lines), phys = g.lines.some(l => physOf(l.p));
+  const cc = commonCountries(g.lines), mc = myCountry();
+  const lines = g.lines.map(l => {
+    const opts = (l.p.options || []).map((o, i) => l.choices[i] ? `${esc(o.name)}: ${esc(l.choices[i])}` : '').filter(Boolean);
+    if (l.pers) opts.push(`${esc(T_.pers)}: ${esc(l.pers)}`);
+    return `<div class="cline"><a class="cim" href="#/p/${encodeURIComponent(l.p.id)}"><img alt="" data-img="${esc(l.p.id)}" hidden></a>
+      <div class="cinfo"><a href="#/p/${encodeURIComponent(l.p.id)}">${esc(l.p.title)}</a>${opts.length ? `<div class="shop">${opts.join(' · ')}</div>` : ''}
+        <div class="crow">${physOf(l.p) ? `<label><span class="sr">${esc(T_.qty)}</span><select data-cqty="${l.i}" aria-label="${esc(T_.qty)}">${Array.from({length: 10}, (_, i) => `<option ${i + 1 === l.qty ? 'selected' : ''}>${i + 1}</option>`).join('')}${l.qty > 10 ? `<option selected>${l.qty}</option>` : ''}</select></label>` : ''}
+          <button class="linkbtn" data-cdel="${l.i}">${esc(T_.remove)}</button></div></div>
+      <div class="cprice">${money(fiatTotal(unitPrice(l.p, l.choices[0] || ''), lineUnits(l, l.p), '', 0, saleOf(l.p.store)), l.p.store.currency)}${lineUnits(l, l.p) > 1 ? `<small class="shop">${money(fiatTotal(unitPrice(l.p, l.choices[0] || ''), 1, '', 0, saleOf(l.p.store)), l.p.store.currency)} × ${l.qty}</small>` : ''}</div></div>`;
+  }).join('');
+  let pay;
+  if (!ms.length) pay = `<p class="shop">${esc(T_.appOnly)}</p><a class="buy" href="${DOWNLOAD_URL}">${esc(T_.getApp || 'PeerCraft')}</a>`;
+  else if (phys && !cc.length) pay = `<p class="msg">${esc(T_.noCountry)}</p>`;
+  else pay = `<form class="co" id="cco${gi}" novalidate>
+    <fieldset><legend>${T_.payBy}</legend>${ms.map((m, i) => `<label class="opt"><input type="radio" name="m" value="${m}" ${i ? '' : 'checked'}> ${T_[m]}</label>`).join('')}</fieldset>
+    ${phys ? `<label class="cty"><span>${T_.shipCountry}</span><select name="country" required><option value="">${esc(T_.chooseCountry)}</option>${cc.map(c => [c, cname(c)]).sort((a, b) => a[1].localeCompare(b[1])).map(([c, n]) => `<option value="${c}" ${c === mc ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></label>` : ''}
+    ${st.has_discounts || (st.offers || []).length ? `<label><span>${T_.code}</span><input type="text" name="dcode" maxlength="20" autocomplete="off" spellcheck="false" style="text-transform:uppercase;max-width:220px"></label><p class="shop cmsg" style="margin:0" aria-live="polite"></p>` : ''}
+    <div class="csum"><div><span>${esc(T_.itemsT)}</span><span class="cItems"></span></div><div class="cDiscRow" hidden><span>${esc(T_.discT)}</span><span class="cDisc"></span></div><div class="cShipRow"><span>${esc(T_.shipping)}</span><span class="cShip"></span></div><div class="sum"><span>${T_.total}</span><b class="cTotal"></b></div></div>
+    <p class="msg cmin" hidden></p>
+    <div class="step cpay"><h3>${T_.step1}</h3><a class="paylink" target="_blank" rel="noopener noreferrer"></a><p>${T_.step1note}</p><p class="prot"></p></div>
+    <div class="step cpick" hidden><p>${esc(T_.pickupAt.replace('{p}', st.pickup || ''))}</p><p class="prot">${T_.protCash}</p></div>
+    <div class="step"><h3>${T_.step2}</h3>
+      <label><span>${T_.email}</span><input type="email" name="email" autocomplete="email" required maxlength="200"></label>
+      ${phys ? `<label class="caddr"><span>${T_.address}</span><textarea name="address" rows="4" autocomplete="shipping street-address" required maxlength="1000"></textarea></label>` : ''}
+      <label><span class="cnoteLbl">${T_.payNote}</span><input type="text" name="note" maxlength="300" required></label>
+    </div>
+    <p class="msg cerr" role="alert" hidden></p>
+    <button class="buy" type="submit">${esc(T_.placeN.replace('{n}', unitsOf(g.lines)))}</button>
+  </form>`;
+  return `<section class="cgroup"><h2 class="sh2"><a href="#/s/${encodeURIComponent(st.id)}">${esc(T_.fromShop.replace('{n}', st.name))}</a></h2><div class="ccols"><div class="clines">${lines}</div><div class="cside">${pay}</div></div></section>`;
+}
+function wireCartGroup(g, gi) {
+  const main = $('#main');
+  main.querySelectorAll('[data-cqty]').forEach(s => s.onchange = () => { const l = cart[Number(s.dataset.cqty)]; if (l) { l.qty = Number(s.value) || 1; cartSave(); renderCart(); } });
+  main.querySelectorAll('[data-cdel]').forEach(b => b.onclick = () => { cart.splice(Number(b.dataset.cdel), 1); cartSave(); renderCart(); });
+  const f = $('#cco' + gi); if (!f) return;
+  const st = g.store, cur = st.currency, sale = saleOf(st), first = g.lines[0].p;
+  let pct = 0, checked = '', bundle = 0, below = false;
+  const q = s => f.querySelector(s);
+  const update = () => {
+    const m = (f.querySelector('[name=m]:checked') || {}).value, pickup = m === 'cash';
+    const country = f.country ? f.country.value : '';
+    const items = itemsOf(g.lines, sale);
+    bundle = bundleOf(st, unitsOf(g.lines), items);
+    const use = Math.max(pct, bundle);
+    const ship = shipTotal(g.lines, country, pickup), total = groupTotal(g.lines, country, use, pickup, sale);
+    q('.cItems').textContent = money(items, cur);
+    const disc = (cents(items) + cents(ship) - cents(total)) / 100;
+    q('.cDiscRow').hidden = !(disc > 0); q('.cDisc').textContent = '−' + money(disc.toFixed(2), cur) + ` (${use}%)`;
+    q('.cShipRow').hidden = pickup || !g.lines.some(l => physOf(l.p)); q('.cShip').textContent = Number(ship) ? money(ship, cur) : t().freeShip;
+    q('.cTotal').textContent = money(total, cur) + (approx(total, cur) ? '  (' + approx(total, cur) + ')' : '');
+    below = !!st.min_order && Number(items) < Number(st.min_order);
+    q('.cmin').hidden = !below; q('.cmin').textContent = t().minNeed.replace('{n}', money(st.min_order, cur));
+    const cb = q('.cty'); if (cb) { cb.hidden = pickup; f.country.required = !pickup; }
+    const ab = q('.caddr'); if (ab) { ab.hidden = pickup; f.address.required = !pickup; }
+    q('.cpay').hidden = pickup; q('.cpick').hidden = !pickup;
+    f.note.required = !pickup; q('.cnoteLbl').textContent = pickup ? t().whenCome : t().payNote;
+    const a = q('.paylink');
+    if (m === 'paypal') { a.href = `https://paypal.me/${encodeURIComponent(st.paypal_me)}/${total}${cur}`; a.textContent = t().openPaypal; }
+    else { a.href = st.card_link || '#'; a.textContent = t().openCard; }
+    q('.cpay .prot').textContent = m === 'paypal' ? t().protPaypal : t().protCard;
+    return {pickup, country, items, use};
+  };
+  const checkCode = async () => {
+    if (!f.dcode) return;
+    const c = f.dcode.value.trim().toUpperCase(); if (c === checked) return; checked = c;
+    pct = 0; const el = q('.cmsg'); el.textContent = '';
+    if (c) { try { pct = Number(await call('web_discount', {product_id: first.id, code: c})) || 0; } catch { pct = 0; }
+      if (checked !== c) return; el.textContent = pct ? t().codeOk.replace('{n}', pct) : t().codeBad; }
+    update();
+  };
+  update();
+  f.addEventListener('input', update);
+  if (f.dcode) { f.dcode.addEventListener('change', checkCode); f.dcode.addEventListener('blur', checkCode); }
+  f.addEventListener('submit', async e => {
+    e.preventDefault();
+    const msg = q('.cerr'); msg.hidden = true;
+    update();
+    const bad = [...f.elements].filter(el => el.required && !el.closest('[hidden]')).find(el => !el.value.trim() || !el.checkValidity());
+    if (bad) { msg.textContent = t().err; msg.hidden = false; bad.focus(); return; }
+    await checkCode();
+    if (f.dcode && f.dcode.value.trim() && !pct) { msg.textContent = t().codeBad; msg.hidden = false; f.dcode.focus(); return; }
+    const {pickup, country, items} = update();
+    if (below) { msg.textContent = t().minNeed.replace('{n}', money(st.min_order, cur)); msg.hidden = false; return; }
+    if (country) { try { localStorage.setItem('pc-country', country); } catch {} }
+    const method = f.querySelector('[name=m]:checked').value;
+    const useCode = f.dcode && pct && pct >= bundle ? f.dcode.value.trim().toUpperCase() : '';
+    const basket = 'w' + [...crypto.getRandomValues(new Uint8Array(8))].map(b => b.toString(16).padStart(2, '0')).join('');
+    const btn = f.querySelector('button[type=submit]'); btn.disabled = true; btn.textContent = t().placing;
+    const done = [];
+    try {
+      for (const l of g.lines) {
+        const code = [...crypto.getRandomValues(new Uint8Array(24))].map(b => b.toString(16).padStart(2, '0')).join('');
+        const ph = physOf(l.p);
+        await call('web_place_order', {_lang: lang, product_id: l.p.id, method, quantity: ph ? l.qty : 1,
+          pay_note: f.note.value.trim(), address: ph && !pickup ? f.address.value.trim() : '', email: f.email.value.trim(), code,
+          choices: (l.p.options || []).map((_, i) => l.choices[i] || ''), discount_code: useCode,
+          personalization: l.pers || '', extra_personalization: l.p.personalization ? (l.p.extra_personalization || []).map((_, i) => (l.extra || [])[i] || '') : [],
+          country: ph && !pickup ? country : '', basket, basket_items: unitsOf(g.lines), basket_total: items});
+        saveOrder({code, title: l.p.title, at: Date.now()});
+        done.push({code, title: l.p.title, l});
+      }
+    } catch (err) {
+      msg.textContent = t().err; msg.hidden = false; btn.disabled = false; update();
+    }
+    if (!done.length) return;
+    cart = cart.filter(x => !done.some(d => sameLine(d.l, x))); cartSave();
+    if (done.length < g.lines.length) return renderCart();
+    $('#main').innerHTML = `<div class="order"><h1>${esc(t().placedT)}</h1><p>${esc(t().placedP)}</p><div class="olist">${done.map(d => `<a href="#/order/${esc(d.code)}"><span>${esc(d.title)}</span><span class="shop">→</span></a>`).join('')}</div>
+      <p class="keep">${t().keepLink}</p>${cart.length ? `<a class="buy" href="#/cart">${esc(t().viewCart)}</a>` : `<a class="ghostbtn" href="#/">${esc(t().keepShop)}</a>`}</div>`;
+    window.scrollTo(0, 0);
+  });
+}
+cartBadge();
 function myOrders() { try { return JSON.parse(localStorage.getItem('pc-orders') || '[]'); } catch { return []; } }
 function saveOrder(o) { try { localStorage.setItem('pc-orders', JSON.stringify([o, ...myOrders()].slice(0, 50))); } catch {} }
 // The site sends each shop's logo once (worker.js slimList): give it back to every product.
@@ -1340,6 +1517,8 @@ function route() {
   const o = location.hash.match(/^#\/order\/([0-9a-f]{32,128})$/);
   if (o && API) return renderOrder(o[1]);
   if (location.hash === '#/orders') return renderOrders();
+  if (location.hash === '#/cart') { $('#cartBtn').setAttribute('aria-current', 'page'); return renderCart(); }
+  $('#cartBtn').removeAttribute('aria-current');
   const cm = location.hash.match(/^#\/c\/([a-z_]+)(?:\/([a-z0-9_]+))?$/);
   if (cm) { const c = cm[1] in GROUPS ? cm[1] : ''; if (c !== state.cat || (cm[2] || '') !== state.sub) state.catPage = 0; state.cat = c; state.sub = c ? cm[2] || '' : ''; renderCats(); }
   const sm = location.hash.match(/^#\/s\/(.+)$/);
