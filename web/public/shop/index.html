@@ -85,6 +85,8 @@ header{position:sticky}.top{position:relative}
 .cline{display:grid;grid-template-columns:96px 1fr auto;gap:14px;padding:12px 0;border-bottom:1px solid var(--line)}.cline:last-child{border-bottom:0}.cim{width:96px;height:96px;border-radius:12px;overflow:hidden;background:var(--card);display:block}.cim img{width:100%;height:100%;object-fit:cover}
 .cinfo{display:grid;gap:6px;align-content:start}.cinfo>a{color:var(--ink);text-decoration:none;font-weight:600}.crow{display:flex;gap:14px;align-items:center}.crow select{border:1px solid var(--line);border-radius:999px;padding:6px 12px;font:inherit}.linkbtn{background:none;border:0;padding:0;font:inherit;text-decoration:underline;cursor:pointer;color:var(--soft)}.cprice{font-weight:700;text-align:right}
 .cprice small{display:block;font-weight:400;margin-top:4px}.cside select{width:100%;font:inherit;border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:#fff}.csum{display:grid;gap:6px;font-size:15px}.csum>div{display:flex;justify-content:space-between}.csum [hidden]{display:none!important}
+.qhead{margin:22px 0 6px}.qhead h1{margin:0 0 10px}.qchips{display:flex;gap:8px;flex-wrap:wrap}.qchip{border:1px solid var(--line);background:#fff;border-radius:999px;padding:8px 14px;font:inherit;font-weight:600;cursor:pointer}.qchip[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
+.revhead{display:flex;align-items:baseline;gap:12px;margin-bottom:10px}.revhead .big{font-size:28px}.revp{display:block;margin-top:6px;font-size:13px;color:var(--soft)}.revmore{max-width:260px;margin-top:16px;background:none;cursor:pointer;font:inherit;font-weight:700}
 .fsb{display:inline-block;align-self:flex-start;width:max-content;margin-top:4px;padding:2px 8px;border-radius:999px;background:#e6f4ea;color:#1e6b34;font-size:12px;font-weight:600}
 .bottomcrumb{margin:30px 0 40px;color:var(--soft)}
 .hubempty{background:#f0efea;border-radius:16px;padding:28px;text-align:center;color:var(--soft);margin:24px 0 40px}
@@ -538,6 +540,19 @@ function sortCat(list) {
     low: (a, b) => pr(a) - pr(b), high: (a, b) => pr(b) - pr(a)}[state.catSort || 'new'];
   return cmp ? [...list].sort(cmp) : list;
 }
+// Quick one-tap filters above search results (the same filters as in "All filters").
+function quickChips() {
+  const f = state.f, cur = fCur(), T_ = t();
+  const q = [['free', T_.freeShip, !!f.free], ['sale', T_.fSale, !!f.sale], ['pers', T_.fPers, !!f.pers], ['u50', T_.fUnder.replace('{n}', fmtCur(50, cur)), f.pmax === 50 && !f.pmin]];
+  return `<div class="qchips">${q.map(([k, l, on]) => `<button class="qchip" data-fquick="${k}" aria-pressed="${on}">${esc(l)}</button>`).join('')}</div>`;
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-fquick]'); if (!b) return;
+  const k = b.dataset.fquick, f = {...state.f};
+  if (k === 'u50') { if (f.pmax === 50 && !f.pmin) { delete f.pmax; delete f.pband; } else { f.pmax = 50; delete f.pmin; delete f.pband; } }
+  else if (f[k]) delete f[k]; else f[k] = true;
+  state.f = f; state.catPage = 0; renderList();
+});
 function catGrid(all, title) {
   loadFilterData();
   const list = applyF(all), nf = fCount();
@@ -603,6 +618,10 @@ const FTX = {"en": {"fAll": "All filters", "fApply": "Apply", "fCancel": "Cancel
 for (const l in FTX) Object.assign(T[l], FTX[l]);
 const CTX = {"en": {"cart": "Cart", "addCart": "Add to cart", "added": "Added to your cart.", "viewCart": "View cart", "cartT": "Your cart", "cartEmpty": "Your cart is empty.", "cartN": "{n} items in your cart", "remove": "Remove", "gone": "This item is no longer available.", "fromShop": "From {n}", "itemsT": "Items", "discT": "Discount", "placeN": "Place order ({n} items)", "placedT": "Your order was sent to the shop", "placedP": "Keep these links to follow each item:", "keepShop": "Keep shopping", "appOnly": "This shop sells these items only in the PeerCraft app.", "noCountry": "These items have no country they all ship to: buy them separately.", "eachShop": "Each shop is paid separately, on its own payment page."}, "tr": {"cart": "Sepet", "addCart": "Sepete ekle", "added": "Sepetine eklendi.", "viewCart": "Sepete git", "cartT": "Sepetin", "cartEmpty": "Sepetin boş.", "cartN": "Sepetinde {n} ürün var", "remove": "Kaldır", "gone": "Bu ürün artık satışta değil.", "fromShop": "{n} dükkânından", "itemsT": "Ürünler", "discT": "İndirim", "placeN": "Siparişi ver ({n} ürün)", "placedT": "Siparişin dükkâna gönderildi", "placedP": "Her ürünü takip etmek için bu bağlantıları sakla:", "keepShop": "Alışverişe devam et", "appOnly": "Bu dükkân bu ürünleri yalnızca PeerCraft uygulamasında satıyor.", "noCountry": "Bu ürünlerin hepsinin gönderildiği ortak bir ülke yok: ayrı ayrı satın al.", "eachShop": "Her dükkânın ödemesi ayrı yapılır, kendi ödeme sayfasında."}, "de": {"cart": "Warenkorb", "addCart": "In den Warenkorb", "added": "Zum Warenkorb hinzugefügt.", "viewCart": "Zum Warenkorb", "cartT": "Dein Warenkorb", "cartEmpty": "Dein Warenkorb ist leer.", "cartN": "{n} Artikel im Warenkorb", "remove": "Entfernen", "gone": "Dieser Artikel ist nicht mehr verfügbar.", "fromShop": "Von {n}", "itemsT": "Artikel", "discT": "Rabatt", "placeN": "Bestellen ({n} Artikel)", "placedT": "Deine Bestellung ist beim Shop", "placedP": "Bewahre diese Links auf, um jeden Artikel zu verfolgen:", "keepShop": "Weiter einkaufen", "appOnly": "Dieser Shop verkauft diese Artikel nur in der PeerCraft-App.", "noCountry": "Diese Artikel haben kein gemeinsames Versandland: bitte einzeln kaufen.", "eachShop": "Jeder Shop wird separat bezahlt, auf seiner eigenen Zahlungsseite."}, "fr": {"cart": "Panier", "addCart": "Ajouter au panier", "added": "Ajouté à votre panier.", "viewCart": "Voir le panier", "cartT": "Votre panier", "cartEmpty": "Votre panier est vide.", "cartN": "{n} articles dans votre panier", "remove": "Retirer", "gone": "Cet article n’est plus disponible.", "fromShop": "De {n}", "itemsT": "Articles", "discT": "Réduction", "placeN": "Commander ({n} articles)", "placedT": "Votre commande a été envoyée à la boutique", "placedP": "Gardez ces liens pour suivre chaque article :", "keepShop": "Continuer mes achats", "appOnly": "Cette boutique vend ces articles seulement dans l’app PeerCraft.", "noCountry": "Ces articles n’ont pas de pays d’expédition commun : achetez-les séparément.", "eachShop": "Chaque boutique est payée séparément, sur sa propre page de paiement."}, "es": {"cart": "Carrito", "addCart": "Añadir al carrito", "added": "Añadido a tu carrito.", "viewCart": "Ver carrito", "cartT": "Tu carrito", "cartEmpty": "Tu carrito está vacío.", "cartN": "{n} artículos en tu carrito", "remove": "Quitar", "gone": "Este artículo ya no está disponible.", "fromShop": "De {n}", "itemsT": "Artículos", "discT": "Descuento", "placeN": "Hacer pedido ({n} artículos)", "placedT": "Tu pedido se envió a la tienda", "placedP": "Guarda estos enlaces para seguir cada artículo:", "keepShop": "Seguir comprando", "appOnly": "Esta tienda vende estos artículos solo en la app PeerCraft.", "noCountry": "Estos artículos no tienen un país de envío común: cómpralos por separado.", "eachShop": "Cada tienda se paga por separado, en su propia página de pago."}, "it": {"cart": "Carrello", "addCart": "Aggiungi al carrello", "added": "Aggiunto al carrello.", "viewCart": "Vai al carrello", "cartT": "Il tuo carrello", "cartEmpty": "Il tuo carrello è vuoto.", "cartN": "{n} articoli nel carrello", "remove": "Rimuovi", "gone": "Questo articolo non è più disponibile.", "fromShop": "Da {n}", "itemsT": "Articoli", "discT": "Sconto", "placeN": "Ordina ({n} articoli)", "placedT": "Il tuo ordine è stato inviato al negozio", "placedP": "Conserva questi link per seguire ogni articolo:", "keepShop": "Continua gli acquisti", "appOnly": "Questo negozio vende questi articoli solo nell’app PeerCraft.", "noCountry": "Questi articoli non hanno un paese di spedizione comune: acquistali separatamente.", "eachShop": "Ogni negozio si paga a parte, sulla propria pagina di pagamento."}, "pt": {"cart": "Carrinho", "addCart": "Adicionar ao carrinho", "added": "Adicionado ao carrinho.", "viewCart": "Ver carrinho", "cartT": "Seu carrinho", "cartEmpty": "Seu carrinho está vazio.", "cartN": "{n} itens no carrinho", "remove": "Remover", "gone": "Este item não está mais disponível.", "fromShop": "De {n}", "itemsT": "Itens", "discT": "Desconto", "placeN": "Fazer pedido ({n} itens)", "placedT": "Seu pedido foi enviado à loja", "placedP": "Guarde estes links para acompanhar cada item:", "keepShop": "Continuar comprando", "appOnly": "Esta loja vende estes itens só no app PeerCraft.", "noCountry": "Estes itens não têm um país de envio em comum: compre separadamente.", "eachShop": "Cada loja é paga separadamente, na sua própria página de pagamento."}, "nl": {"cart": "Winkelwagen", "addCart": "In winkelwagen", "added": "Toegevoegd aan je winkelwagen.", "viewCart": "Naar winkelwagen", "cartT": "Je winkelwagen", "cartEmpty": "Je winkelwagen is leeg.", "cartN": "{n} artikelen in je winkelwagen", "remove": "Verwijderen", "gone": "Dit artikel is niet meer beschikbaar.", "fromShop": "Van {n}", "itemsT": "Artikelen", "discT": "Korting", "placeN": "Bestellen ({n} artikelen)", "placedT": "Je bestelling is naar de winkel gestuurd", "placedP": "Bewaar deze links om elk artikel te volgen:", "keepShop": "Verder winkelen", "appOnly": "Deze winkel verkoopt deze artikelen alleen in de PeerCraft-app.", "noCountry": "Deze artikelen hebben geen gemeenschappelijk verzendland: koop ze apart.", "eachShop": "Elke winkel wordt apart betaald, op de eigen betaalpagina."}, "pl": {"cart": "Koszyk", "addCart": "Dodaj do koszyka", "added": "Dodano do koszyka.", "viewCart": "Zobacz koszyk", "cartT": "Twój koszyk", "cartEmpty": "Twój koszyk jest pusty.", "cartN": "{n} produktów w koszyku", "remove": "Usuń", "gone": "Ten produkt nie jest już dostępny.", "fromShop": "Od {n}", "itemsT": "Produkty", "discT": "Rabat", "placeN": "Zamów ({n} produkty)", "placedT": "Zamówienie wysłano do sklepu", "placedP": "Zachowaj te linki, aby śledzić każdy produkt:", "keepShop": "Kontynuuj zakupy", "appOnly": "Ten sklep sprzedaje te produkty tylko w aplikacji PeerCraft.", "noCountry": "Te produkty nie mają wspólnego kraju wysyłki: kup je osobno.", "eachShop": "Każdy sklep opłacasz osobno, na jego własnej stronie płatności."}, "ja": {"cart": "カート", "addCart": "カートに入れる", "added": "カートに追加しました。", "viewCart": "カートを見る", "cartT": "カート", "cartEmpty": "カートは空です。", "cartN": "カートに{n}点の商品", "remove": "削除", "gone": "この商品は現在販売されていません。", "fromShop": "{n}より", "itemsT": "商品", "discT": "割引", "placeN": "注文する（{n}点）", "placedT": "注文をショップに送りました", "placedP": "各商品の状況はこれらのリンクで確認できます：", "keepShop": "買い物を続ける", "appOnly": "このショップはこれらの商品をPeerCraftアプリでのみ販売しています。", "noCountry": "これらの商品に共通の配送先の国がありません。別々に購入してください。", "eachShop": "ショップごとに、それぞれの支払いページで別々にお支払いください。"}};
 for (const l in CTX) Object.assign(T[l], CTX[l]);
+const QTX = {"en": {"resultsFor": "Results for “{q}”", "results": "Results"}, "tr": {"resultsFor": "“{q}” için sonuçlar", "results": "Sonuçlar"}, "de": {"resultsFor": "Ergebnisse für „{q}“", "results": "Ergebnisse"}, "fr": {"resultsFor": "Résultats pour « {q} »", "results": "Résultats"}, "es": {"resultsFor": "Resultados para “{q}”", "results": "Resultados"}, "it": {"resultsFor": "Risultati per “{q}”", "results": "Risultati"}, "pt": {"resultsFor": "Resultados para “{q}”", "results": "Resultados"}, "nl": {"resultsFor": "Resultaten voor “{q}”", "results": "Resultaten"}, "pl": {"resultsFor": "Wyniki dla „{q}”", "results": "Wyniki"}, "ja": {"resultsFor": "「{q}」の検索結果", "results": "検索結果"}};
+for (const l in QTX) Object.assign(T[l], QTX[l]);
+const RTX = {"en": {"bought": "Purchased: ", "moreRevs": "Show more reviews", "customReq": "Request a custom order", "revLoading": "Loading reviews…"}, "tr": {"bought": "Satın alınan: ", "moreRevs": "Daha fazla yorum göster", "customReq": "Özel sipariş iste", "revLoading": "Yorumlar yükleniyor…"}, "de": {"bought": "Gekauft: ", "moreRevs": "Weitere Bewertungen", "customReq": "Individuelle Bestellung anfragen", "revLoading": "Bewertungen werden geladen…"}, "fr": {"bought": "Acheté : ", "moreRevs": "Voir plus d’avis", "customReq": "Demander une commande personnalisée", "revLoading": "Chargement des avis…"}, "es": {"bought": "Comprado: ", "moreRevs": "Ver más reseñas", "customReq": "Solicitar un pedido personalizado", "revLoading": "Cargando reseñas…"}, "it": {"bought": "Acquistato: ", "moreRevs": "Mostra altre recensioni", "customReq": "Richiedi un ordine personalizzato", "revLoading": "Caricamento recensioni…"}, "pt": {"bought": "Comprado: ", "moreRevs": "Ver mais avaliações", "customReq": "Pedir uma encomenda personalizada", "revLoading": "Carregando avaliações…"}, "nl": {"bought": "Gekocht: ", "moreRevs": "Meer reviews", "customReq": "Maatwerk aanvragen", "revLoading": "Reviews laden…"}, "pl": {"bought": "Kupiono: ", "moreRevs": "Pokaż więcej opinii", "customReq": "Poproś o zamówienie na zamówienie", "revLoading": "Ładowanie opinii…"}, "ja": {"bought": "購入した商品：", "moreRevs": "レビューをもっと見る", "customReq": "オーダーメイドを依頼", "revLoading": "レビューを読み込み中…"}};
+for (const l in RTX) Object.assign(T[l], RTX[l]);
 
 // ---- Category filters ("All filters"): offers, shop location, item type, price, and the
 // details sellers fill in per category (web/src/attrs.js index + /attrs.json for names).
@@ -703,6 +722,7 @@ function readForm() {
 }
 function closeFilters() { const b = $('#fbox'); if (b) b.innerHTML = ''; document.body.style.overflow = ''; const o = $('[data-fopen]'); if (o) o.focus(); }
 document.addEventListener('click', e => {
+  if (e.target.closest('[data-fopen]') && state.q.trim() && !state.store) { openFilters(visible()); return; }
   if (e.target.closest('[data-fopen]')) { const c = state.cat, kinds = GROUPS[c] || [c]; openFilters((state.products || []).filter(p => kinds.includes(p.category) && (!state.sub || subOf(p) === state.sub))); return; }
   if (e.target.closest('[data-fclose]')) { closeFilters(); return; }
   if (e.target.closest('[data-fclearform]')) { e.preventDefault(); $('#fform').querySelectorAll('input').forEach(i => { if (i.type === 'checkbox') i.checked = false; else if (i.type === 'radio') i.checked = i.value === ''; else i.value = ''; }); $('#fform').dispatchEvent(new Event('input')); return; }
@@ -909,6 +929,11 @@ function renderList() {
     document.title = (t().grp[state.cat] || state.cat) + ' · PeerCraft';
     fillImages(main); return;
   }
+  if (state.q.trim() && !state.fav) {
+    main.innerHTML = note + `<div class="qhead"><h1 class="sh2">${esc(t().resultsFor.replace('{q}', state.q.trim()))}</h1>${quickChips()}</div>` + catGrid(list, t().results);
+    document.title = state.q.trim() + ' · PeerCraft';
+    fillImages(main); return;
+  }
   main.innerHTML = note + `<div class="intro">${state.fav ? `<div><h1>${t().favTitle}</h1><p>${t().favEmpty}</p></div>` : `<h1 class="sr">${esc(t().title)}</h1><span></span>`}<span class="count">${t().count(list.length)}</span></div>` +
     `<div class="grid">${list.length ? list.map(card).join('') : `<div class="empty">${t().none}</div>`}</div>`;
   fillImages(main);
@@ -945,6 +970,25 @@ document.addEventListener('click', e => {
   const g = e.target.closest('[data-lgo]'); if (g) { lookGo(Number(g.dataset.lgo)); return; }
   const l = e.target.closest('[data-llink^="s:"]'); if (l) { e.preventDefault(); state.section = l.dataset.llink.slice(2); state.shopTab = 'items'; state.shopPage = 0; renderShop(''); const h = document.querySelector('.stabs'); if (h) h.scrollIntoView({block: 'start'}); }
 });
+// Shop reviews tab: the reviews of every rated listing, newest first (loaded once per visit).
+function shopReviews(st, rated, avg, n, note) {
+  const T_ = t(), id = st.id;
+  state.shopRevs = state.shopRevs || {};
+  if (!(id in state.shopRevs)) {
+    state.shopRevs[id] = null;
+    const ps = [...rated].sort((a, b) => b.rating_count - a.rating_count).slice(0, 40);
+    Promise.all(ps.map(p => call('web_get_product', p.id).then(x => (x && x.reviews || []).map(r => ({...r, _p: p}))).catch(() => [])))
+      .then(lists => { state.shopRevs[id] = lists.flat().sort((a, b) => (b.created_at || 0) - (a.created_at || 0)); })
+      .finally(() => { if (state.store === id && state.shopTab === 'reviews') renderShop(note); });
+  }
+  const revs = state.shopRevs[id], show = state.revShow || 10;
+  const head = `<div class="revhead"><b class="big">★ ${avg.toFixed(1)}</b><span class="shop">${n} ${esc(T_.reviews.toLowerCase())}</span></div>`;
+  if (!revs) return `<div class="sbody">${head}<p class="shop">${esc(T_.revLoading)}</p></div>`;
+  return `<div class="sbody">${head}${revs.slice(0, show).map(r => `<div class="rev"><span class="stars">${'★'.repeat(r.rating)}${'☆'.repeat(5 - r.rating)}</span><time>${new Date(r.created_at / 1000).toLocaleDateString(lang)}</time>${r.comment ? `<p>${esc(r.comment)}</p>` : ''}
+    <a class="revp" href="#/p/${encodeURIComponent(r._p.id)}">${esc(T_.bought)}${esc(r._p.title)}</a>${r.reply ? `<div class="rreply"><b>${esc(T_.replyFrom.replace('{n}', st.name))}</b><p>${esc(r.reply)}</p></div>` : ''}</div>`).join('')}
+    ${revs.length > show ? `<button class="ghostbtn revmore" data-revmore>${esc(T_.moreRevs)}</button>` : ''}</div>`;
+}
+document.addEventListener('click', e => { if (e.target.closest('[data-revmore]')) { state.revShow = (state.revShow || 10) + 10; renderShop(''); } });
 function renderShop(note) {
   const main = $('#main'), T_ = t();
   const all = (state.products || []).filter(p => p.store.id === state.store);
@@ -994,7 +1038,7 @@ function renderShop(note) {
     const el = $('#sbanner'); if (el && typeof u === 'string' && u.startsWith('data:image/')) el.innerHTML = `<img src="${esc(u)}" alt="">`;
   }).catch(() => {}), 0);
   const tab = state.shopTab || 'items';
-  const tabs = [['items', T_.items], ['about', T_.aboutTab], ['policies', T_.policiesTab]].map(([k, l]) =>
+  const tabs = [['items', T_.items], ...(n ? [['reviews', `${T_.reviews} (${n})`]] : []), ['about', T_.aboutTab], ['policies', T_.policiesTab]].map(([k, l]) =>
     `<button data-stab="${k}" aria-pressed="${tab === k}">${esc(l)}</button>`).join('');
   // Featured: sections the seller chose (shop look), then starred listings.
   let feat = '';
@@ -1008,6 +1052,7 @@ function renderShop(note) {
   }
   let body;
   if (tab === 'about') body = `<div class="sbody"><p class="desc">${esc(st.description || st.tagline || '')}</p></div>`;
+  else if (tab === 'reviews') body = shopReviews(st, rated, avg, n, note);
   else if (tab === 'policies') body = `<div class="sbody"><p class="desc">${esc(st.policies || T_.noPolicies)}</p></div>`;
   else body = `<div class="slay"><aside class="ssec">
       <input type="search" id="shopQ" placeholder="${esc(T_.searchShop.replace('{n}', all.length))}" value="${esc(state.shopQ || '')}" aria-label="${esc(T_.searchShop.replace('{n}', all.length))}">
@@ -1019,7 +1064,7 @@ function renderShop(note) {
     <div class="shead2"><div class="slogo2">${logo}</div><div class="who"><h1>${esc(st.name)}</h1>
       ${st.tagline ? `<p class="stag">${esc(st.tagline)}</p>` : ''}${st.location ? `<p class="sloc">${esc(st.location)}</p>` : ''}
       <p class="sstats">${n ? `<span><b>★ ${avg.toFixed(1)}</b> (${n})</span>` : ''}<span>${t().count(all.length)}</span></p></div>
-      <div class="sacts"><a class="ghostbtn" href="${DOWNLOAD_URL}">${esc(T_.contactApp)}</a></div></div>
+      <div class="sacts">${st.custom_orders ? `<a class="ghostbtn" href="${DOWNLOAD_URL}">✎ ${esc(T_.customReq)}</a>` : ''}<a class="ghostbtn" href="${DOWNLOAD_URL}">${esc(T_.contactApp)}</a></div></div>
     ${st.vacation ? `<div class="vacnote"><b>${esc(T_.vacation)}</b>${st.vacation_note ? `<p>${esc(st.vacation_note)}</p>` : ''}</div>` : ''}
     ${saleOf(st) ? `<div class="sannounce2"><b>${esc(T_.saleShop.replace('{n}', saleOf(st)))}</b></div>` : ''}
     ${st.announcement ? `<div class="sannounce2"><b>${esc(T_.announcement)}</b><p>${esc(st.announcement)}</p></div>` : ''}
@@ -1095,7 +1140,7 @@ async function renderProduct(id) {
       ${buyArea(p)}
       <div class="how" ${webMethods(p).length && p.price_fiat && st.currency ? 'hidden' : ''}><strong>${T_.howTitle}</strong><ol>${T_.how.map(x => `<li>${esc(x)}</li>`).join('')}</ol></div>
       <details><summary>${esc(T_.itemDetails)}</summary>
-        <ul class="facts"><li><span class="ic">✋</span>${esc((phys ? T_.madeBy : T_.digitalBy).replace('{n}', st.name))}</li></ul>
+        <ul class="facts"><li><span class="ic">✋</span>${esc((phys ? T_.madeBy : T_.digitalBy).replace('{n}', st.name))}</li>${p.personalization ? `<li><span class="ic">✎</span>${esc(T_.fPers)}</li>` : ''}${st.custom_orders ? `<li><span class="ic">✂</span>${esc(T_.customNote)}</li>` : ''}</ul>
         <dl class="pattrs" id="pAttrs" hidden></dl>
         <div class="desc">${esc(p.description)}</div>
         ${(p.tags || []).filter(x => !x.startsWith('sub:')).length ? `<div class="ptags">${p.tags.filter(x => !x.startsWith('sub:')).map(x => `<span>${esc(x)}</span>`).join('')}</div>` : ''}</details>
@@ -1523,7 +1568,7 @@ function route() {
   if (cm) { const c = cm[1] in GROUPS ? cm[1] : ''; if (c !== state.cat || (cm[2] || '') !== state.sub) state.catPage = 0; state.cat = c; state.sub = c ? cm[2] || '' : ''; renderCats(); }
   const sm = location.hash.match(/^#\/s\/(.+)$/);
   const ns = sm ? decodeURIComponent(sm[1]) : '';
-  if (ns !== state.store) { state.section = ''; state.shopQ = ''; state.shopTab = 'items'; state.shopPage = 0; }
+  if (ns !== state.store) { state.section = ''; state.shopQ = ''; state.shopTab = 'items'; state.shopPage = 0; state.revShow = 10; }
   state.store = ns;
   if (state.store) return renderList();
   const m = location.hash.match(/^#\/p\/(.+)$/);
@@ -1576,7 +1621,7 @@ $('#cats').addEventListener('click', e => {
 });
 document.addEventListener('change', e => { if (e.target.id === 'catSort') { state.catSort = e.target.value; state.catPage = 0; renderList(); } });
 $('#searchForm').addEventListener('submit', e => { e.preventDefault(); if (location.hash.length > 2) location.hash = '#/'; else renderList(); });
-$('#q').addEventListener('input', e => { state.q = e.target.value; if (!location.hash.startsWith('#/p/')) renderList(); });
+$('#q').addEventListener('input', e => { state.q = e.target.value; state.catPage = 0; if (!location.hash.startsWith('#/p/')) renderList(); });
 addEventListener('hashchange', () => { route(); $('#main').focus({preventScroll: true}); scrollTo(0, 0); });
 
 // ---- start -----------------------------------------------------------------
