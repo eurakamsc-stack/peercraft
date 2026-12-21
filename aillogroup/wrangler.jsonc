@@ -1,0 +1,6 @@
+{
+  // Aillo Group one-page site, served at aillogroup.com (static files only)
+  "name": "aillogroup",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "./public" }
+}

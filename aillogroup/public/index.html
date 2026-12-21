@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Aillo Group</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Ccircle cx=%2716%27 cy=%2716%27 r=%2714%27 fill=%27%230b0b0b%27 stroke=%27%236c6c6c%27 stroke-dasharray=%273 3%27/%3E%3Ccircle cx=%2716%27 cy=%2716%27 r=%275%27 fill=%27%23ff5b1f%27/%3E%3C/svg%3E">
+<meta name="description" content="Aillo Group builds simple software for small businesses and makers: Aillo, the AI phone receptionist, and PeerCraft, the peer-to-peer marketplace.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0b0b0b;--ink:#f2efe8;--mute:#8d8a84;--line:#232323;--o:#ff5b1f;--card:#141414;--soft:#d6d1c8}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:90px}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 17px/1.5 "Inter Tight",system-ui,sans-serif;overflow-x:clip}
+a{color:inherit;text-decoration:none}
+.mono{font:400 12.5px/1.45 "JetBrains Mono",ui-monospace,monospace;letter-spacing:.07em;text-transform:uppercase;color:var(--mute)}
+.mono b{color:var(--o);font-weight:400}
+.wrap{max-width:1280px;margin:0 auto;padding-left:max(4vw,16px);padding-right:max(4vw,16px);position:relative;z-index:2}
+#sky,#pc{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+#sky{z-index:0}#pc{z-index:1}
+/* loader */
+#load{position:fixed;inset:0;z-index:60;background:var(--bg);display:flex;align-items:center;justify-content:center;transition:opacity .8s,visibility .8s}
+#load.done{opacity:0;visibility:hidden}
+#lc{width:min(780px,90vw);height:min(230px,30vw)}
+#load .mono{position:absolute;left:max(4vw,16px);bottom:34px}
+#num{position:absolute;right:max(4vw,16px);bottom:18px;font:500 clamp(52px,8vw,96px)/1 "Inter Tight";letter-spacing:-.04em}
+#bar{position:fixed;left:0;top:0;height:2px;background:var(--o);width:0;z-index:45}
+/* header */
+header{position:fixed;top:0;left:0;right:0;z-index:40;padding-top:16px}
+header .wrap{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:12px}
+.logo{display:flex;align-items:center;gap:10px;font-weight:600;font-size:20px;letter-spacing:-.02em;justify-self:start;white-space:nowrap}
+.ring{width:26px;height:26px;border-radius:50%;border:1.5px dashed #6c6c6c;display:grid;place-items:center;animation:spin 14s linear infinite}
+.ring i{width:7px;height:7px;border-radius:50%;background:var(--o);display:block}
+@keyframes spin{to{transform:rotate(360deg)}}
+nav{display:flex;align-items:center;gap:2px;background:rgba(24,24,24,.72);backdrop-filter:blur(14px);border:1px solid var(--line);border-radius:999px;padding:5px}
+nav a{padding:9px 16px;border-radius:999px;font-size:15px;color:#d8d3ca;transition:background .2s,color .2s}
+nav a:hover{background:#2a2a2a;color:#fff}
+.hr{justify-self:end;display:flex;align-items:center;gap:8px}
+.lang{display:flex;gap:2px;background:rgba(24,24,24,.72);border:1px solid var(--line);border-radius:999px;padding:3px}
+.lang button{border:0;background:none;color:var(--mute);font:500 12px "JetBrains Mono";padding:8px 9px;border-radius:999px;cursor:pointer;min-height:34px}
+.lang button[aria-pressed=true]{color:#fff;background:#2a2a2a}
+@media(max-width:900px){nav{display:none}header .wrap{grid-template-columns:1fr auto}}
+.btn{display:inline-flex;align-items:center;gap:10px;min-height:50px;padding:0 22px;border-radius:999px;font-weight:500;font-size:16px;border:1px solid #2e2e2e;background:rgba(14,14,14,.6);transition:transform .2s,background .25s;cursor:pointer;color:var(--ink);font-family:inherit}
+.btn.o{background:var(--o);color:#140700;border-color:var(--o)}
+.btn.o:hover{background:#ff7442}
+.btn .ar{transition:transform .3s}.btn:hover .ar{transform:translateX(4px)}
+.btn:focus-visible,nav a:focus-visible,summary:focus-visible,.acc-h:focus-visible,.tab:focus-visible{outline:2px solid var(--o);outline-offset:3px}
+/* hero */
+.hero{min-height:100vh;display:flex;flex-direction:column;justify-content:flex-end;padding-top:150px;padding-bottom:60px}
+.htop{position:absolute;left:max(4vw,16px);right:max(4vw,16px);top:112px;display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.live{display:inline-flex;align-items:center;gap:8px}.live i{width:7px;height:7px;border-radius:50%;background:#3ccf7d;box-shadow:0 0 0 4px rgba(60,207,125,.15);animation:pulse 2s infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 8px rgba(60,207,125,0)}}
+h1{font-weight:500;font-size:clamp(56px,11vw,168px);line-height:.9;letter-spacing:-.06em;margin:20px 0 34px;transition:transform .6s cubic-bezier(.2,.8,.1,1)}
+h1 .o{color:var(--o)}
+h1 .ln{display:block;overflow:hidden;padding-bottom:.06em}
+h1 .ln>span{display:inline-block;transform:translateY(108%);transition:transform 1.2s cubic-bezier(.2,.8,.1,1)}
+.go h1 .ln>span{transform:none}.go h1 .ln:nth-child(2)>span{transition-delay:.12s}
+.hrow{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:26px;border-top:1px solid var(--line);padding-top:28px}
+.lead{font-size:clamp(18px,1.6vw,22px);color:var(--soft);max-width:30em;margin:0}
+.btns{display:flex;gap:10px;flex-wrap:wrap}
+.trust{margin-top:30px}
+.fade{opacity:0;transform:translateY(26px);transition:opacity 1s,transform 1s}
+.go .hero .fade,.fade.in{opacity:1;transform:none}
+.go .hero .fade:nth-of-type(2){transition-delay:.2s}
+/* generic */
+section.s{padding-top:clamp(100px,13vw,180px);padding-bottom:clamp(30px,5vw,70px)}
+h2{font-weight:500;font-size:clamp(42px,6.4vw,92px);line-height:.98;letter-spacing:-.05em;margin:16px 0 18px;max-width:12em}
+.sub{color:var(--soft);font-size:19px;max-width:30em;margin:0 0 40px}
+.fig{position:relative;aspect-ratio:1;width:100%;max-width:460px;margin:0 auto}
+.cap{text-align:center;margin-top:12px}
+.two{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:50px;align-items:center}
+@media(max-width:900px){.two{grid-template-columns:1fr}.fig{max-width:340px}}
+/* idea (pinned) */
+#idea{height:230vh;padding:0}
+#idea .pin{position:sticky;top:0;height:100vh;display:flex;align-items:center}
+.big{font-weight:500;font-size:clamp(27px,3.3vw,48px);line-height:1.13;letter-spacing:-.035em;margin:20px 0 26px}
+.big .w{color:#3a3936;transition:color .35s}.big .w.lit{color:var(--ink)}
+.hint{display:flex;align-items:center;gap:14px;color:var(--soft);font-size:16px}.hint:before{content:"";width:40px;height:1px;background:#555}
+/* accordion */
+.acc{border-top:1px solid var(--line)}
+.it{border-bottom:1px solid var(--line);border-radius:18px;transition:background .4s,border-color .4s;margin-bottom:4px}
+.it.open{background:rgba(22,22,22,.85);border:1px solid #2a2a2a}
+.acc-h{display:grid;grid-template-columns:44px minmax(0,1fr) 40px;align-items:center;gap:12px;padding:22px 18px;cursor:pointer;width:100%;background:none;border:0;color:inherit;text-align:left;font:inherit}
+.acc-h h3{margin:0;font-weight:400;font-size:clamp(24px,2.6vw,34px);letter-spacing:-.03em;line-height:1.1}
+.acc-h h3 span{display:inline-block;transition:transform .35s}
+.pm{width:38px;height:38px;border-radius:50%;border:1px solid #444;display:grid;place-items:center;font-size:20px;transition:transform .4s,background .3s,border-color .3s}
+.it.open .pm{transform:rotate(45deg);background:var(--o);color:#140700;border-color:var(--o)}
+.acc-b{display:grid;grid-template-rows:0fr;transition:grid-template-rows .6s cubic-bezier(.2,.8,.1,1)}
+.it.open .acc-b{grid-template-rows:1fr}
+.acc-b>div{overflow:hidden}
+.acc-in{padding:0 18px 24px 74px}
+@media(max-width:600px){.acc-in{padding-left:18px}}
+.acc-in p{margin:0 0 20px;color:var(--soft);font-size:18px}
+.kv{display:grid;grid-template-columns:1fr 1fr;border-top:1px solid #2a2a2a;padding-top:16px;gap:16px}
+.kv b{display:block;font-weight:400;font-size:26px;letter-spacing:-.02em;margin-top:4px;color:var(--ink);text-transform:none}
+.kv div:last-child b{color:var(--o)}
+.tags{border-top:1px solid #2a2a2a;margin-top:16px;padding-top:14px}
+/* showcase */
+
+.case{border-top:1px solid var(--line);padding-top:48px;margin-top:48px;display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);gap:56px;align-items:center}
+.case h3{font-weight:500;font-size:clamp(40px,5vw,72px);letter-spacing:-.05em;margin:14px 0 12px;line-height:1}
+.case p{color:var(--soft);max-width:30em;margin:0 0 18px}
+.stat{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
+.stat b{font-weight:500;font-size:clamp(46px,5.4vw,78px);letter-spacing:-.05em;color:var(--o);line-height:1}
+.stat span{color:var(--soft)}
+.tl{display:flex;gap:16px;flex-wrap:wrap;align-items:center;margin-top:16px}
+.tl a{color:var(--ink);display:inline-flex;gap:6px}.tl a:hover{color:var(--o)}
+.shot{border-radius:22px;aspect-ratio:16/10;position:relative;overflow:hidden;transform:scale(.94);opacity:.4;transition:transform 1.2s cubic-bezier(.2,.8,.1,1),opacity 1.2s;isolation:isolate}
+.shot.in{transform:none;opacity:1}
+@keyframes wv{from{transform:scaleY(.35)}to{transform:scaleY(1)}}@keyframes pl{50%{opacity:.3}}
+.shot .bg{position:absolute;inset:-6%;background-size:cover;background-position:center;transition:transform 1.6s cubic-bezier(.2,.8,.1,1);transform:scale(1.08)}
+.shot.in .bg{transform:scale(1)}
+.shot.p{background:#5a1a08}
+.wave{position:absolute;left:0;right:0;top:0;height:26%;background:radial-gradient(30px at 50% 100%,#f6c9c0 98%,#0000) 0 100%/90px 60px repeat-x,radial-gradient(30px at 50% 0,#1c1f4a 98%,#0000) 45px calc(100% + 30px)/90px 60px repeat-x,linear-gradient(#1c1f4a,#1c1f4a) 0 0/100% calc(100% - 30px) no-repeat}
+.wave:after{content:"";position:absolute;inset:0}
+.phone{position:absolute;left:50%;top:8%;width:min(230px,25%);aspect-ratio:9/19;transform:translateX(-50%) rotate(-4deg);background:#0d0d0d;border-radius:38px;padding:7px;box-shadow:0 0 0 1.5px #3a3a3a,0 50px 90px rgba(0,0,0,.55);z-index:2;transition:transform .8s cubic-bezier(.2,.8,.1,1)}
+.shot:hover .phone{transform:translateX(-50%) rotate(-1deg) translateY(-6px)}
+.shot.p .phone{transform:translateX(-50%) rotate(3deg)}.shot.p:hover .phone{transform:translateX(-50%) rotate(1deg) translateY(-6px)}
+.isl{position:absolute;top:13px;left:50%;transform:translateX(-50%);width:28%;height:16px;background:#000;border-radius:10px;z-index:3}
+.scr{height:100%;border-radius:31px;overflow:hidden;display:flex;flex-direction:column;font-size:11px;line-height:1.35}
+.scr.ai{background:linear-gradient(180deg,#151515,#0b0b0b);padding:30px 11px 11px;gap:5px;color:#eee}
+.ab{display:flex;justify-content:space-between;color:#999;font:500 10px "JetBrains Mono",monospace}
+.lv{display:flex;gap:5px;align-items:center;color:#3ddc84}.lv i{width:6px;height:6px;border-radius:50%;background:#3ddc84;animation:pl 1.4s infinite}
+.octo{position:relative;margin:0 -12px;text-align:center}.octo img{width:56%;margin:0 auto;display:block;aspect-ratio:420/470;object-fit:cover}.octo .lg{margin-top:-30px;position:relative;font:700 26px/1 Inter Tight,sans-serif;letter-spacing:-.04em;color:#fff}.octo .lg i{display:inline-block;width:7px;height:7px;border-radius:50%;background:#c8f04a;vertical-align:top;margin-left:2px}
+.ac{text-align:center;margin:4px 0}.aring{width:52px;height:52px;margin:0 auto 6px;border-radius:50%;background:var(--o);display:grid;place-items:center;position:relative}.aring b{color:#140700;font-size:20px}
+.aring:before,.aring:after{content:"";position:absolute;inset:-6px;border-radius:50%;border:1.5px solid var(--o);opacity:0;animation:rp 2.4s infinite}.aring:after{animation-delay:1.2s}
+@keyframes rp{0%{transform:scale(.85);opacity:.8}100%{transform:scale(1.5);opacity:0}}
+.nm{font-weight:600;font-size:13px}.nb{color:#888;font-size:10px}
+.wv{display:flex;gap:3px;align-items:center;justify-content:center;height:20px}.wv i{width:3px;border-radius:2px;background:#c8f04a;display:block;animation:wv 1s ease-in-out infinite alternate}
+.bb{padding:7px 10px;border-radius:12px;max-width:86%}.bb.c{background:#2a2a2a;align-self:flex-end}.bb.s{background:var(--o);color:#140700;align-self:flex-start}
+.scr.ai .bb.s{background:#c8f04a;color:#10200a}
+.ok{margin-top:auto;display:flex;gap:8px;align-items:center;background:#1d2a20;border:1px solid #2f4a35;border-radius:12px;padding:8px}.ok>b{width:22px;height:22px;border-radius:50%;background:#3ddc84;color:#062;display:grid;place-items:center;font-size:12px;flex:none}.ok strong{display:block;font-size:11px}.ok span{color:#9bb;font-size:9.5px}
+.scr.pc{background:#fbf8f3;color:#151515;padding:30px 10px 10px;gap:8px}
+.pt{display:flex;justify-content:space-between;align-items:center}.pt b{font-size:15px;letter-spacing:-.03em}.pt b i{font-style:normal;color:var(--o)}.srch{width:24px;height:24px;border-radius:50%;background:var(--o);color:#fff;display:grid;place-items:center;font-size:13px}
+.phero{flex:none;width:100%;aspect-ratio:1;border-radius:14px;background-size:cover;background-position:center;position:relative}.hrt{position:absolute;right:7px;top:7px;width:22px;height:22px;border-radius:50%;background:#fff;display:grid;place-items:center;font-size:12px}
+.pi strong{display:block;font-size:12.5px}.pi span{color:#777;font-size:10px}
+.buy{background:#151515;color:#fff;border-radius:20px;text-align:center;padding:7px;font-weight:600}
+.g4{flex:none;display:grid;grid-template-columns:repeat(4,1fr);gap:5px}.g4 i{aspect-ratio:1;border-radius:7px;background-size:cover;display:block}
+.card{position:absolute;width:min(150px,19%);background:#fff;border-radius:14px;padding:7px 7px 9px;color:#151515;font-size:11.5px;box-shadow:0 30px 60px rgba(70,20,10,.25);z-index:1;transition:transform .8s cubic-bezier(.2,.8,.1,1)}
+.card i{display:block;aspect-ratio:1;border-radius:9px;background-size:cover;margin-bottom:6px}.card b{display:block;font-weight:600}.card span{color:#888}
+.card.c1{left:11%;top:30%;transform:rotate(-7deg)}.card.c2{right:11%;top:22%;transform:rotate(6deg)}
+.shot:hover .card.c1{transform:rotate(-4deg) translateY(-8px)}.shot:hover .card.c2{transform:rotate(3deg) translateY(-8px)}
+.chip{position:absolute;right:6%;bottom:9%;background:#111;color:#fff;border-radius:14px;padding:11px 15px;font-size:12px;box-shadow:0 20px 40px rgba(0,0,0,.4);z-index:3}
+.chip b{color:var(--o);font-size:22px;display:block;font-weight:500}
+.shot.a .chip{left:6%;right:auto;top:9%;bottom:auto}
+@media(max-width:860px){.case{grid-template-columns:1fr;gap:28px}.shot{aspect-ratio:4/5}.phone{width:52%;top:7%}.card{width:30%}.card.c1{left:3%;top:52%}.card.c2{right:3%;top:16%}}
+/* numbers */
+.nums{display:grid;grid-template-columns:1fr 1fr;gap:0 26px}
+.n{border-top:1px solid #2c2c2c;padding:16px 0 26px}
+.n>span{color:var(--soft);font-size:15px}
+.n b{display:block;font-weight:400;font-size:clamp(50px,5.6vw,84px);letter-spacing:-.05em;line-height:1;margin-top:10px}
+.n.hl b{color:var(--o)}
+.quote{margin-top:24px;padding:30px;border:1px solid #262626;border-radius:20px;background:rgba(20,20,20,.85);transition:transform .3s}
+.quote p{margin:0 0 20px;font-size:clamp(20px,2vw,27px);letter-spacing:-.02em;line-height:1.3}
+.who{display:flex;align-items:center;gap:12px;color:var(--soft);font-size:15px}.who i{width:38px;height:38px;border-radius:50%;border:1px solid #444;display:grid;place-items:center;font:400 11px "JetBrains Mono";font-style:normal}
+/* process */
+.tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+@media(max-width:640px){.tabs{grid-template-columns:1fr 1fr}}
+.tab{background:rgba(20,20,20,.9);border:1px solid #2a2a2a;color:var(--ink);border-radius:12px;padding:12px 14px;text-align:left;cursor:pointer;font:400 19px "Inter Tight";min-height:68px;transition:background .3s,border-color .3s,color .3s}
+.tab small{display:block;font:400 11.5px "JetBrains Mono";color:var(--mute);letter-spacing:.05em;margin-bottom:4px}
+.tab[aria-selected=true]{background:var(--o);border-color:var(--o);color:#140700}.tab[aria-selected=true] small{color:#4a1704}
+.track{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:4px;margin:16px 0 6px}
+.track i{height:4px;border-radius:2px;background:#2a2a2a;transition:background .4s}.track i.on{background:var(--o)}
+.tscale{display:flex;justify-content:space-between}
+.det{margin-top:18px;border:1px solid #2a2a2a;border-radius:20px;background:rgba(20,20,20,.9);padding:clamp(20px,3vw,34px)}
+.dh{display:flex;justify-content:space-between;gap:14px;align-items:baseline;flex-wrap:wrap}
+.dh h3{margin:0;font-weight:500;font-size:clamp(38px,4.6vw,62px);letter-spacing:-.05em}
+.dh .mono{color:var(--o)}
+.det>p{color:var(--soft);font-size:18px;margin:12px 0 22px;max-width:44em}
+.dg{display:grid;grid-template-columns:1fr 1fr;gap:26px;border-top:1px solid #2a2a2a;padding-top:18px}
+@media(max-width:640px){.dg{grid-template-columns:1fr}}
+.dg ul{list-style:none;margin:10px 0 0;padding:0}.dg li{padding:5px 0;display:flex;gap:10px}.dg li:before{content:"✓";color:var(--o)}
+.dg p{margin:10px 0 0;font-size:18px}
+.pfade{animation:pf .5s ease}@keyframes pf{from{opacity:0;transform:translateY(8px)}}
+/* faq */
+.faq{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:40px}
+@media(max-width:900px){.faq{grid-template-columns:1fr}}
+details{border-bottom:1px solid var(--line)}
+summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;gap:20px;padding:22px 0;font-size:clamp(20px,2vw,25px);letter-spacing:-.02em}
+summary::-webkit-details-marker{display:none}
+summary:after{content:"+";color:var(--o);font-size:26px;line-height:1;transition:transform .3s}
+details[open] summary:after{transform:rotate(45deg)}
+details p{margin:0 0 22px;color:var(--soft);max-width:36em}
+/* contact */
+#contact{text-align:left}
+.ct-h{text-align:center}
+.tfig{height:clamp(150px,22vw,300px);position:relative}
+.rows{border-top:1px solid var(--line);margin-top:10px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 20px;padding:26px 0;border-bottom:1px solid var(--line)}
+.row a.l{font-size:clamp(26px,3vw,40px);letter-spacing:-.03em;display:inline-flex;gap:10px;align-items:center;justify-self:start;background:linear-gradient(var(--o),var(--o)) 0 100%/0 2px no-repeat;transition:background-size .4s}
+.row a.l:hover{background-size:100% 2px}
+.row a.l .ar{font-size:.6em;color:var(--o)}
+.row p{margin:0;color:var(--soft);grid-column:1}
+.row .go{grid-row:1/3;grid-column:2;align-self:center}
+@media(max-width:600px){.row{grid-template-columns:1fr}.row .go{grid-row:auto;grid-column:1;justify-self:start}}
+/* footer */
+footer{position:relative;z-index:2;padding-top:110px;padding-bottom:30px}
+.fcols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:30px}
+@media(max-width:760px){.fcols{grid-template-columns:1fr}}
+.fcols p,.fcols a{display:block;margin:10px 0 0;font-size:18px;color:var(--ink)}
+.fcols a{width:max-content;max-width:100%;border-bottom:1px solid #444}.fcols a:hover{border-color:var(--o);color:var(--o)}
+.fbot{display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px;border-top:1px solid var(--line);margin-top:60px;padding-top:22px;color:var(--soft);font-size:15px}
+#fw{display:block;width:100%;height:clamp(110px,19vw,290px);margin-top:20px;cursor:crosshair}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}h1 .ln>span,.fade,.shot{transform:none;opacity:1}}
+</style>
+</head>
+<body>
+<div id="load" aria-hidden="true"><canvas id="lc"></canvas><div class="mono">GROUPE AILLO® — <span data-t="ld">Software for small businesses</span></div><div id="num">000</div></div>
+<div id="bar"></div>
+<canvas id="sky" aria-hidden="true"></canvas><canvas id="pc" aria-hidden="true"></canvas>
+
+<header><div class="wrap">
+<a class="logo" href="#top"><span class="ring"><i></i></span><span data-t="co">Aillo Group</span></a>
+<nav><a href="#products" data-t="n1">Products</a><a href="#work" data-t="n2">Work</a><a href="#numbers" data-t="n3">Numbers</a><a href="#process" data-t="n4">Process</a><a href="#contact" data-t="n5">Contact</a></nav>
+<div class="hr"><span class="lang" role="group" aria-label="Language"><button id="l-en" data-l="en">EN</button><button id="l-fr" data-l="fr">FR</button></span>
+<a class="btn o mag" href="#contact" style="min-height:44px"><span data-t="n6">Let's talk</span><span class="ar">→</span></a></div>
+</div></header>
+
+<main id="top">
+<section class="wrap hero" data-shape="noise">
+<div class="htop mono fade"><span>GROUPE AILLO® — <span data-t="h0">Independent software company</span></span><span class="live"><i></i><span data-t="h01">2 products live · Serving customers</span></span></div>
+<div class="mono fade" data-t="h00">AI · Commerce · Small business — Québec</div>
+<h1><span class="ln"><span data-t="h1a">Software that</span></span><span class="ln"><span><span data-t="h1b">works for</span> <span class="o" data-t="h1c">you.</span></span></span></h1>
+<div class="hrow fade"><p class="lead" data-t="lead">Small businesses lose customers to missed calls and lose money to high fees. We build simple software that answers every call and lets makers sell directly, at a price that makes sense.</p>
+<div class="btns"><a class="btn o mag" href="#products"><span data-t="b1">See our products</span><span class="ar">→</span></a><a class="btn mag" href="#work" data-t="b2">See them in action</a></div></div>
+<div class="mono trust fade"><span data-t="tr">Our products</span> · AILLO · PEERCRAFT · <span data-t="tr2">Made in Québec</span></div>
+</section>
+
+<section id="idea" data-shape="sphere"><div class="pin"><div class="wrap two" style="width:100%">
+<div><div class="mono"><b>01</b> — <span data-t="i0">The problem</span></div>
+<p class="big" id="lit" data-t="i1">Small businesses get the leftovers: missed calls, steep fees and a cut taken from every sale. Big companies get the good tools. We build one simple product at a time, priced fairly, so a small team gets the power of a large one.</p>
+<div class="hint" data-t="i2">Keep scrolling. Watch it come into focus.</div></div>
+<div><div class="fig" data-fig></div><div class="mono cap"><b>FIG. 01</b> — <span data-t="g1">Scattered tools, pulled into one</span></div></div>
+</div></div></section>
+
+<section class="wrap s" id="products" data-shape="funnel">
+<div class="two" style="align-items:start">
+<div><div class="mono"><b>02</b> — <span data-t="p0">Products</span></div>
+<h2 data-t="p1">Two products. One idea.</h2>
+<p class="sub" data-t="p2">Each one fixes a real problem for small teams. Tap a product to see what's included.</p>
+<div class="acc" id="acc"></div>
+<div style="margin-top:26px"><a class="btn o mag" href="https://aillo.ca"><span data-t="p3">Try Aillo</span><span class="ar">→</span></a></div></div>
+<div style="position:sticky;top:120px"><div class="fig" data-fig></div><div class="mono cap"><b>FIG. 02</b> — <span data-t="g2">Every call and order, one place</span></div></div>
+</div>
+</section>
+
+<section class="wrap s" id="work" data-shape="rise">
+<div class="two" style="align-items:end"><div><div class="mono"><b>03</b> — <span data-t="w0">In action</span></div>
+<h2 data-t="w1">Built for real work.</h2><p class="sub" style="margin:0" data-t="w2">Two products in daily use, each built around the one number that matters to its users.</p></div>
+<div><div class="fig" data-fig style="max-width:300px"></div><div class="mono cap"><b>FIG. 03</b> — <span data-t="g3">Two products, one rising line</span></div></div></div>
+<article class="case"><div class="ct"><div class="mono"><b>01</b> — <span data-t="c1k">AI phone receptionist</span></div><h3>Aillo</h3>
+<p data-t="c1p">Your business line, answered day and night. Aillo books appointments, answers questions and sends you the message, in the caller's language.</p>
+<div class="stat"><b>24/7</b><span data-t="c1s">calls answered, in 19 languages</span></div>
+<div class="tl mono"><span data-t="c1t">Calls · Bookings · Messages · Calendars</span><a href="https://aillo.ca"><span data-t="vis">Visit</span> ↗</a></div>
+</div><div class="shot a"><div class="bg" style="background-image:url(img/ai-bg.jpg)"></div>
+<div class="phone"><div class="isl"></div><div class="scr ai">
+<div class="ab"><span class="lv"><i></i><span data-t="m1">Live call</span></span><span>0:42</span></div>
+<div class="octo"><img src="img/octo.jpg" alt="Aillo mascot"></div>
+<div class="wv" data-w></div>
+<div class="bb c" data-t="m2">Hi, can I book a cut for Saturday?</div><div class="bb s" data-t="m3">Of course! 10:30 or 2:00?</div>
+<div class="ok"><b>✓</b><div><strong data-t="m5">Booked · Sat 10:30</strong><span data-t="m9">Text confirmation sent</span></div></div>
+</div></div>
+<div class="chip"><span data-t="m6">Calls answered today</span><b>14</b></div></div></article>
+
+<article class="case"><div class="ct"><div class="mono"><b>02</b> — <span data-t="c2k">Marketplace for makers</span></div><h3>PeerCraft</h3>
+<p data-t="c2p">A marketplace where makers sell handmade and digital goods straight to their customers, on a peer-to-peer network. One flat monthly price.</p>
+<div class="stat"><b>0%</b><span data-t="c2s">commission on every sale</span></div>
+<div class="tl mono"><span data-t="c2t">Shops · Card payments · Downloads · Peer-to-peer</span><a href="https://peer-craft.com"><span data-t="vis2">Visit</span> ↗</a></div>
+</div><div class="shot p"><div class="bg" style="background-image:url(img/pc-bg.jpg)"></div>
+<div class="phone"><div class="isl"></div><div class="scr pc">
+<div class="pt"><b>peer<i>craft</i></b><span class="srch">⌕</span></div>
+<div class="phero" style="background-image:url(img/hoops.jpg)"><span class="hrt">♡</span></div>
+<div class="pi"><strong data-t="p1">Gold hoop earrings</strong><span>$48 · Mira Atelier ★★★★★</span></div>
+<div class="buy" data-t="p2">Buy now</div>
+<div class="g4"><i style="background-image:url(img/bowl.jpg)"></i><i style="background-image:url(img/mug.jpg)"></i><i style="background-image:url(img/candle.jpg)"></i><i style="background-image:url(img/ring.jpg)"></i></div>
+</div></div>
+<div class="card c1"><i style="background-image:url(img/bowl.jpg)"></i><b data-t="p3">Stoneware bowl</b><span>$38</span></div>
+<div class="card c2"><i style="background-image:url(img/candle.jpg)"></i><b data-t="p4">Soy candle</b><span>$22</span></div>
+<div class="chip"><span data-t="m7">New order · 0% fee</span><b>$48</b></div></div></article>
+</section>
+
+<section class="wrap s" id="numbers" data-shape="bars">
+<div class="mono"><b>04</b> — <span data-t="u0">Numbers</span></div>
+<h2 data-t="u1">Numbers we stand behind.</h2>
+<div class="two" style="align-items:start">
+<div><div class="nums">
+<div class="n"><span data-t="u2">Calls answered</span><b><span class="cnt" data-to="24">0</span>/7</b></div>
+<div class="n"><span data-t="u3">Languages spoken</span><b class="cnt" data-to="19">0</b></div>
+<div class="n"><span data-t="u4">Monthly price, from</span><b>$<span class="cnt" data-to="5">0</span></b></div>
+<div class="n hl"><span data-t="u5">Commission on sales</span><b><span class="cnt" data-to="0">0</span>%</b></div>
+</div>
+<div class="quote tilt"><p data-t="u6">"Every small business deserves to answer every call and keep every sale. That's the whole brief."</p><div class="who"><i>AG</i><span data-t="u7">Aillo Group · Our promise</span></div></div></div>
+<div><div class="fig" data-fig></div><div class="mono cap"><b>FIG. 04</b> — <span data-t="g4">Results that add up</span></div></div>
+</div>
+</section>
+
+<section class="wrap s" id="process" data-shape="rings">
+<div class="two" style="align-items:end"><div><div class="mono"><b>05</b> — <span data-t="o0">Process</span></div>
+<h2 data-t="o1">Four orbits. No black boxes.</h2><p class="sub" style="margin:0" data-t="o2">How every product we make comes to life. Pick a phase to light its ring.</p></div>
+<div><div class="fig" data-fig style="max-width:320px"></div><div class="mono cap"><b>FIG. 05</b> — <span data-t="g5">Four phases, four rings</span></div></div></div>
+<div class="tabs" role="tablist" id="tabs" style="margin-top:40px"></div>
+<div class="track" id="track"></div><div class="tscale mono"><span data-t="t1">Week 1</span><span data-t="t2">Week 6</span><span data-t="t3">Week 12+</span></div>
+<div class="det" id="det" role="tabpanel"></div>
+</section>
+
+<section class="wrap s" id="faq" data-shape="noise">
+<div class="faq"><div><div class="mono" data-t="f0">Before you ask</div><h2 data-t="f1">Questions.</h2><p class="sub"><span data-t="f2">More questions?</span> <a href="mailto:info@aillo.ca" style="color:var(--o)">info@aillo.ca</a></p></div>
+<div id="faqs"></div></div>
+</section>
+
+<section class="wrap s" id="contact" data-shape="text">
+<div class="ct-h mono"><b>06</b> — <span data-t="k0">Your turn</span></div>
+<div class="tfig" data-fig aria-label="Let's talk" role="img"></div>
+<div class="rows">
+<div class="row"><div class="mono" style="grid-column:1/-1">01 · <span data-t="k1">Call</span></div><a class="l" href="tel:+15148004100">(514) 800-4100 <span class="ar">↗</span></a><p data-t="k2">Aillo picks up, of course. Day or night.</p></div>
+<div class="row"><div class="mono" style="grid-column:1/-1">02 · <span data-t="k3">Write</span></div><a class="l" href="mailto:info@aillo.ca">info@aillo.ca <span class="ar">↗</span></a><p data-t="k4">We reply within one business day.</p></div>
+<div class="row"><div class="mono" style="grid-column:1/-1">03 · <span data-t="k5">Try it</span></div><a class="l" href="https://aillo.ca"><span data-t="k6">Try Aillo for your business</span> <span class="ar">↗</span></a><p data-t="k7">Set up your receptionist and hear it answer.</p><a class="btn o go mag" href="https://aillo.ca"><span data-t="k8">Start now</span><span class="ar">→</span></a></div>
+</div>
+</section>
+</main>
+
+<footer class="wrap">
+<div class="fcols">
+<div><div class="mono" data-t="z1">Company</div><p data-t="co2">Aillo Group</p><p data-t="loc">Terrebonne, Québec, Canada</p></div>
+<div><div class="mono" data-t="z2">Contact</div><a href="mailto:info@aillo.ca">info@aillo.ca</a><a href="tel:+15148004100">(514) 800-4100</a></div>
+<div><div class="mono" data-t="z3">Products</div><a href="https://aillo.ca">aillo.ca</a><a href="https://peer-craft.com">peer-craft.com</a></div>
+</div>
+<div class="fbot"><span data-t="co3">© 2026 Aillo Group</span><span data-t="z4">Independent · Québec</span></div>
+<canvas id="fw" aria-label="Aillo Group" role="img"></canvas>
+</footer>
+
+<script>
+{
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches,FINE=matchMedia('(pointer:fine)').matches;
+const DPR=Math.min(devicePixelRatio||1,2);
+/* ---------- text ---------- */
+const D={en:{acc:[["Aillo","An AI phone receptionist that answers your business calls day and night, books appointments and passes on messages, so no customer hits a busy line.","Starts from","$9.99 / month","Speaks","19 languages","Calls · Bookings · Messages · Calendars","https://aillo.ca"],
+["PeerCraft","A peer-to-peer marketplace where makers sell handmade and digital goods straight to their customers, and keep their own data.","Membership","$5 / month","Commission","0%","Shops · Card payments · Downloads · Peer-to-peer","https://peer-craft.com"],
+["What's next","We keep building simple tools for small teams. Tell us what your business needs most.","Built in","Québec","Status","Listening","Ideas welcome · info@aillo.ca","mailto:info@aillo.ca"]],
+ph:[["Weeks 1–2","Listen",[0,2],"We talk with owners, watch how they work and find the one problem worth solving first.",["Owner interviews","Problem map","One clear goal"],"Everyone agrees on the one problem the product must solve."],
+["Weeks 3–6","Build",[2,6],"We build the simplest tool that solves it and test it with real businesses every week.",["Working product","Early testers","A fair, simple price"],"Testers use it every day without being asked."],
+["Week 7","Launch",[6,7],"We open the doors with clear pricing, plain-language guides and help for every new customer.",["Public launch","Setup help","Simple guides"],"New customers get going on their own, in minutes."],
+["Week 8 onward","Improve",[7,12],"We keep listening and improve the product every week together with our customers.",["Weekly updates","Customer feedback","Your data stays yours"],"Customers stay, and tell other owners about it."]],
+get:"You get",know:"You'll know it worked when",
+faq:[["Who are your products for?","Small businesses and independent makers who want big-company tools without big-company prices."],["Do you take a cut of my sales?","No. Our products are simple monthly plans. PeerCraft charges no commission on sales."],["Who owns my data?","You do. We design our products so you stay in control of your information."],["Where are you based?","In Terrebonne, Québec, Canada. Our products serve customers in many countries."]],
+talk:"LET'S TALK",prods:[["Stoneware bowl","$38"],["Linen tote","$24"],["Silver ring","$65"],["Art print","$18"]]},
+fr:{acc:[["Aillo","Une réceptionniste téléphonique IA qui répond aux appels de votre entreprise jour et nuit, prend les rendez-vous et transmet les messages.","À partir de","9,99 $ / mois","Parle","19 langues","Appels · Rendez-vous · Messages · Calendriers","https://aillo.ca"],
+["PeerCraft","Un marché pair-à-pair où les créateurs vendent leurs produits faits main et numériques directement à leurs clients, et gardent leurs données.","Abonnement","5 $ / mois","Commission","0 %","Boutiques · Paiement par carte · Téléchargements · Pair-à-pair","https://peer-craft.com"],
+["La suite","Nous créons sans cesse des outils simples pour les petites équipes. Dites-nous ce dont votre entreprise a besoin.","Créé au","Québec","Statut","À l'écoute","Idées bienvenues · info@aillo.ca","mailto:info@aillo.ca"]],
+ph:[["Sem. 1–2","Écouter",[0,2],"Nous parlons aux propriétaires, observons leur travail et trouvons le problème à régler en premier.",["Entrevues","Carte du problème","Un objectif clair"],"Tout le monde s'entend sur le problème à régler."],
+["Sem. 3–6","Créer",[2,6],"Nous créons l'outil le plus simple qui le règle et le testons chaque semaine avec de vraies entreprises.",["Produit fonctionnel","Premiers testeurs","Un prix simple et juste"],"Les testeurs l'utilisent chaque jour sans qu'on le leur demande."],
+["Sem. 7","Lancer",[6,7],"Nous ouvrons les portes avec un prix clair, des guides simples et de l'aide pour chaque nouveau client.",["Lancement public","Aide à l'installation","Guides simples"],"Les nouveaux clients démarrent seuls, en quelques minutes."],
+["Sem. 8 et +","Améliorer",[7,12],"Nous continuons d'écouter et améliorons le produit chaque semaine avec nos clients.",["Mises à jour","Avis des clients","Vos données restent à vous"],"Les clients restent et en parlent à d'autres."]],
+get:"Vous obtenez",know:"Vous saurez que ça marche quand",
+faq:[["À qui s'adressent vos produits ?","Aux petites entreprises et aux créateurs indépendants qui veulent des outils de grande entreprise sans en payer le prix."],["Prenez-vous une part de mes ventes ?","Non. Nos produits sont des forfaits mensuels simples. PeerCraft ne prend aucune commission."],["À qui appartiennent mes données ?","À vous. Nous concevons nos produits pour que vous gardiez le contrôle de vos informations."],["Où êtes-vous situés ?","À Terrebonne, au Québec, Canada. Nos produits servent des clients dans plusieurs pays."]],
+talk:"PARLONS-EN",prods:[["Bol en grès","38 $"],["Sac en lin","24 $"],["Bague en argent","65 $"],["Affiche d'art","18 $"]]}};
+const FR={ld:"Logiciels pour petites entreprises",n1:"Produits",n2:"Réalisations",n3:"Chiffres",n4:"Méthode",n5:"Contact",n6:"Parlons-en",h0:"Entreprise de logiciels indépendante",h01:"2 produits en ligne · Au service des clients",h00:"IA · Commerce · Petites entreprises — Québec",
+h1a:"Des logiciels qui",h1b:"travaillent pour",h1c:"vous.",lead:"Les petites entreprises perdent des clients à cause des appels manqués et de l'argent à cause des frais élevés. Nous créons des logiciels simples qui répondent à chaque appel et laissent les créateurs vendre directement, à un prix qui a du sens.",
+b1:"Voir nos produits",b2:"Les voir en action",tr:"Nos produits",tr2:"Fait au Québec",i0:"Le problème",
+i1:"Les petites entreprises ont les restes : appels manqués, frais élevés et une part prise sur chaque vente. Les grandes ont les bons outils. Nous créons un produit simple à la fois, à prix juste, pour donner à une petite équipe la force d'une grande.",i2:"Continuez à défiler. Regardez tout se préciser.",
+g1:"Des outils épars, réunis en un",p0:"Produits",p1:"Deux produits. Une idée.",p2:"Chacun règle un vrai problème des petites équipes. Touchez un produit pour voir ce qu'il comprend.",p3:"Essayer Aillo",g2:"Chaque appel et commande, au même endroit",
+w0:"En action",w1:"Faits pour le vrai travail.",w2:"Deux produits utilisés chaque jour, chacun bâti autour du chiffre qui compte pour ses utilisateurs.",g3:"Deux produits, une ligne qui monte",
+c1k:"Réceptionniste téléphonique IA",c1p:"Votre ligne, répondue jour et nuit. Aillo prend les rendez-vous, répond aux questions et vous envoie le message, dans la langue de l'appelant.",c1s:"appels répondus, en 19 langues",c1t:"Appels · Rendez-vous · Messages · Calendriers",vis:"Visiter",vis2:"Visiter",
+m1:"Appel en direct",m8:"Aillo répond",m9:"Texto de confirmation envoyé",p1:"Boucles d'oreilles dorées",p2:"Acheter",p3:"Bol en grès",p4:"Bougie de soja",m2:"Bonjour, une coupe samedi ?",m3:"Bien sûr ! 10 h 30 ou 14 h ?",m4:"10 h 30 svp.",m5:"Réservé · sam. 10 h 30",m6:"Appels répondus aujourd'hui",m7:"Nouvelle commande · 0 % de frais",
+c2k:"Marché pour créateurs",c2p:"Un marché où les créateurs vendent leurs produits faits main et numériques directement à leurs clients, sur un réseau pair-à-pair. Un prix mensuel fixe.",c2s:"de commission sur chaque vente",c2t:"Boutiques · Paiement par carte · Téléchargements · Pair-à-pair",
+co:"Groupe Aillo",co2:"Groupe Aillo",co3:"© 2026 Groupe Aillo",u0:"Chiffres",u1:"Des chiffres que nous assumons.",u2:"Appels répondus",u3:"Langues parlées",u4:"Prix mensuel, dès",u5:"Commission sur les ventes",u6:"« Chaque petite entreprise mérite de répondre à chaque appel et de garder chaque vente. C'est tout le mandat. »",u7:"Groupe Aillo · Notre promesse",g4:"Des résultats qui s'additionnent",
+o0:"Méthode",o1:"Quatre orbites. Aucune boîte noire.",o2:"Comment chacun de nos produits prend vie. Choisissez une phase pour allumer son anneau.",g5:"Quatre phases, quatre anneaux",t1:"Semaine 1",t2:"Semaine 6",t3:"Semaine 12+",
+f0:"Avant de demander",f1:"Questions.",f2:"D'autres questions ?",k0:"À vous",k1:"Appeler",k2:"Aillo répond, bien sûr. Jour et nuit.",k3:"Écrire",k4:"Nous répondons en un jour ouvrable.",k5:"Essayer",k6:"Essayez Aillo pour votre entreprise",k7:"Configurez votre réceptionniste et entendez-la répondre.",k8:"Commencer",
+z1:"Entreprise",z2:"Contact",z3:"Produits",z4:"Indépendant · Québec",loc:"Terrebonne (Québec), Canada"};
+let lang='en',phase=0,openI=0;
+const els=[...document.querySelectorAll('[data-t]')],EN=Object.fromEntries(els.map(e=>[e.dataset.t,e.innerHTML]));
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function drawAcc(){$('acc').innerHTML=D[lang].acc.map((a,i)=>`<div class="it${i===openI?' open':''}"><button class="acc-h" aria-expanded="${i===openI}" id="acc${i}"><span class="mono">0${i+1}</span><h3>${[...a[0]].map(c=>`<span>${c===' '?'&nbsp;':esc(c)}</span>`).join('')}</h3><span class="pm">+</span></button>
+<div class="acc-b"><div><div class="acc-in"><p>${esc(a[1])}</p><div class="kv"><div class="mono">${esc(a[2])}<b>${esc(a[3])}</b></div><div class="mono">${esc(a[4])}<b>${esc(a[5])}</b></div></div><div class="tags mono">${esc(a[6])} · <a href="${a[7]}" style="color:var(--ink)">${a[7].replace(/^(https:\/\/|mailto:)/,'')} ↗</a></div></div></div></div></div>`).join('');
+[...$('acc').querySelectorAll('.acc-h')].forEach((b,i)=>{b.addEventListener('click',()=>{openI=openI===i?-1:i;drawAcc()});
+if(FINE&&!RM){const h=b.querySelector('h3');b.addEventListener('pointermove',e=>[...h.children].forEach(sp=>{const r=sp.getBoundingClientRect(),d=Math.abs(e.clientX-(r.left+r.width/2));sp.style.transform=`translateY(${-Math.max(0,1-d/120)*9}px)`}));b.addEventListener('pointerleave',()=>[...h.children].forEach(sp=>sp.style.transform=''))}})}
+function drawPhase(anim){const P=D[lang].ph;$('tabs').innerHTML=P.map((p,i)=>`<button class="tab" role="tab" id="tab${i}" aria-selected="${i===phase}"><small>${esc(p[0])}</small>${esc(p[1])}</button>`).join('');
+[...$('tabs').children].forEach((b,i)=>b.addEventListener('click',()=>{phase=i;drawPhase(true)}));
+const p=P[phase];$('track').innerHTML=Array.from({length:12},(_,i)=>`<i class="${i>=p[2][0]&&i<p[2][1]?'on':''}"></i>`).join('');
+$('det').innerHTML=`<div class="${anim?'pfade':''}"><div class="dh"><h3>${esc(p[1])}</h3><span class="mono">${esc(p[0])}</span></div><p>${esc(p[3])}</p><div class="dg"><div><div class="mono">${D[lang].get}</div><ul>${p[4].map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div><div><div class="mono">${D[lang].know}</div><p>${esc(p[5])}</p></div></div></div>`}
+function drawFaq(){$('faqs').innerHTML=D[lang].faq.map((q,i)=>`<details${i?'':' open'}><summary>${esc(q[0])}</summary><p>${esc(q[1])}</p></details>`).join('')}
+function drawProds(){if(!$('prods'))return;const c=['#c98b5e','#b9b08f','#9aa3ad','#e07a4f'];$('prods').innerHTML=D[lang].prods.map((p,i)=>`<div class="pr"><i style="background:radial-gradient(circle at 50% 45%,#fff8 0 18%,transparent 19%),${c[i]}"></i><b>${esc(p[0])}</b><span>${esc(p[1])}</span></div>`).join('')}
+function words(){const el=$('lit');el.innerHTML=el.textContent.split(' ').map(w=>`<span class="w">${esc(w)}</span>`).join(' ')}
+function setLang(l){lang=l;const d=l==='fr'?FR:EN;document.documentElement.lang=l;els.forEach(e=>{if(d[e.dataset.t])e.innerHTML=d[e.dataset.t]});try{if(fW)buildF();$('fw').setAttribute('aria-label',CO());document.title=CO()}catch(_){}
+document.querySelectorAll('.lang button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.l===l));try{localStorage.setItem('ga-lang',l)}catch(e){}
+words();drawAcc();drawPhase();drawFaq();drawProds();buildText();onScroll()}
+document.querySelectorAll('.lang button').forEach(b=>b.addEventListener('click',()=>setLang(b.dataset.l)));
+document.querySelectorAll('[data-w]').forEach(w=>w.innerHTML=[8,16,24,12,20,26,14,18,10,16].map((h,i)=>`<i style="height:${h}px;animation-delay:${i*80}ms"></i>`).join(''));
+
+/* ---------- mouse ---------- */
+const M={x:-999,y:-999,tx:-999,ty:-999,on:false};
+addEventListener('pointermove',e=>{M.tx=e.clientX;M.ty=e.clientY;if(!M.on){M.x=M.tx;M.y=M.ty;M.on=true}},{passive:true});
+document.documentElement.addEventListener('pointerleave',()=>{M.on=false;M.tx=M.ty=-999});
+
+/* ---------- canvases ---------- */
+const sky=$('sky'),sx=sky.getContext('2d'),pc=$('pc'),px=pc.getContext('2d');
+let W=innerWidth,H=innerHeight,stars=[];
+function size(){W=innerWidth;H=innerHeight;for(const c of [sky,pc]){c.width=W*DPR;c.height=H*DPR}sx.setTransform(DPR,0,0,DPR,0,0);px.setTransform(DPR,0,0,DPR,0,0);
+stars=Array.from({length:Math.round(W*H/4800)},()=>({x:Math.random()*W,y:Math.random()*H,r:Math.random()*1.1+.3,a:Math.random(),o:Math.random()<.1}))}
+size();addEventListener('resize',()=>{size();buildText()});
+function drawSky(t){sx.clearRect(0,0,W,H);const ox=M.on?(M.x/W-.5)*-14:0,oy=M.on?(M.y/H-.5)*-10:0;
+for(const s of stars){let x=s.x+ox*s.r,y=s.y+oy*s.r;const dx=x-M.x,dy=y-M.y,d2=dx*dx+dy*dy;let a=.1+s.a*.38+Math.sin(t*.0018+s.a*30)*.08,r=s.r;
+if(d2<24000){const k=1-d2/24000,d=Math.sqrt(d2)||1;x+=dx/d*k*24;y+=dy/d*k*24;a+=k*.7;r+=k*1.5}
+sx.fillStyle=(s.o||(d2<24000&&s.a>.55))?`rgba(255,91,31,${a})`:`rgba(242,239,232,${a})`;sx.fillRect(x,y,r,r)}
+if(M.on){const g=sx.createRadialGradient(M.x,M.y,0,M.x,M.y,180);g.addColorStop(0,'rgba(255,91,31,.09)');g.addColorStop(1,'rgba(255,91,31,0)');sx.fillStyle=g;sx.fillRect(M.x-180,M.y-180,360,360)}}
+
+/* ---------- morphing particles ---------- */
+const N=W<700?900:1600,P=[];
+for(let i=0;i<N;i++)P.push({x:Math.random()*W,y:Math.random()*H,vx:0,vy:0,c:Math.random()<.16,z:Math.random(),r:Math.random(),r2:Math.random(),r3:Math.random(),tx:0,ty:0});
+let textPts=[];
+function buildText(){const o=document.createElement('canvas'),w=1200,h=260;o.width=w;o.height=h;const c=o.getContext('2d');c.fillStyle='#fff';c.font='800 210px "Inter Tight",sans-serif';c.textAlign='center';c.textBaseline='middle';
+let s=D[lang].talk;const mw=c.measureText(s).width;if(mw>w*.96){c.font=`800 ${210*w*.96/mw}px "Inter Tight",sans-serif`}c.fillText(s,w/2,h/2);
+const d=c.getImageData(0,0,w,h).data,pts=[];for(let y=0;y<h;y+=3)for(let x=0;x<w;x+=3)if(d[(y*w+x)*4+3]>128)pts.push([x/w-.5,(y/h-.5)*h/w]);
+textPts=pts.sort(()=>Math.random()-.5)}
+const SH={
+noise:(p,i,t,b)=>[p.r*W,p.r2*H+Math.sin(t*.0006+p.r3*9)*6],
+sphere:(p,i,t,b)=>{const k=i/N,phi=Math.acos(1-2*k),th=Math.PI*(1+Math.sqrt(5))*i+t*.00025;let X=Math.sin(phi)*Math.cos(th),Y=Math.cos(phi),Z=Math.sin(phi)*Math.sin(th);
+const tl=.35,y2=Y*Math.cos(tl)-Z*Math.sin(tl);p.depth=(Z*Math.cos(tl)+Y*Math.sin(tl)+1)/2;return [b.cx+X*b.s*.46,b.cy+y2*b.s*.46]},
+funnel:(p,i,t,b)=>{const L=7,l=i%L,w=(1-l/L*.82)*.48,a=p.r*6.283+t*.0004*(l%2?1:-1),y=-.36+l*.11;p.hot=l>=L-2;return [b.cx+Math.cos(a)*w*b.s,b.cy+(y+Math.sin(a)*w*.12)*b.s]},
+rise:(p,i,t,b)=>{const x=p.r-.5,y=-(Math.pow(p.r,1.6))*.7+.35+(p.r2-.5)*.08;p.hot=p.r>.8;return [b.cx+x*b.s*.9,b.cy+y*b.s+Math.sin(t*.001+p.r*8)*2]},
+bars:(p,i,t,b)=>{const B=7,k=i%B,h=.18+k*.11,x=-.42+k*.14+(p.r-.5)*.08,y=.38-p.r2*h;p.hot=k===B-1&&p.r2>.6;return [b.cx+x*b.s,b.cy+y*b.s]},
+rings:(p,i,t,b)=>{const k=i%4,R=[.14,.24,.34,.46][k],a=p.r*6.283+t*.0003*(k%2?-1:1)*(1+k*.3);p.hot=k===phase;const x=Math.cos(a)*R,y=Math.sin(a)*R*.42,tl=-.4;return [b.cx+(x*Math.cos(tl)-y*Math.sin(tl))*b.s,b.cy+(x*Math.sin(tl)+y*Math.cos(tl))*b.s]},
+text:(p,i,t,b)=>{if(!textPts.length)return [b.cx,b.cy];const q=textPts[i%textPts.length];p.hot=p.c;return [b.cx+q[0]*b.w+(p.r-.5)*1.5,b.cy+q[1]*b.w]}
+};
+const secs=[...document.querySelectorAll('[data-shape]')];
+let cur='noise',box={cx:W/2,cy:H/2,s:300,w:300},mix=0;
+function onScroll(){const doc=document.documentElement,max=doc.scrollHeight-innerHeight;$('bar').style.width=(scrollY/max*100)+'%';
+let best=null,bd=1e9;for(const s of secs){const r=s.getBoundingClientRect();if(r.top<H*.6&&r.bottom>H*.4){const d=Math.abs((r.top+r.bottom)/2-H/2);if(d<bd||s.id==='contact'){bd=d;best=s}}}
+if(best){cur=best.dataset.shape;const f=best.querySelector('[data-fig]');if(f){const r=f.getBoundingClientRect();box={cx:r.left+r.width/2,cy:r.top+r.height/2,s:Math.min(r.width,r.height),w:r.width}}else box={cx:W/2,cy:H/2,s:300,w:300}}
+const lit=[...document.querySelectorAll('#lit .w')];if(lit.length){const sec=$('idea').getBoundingClientRect(),k=Math.min(1,Math.max(0,(-sec.top+H*.1)/(sec.height-H*.8)));lit.forEach((w,i)=>w.classList.toggle('lit',i<k*lit.length*1.05))}
+const h1=document.querySelector('h1');if(scrollY<H&&FINE&&!RM)h1.style.transform=M.on?`translate(${(M.x/W-.5)*-16}px,${(M.y/H-.5)*-8}px)`:''}
+addEventListener('scroll',onScroll,{passive:true});
+function frame(t){M.x+=(M.tx-M.x)*.18;M.y+=(M.ty-M.y)*.18;drawSky(t);if(M.on&&scrollY<H)onScroll();
+px.clearRect(0,0,W,H);const f=SH[cur],k=RM?1:.075,noise=cur==='noise';
+for(let i=0;i<N;i++){const p=P[i];p.hot=false;p.depth=1;const [tx,ty]=f(p,i,t,box);
+p.vx+=(tx-p.x)*k*.35;p.vy+=(ty-p.y)*k*.35;p.vx*=.72;p.vy*=.72;
+if(M.on){const dx=p.x-M.x,dy=p.y-M.y,d2=dx*dx+dy*dy;if(d2<12000){const q=1-d2/12000,d=Math.sqrt(d2)||1;p.vx+=dx/d*q*4.5;p.vy+=dy/d*q*4.5}}
+p.x+=p.vx;p.y+=p.vy;
+const a=(noise?.18+p.z*.35:.3+p.z*.55)*(.45+p.depth*.55),s=(noise?.9:1.1)+p.z*1.2;
+px.fillStyle=(p.c||p.hot)?`rgba(255,${p.hot?110:91},${p.hot?40:31},${Math.min(1,a+.2)})`:`rgba(242,239,232,${a})`;px.fillRect(p.x,p.y,s,s)}
+requestAnimationFrame(frame)}
+
+/* ---------- reveal + counters ---------- */
+const io=new IntersectionObserver(es=>es.forEach(en=>{if(!en.isIntersecting)return;const el=en.target;io.unobserve(el);
+if(el.classList.contains('cnt')){const to=+el.dataset.to,st=performance.now();if(RM||!to){el.textContent=to;return}const step=n=>{const k=Math.min(1,(n-st)/1500);el.textContent=Math.round(to*(1-Math.pow(1-k,3)));if(k<1)requestAnimationFrame(step)};requestAnimationFrame(step)}else el.classList.add('in')}),{threshold:.25});
+document.querySelectorAll('.cnt,.shot').forEach(el=>io.observe(el));
+document.querySelectorAll('section.s h2,section.s .sub,.case,.n,.quote,.row').forEach(el=>{el.classList.add('fade');io.observe(el)});
+
+/* ---------- magnetic + tilt ---------- */
+if(FINE&&!RM){document.querySelectorAll('.mag').forEach(b=>{b.addEventListener('pointermove',e=>{const r=b.getBoundingClientRect();b.style.transform=`translate(${(e.clientX-r.left-r.width/2)*.22}px,${(e.clientY-r.top-r.height/2)*.32}px)`});b.addEventListener('pointerleave',()=>b.style.transform='')});
+document.querySelectorAll('.tilt,.shot').forEach(c=>{c.addEventListener('pointermove',e=>{if(!c.classList.contains('in')&&c.classList.contains('shot'))return;const r=c.getBoundingClientRect(),x=(e.clientX-r.left)/r.width-.5,y=(e.clientY-r.top)/r.height-.5;c.style.transform=`perspective(1000px) rotateX(${-y*5}deg) rotateY(${x*6}deg)`});c.addEventListener('pointerleave',()=>c.style.transform='')})}
+
+/* ---------- footer dot wordmark ---------- */
+const CO=()=>lang==='fr'?'Groupe Aillo':'Aillo Group';
+const fc=$('fw'),fx=fc.getContext('2d');let fd=[],fW=0,fH=0,FM={x:-999,y:-999},fvis=false;
+function buildF(){fW=fc.clientWidth;fH=fc.clientHeight;fc.width=fW*DPR;fc.height=fH*DPR;fx.setTransform(DPR,0,0,DPR,0,0);
+const o=document.createElement('canvas');o.width=fW;o.height=fH;const c=o.getContext('2d');let fs=fH*1.05;c.font=`500 ${fs}px "Inter Tight",sans-serif`;const tw=c.measureText(CO()).width;if(tw>fW)fs*=fW/tw*.995;
+c.font=`500 ${fs}px "Inter Tight",sans-serif`;c.fillStyle='#fff';c.textBaseline='middle';c.fillText(CO(),0,fH*.52);
+const d=c.getImageData(0,0,fW,fH).data,g=Math.max(5,Math.round(fW/190));fd=[];for(let y=g/2;y<fH;y+=g)for(let x=g/2;x<fW;x+=g)if(d[(Math.floor(y)*fW+Math.floor(x))*4+3]>110)fd.push({x,y,p:Math.random()*6.3,g})}
+fc.addEventListener('pointermove',e=>{const r=fc.getBoundingClientRect();FM.x=e.clientX-r.left;FM.y=e.clientY-r.top});fc.addEventListener('pointerleave',()=>{FM.x=FM.y=-999});
+new IntersectionObserver(es=>{fvis=es[0].isIntersecting}).observe(fc);
+function fl(t){if(fvis){fx.clearRect(0,0,fW,fH);for(const q of fd){const dx=q.x-FM.x,dy=q.y-FM.y,d2=dx*dx+dy*dy,R=14400,k=d2<R?1-d2/R:0;
+const tw=RM?.6:.45+.35*Math.sin(t*.003+q.p+q.x*.02),s=q.g*(.3+.2*tw+k*.55),d=Math.sqrt(d2)||1,x=q.x+(k?dx/d*k*10:0),y=q.y+(k?dy/d*k*10:0);
+fx.fillStyle=k>.15?`rgba(255,91,31,${.5+k*.5})`:`rgba(242,239,232,${.2+tw*.35})`;fx.fillRect(x-s/2,y-s/2,s,s)}}requestAnimationFrame(fl)}
+addEventListener('resize',buildF);
+
+/* ---------- loader ---------- */
+const lc=$('lc'),lx=lc.getContext('2d');let dots=[];
+function buildL(){const lw=lc.clientWidth,lh=lc.clientHeight;lc.width=lw*DPR;lc.height=lh*DPR;lx.setTransform(DPR,0,0,DPR,0,0);const o=document.createElement('canvas');o.width=lw;o.height=lh;const c=o.getContext('2d');
+c.fillStyle='#fff';c.font=`500 ${lh*.82}px "Inter Tight",sans-serif`;c.textAlign='center';c.textBaseline='middle';c.fillText('Aillo',lw/2,lh*.55);const d=c.getImageData(0,0,lw,lh).data;dots=[];
+for(let y=0;y<lh;y+=4)for(let x=0;x<lw;x+=3)if(d[(y*lw+x)*4+3]>128)dots.push([x,y,Math.random(),Math.random()<.07]);return [lw,lh]}
+let l0='en';try{l0=localStorage.getItem('ga-lang')||'en'}catch(e){}
+setLang(l0);
+(document.fonts?document.fonts.ready:Promise.resolve()).then(()=>{const [lw,lh]=buildL();buildText();buildF();requestAnimationFrame(fl);
+const dur=RM?150:2000,ls=performance.now();
+function lf(n){const k=Math.min(1,(n-ls)/dur),e=1-Math.pow(1-k,2);$('num').textContent=String(Math.round(e*100)).padStart(3,'0');lx.clearRect(0,0,lw,lh);
+for(const d of dots){if(d[2]>e*1.1)continue;lx.fillStyle=d[3]?'#ff5b1f':`rgba(242,239,232,${.55+Math.random()*.4})`;lx.fillRect(d[0],d[1],1.6,1.6)}
+if(k<1)requestAnimationFrame(lf);else setTimeout(()=>{$('load').classList.add('done');document.body.classList.add('go')},350)}
+requestAnimationFrame(lf)});
+requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>
