@@ -17,6 +17,7 @@ import { mailPreflight, notifyConfirm, notifyInfo, notifyStart, notifyStop, orde
 import { checkOwner, filterList, loadMembers, memberInfo, ownerApi, shown, stripeWebhook } from "./members.js";
 import { founderJoin, founderSeats, ownerFounders } from "./founders.js";
 import { checkout, connectBegin, connectCallback, connectPreflight, connectStatus, connectStop, connectWebhook, paidStatus } from "./stripeconnect.js";
+import { seoPage, productImage, sitemap } from "./seo.js";
 //  /api/member/<shop>, /api/stripe-webhook, /api/owner
 //               web showcase membership (see members.js).
 const NODE_PATHS = ["/api-health", "/dna_hash"];
@@ -210,6 +211,9 @@ export default {
       });
     }
     if (url.pathname === "/api/fx") return fx(request, ctx);
+    if (url.pathname === "/sitemap.xml") return sitemap(env);
+    if (url.pathname.startsWith("/shop/img/") && url.pathname.endsWith(".jpg")) return productImage(env, url.pathname.slice(10, -4));
+    if (/^\/shop\/[psc]\/./.test(url.pathname) && request.method === "GET") return seoPage(env, url);
     if (url.pathname === "/download") return download(request);
     if (url.pathname.startsWith("/api/member/") && request.method === "GET")
       return memberInfo(env, decodeURIComponent(url.pathname.slice(12)), id => storeExists(env, id));

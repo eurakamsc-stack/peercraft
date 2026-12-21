@@ -34,6 +34,6 @@
     "directory": "./public",
     "binding": "ASSETS",
     "not_found_handling": "404-page",
-    "run_worker_first": ["/cc", "/download", "/img", "/gw/*", "/api-health", "/dna_hash", "/api/*"]
+    "run_worker_first": ["/sitemap.xml", "/shop/p/*", "/shop/s/*", "/shop/c/*", "/shop/img/*", "/cc", "/download", "/img", "/gw/*", "/api-health", "/dna_hash", "/api/*"]
   }
 }
