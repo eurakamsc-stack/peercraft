@@ -236,9 +236,12 @@ export function api(client: AppClient) {
       try {
         return (await client.callZome({ role_name: "marketplace", zome_name: "marketplace", fn_name, payload })) as T;
       } catch (e: any) {
-        const notReady = /signer undefined/i.test(String(e?.message ?? e));
-        if (!notReady || i >= 40) throw e;
-        await new Promise(r => setTimeout(r, 250));
+        const m = String(e?.message ?? e);
+        const notReady = /signer undefined/i.test(m);
+        // Another write landed at the same moment (e.g. during a bulk edit): nothing was saved, so try again.
+        const headMoved = /source chain head has moved|HeadMoved/i.test(m);
+        if (!(notReady && i < 40) && !(headMoved && i < 8)) throw e;
+        await new Promise(r => setTimeout(r, notReady ? 250 : 200 + Math.random() * 400 * (i + 1)));
       }
     }
   };
