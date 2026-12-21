@@ -16,6 +16,7 @@ import { aiListing, aiPreflight, aiStatus } from "./ai.js";
 import { mailPreflight, notifyConfirm, notifyInfo, notifyStart, notifyStop, orderMails } from "./mail.js";
 import { checkOwner, filterList, loadMembers, memberInfo, ownerApi, shown, stripeWebhook } from "./members.js";
 import { founderJoin, founderSeats, ownerFounders } from "./founders.js";
+import { checkout, connectBegin, connectCallback, connectPreflight, connectStatus, connectStop, connectWebhook, paidStatus } from "./stripeconnect.js";
 //  /api/member/<shop>, /api/stripe-webhook, /api/owner
 //               web showcase membership (see members.js).
 const NODE_PATHS = ["/api-health", "/dna_hash"];
@@ -162,6 +163,17 @@ async function storeExists(env, id) {
     return st && st.id === id ? st : null;
   } catch { return null; }
 }
+// One public zome call through the node gateway: (fn, payload) -> parsed JSON or null.
+async function nodeCall(env, fn, input) {
+  if (!env.NODE_ORIGIN) return null;
+  try {
+    const dna = (await (await fetch(new URL("/dna_hash", env.NODE_ORIGIN))).text()).trim();
+    const bytes = new TextEncoder().encode(JSON.stringify(input));
+    const payload = btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_");
+    const res = await fetch(new URL(`/gw/${dna}/peercraft/marketplace/${fn}?payload=${encodeURIComponent(payload)}`, env.NODE_ORIGIN));
+    return res.ok ? await res.json() : null;
+  } catch { return null; }
+}
 // After a web order: confirmation to the buyer, note to the seller (see mail.js).
 async function afterOrder(env, url, target, lang) {
   if (!env.RESEND_API_KEY) return;
@@ -203,6 +215,14 @@ export default {
       return memberInfo(env, decodeURIComponent(url.pathname.slice(12)), id => storeExists(env, id));
     if (url.pathname === "/api/member" && request.method === "OPTIONS")
       return new Response(null, { headers: { "access-control-allow-origin": "*" } });
+    if (url.pathname.startsWith("/api/stripe/") && request.method === "OPTIONS") return connectPreflight();
+    if (url.pathname === "/api/stripe/connect/begin" && request.method === "POST") return connectBegin(env, request, (st, sec) => owns(env, st, sec, id => storeExists(env, id)), url.origin);
+    if (url.pathname === "/api/stripe/connect/callback" && request.method === "GET") return connectCallback(env, url);
+    if (url.pathname === "/api/stripe/connect/disconnect" && request.method === "POST") return connectStop(env, request, (st, sec) => owns(env, st, sec, id => storeExists(env, id)));
+    if (url.pathname === "/api/stripe/connect/webhook" && request.method === "POST") return connectWebhook(env, request);
+    if (url.pathname.startsWith("/api/stripe/connect/") && request.method === "GET") return connectStatus(env, decodeURIComponent(url.pathname.slice(20)));
+    if (url.pathname === "/api/stripe/checkout" && request.method === "POST") return checkout(env, request, (fn, x) => nodeCall(env, fn, x), url.origin);
+    if (url.pathname.startsWith("/api/stripe/paid/") && request.method === "GET") return paidStatus(env, decodeURIComponent(url.pathname.slice(17)));
     if (url.pathname === "/api/stripe-webhook" && request.method === "POST") return stripeWebhook(env, request);
     if (url.pathname === "/api/owner") return ownerApi(env, request);
     if (url.pathname === "/api/owner/founders") return ownerFounders(env, request, r => checkOwner(env, r));

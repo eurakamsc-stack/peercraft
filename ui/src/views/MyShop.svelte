@@ -19,6 +19,7 @@
   import ShopLook from "./ShopLook.svelte";
   import LivePreview from "./LivePreview.svelte";
   import { emptyLook, loadLook, saveLook, type Look } from "../lib/look";
+  import StripeConnect from "./StripeConnect.svelte";
   import ShopPage from "./ShopPage.svelte";
 
   let { api, filter = "", mode = "listings", part = "all", editShop = () => {}, saved = () => {}, nav = () => {} }: { api: Api; filter?: string; mode?: "listings" | "edit"; part?: ShopPart; editShop?: () => void; saved?: () => void; nav?: (v: "set-shipping" | "set-info") => void } = $props();
@@ -34,6 +35,9 @@
   /** Shop home editor (Info & appearance): which part's drawer is open. */
   let drawer = $state<"" | "banner" | "head" | "announce" | "featured" | "about" | "sections">("");
   let lookReady = $state(false);
+  // Klarna: switched on by the seller in their own Stripe account; we only show buyers that it is there.
+  let klarna = $state(false);
+  let klarnaWas = false;
   async function saveShopLook() {
     const l = $state.snapshot(shopLook) as Look;
     if (l.banner.kind === "collage" && l.banner.images.length < 2) throw new Error($t("lkNeed2"));
@@ -193,6 +197,7 @@
       const latest = await api.getStore(store.hash);
       if (latest) store = latest;
       products = (await api.productsForStore(store.hash)).sort((a, b) => b.time - a.time);
+      if (part === "pay") { const key = store.key; loadLook(key, true).then(l => { klarna = !!l?.klarna; klarnaWas = klarna; }); }
       if (part === "info" && !lookReady) { const key = store.key; loadLook(key, true).then(l => { shopLook = l ?? emptyLook(); lookReady = true; }); }
       // File info only matters for digital items; fetch in the background so the page shows at once.
       for (const pr of products) if (pr.value.kind !== "physical") api.fileInfo(pr.hash).then(f => (files[pr.key] = f)).catch(() => {});
@@ -495,6 +500,10 @@
     } catch (e: any) { msg = e?.message ?? String(e); }
     // Info & appearance: the shop look (colours, banners) is saved with the same button.
     if (store && part === "info" && lookReady && !msg) { try { await saveShopLook(); } catch (e: any) { msg = e?.message === "Failed to fetch" ? $t("lkOffline") : e?.message ?? String(e); } }
+    if (store && part === "pay" && !msg && klarna !== klarnaWas) {
+      try { const cur = (await loadLook(store.key, true)) ?? emptyLook(); await saveLook(store.key, { ...cur, klarna }); klarnaWas = klarna; }
+      catch (e: any) { msg = e?.message === "Failed to fetch" ? $t("lkOffline") : e?.message ?? String(e); }
+    }
     busy = false;
   }
 
@@ -700,7 +709,15 @@
     {#if !store || part === "all"}<h2 class="sub">{$t("payTo")}</h2>{/if}
     <p class="muted small">{$t("payToNote")}</p>
     {#if !(s.wallet_address.trim() || s.card_link.trim() || s.paypal_me.trim() || s.pickup.trim())}<p class="needpay">{$t("payLater")}</p>{/if}
+    {#if store}<StripeConnect storeId={store.key} hasLink={!!s.card_link.trim()} />{/if}
     <label>{$t("cardLink")}<input bind:value={s.card_link} placeholder="https://buy.stripe.com/…" spellcheck="false" /></label>
+    {#if store}
+      <label class="inl"><input type="checkbox" bind:checked={klarna} disabled={!s.card_link.trim()} /> {$t("klarnaOn")}</label>
+      <details class="small"><summary>{$t("klarnaHow")}</summary>
+        <ol><li>{$t("klarnaS1")}</li><li>{$t("klarnaS2")}</li><li>{$t("klarnaS3")}</li></ol>
+        <p class="muted">{$t("klarnaFee")}</p>
+      </details>
+    {/if}
     <label>{$t("paypalMe")}<input bind:value={s.paypal_me} placeholder="paypal.me/yourname" spellcheck="false" /></label>
     <label>{$t("pickupPlace")}<input bind:value={s.pickup} maxlength="200" placeholder={$t("pickupPh")} /></label>
     <p class="muted small">{$t("pickupHelp")}</p>

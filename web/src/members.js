@@ -82,7 +82,7 @@ export async function memberInfo(env, id, ensureStore) {
 }
 
 // Stripe signature check (Stripe-Signature: t=...,v1=...), HMAC-SHA256 of "t.body".
-async function verify(secret, header, body) {
+export async function verify(secret, header, body) {
   const parts = Object.fromEntries((header || "").split(",").map(x => x.split("=")));
   const sigs = (header || "").split(",").filter(x => x.startsWith("v1=")).map(x => x.slice(3));
   if (!parts.t || !sigs.length) return false;

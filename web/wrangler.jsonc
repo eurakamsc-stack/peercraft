@@ -9,6 +9,8 @@
   // Web showcase membership (web/src/members.js): Stripe links go in MEMBER_LINK_*;
   // MEMBERSHIP_ENFORCE "1" hides unpaid shops after their trial. Secrets
   // STRIPE_WEBHOOK_SECRET and OWNER_KEY are set in the Cloudflare dashboard.
+  // Stripe Connect (web/src/stripeconnect.js): var STRIPE_CONNECT_CLIENT_ID and secrets
+  // STRIPE_CONNECT_KEY, STRIPE_CONNECT_WEBHOOK, set in the Cloudflare dashboard (keep_vars).
   "vars": {
     "NODE_ORIGIN": "https://node.peer-craft.com",
     "MEMBER_LINK_MONTH": "",

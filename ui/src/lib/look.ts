@@ -10,6 +10,8 @@ export type Look = {
   color: string;
   banner: { kind: "one" | "carousel" | "collage"; images: LookImage[] };
   featured: { layout: "row" | "mixed"; items: string[] };
+  /** The seller turned on Klarna in their own Stripe account (buyers can pay in instalments). */
+  klarna?: boolean;
   at?: number;
 };
 export const emptyLook = (): Look => ({ color: "", banner: { kind: "one", images: [] }, featured: { layout: "row", items: [] } });

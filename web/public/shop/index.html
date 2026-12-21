@@ -87,6 +87,8 @@ header{position:sticky}.top{position:relative}
 .cprice small{display:block;font-weight:400;margin-top:4px}.cside select{width:100%;font:inherit;border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:#fff}.csum{display:grid;gap:6px;font-size:15px}.csum>div{display:flex;justify-content:space-between}.csum [hidden]{display:none!important}
 .qhead{margin:22px 0 6px}.qhead h1{margin:0 0 10px}.qchips{display:flex;gap:8px;flex-wrap:wrap}.qchip{border:1px solid var(--line);background:#fff;border-radius:999px;padding:8px 14px;font:inherit;font-weight:600;cursor:pointer}.qchip[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
 .revhead{display:flex;align-items:baseline;gap:12px;margin-bottom:10px}.revhead .big{font-size:28px}.revp{display:block;margin-top:6px;font-size:13px;color:var(--soft)}.revmore{max-width:260px;margin-top:16px;background:none;cursor:pointer;font:inherit;font-weight:700}
+.klarna{margin:6px 0 0;font-size:14px;background:#ffeef5;color:#5a1a35;border-radius:10px;padding:8px 12px;width:100%}
+.payamt{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;background:#fff;border:2px solid var(--brand);border-radius:12px;padding:10px 12px}.payamt span{width:100%;font-size:14px;font-weight:600}.payamt .amt{font-size:24px}.copyamt{border:1.5px solid var(--ink);background:none;border-radius:999px;padding:6px 14px;font:inherit;font-weight:700;cursor:pointer}.payamt[hidden]{display:none}.autopay{font-weight:600;background:#eef7ee;border-radius:10px;padding:10px 12px;margin:0}
 .fsb{display:inline-block;align-self:flex-start;width:max-content;margin-top:4px;padding:2px 8px;border-radius:999px;background:#e6f4ea;color:#1e6b34;font-size:12px;font-weight:600}
 .bottomcrumb{margin:30px 0 40px;color:var(--soft)}
 .hubempty{background:#f0efea;border-radius:16px;padding:28px;text-align:center;color:var(--soft);margin:24px 0 40px}
@@ -622,6 +624,12 @@ const QTX = {"en": {"resultsFor": "Results for “{q}”", "results": "Results"}
 for (const l in QTX) Object.assign(T[l], QTX[l]);
 const RTX = {"en": {"bought": "Purchased: ", "moreRevs": "Show more reviews", "customReq": "Request a custom order", "revLoading": "Loading reviews…"}, "tr": {"bought": "Satın alınan: ", "moreRevs": "Daha fazla yorum göster", "customReq": "Özel sipariş iste", "revLoading": "Yorumlar yükleniyor…"}, "de": {"bought": "Gekauft: ", "moreRevs": "Weitere Bewertungen", "customReq": "Individuelle Bestellung anfragen", "revLoading": "Bewertungen werden geladen…"}, "fr": {"bought": "Acheté : ", "moreRevs": "Voir plus d’avis", "customReq": "Demander une commande personnalisée", "revLoading": "Chargement des avis…"}, "es": {"bought": "Comprado: ", "moreRevs": "Ver más reseñas", "customReq": "Solicitar un pedido personalizado", "revLoading": "Cargando reseñas…"}, "it": {"bought": "Acquistato: ", "moreRevs": "Mostra altre recensioni", "customReq": "Richiedi un ordine personalizzato", "revLoading": "Caricamento recensioni…"}, "pt": {"bought": "Comprado: ", "moreRevs": "Ver mais avaliações", "customReq": "Pedir uma encomenda personalizada", "revLoading": "Carregando avaliações…"}, "nl": {"bought": "Gekocht: ", "moreRevs": "Meer reviews", "customReq": "Maatwerk aanvragen", "revLoading": "Reviews laden…"}, "pl": {"bought": "Kupiono: ", "moreRevs": "Pokaż więcej opinii", "customReq": "Poproś o zamówienie na zamówienie", "revLoading": "Ładowanie opinii…"}, "ja": {"bought": "購入した商品：", "moreRevs": "レビューをもっと見る", "customReq": "オーダーメイドを依頼", "revLoading": "レビューを読み込み中…"}};
 for (const l in RTX) Object.assign(T[l], RTX[l]);
+const KTX = {"en": {"klarna": "Pay in instalments with Klarna (choose it on the card payment page)"}, "tr": {"klarna": "Klarna ile taksitle öde (kart ödeme sayfasında seç)"}, "de": {"klarna": "In Raten zahlen mit Klarna (auf der Kartenzahlungsseite wählen)"}, "fr": {"klarna": "Payez en plusieurs fois avec Klarna (à choisir sur la page de paiement par carte)"}, "es": {"klarna": "Paga a plazos con Klarna (elígelo en la página de pago con tarjeta)"}, "it": {"klarna": "Paga a rate con Klarna (sceglilo nella pagina di pagamento con carta)"}, "pt": {"klarna": "Pague em parcelas com Klarna (escolha na página de pagamento com cartão)"}, "nl": {"klarna": "Betaal in termijnen met Klarna (kies het op de kaartbetaalpagina)"}, "pl": {"klarna": "Płać w ratach z Klarna (wybierz na stronie płatności kartą)"}, "ja": {"klarna": "Klarnaで分割払い（カード支払いページで選択）"}};
+for (const l in KTX) Object.assign(T[l], KTX[l]);
+const ATX = {"en": {"enterAmt": "On the payment page, type this amount:", "copyAmt": "Copy", "copiedAmt": "Copied"}, "tr": {"enterAmt": "Ödeme sayfasına bu tutarı yaz:", "copyAmt": "Kopyala", "copiedAmt": "Kopyalandı"}, "de": {"enterAmt": "Gib auf der Zahlungsseite diesen Betrag ein:", "copyAmt": "Kopieren", "copiedAmt": "Kopiert"}, "fr": {"enterAmt": "Sur la page de paiement, saisissez ce montant :", "copyAmt": "Copier", "copiedAmt": "Copié"}, "es": {"enterAmt": "En la página de pago, escribe este importe:", "copyAmt": "Copiar", "copiedAmt": "Copiado"}, "it": {"enterAmt": "Nella pagina di pagamento, inserisci questo importo:", "copyAmt": "Copia", "copiedAmt": "Copiato"}, "pt": {"enterAmt": "Na página de pagamento, digite este valor:", "copyAmt": "Copiar", "copiedAmt": "Copiado"}, "nl": {"enterAmt": "Vul op de betaalpagina dit bedrag in:", "copyAmt": "Kopiëren", "copiedAmt": "Gekopieerd"}, "pl": {"enterAmt": "Na stronie płatności wpisz tę kwotę:", "copyAmt": "Kopiuj", "copiedAmt": "Skopiowano"}, "ja": {"enterAmt": "支払いページでこの金額を入力してください：", "copyAmt": "コピー", "copiedAmt": "コピーしました"}};
+for (const l in ATX) Object.assign(T[l], ATX[l]);
+const STX = {"en": {"payAfter": "After you place the order, you pay the exact total on the shop's secure Stripe card page.", "placePay": "Place order and pay by card", "payNow": "Pay now by card", "paidCard": "✓ Paid by card", "payErr": "The card page could not open. Try again from your order page.", "toPay": "Opening the secure card page…"}, "tr": {"payAfter": "Siparişi verdikten sonra tam tutarı mağazanın güvenli Stripe kart sayfasında ödersin.", "placePay": "Siparişi ver ve kartla öde", "payNow": "Şimdi kartla öde", "paidCard": "✓ Kartla ödendi", "payErr": "Kart sayfası açılamadı. Sipariş sayfandan tekrar dene.", "toPay": "Güvenli kart sayfası açılıyor…"}, "de": {"payAfter": "Nach der Bestellung zahlst du den genauen Betrag auf der sicheren Stripe-Kartenseite des Shops.", "placePay": "Bestellen und mit Karte zahlen", "payNow": "Jetzt mit Karte zahlen", "paidCard": "✓ Mit Karte bezahlt", "payErr": "Die Kartenseite ließ sich nicht öffnen. Versuche es auf deiner Bestellseite erneut.", "toPay": "Sichere Kartenseite wird geöffnet…"}, "fr": {"payAfter": "Après la commande, vous payez le montant exact sur la page de paiement Stripe sécurisée de la boutique.", "placePay": "Commander et payer par carte", "payNow": "Payer maintenant par carte", "paidCard": "✓ Payé par carte", "payErr": "La page de paiement n'a pas pu s'ouvrir. Réessayez depuis la page de votre commande.", "toPay": "Ouverture de la page de paiement sécurisée…"}, "es": {"payAfter": "Después de hacer el pedido, pagas el importe exacto en la página segura de Stripe de la tienda.", "placePay": "Hacer el pedido y pagar con tarjeta", "payNow": "Pagar ahora con tarjeta", "paidCard": "✓ Pagado con tarjeta", "payErr": "No se pudo abrir la página de pago. Inténtalo de nuevo desde la página de tu pedido.", "toPay": "Abriendo la página de pago segura…"}, "it": {"payAfter": "Dopo l'ordine paghi l'importo esatto sulla pagina sicura Stripe del negozio.", "placePay": "Ordina e paga con carta", "payNow": "Paga ora con carta", "paidCard": "✓ Pagato con carta", "payErr": "La pagina di pagamento non si è aperta. Riprova dalla pagina del tuo ordine.", "toPay": "Apertura della pagina di pagamento sicura…"}, "pt": {"payAfter": "Depois de fazer o pedido, você paga o valor exato na página segura da Stripe da loja.", "placePay": "Fazer pedido e pagar com cartão", "payNow": "Pagar agora com cartão", "paidCard": "✓ Pago com cartão", "payErr": "Não foi possível abrir a página de pagamento. Tente de novo na página do pedido.", "toPay": "Abrindo a página de pagamento segura…"}, "nl": {"payAfter": "Na het bestellen betaal je het exacte bedrag op de beveiligde Stripe-kaartpagina van de winkel.", "placePay": "Bestellen en met kaart betalen", "payNow": "Nu met kaart betalen", "paidCard": "✓ Betaald met kaart", "payErr": "De betaalpagina kon niet openen. Probeer het opnieuw vanaf je bestelpagina.", "toPay": "Beveiligde betaalpagina wordt geopend…"}, "pl": {"payAfter": "Po złożeniu zamówienia płacisz dokładną kwotę na bezpiecznej stronie Stripe sklepu.", "placePay": "Zamów i zapłać kartą", "payNow": "Zapłać teraz kartą", "paidCard": "✓ Zapłacono kartą", "payErr": "Nie udało się otworzyć strony płatności. Spróbuj ponownie ze strony zamówienia.", "toPay": "Otwieranie bezpiecznej strony płatności…"}, "ja": {"payAfter": "注文後、ショップの安全なStripeカードページで正確な金額をお支払いいただきます。", "placePay": "注文してカードで支払う", "payNow": "今すぐカードで支払う", "paidCard": "✓ カードで支払い済み", "payErr": "カード支払いページを開けませんでした。注文ページからもう一度お試しください。", "toPay": "安全なカード支払いページを開いています…"}};
+for (const l in STX) Object.assign(T[l], STX[l]);
 
 // ---- Category filters ("All filters"): offers, shop location, item type, price, and the
 // details sellers fill in per category (web/src/attrs.js index + /attrs.json for names).
@@ -1231,7 +1239,7 @@ function buyArea(p) {
     ${p.store.has_discounts || (p.store.offers || []).length ? `<label><span>${t().code}</span><input type="text" name="dcode" maxlength="20" autocomplete="off" spellcheck="false" style="text-transform:uppercase;max-width:220px"></label><p class="shop" id="codeMsg" style="margin:0" aria-live="polite"></p>` : ''}
     <p class="shop" id="bundleMsg" style="margin:0" hidden></p><p class="msg" id="minMsg" hidden></p>
     <div class="sum"><span>${t().total}<span id="shipNote">${phys && Number(p.shipping_fiat) ? ` (${t().shipping} ${money(p.shipping_fiat, p.store.currency)})` : ''}</span></span><b id="coTotal"></b></div>
-    <div class="step" id="payStep"><h3>${t().step1}</h3><a class="paylink" id="payLink" target="_blank" rel="noopener noreferrer"></a><p>${t().step1note}</p><p class="prot" id="payProt"></p></div>
+    <div class="step" id="payStep"><h3>${t().step1}</h3><div class="payamt"><span>${esc(t().enterAmt)}</span><b class="amt"></b><button type="button" class="copyamt" data-copyamt="">${esc(t().copyAmt)}</button></div><a class="paylink" id="payLink" target="_blank" rel="noopener noreferrer"></a><p class="step1n">${t().step1note}</p><p class="prot" id="payProt"></p></div>
     <div class="step" id="pickStep" hidden><p>${esc(t().pickupAt.replace('{p}', p.store.pickup || ''))}</p><p class="prot">${t().protCash}</p></div>
     <div class="step"><h3>${t().step2}</h3>
       <label><span>${t().email}</span><input type="email" name="email" autocomplete="email" required maxlength="200"></label>
@@ -1242,8 +1250,53 @@ function buyArea(p) {
     <button class="buy" type="submit" id="coPlace">${t().place}</button>
   </form>`;
 }
+// Card links where the buyer types the amount: show the exact total to type, with a copy button.
+function setAmt(step, on, total, cur) {
+  const b = step && step.querySelector('.payamt'); if (!b) return;
+  b.hidden = !on; b.querySelector('.amt').textContent = money(total, cur);
+  const c = b.querySelector('.copyamt'); c.dataset.copyamt = total;
+}
+// Shops that connected Stripe: the buyer pays the exact total on a Stripe page after ordering.
+function stripeOn(storeId) {
+  state.sconn = state.sconn || {};
+  if (!storeId || storeId.startsWith('sample-')) return Promise.resolve(false);
+  if (storeId in state.sconn) return Promise.resolve(state.sconn[storeId]);
+  return fetch('/api/stripe/connect/' + encodeURIComponent(storeId)).then(r => r.json()).then(j => (state.sconn[storeId] = !!(j && j.connected))).catch(() => (state.sconn[storeId] = false));
+}
+async function goPay(codes) {
+  try {
+    const r = await fetch('/api/stripe/checkout', {method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify({codes})});
+    const j = await r.json();
+    if (r.ok && j.url && /^https:\/\/checkout\.stripe\.com\//.test(j.url)) { location.href = j.url; return true; }
+  } catch {}
+  return false;
+}
+// Card step: either "pay on the shop's link, then come back" or (Stripe connected) "pay after ordering".
+function setAuto(step, auto, noteLbl, note) {
+  if (!step) return;
+  step.querySelectorAll('.payamt,.paylink,.step1n').forEach(el => { if (auto) el.hidden = true; });
+  if (!auto) step.querySelectorAll('.paylink,.step1n').forEach(el => el.hidden = false);
+  let a = step.querySelector('.autopay');
+  if (auto && !a) { step.insertAdjacentHTML('beforeend', `<p class="autopay">🔒 ${esc(t().payAfter)}</p>`); a = step.querySelector('.autopay'); }
+  if (a) a.hidden = !auto;
+  if (noteLbl) noteLbl.closest('label').hidden = auto;
+  if (note && auto) note.required = false;
+}
+document.addEventListener('click', e => {
+  const c = e.target.closest('[data-copyamt]'); if (!c) return;
+  navigator.clipboard.writeText(c.dataset.copyamt).then(() => { c.textContent = '✓ ' + t().copiedAmt; setTimeout(() => { c.textContent = t().copyAmt; }, 2000); }).catch(() => {});
+});
+// Klarna: the seller turned it on in their own Stripe account (saved with the shop look).
+function klarnaNote(storeId, el) {
+  if (!el || !storeId || storeId.startsWith('sample-')) return;
+  state.looks = state.looks || {};
+  const show = l => { if (l && l.klarna && !el.querySelector('.klarna')) el.insertAdjacentHTML('beforeend', `<p class="klarna">💳 ${esc(t().klarna)}</p>`); };
+  if (storeId in state.looks && state.looks[storeId]) return show(state.looks[storeId]);
+  fetch(LOOK(storeId)).then(r => r.json()).then(j => { state.looks[storeId] = j.look || null; show(j.look); }).catch(() => {});
+}
 function wireCheckout(p) {
   const f = $('#co'); if (!f) return;
+  if (webMethods(p).includes('card')) klarnaNote(p.store.id, $('#pick'));
   const cur = p.store.currency, phys = p.kind === 'physical';
   let pct = 0, checked = '', bundle = 0, below = false, basket = {items: 1, total: '0'};
   const checkCode = async () => {
@@ -1281,10 +1334,15 @@ function wireCheckout(p) {
     const a = $('#payLink');
     if (m === 'paypal') { a.href = `https://paypal.me/${encodeURIComponent(p.store.paypal_me)}/${total}${cur}`; a.textContent = t().openPaypal; }
     else { a.href = p.store.card_link; a.textContent = t().openCard; }
+    const auto = m === 'card' && state.sconn && state.sconn[p.store.id] === true;
+    setAmt($('#payStep'), m !== 'paypal' && !auto, total, cur);
+    setAuto($('#payStep'), auto, $('#noteLbl'), f.note);
+    if (auto && pb && !pb.disabled) pb.textContent = t().placePay;
     $('#payProt').textContent = m === 'paypal' ? t().protPaypal : t().protCard;
     return qty;
   };
   update();
+  if (webMethods(p).includes('card')) stripeOn(p.store.id).then(update);
   f.addEventListener('input', update);
   const pk = $('#pick');
   if (pk) pk.addEventListener('change', e => { const el = e.target; el.classList.remove('bad'); const n = el.parentElement.querySelector('.need'); if (n) n.hidden = true; update(); });
@@ -1323,14 +1381,16 @@ function wireCheckout(p) {
     const btn = $('#coPlace'); btn.disabled = true; btn.textContent = t().placing;
     try {
       await call('web_place_order', {_lang: lang,product_id: p.id, method: f.querySelector('[name=m]:checked').value, quantity: qty,
-        pay_note: f.note.value.trim(), address: phys && f.querySelector('[name=m]:checked').value !== 'cash' ? f.address.value.trim() : '', email: f.email.value.trim(), code,
+        pay_note: f.note.closest('label').hidden ? 'Stripe' : f.note.value.trim(), address: phys && f.querySelector('[name=m]:checked').value !== 'cash' ? f.address.value.trim() : '', email: f.email.value.trim(), code,
         choices: (p.options || []).map((_, i) => f['opt' + i] ? f['opt' + i].value : ''),
         discount_code: f.dcode && pct && pct >= bundle ? f.dcode.value.trim().toUpperCase() : '',
         personalization: f.pers ? f.pers.value.trim() : '',
         extra_personalization: p.personalization ? (p.extra_personalization || []).map((_, i) => f['pers' + (i + 1)] ? f['pers' + (i + 1)].value.trim() : '') : [],
         country: phys && f.querySelector('[name=m]:checked').value !== 'cash' ? country : '',
         basket: 'w' + code.slice(0, 16), basket_items: basket.items, basket_total: basket.total});
-      saveOrder({code, title: p.title, at: Date.now()});
+      const method = f.querySelector('[name=m]:checked').value;
+      saveOrder({code, title: p.title, at: Date.now(), store: p.store.id, basket: 'w' + code.slice(0, 16)});
+      if (method === 'card' && state.sconn && state.sconn[p.store.id]) { btn.textContent = t().toPay; if (await goPay([code])) return; }
       location.hash = '#/order/' + code;
     } catch (err) {
       msg.textContent = t().err; msg.hidden = false; btn.disabled = false; update();
@@ -1399,7 +1459,7 @@ function cartGroupHtml(g, gi) {
     ${st.has_discounts || (st.offers || []).length ? `<label><span>${T_.code}</span><input type="text" name="dcode" maxlength="20" autocomplete="off" spellcheck="false" style="text-transform:uppercase;max-width:220px"></label><p class="shop cmsg" style="margin:0" aria-live="polite"></p>` : ''}
     <div class="csum"><div><span>${esc(T_.itemsT)}</span><span class="cItems"></span></div><div class="cDiscRow" hidden><span>${esc(T_.discT)}</span><span class="cDisc"></span></div><div class="cShipRow"><span>${esc(T_.shipping)}</span><span class="cShip"></span></div><div class="sum"><span>${T_.total}</span><b class="cTotal"></b></div></div>
     <p class="msg cmin" hidden></p>
-    <div class="step cpay"><h3>${T_.step1}</h3><a class="paylink" target="_blank" rel="noopener noreferrer"></a><p>${T_.step1note}</p><p class="prot"></p></div>
+    <div class="step cpay"><h3>${T_.step1}</h3><div class="payamt"><span>${esc(t().enterAmt)}</span><b class="amt"></b><button type="button" class="copyamt" data-copyamt="">${esc(t().copyAmt)}</button></div><a class="paylink" target="_blank" rel="noopener noreferrer"></a><p class="step1n">${T_.step1note}</p><p class="prot"></p></div>
     <div class="step cpick" hidden><p>${esc(T_.pickupAt.replace('{p}', st.pickup || ''))}</p><p class="prot">${T_.protCash}</p></div>
     <div class="step"><h3>${T_.step2}</h3>
       <label><span>${T_.email}</span><input type="email" name="email" autocomplete="email" required maxlength="200"></label>
@@ -1416,6 +1476,7 @@ function wireCartGroup(g, gi) {
   main.querySelectorAll('[data-cqty]').forEach(s => s.onchange = () => { const l = cart[Number(s.dataset.cqty)]; if (l) { l.qty = Number(s.value) || 1; cartSave(); renderCart(); } });
   main.querySelectorAll('[data-cdel]').forEach(b => b.onclick = () => { cart.splice(Number(b.dataset.cdel), 1); cartSave(); renderCart(); });
   const f = $('#cco' + gi); if (!f) return;
+  if (commonMethods(g.lines).includes('card')) klarnaNote(g.store.id, f.querySelector('fieldset'));
   const st = g.store, cur = st.currency, sale = saleOf(st), first = g.lines[0].p;
   let pct = 0, checked = '', bundle = 0, below = false;
   const q = s => f.querySelector(s);
@@ -1440,6 +1501,10 @@ function wireCartGroup(g, gi) {
     const a = q('.paylink');
     if (m === 'paypal') { a.href = `https://paypal.me/${encodeURIComponent(st.paypal_me)}/${total}${cur}`; a.textContent = t().openPaypal; }
     else { a.href = st.card_link || '#'; a.textContent = t().openCard; }
+    const auto = m === 'card' && state.sconn && state.sconn[st.id] === true;
+    setAmt(q('.cpay'), m !== 'paypal' && !auto, total, cur);
+    setAuto(q('.cpay'), auto, q('.cnoteLbl'), f.note);
+    const sb = f.querySelector('button[type=submit]'); if (sb && !sb.disabled) sb.textContent = auto ? t().placePay : sb.dataset.lbl || (sb.dataset.lbl = sb.textContent);
     q('.cpay .prot').textContent = m === 'paypal' ? t().protPaypal : t().protCard;
     return {pickup, country, items, use};
   };
@@ -1451,7 +1516,9 @@ function wireCartGroup(g, gi) {
       if (checked !== c) return; el.textContent = pct ? t().codeOk.replace('{n}', pct) : t().codeBad; }
     update();
   };
+  const sb0 = f.querySelector('button[type=submit]'); if (sb0) sb0.dataset.lbl = sb0.textContent;
   update();
+  if (commonMethods(g.lines).includes('card')) stripeOn(st.id).then(update);
   f.addEventListener('input', update);
   if (f.dcode) { f.dcode.addEventListener('change', checkCode); f.dcode.addEventListener('blur', checkCode); }
   f.addEventListener('submit', async e => {
@@ -1475,11 +1542,11 @@ function wireCartGroup(g, gi) {
         const code = [...crypto.getRandomValues(new Uint8Array(24))].map(b => b.toString(16).padStart(2, '0')).join('');
         const ph = physOf(l.p);
         await call('web_place_order', {_lang: lang, product_id: l.p.id, method, quantity: ph ? l.qty : 1,
-          pay_note: f.note.value.trim(), address: ph && !pickup ? f.address.value.trim() : '', email: f.email.value.trim(), code,
+          pay_note: f.note.closest('label').hidden ? 'Stripe' : f.note.value.trim(), address: ph && !pickup ? f.address.value.trim() : '', email: f.email.value.trim(), code,
           choices: (l.p.options || []).map((_, i) => l.choices[i] || ''), discount_code: useCode,
           personalization: l.pers || '', extra_personalization: l.p.personalization ? (l.p.extra_personalization || []).map((_, i) => (l.extra || [])[i] || '') : [],
           country: ph && !pickup ? country : '', basket, basket_items: unitsOf(g.lines), basket_total: items});
-        saveOrder({code, title: l.p.title, at: Date.now()});
+        saveOrder({code, title: l.p.title, at: Date.now(), store: st.id, basket});
         done.push({code, title: l.p.title, l});
       }
     } catch (err) {
@@ -1488,6 +1555,7 @@ function wireCartGroup(g, gi) {
     if (!done.length) return;
     cart = cart.filter(x => !done.some(d => sameLine(d.l, x))); cartSave();
     if (done.length < g.lines.length) return renderCart();
+    if (method === 'card' && state.sconn && state.sconn[st.id]) { btn.textContent = t().toPay; if (await goPay(done.map(d => d.code))) return; }
     $('#main').innerHTML = `<div class="order"><h1>${esc(t().placedT)}</h1><p>${esc(t().placedP)}</p><div class="olist">${done.map(d => `<a href="#/order/${esc(d.code)}"><span>${esc(d.title)}</span><span class="shop">→</span></a>`).join('')}</div>
       <p class="keep">${t().keepLink}</p>${cart.length ? `<a class="buy" href="#/cart">${esc(t().viewCart)}</a>` : `<a class="ghostbtn" href="#/">${esc(t().keepShop)}</a>`}</div>`;
     window.scrollTo(0, 0);
@@ -1527,6 +1595,7 @@ async function renderOrder(code) {
       <label><span>${t().repMsg}</span><textarea name="msg" rows="4" maxlength="2000" required></textarea></label>
       <p class="msg" id="repMsgEl" role="alert" hidden></p>
       <button class="buy" type="submit">${t().repSend}</button></form>`}`;
+  if (o.method === 'card' && o.status === 'placed') orderPay(code, o, box);
   const rb = $('#repBtn'), rf = $('#repForm');
   if (rb) rb.addEventListener('click', () => { rf.hidden = false; rb.hidden = true; rf.querySelector('input').focus(); });
   if (rf) rf.addEventListener('submit', async e => {
@@ -1548,6 +1617,25 @@ async function renderOrder(code) {
       a.href = URL.createObjectURL(new Blob([bytes], {type: f.mime || 'application/octet-stream'}));
       a.download = f.file_name || 'download'; document.body.append(a); a.click(); a.remove();
     } catch {} dl.disabled = false;
+  });
+}
+// Card order on a shop with Stripe connected: "Paid" mark, or a "Pay now" button (same basket together).
+async function orderPay(code, o, box) {
+  let paid = false;
+  try { paid = !!(await (await fetch('/api/stripe/paid/' + code)).json()).paid; } catch {}
+  const stat = box.querySelector('.stat'); if (!stat) return;
+  if (paid) { stat.insertAdjacentHTML('afterend', `<div class="stat ok">${esc(t().paidCard)}</div>`); return; }
+  const mine = myOrders().find(x => x.code === code) || {};
+  let store = mine.store;
+  if (!store) { try { const pg = await call('web_get_product', o.product_id); store = pg && pg.product && pg.product.store && pg.product.store.id; } catch {} }
+  if (!store || !(await stripeOn(store))) return;
+  const codes = mine.basket ? myOrders().filter(x => x.basket === mine.basket).map(x => x.code) : [code];
+  stat.insertAdjacentHTML('afterend', `<button class="buy" id="payNow" type="button">${esc(t().payNow)}</button><p class="msg" id="payNowMsg" role="alert" hidden></p>`);
+  const b = $('#payNow');
+  b.addEventListener('click', async () => {
+    b.disabled = true; b.textContent = t().toPay;
+    if (await goPay(codes.includes(code) ? codes : [code, ...codes])) return;
+    b.disabled = false; b.textContent = t().payNow; const m = $('#payNowMsg'); m.textContent = t().payErr; m.hidden = false;
   });
 }
 function renderOrders() {

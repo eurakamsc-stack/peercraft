@@ -1,0 +1,31 @@
+// Card payments with the exact amount: the shop connects its own Stripe account to PeerCraft
+// (see web/src/stripeconnect.js). The money goes straight to the shop; PeerCraft takes nothing.
+import { moveSecret } from "./movekey";
+const SITE = "https://peer-craft.com";
+
+export type StripeStatus = { ready: boolean; connected: boolean };
+
+export async function stripeStatus(storeId: string): Promise<StripeStatus | null> {
+  try {
+    const r = await fetch(`${SITE}/api/stripe/connect/${encodeURIComponent(storeId)}`, { cache: "no-store" });
+    return r.ok ? await r.json() : null;
+  } catch { return null; }
+}
+/** Opens Stripe's "connect your account" page in the browser. */
+export async function stripeConnect(storeId: string): Promise<boolean> {
+  try {
+    const r = await fetch(`${SITE}/api/stripe/connect/begin`, { method: "POST", headers: { "content-type": "application/json" },
+      body: JSON.stringify({ store: storeId, secret: moveSecret() }) });
+    const j = await r.json();
+    if (!r.ok || !/^https:\/\/connect\.stripe\.com\//.test(j.url || "")) return false;
+    window.open(j.url, "_blank", "noopener");
+    return true;
+  } catch { return false; }
+}
+export async function stripeDisconnect(storeId: string): Promise<boolean> {
+  try {
+    const r = await fetch(`${SITE}/api/stripe/connect/disconnect`, { method: "POST", headers: { "content-type": "application/json" },
+      body: JSON.stringify({ store: storeId, secret: moveSecret() }) });
+    return r.ok;
+  } catch { return false; }
+}

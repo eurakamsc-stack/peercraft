@@ -48,6 +48,7 @@ function clean(l) {
     color: COLOR.test(l.color || "") ? l.color : "",
     banner: { kind: images.length ? kind : "one", images },
     featured: { layout: f.layout === "mixed" ? "mixed" : "row", items: (Array.isArray(f.items) ? f.items : []).map(link).filter(Boolean).slice(0, 5) },
+    klarna: l.klarna === true,
     at: Date.now(),
   };
 }
