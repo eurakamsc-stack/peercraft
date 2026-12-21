@@ -7,7 +7,8 @@
   import { CURRENCIES, DIGITAL_CATEGORIES, PHYSICAL_CATEGORIES, b64, isPhysical, item, sameHash, type Api, type FileInfo, type Item, type Product, type Store } from "../lib/api";
   import { connectWallet, injected, isAddress } from "../lib/eth";
   import { fmtSize, imageToDataUrl, readFile } from "../lib/files";
-  import { fill, t } from "../lib/i18n";
+  import { fill, lang, t } from "../lib/i18n";
+  import { guessSub, subName, subOfTags, subsOf } from "../lib/subcats";
   import Cover from "./Cover.svelte";
   import AiFill, { type AiResult } from "./AiFill.svelte";
   import ImportProducts from "./ImportProducts.svelte";
@@ -140,6 +141,7 @@
   /** Tags, personalization and per-choice prices/stock, as typed. */
   const emptyMore = () => ({ tags: "", pers: "", persReq: false, persExtra: [] as { prompt: string; required: boolean }[], varyPrice: false, varyStock: false, prices: {} as Record<string, string>, stocks: {} as Record<string, string> });
   let more = $state(emptyMore());
+  let sub = $state("");
   let firstChoices = $derived([...new Set(opts[0].values.split(",").map(v => v.trim().slice(0, 40)).filter(Boolean))].slice(0, 30));
   // "Write it for me from the photos": fill every field the AI could take from the seller's notes;
   // empty answers leave what the seller already typed.
@@ -405,7 +407,8 @@
     profilePick = readLS<Record<string, string>>("peercraft.shipProfileOf", {})[b64(pr.hash)] ?? "";
     opts = [0, 1].map(i => ({ name: v.options?.[i]?.name ?? "", values: (v.options?.[i]?.values ?? []).join(", ") }));
     const vals = v.options?.[0]?.values ?? [];
-    more = { tags: (v.tags ?? []).join(", "), pers: v.personalization ?? "", persReq: !!v.personalization_required,
+    sub = subOfTags(v.tags) || guessSub(v.category, v.title, v.tags);
+    more = { tags: (v.tags ?? []).filter(x => !x.startsWith("sub:")).join(", "), pers: v.personalization ?? "", persReq: !!v.personalization_required,
       persExtra: (v.extra_personalization ?? []).map(f => ({ ...f })),
       varyPrice: !!v.option_prices?.length, varyStock: !!v.option_stock?.length,
       prices: Object.fromEntries(vals.map((x, i) => [x, v.option_prices?.[i] ?? ""])),
@@ -417,7 +420,7 @@
     editingProduct = null;
     p = { ...emptyProduct(), category: p.category };
     opts = [{ name: "", values: "" }, { name: "", values: "" }];
-    more = emptyMore();
+    more = emptyMore(); sub = "";
     video = null; hasVideo = false;
   }
 
@@ -500,7 +503,7 @@
       const value: Product = {
         ...p, section: sections.includes(p.section) ? p.section : "", options: cleanOptions(),
         price_hot: p.price_hot.trim(), price_fiat: takesFiat ? p.price_fiat.trim() : "", ...extra, store_hash: store!.hash,
-        tags: cleanTags(more.tags),
+        tags: [...(subsOf(p.category).some(x => x.k === sub) ? ["sub:" + sub] : []), ...cleanTags(more.tags).filter(x => !x.startsWith("sub:"))].slice(0, 13),
         personalization: more.pers.trim().slice(0, 200),
         personalization_required: !!more.pers.trim() && more.persReq,
         extra_personalization: more.pers.trim() ? more.persExtra.map(f => ({ prompt: f.prompt.trim().slice(0, 200), required: f.required })).filter(f => f.prompt).slice(0, 4) : [],
@@ -938,6 +941,9 @@
       <label>{$t("title")}<input bind:value={p.title} maxlength="120" /></label>
       <label>{$t("description")}<textarea bind:value={p.description} rows="6" maxlength="5000"></textarea></label>
       <label>{$t("category")}<select bind:value={p.category}>{#each cats as c}<option value={c}>{$t(c)}</option>{/each}</select></label>
+      {#if subsOf(p.category).length}
+        <label>{$t("subcategory")}<select bind:value={sub}><option value="">{$t("subChoose")}</option>{#each subsOf(p.category) as x}<option value={x.k}>{subName(x, $lang)}</option>{/each}</select></label>
+      {/if}
       <label>{$t("tagsLabel")}<input bind:value={more.tags} placeholder={$t("tagsPh")} /></label>
       <p class="muted small">{fill($t("tagsHelp"), cleanTags(more.tags).length)}</p>
     </section>

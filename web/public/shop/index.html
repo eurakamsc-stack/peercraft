@@ -51,6 +51,14 @@ header{position:sticky}.top{position:relative}
 .intro{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;padding-block:24px 8px}
 .intro p{color:var(--soft);margin:0;max-width:60ch}
 .count{font-size:14px;color:var(--soft)}.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}.ticker{overflow:hidden;border-bottom:1px solid var(--line,#e6e6e3);background:#fafaf8;font-size:14px;color:#555;white-space:nowrap}.tk{display:inline-flex;gap:0;padding:9px 0;animation:tk 60s linear infinite;will-change:transform}.tk span{padding-right:56px}.tk b{font-weight:600;color:#111;margin-right:10px}.ticker:hover .tk{animation-play-state:paused}@keyframes tk{to{transform:translateX(-50%)}}@media (prefers-reduced-motion:reduce){.tk{animation:none}}
+.hub{margin:0 calc(50% - 50vw) 8px;padding:0 calc(50vw - 50%)}.hubband{background:var(--hub);color:var(--hubt);margin:0 calc(50% - 50vw);padding:42px calc(50vw - 50%) 130px;text-align:center}
+.hubband.flat{padding-bottom:42px}.hubband>*{text-align:center;margin-left:auto!important;margin-right:auto!important}.hubband h1{font-family:Georgia,'Times New Roman',serif;font-weight:500;font-size:clamp(34px,4.6vw,60px);margin:0 0 10px;letter-spacing:-.01em}.hubband p{margin:0 auto;max-width:70ch;font-size:clamp(16px,1.5vw,20px);font-weight:600}
+.hubrow{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:26px 18px;margin-top:-110px;padding-bottom:10px}
+.hubc{all:unset;cursor:pointer;display:grid;justify-items:center;gap:12px;text-align:center}.hubc:focus-visible{outline:3px solid var(--ink);outline-offset:4px;border-radius:12px}
+.hubi{width:100%;max-width:220px;aspect-ratio:1;border-radius:50%;overflow:hidden;background:#f0efea;display:grid;place-items:center;box-shadow:0 2px 10px #0001}.hubi img{width:100%;height:100%;object-fit:cover}.hubi i{font-style:normal;font-size:clamp(40px,5vw,72px);opacity:.85}
+.hubc:hover .hubi{transform:scale(1.03)}.hubi{transition:transform .2s}.hubc.on .hubi{outline:4px solid var(--ink);outline-offset:3px}.hubl{font-weight:600;font-size:16px}
+.hubempty{background:#f0efea;border-radius:16px;padding:28px;text-align:center;color:var(--soft);margin:24px 0 40px}
+@media (max-width:900px){.hubrow{grid-template-columns:repeat(3,minmax(0,1fr))}}@media (max-width:520px){.hubrow{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:22px 16px;padding-block:12px 40px}
 @media(min-width:1500px){.grid{grid-template-columns:repeat(5,minmax(0,1fr))}}@media(min-width:1900px){.grid{grid-template-columns:repeat(6,minmax(0,1fr))}}
 @media(max-width:960px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
@@ -397,7 +405,7 @@ function fillCurSel() {
   sel.hidden = false;
 }
 for (const [k, v] of Object.entries({"en": {"curShop": "Shop's currency", "fxNote": "Approximate price in {c}. You pay the seller in {s}."}, "tr": {"curShop": "Mağazanın para birimi", "fxNote": "{c} cinsinden yaklaşık fiyat. Satıcıya {s} olarak ödersin."}, "de": {"curShop": "Währung des Shops", "fxNote": "Ungefährer Preis in {c}. Du bezahlst den Verkäufer in {s}."}, "fr": {"curShop": "Devise de la boutique", "fxNote": "Prix approximatif en {c}. Vous payez le vendeur en {s}."}, "es": {"curShop": "Moneda de la tienda", "fxNote": "Precio aproximado en {c}. Pagas al vendedor en {s}."}, "it": {"curShop": "Valuta del negozio", "fxNote": "Prezzo indicativo in {c}. Paghi il venditore in {s}."}, "pt": {"curShop": "Moeda da loja", "fxNote": "Preço aproximado em {c}. Você paga ao vendedor em {s}."}, "nl": {"curShop": "Valuta van de winkel", "fxNote": "Geschatte prijs in {c}. Je betaalt de verkoper in {s}."}, "pl": {"curShop": "Waluta sklepu", "fxNote": "Przybliżona cena w {c}. Płacisz sprzedawcy w {s}."}, "ja": {"curShop": "ショップの通貨", "fxNote": "{c}での目安の価格です。お支払いは出品者の通貨（{s}）です。"}})) Object.assign(T[k], v);
-let state = {products: null, demo: false, error: false, cat: '', q: '', fav: false, store: ''};
+let state = {products: null, demo: false, error: false, cat: '', sub: '', q: '', fav: false, store: ''};
 for (const [k, v] of Object.entries({"en": {"saleOff": "{n}% off", "saleShop": "Shop sale: {n}% off", "vacation": "This shop is on a break and isn't taking orders right now.", "pers": "Personalization", "optional": "optional", "from": "From", "replyFrom": "Reply from {n}"}, "tr": {"saleOff": "%{n} indirim", "saleShop": "Mağaza indirimi: %{n}", "vacation": "Bu mağaza şu an tatilde, sipariş almıyor.", "pers": "Kişiselleştirme", "optional": "isteğe bağlı", "from": "En düşük", "replyFrom": "{n} cevap verdi"}, "de": {"saleOff": "{n} % Rabatt", "saleShop": "Shop-Sale: {n} % Rabatt", "vacation": "Dieser Shop macht gerade Pause und nimmt keine Bestellungen an.", "pers": "Personalisierung", "optional": "optional", "from": "Ab", "replyFrom": "Antwort von {n}"}, "fr": {"saleOff": "-{n} %", "saleShop": "Soldes de la boutique : -{n} %", "vacation": "Cette boutique est en pause et ne prend pas de commandes pour le moment.", "pers": "Personnalisation", "optional": "facultatif", "from": "À partir de", "replyFrom": "Réponse de {n}"}, "es": {"saleOff": "{n} % de descuento", "saleShop": "Rebajas de la tienda: {n} %", "vacation": "Esta tienda está de descanso y no acepta pedidos por ahora.", "pers": "Personalización", "optional": "opcional", "from": "Desde", "replyFrom": "Respuesta de {n}"}, "it": {"saleOff": "-{n}%", "saleShop": "Saldi del negozio: -{n}%", "vacation": "Questo negozio è in pausa e al momento non accetta ordini.", "pers": "Personalizzazione", "optional": "facoltativo", "from": "Da", "replyFrom": "Risposta di {n}"}, "pt": {"saleOff": "{n}% de desconto", "saleShop": "Promoção da loja: {n}%", "vacation": "Esta loja está de pausa e não aceita pedidos agora.", "pers": "Personalização", "optional": "opcional", "from": "A partir de", "replyFrom": "Resposta de {n}"}, "nl": {"saleOff": "{n}% korting", "saleShop": "Winkeluitverkoop: {n}% korting", "vacation": "Deze winkel heeft even pauze en neemt nu geen bestellingen aan.", "pers": "Personalisatie", "optional": "optioneel", "from": "Vanaf", "replyFrom": "Reactie van {n}"}, "pl": {"saleOff": "-{n}%", "saleShop": "Wyprzedaż w sklepie: -{n}%", "vacation": "Ten sklep ma przerwę i teraz nie przyjmuje zamówień.", "pers": "Personalizacja", "optional": "opcjonalnie", "from": "Od", "replyFrom": "Odpowiedź od {n}"}, "ja": {"saleOff": "{n}%オフ", "saleShop": "ショップセール：{n}%オフ", "vacation": "このショップは現在お休み中で、注文を受け付けていません。", "pers": "名入れ・カスタマイズ", "optional": "任意", "from": "", "replyFrom": "{n}からの返信"}})) Object.assign(T[k], v);
 const T7 = {
   en: {shipCountry: 'Country it ships to', chooseCountry: 'Choose a country', bundleOk: 'Buy-more offer: {n}% off', minNeed: "This shop's minimum order is {n} (before shipping).",
@@ -422,6 +430,59 @@ const TR = {
   ja: {trTo: '{l}に翻訳', trOrig: '原文を表示', trWait: '翻訳中…', trNote: 'ブラウザで翻訳されました'},
 };
 for (const l in TR) Object.assign(T[l], TR[l]);
+// Category hub: coloured header + round pictures of what is inside (the group's kinds and its most used tags).
+const HUB = {
+  en: {hubSub: 'Handmade and digital pieces straight from the people who make them.', hubEmpty: 'Nothing here yet. The first shops in this category are opening soon.', hubAll: 'Everything'},
+  tr: {hubSub: 'El yapımı ve dijital ürünler, doğrudan onları yapan kişilerden.', hubEmpty: 'Burada henüz ürün yok. Bu kategorideki ilk dükkânlar yakında açılıyor.', hubAll: 'Hepsi'},
+  de: {hubSub: 'Handgemachtes und Digitales direkt von den Menschen, die es herstellen.', hubEmpty: 'Hier ist noch nichts. Die ersten Shops dieser Kategorie öffnen bald.', hubAll: 'Alles'},
+  fr: {hubSub: 'Du fait main et du numérique, directement de celles et ceux qui les créent.', hubEmpty: "Rien ici pour l'instant. Les premières boutiques de cette catégorie ouvrent bientôt.", hubAll: 'Tout voir'},
+  es: {hubSub: 'Piezas hechas a mano y digitales, directamente de quienes las crean.', hubEmpty: 'Aún no hay nada aquí. Las primeras tiendas de esta categoría abren pronto.', hubAll: 'Todo'},
+  it: {hubSub: 'Pezzi fatti a mano e digitali, direttamente da chi li crea.', hubEmpty: 'Ancora niente qui. I primi negozi di questa categoria aprono presto.', hubAll: 'Tutto'},
+  pt: {hubSub: 'Peças feitas à mão e digitais, direto de quem as cria.', hubEmpty: 'Ainda não há nada aqui. As primeiras lojas desta categoria abrem em breve.', hubAll: 'Tudo'},
+  nl: {hubSub: 'Handgemaakte en digitale stukken, rechtstreeks van de makers.', hubEmpty: 'Hier is nog niets. De eerste winkels in deze categorie openen binnenkort.', hubAll: 'Alles'},
+  pl: {hubSub: 'Rękodzieło i produkty cyfrowe prosto od twórców.', hubEmpty: 'Na razie nic tu nie ma. Pierwsze sklepy w tej kategorii wkrótce się otworzą.', hubAll: 'Wszystko'},
+  ja: {hubSub: '作り手から直接届く、ハンドメイドとデジタルの作品。', hubEmpty: 'まだ商品がありません。このカテゴリの最初のショップがまもなくオープンします。', hubAll: 'すべて'},
+};
+for (const l in HUB) Object.assign(T[l], HUB[l]);
+const HUB_COLORS = ['#1f3b5c', '#d6e2f3', '#e9dccb', '#cfe3d6', '#f3d9cf', '#e4d6ee', '#f1e6c4', '#d9e6e8'];
+let SUBS = {};
+fetch('/subcats.json').then(r => r.json()).then(d => { SUBS = d; if (state.cat && !location.hash.startsWith('#/p/') && !state.store) renderList(); }).catch(() => {});
+// A listing's subcategory: the one its seller chose ("sub:<key>" tag), else a guess from its title and tags.
+const subCache = new Map();
+function subOf(p) {
+  if (subCache.has(p.id)) return subCache.get(p.id);
+  const tg = (p.tags || []).find(x => x.startsWith('sub:'));
+  let k = tg ? tg.slice(4) : '';
+  if (!k) k = guessSub(p.category, p.title, p.tags || []);
+  if (Object.keys(SUBS).length) subCache.set(p.id, k);
+  return k;
+}
+// Same as guessSub in ui/src/lib/subcats.ts: the word that comes first in the title (then tags) wins.
+function wordAt(text, w) { for (let i = text.indexOf(w); i >= 0; i = text.indexOf(w, i + 1)) if (i === 0 || !/[\p{L}\p{N}]/u.test(text[i - 1])) return i; return -1; }
+function guessSub(cat, title, tags) {
+  for (const text of [title.toLowerCase(), tags.join(' ').toLowerCase()]) {
+    let best = null;
+    for (const s of SUBS[cat] || []) for (const w of s.w) { const i = wordAt(text, w); if (i >= 0 && (!best || i < best[0])) best = [i, s.k]; }
+    if (best) return best[1];
+  }
+  return '';
+}
+function hubHead(cat, all) {
+  const T_ = t(), kinds = GROUPS[cat] || [cat];
+  const inCat = all.filter(p => kinds.includes(p.category));
+  const seen = new Set(), tiles = [];
+  for (const k of kinds) for (const sb of SUBS[k] || []) {
+    if (seen.has(sb.k) || tiles.length >= 12) continue;
+    seen.add(sb.k);
+    tiles.push({key: sb.k, label: sb.n[lang] || sb.n.en, e: sb.e || '✨', p: inCat.find(x => subOf(x) === sb.k)});
+  }
+  const bg = HUB_COLORS[CATS.indexOf(cat) % HUB_COLORS.length];
+  const circle = x => `<button class="hubc${state.sub === x.key ? ' on' : ''}" data-sub="${esc(x.key)}"><span class="hubi">${x.p ? `<img alt="" data-img="${esc(x.p.id)}" hidden>` : `<i>${esc(x.e)}</i>`}</span><span class="hubl">${esc(x.label)} <span aria-hidden="true">→</span></span></button>`;
+  return `<section class="hub" style="--hub:${bg};--hubt:${textOn(bg)}"><div class="hubband${tiles.length ? '' : ' flat'}"><h1>${esc(T_.grp[cat] || cat)}</h1><p>${esc(T_.hubSub)}</p></div>` +
+    (tiles.length ? `<div class="hubrow">${tiles.map(circle).join('')}</div>` : '') +
+    (inCat.length ? '' : `<p class="hubempty">${esc(T_.hubEmpty)}</p>`) + '</section>';
+}
+
 async function setupTranslate(p) {
   const btn = $('#trBtn');
   if (!btn || !('Translator' in self) || !('LanguageDetector' in self)) return;
@@ -530,6 +591,7 @@ function visible() {
     (!state.fav || favs.has(p.id)) &&
     (!state.store || p.store.id === state.store) &&
     (!state.cat || (GROUPS[state.cat] || [state.cat]).includes(p.category)) &&
+    (!state.sub || subOf(p) === state.sub) &&
     (!q || fold(p.title + ' ' + p.description + ' ' + p.store.name + ' ' + (p.tags || []).join(' ')).includes(q)));
 }
 function shopHead(list) {
@@ -577,7 +639,9 @@ function renderList() {
   }
   const list = visible();
   if (state.store) { renderShop(note); return; }
-  main.innerHTML = note + `<div class="intro">${state.fav ? `<div><h1>${t().favTitle}</h1><p>${t().favEmpty}</p></div>` : `<h1 class="sr">${esc(t().title)}</h1><span></span>`}<span class="count">${t().count(list.length)}</span></div>` +
+  const hub = state.cat && !state.fav && !state.q.trim() ? hubHead(state.cat, state.products) : '';
+  if (hub && !list.length) { main.innerHTML = note + hub + (state.sub ? `<div class="empty" style="margin:20px 0 40px">${t().none}</div>` : ''); fillImages(main); return; }
+  main.innerHTML = note + hub + `<div class="intro">${state.fav ? `<div><h1>${t().favTitle}</h1><p>${t().favEmpty}</p></div>` : `<h1 class="sr">${esc(t().title)}</h1><span></span>`}<span class="count">${t().count(list.length)}</span></div>` +
     `<div class="grid">${list.length ? list.map(card).join('') : `<div class="empty">${t().none}</div>`}</div>`;
   fillImages(main);
 }
@@ -765,7 +829,7 @@ async function renderProduct(id) {
       <details><summary>${esc(T_.itemDetails)}</summary>
         <ul class="facts"><li><span class="ic">✋</span>${esc((phys ? T_.madeBy : T_.digitalBy).replace('{n}', st.name))}</li></ul>
         <div class="desc">${esc(p.description)}</div>
-        ${(p.tags || []).length ? `<div class="ptags">${p.tags.map(x => `<span>${esc(x)}</span>`).join('')}</div>` : ''}</details>
+        ${(p.tags || []).filter(x => !x.startsWith('sub:')).length ? `<div class="ptags">${p.tags.filter(x => !x.startsWith('sub:')).map(x => `<span>${esc(x)}</span>`).join('')}</div>` : ''}</details>
       ${phys || st.policies ? `<details><summary>${esc(T_.shipReturns)}</summary>
         ${phys ? `<p>${T_.shipsTo}: ${p.ships_to.length ? esc(p.ships_to.join(', ')) : T_.worldwide}</p>` : ''}
         ${st.location ? `<p>${esc(T_.shipsFrom)}: ${esc(st.location)}</p>` : ''}
@@ -1047,7 +1111,7 @@ $('#langSel').addEventListener('change', e => {
   lang = e.target.value; try { localStorage.setItem('pc-lang', lang); localStorage.setItem('pc-lang-manual', '1'); } catch {} applyLang();
 });
 function pickCat(c) {
-  state.cat = c; renderCats(); closePanel();
+  state.cat = c; state.sub = ''; renderCats(); closePanel();
   if (location.hash.length > 2) location.hash = '#/'; else renderList();
 }
 function closePanel() { $('#catPanel').hidden = true; $('#catBtn').setAttribute('aria-expanded', 'false'); }
@@ -1062,7 +1126,8 @@ $('#catPanel').addEventListener('click', e => { const b = e.target.closest('[dat
 document.addEventListener('click', e => { if (!e.target.closest('#catPanel')) closePanel(); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#catPanel').hidden) { closePanel(); $('#catBtn').focus(); } });
 $('#main').addEventListener('click', e => {
-  const c = e.target.closest('.crumbs [data-cat]'); if (c) { state.cat = c.dataset.cat; renderCats(); return; }
+  const c = e.target.closest('.crumbs [data-cat]'); if (c) { state.cat = c.dataset.cat; state.sub = ''; renderCats(); return; }
+  const h = e.target.closest('[data-sub]'); if (h) { state.sub = state.sub === h.dataset.sub ? '' : h.dataset.sub; renderList(); return; }
   const b = e.target.closest('[data-fav]'); if (!b) return;
   e.preventDefault(); e.stopPropagation();
   const id = b.dataset.fav; favs.has(id) ? favs.delete(id) : favs.add(id); saveFavs();
@@ -1070,7 +1135,7 @@ $('#main').addEventListener('click', e => {
 });
 $('#cats').addEventListener('click', e => {
   const b = e.target.closest('[data-cat]'); if (!b) return;
-  state.cat = b.dataset.cat; renderCats();
+  state.cat = b.dataset.cat; state.sub = ''; renderCats();
   if (location.hash.length > 2) location.hash = '#/'; else renderList();
 });
 $('#searchForm').addEventListener('submit', e => { e.preventDefault(); if (location.hash.length > 2) location.hash = '#/'; else renderList(); });
