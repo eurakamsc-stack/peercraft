@@ -3,6 +3,8 @@
 </script>
 
 <script lang="ts">
+  import AttrFields from "./AttrFields.svelte";
+  import { cleanAttrs, loadAttrs, saveAttrs, type Attrs } from "../lib/attrs";
   import PolicyTabs from "./PolicyTabs.svelte";
   import { CURRENCIES, DIGITAL_CATEGORIES, PHYSICAL_CATEGORIES, b64, isPhysical, item, sameHash, type Api, type FileInfo, type Item, type Product, type Store } from "../lib/api";
   import { connectWallet, injected, isAddress } from "../lib/eth";
@@ -142,6 +144,9 @@
   const emptyMore = () => ({ tags: "", pers: "", persReq: false, persExtra: [] as { prompt: string; required: boolean }[], varyPrice: false, varyStock: false, prices: {} as Record<string, string>, stocks: {} as Record<string, string> });
   let more = $state(emptyMore());
   let sub = $state("");
+  let attrs = $state<Attrs>({});
+  // A subcategory belongs to one category: picking another category clears it.
+  $effect(() => { if (sub && !subsOf(p.category).some(x => x.k === sub)) sub = ""; });
   let firstChoices = $derived([...new Set(opts[0].values.split(",").map(v => v.trim().slice(0, 40)).filter(Boolean))].slice(0, 30));
   // "Write it for me from the photos": fill every field the AI could take from the seller's notes;
   // empty answers leave what the seller already typed.
@@ -408,6 +413,8 @@
     opts = [0, 1].map(i => ({ name: v.options?.[i]?.name ?? "", values: (v.options?.[i]?.values ?? []).join(", ") }));
     const vals = v.options?.[0]?.values ?? [];
     sub = subOfTags(v.tags) || guessSub(v.category, v.title, v.tags);
+    attrs = {};
+    loadAttrs(b64(pr.hash), b64(store!.hash)).then(a => { if (editingProduct === pr) attrs = a; });
     more = { tags: (v.tags ?? []).filter(x => !x.startsWith("sub:")).join(", "), pers: v.personalization ?? "", persReq: !!v.personalization_required,
       persExtra: (v.extra_personalization ?? []).map(f => ({ ...f })),
       varyPrice: !!v.option_prices?.length, varyStock: !!v.option_stock?.length,
@@ -420,7 +427,7 @@
     editingProduct = null;
     p = { ...emptyProduct(), category: p.category };
     opts = [{ name: "", values: "" }, { name: "", values: "" }];
-    more = emptyMore(); sub = "";
+    more = emptyMore(); sub = ""; attrs = {};
     video = null; hasVideo = false;
   }
 
@@ -526,11 +533,14 @@
         await api.updateProduct(editingProduct.hash, latest?.signed_action.hashed.hash ?? editingProduct.hash, value);
         if (kind === "digital" && pFile) await api.setFile(editingProduct.hash, await readFile(pFile));
         if (video !== null) await api.setVideo(editingProduct.hash, video);
+        await saveAttrs(b64(store!.hash), b64(editingProduct.hash), cleanAttrs($state.snapshot(attrs) as Attrs, value.category, sub));
       } else {
         const created = await api.createProduct(value);
         rememberProfile(created.hash);
         if (kind === "digital" && pFile) await api.setFile(created.hash, await readFile(pFile));
         if (video) await api.setVideo(created.hash, video);
+        const a = cleanAttrs($state.snapshot(attrs) as Attrs, value.category, sub);
+        if (Object.keys(a).length) await saveAttrs(b64(store!.hash), b64(created.hash), a);
       }
       if (draftId) dropDraft(draftId);
       draftId = null;
@@ -946,6 +956,7 @@
       {/if}
       <label>{$t("tagsLabel")}<input bind:value={more.tags} placeholder={$t("tagsPh")} /></label>
       <p class="muted small">{fill($t("tagsHelp"), cleanTags(more.tags).length)}</p>
+      <AttrFields category={p.category} {sub} bind:attrs />
     </section>
     <section class="fcard" id="f-options">
       <h2>{$t("options")}</h2>

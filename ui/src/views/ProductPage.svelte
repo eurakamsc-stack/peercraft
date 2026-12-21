@@ -7,7 +7,8 @@
   import { basketId } from "../lib/cart";
   import { favItems } from "../lib/favs";
   import { checkPayment, connectWallet, injected, isAddress, isTxHash, orderTotal, payWithWallet } from "../lib/eth";
-  import { fill, t } from "../lib/i18n";
+  import { fill, t, lang } from "../lib/i18n";
+  import { attrRows as rowsOf, loadAttrs, type Attrs } from "../lib/attrs";
   import type { NetSettings } from "../lib/settings";
   import Cover from "./Cover.svelte";
   import Heart from "./Heart.svelte";
@@ -19,6 +20,9 @@
   } = $props();
 
   let store = $state<Item<Store> | null>(null);
+  let attrsOf = $state<Attrs>({});
+  $effect(() => { const id = b64(product.hash); attrsOf = {}; loadAttrs(id, b64(product.value.store_hash)).then(a => { if (b64(product.hash) === id) attrsOf = a; }); });
+  let attrRows = $derived(rowsOf(attrsOf, $lang));
   let reviews: Item<Review>[] = $state([]);
   let buying = $state(false);
   let wallet = $state("");
@@ -379,9 +383,10 @@
         <li><span class="ic" aria-hidden="true">✋</span>{physical ? fill($t("madeBy"), store?.value.name ?? "…") : fill($t("digitalBy"), store?.value.name ?? "…")}</li>
         {#if physical && product.value.processing_days}<li><span class="ic" aria-hidden="true">◷</span>{fill($t("readyIn"), product.value.processing_days)}</li>{/if}
       </ul>
+      {#if attrRows.length}<dl class="attrs">{#each attrRows as [k, v]}<dt>{k}</dt><dd>{v}</dd>{/each}</dl>{/if}
       <p class="desc" class:clip={longDesc && !descOpen}>{product.value.description}</p>
       {#if longDesc}<button class="more" onclick={() => (descOpen = !descOpen)}>{descOpen ? $t("showLess") : $t("learnMore")}</button>{/if}
-      {#if product.value.tags?.length}<div class="tags">{#each product.value.tags as tg}<button onclick={() => search(tg)}>{tg}</button>{/each}</div>{/if}
+      {#if product.value.tags?.filter(x => !x.startsWith("sub:")).length}<div class="tags">{#each product.value.tags.filter(x => !x.startsWith("sub:")) as tg}<button onclick={() => search(tg)}>{tg}</button>{/each}</div>{/if}
     </details>
     {#if physical || store?.value.policies}
       <details>
@@ -527,6 +532,9 @@
   .ok { color: var(--ok); font-weight: 600; }
   .note { background: var(--card); padding: 12px; border-radius: 10px; margin: 0; }
   details { border-top: 1px solid var(--line); padding: 14px 0 4px; }
+  .attrs { display: grid; grid-template-columns: minmax(120px, max-content) 1fr; gap: 8px 18px; margin: 12px 0; }
+  .attrs dt { color: var(--soft); }
+  .attrs dd { margin: 0; font-weight: 600; }
   summary { cursor: pointer; font-weight: 700; font-size: 18px; list-style: none; display: flex; justify-content: space-between; }
   summary::after { content: "⌄"; font-size: 20px; line-height: 1; }
   details[open] summary::after { content: "⌃"; }

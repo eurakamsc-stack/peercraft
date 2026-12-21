@@ -1,0 +1,47 @@
+// Listing details that depend on the category ("Details" in the listing form: metal, stone,
+// length, scent, sizes…). Field list: web/public/attrs.json (built by web/tools/build_attrs.py).
+// Kept here on the website, like the shop look, so no network change is needed:
+//   POST /api/attrs {store, product, secret, a}  -> KV "attr:<product>" = {store, a, at}
+//   GET  /api/attrs/<product>                     -> {a} (only if it belongs to the listing's shop)
+// Signed with the shop's move secret. A listing's details can only be written by the shop that
+// wrote them first.
+
+const ID = /^[A-Za-z0-9_-]{20,120}$/;
+const KEY = /^[a-z_]{2,30}$/;
+const cors = { "access-control-allow-origin": "*", "access-control-allow-methods": "GET, POST, OPTIONS", "access-control-allow-headers": "content-type" };
+const json = (v, status = 200) => new Response(JSON.stringify(v), { status, headers: { "content-type": "application/json", "cache-control": "no-store", ...cors } });
+export const attrsPreflight = () => new Response(null, { headers: cors });
+
+function clean(a) {
+  const out = {};
+  if (!a || typeof a !== "object" || Array.isArray(a)) return out;
+  for (const [k, v] of Object.entries(a).slice(0, 40)) {
+    if (!KEY.test(k)) continue;
+    if (typeof v === "string" && v.trim()) out[k] = v.trim().slice(0, 200);
+    else if (typeof v === "boolean") out[k] = v;
+    else if (typeof v === "number" && isFinite(v) && v >= 0) out[k] = Math.round(v * 100) / 100;
+    else if (Array.isArray(v)) { const l = v.filter(x => typeof x === "string" && x.trim()).slice(0, 15).map(x => x.trim().slice(0, 60)); if (l.length) out[k] = l; }
+    else if (v && typeof v === "object" && typeof v.n === "number" && isFinite(v.n) && v.n > 0 && /^[a-z]{1,4}$/.test(v.u || "")) out[k] = { n: Math.round(v.n * 100) / 100, u: v.u };
+  }
+  return out;
+}
+
+export async function saveAttrs(env, request, owns) {
+  let b; try { b = await request.json(); } catch { return json({ error: "bad request" }, 400); }
+  if (!b || !ID.test(b.store || "") || !ID.test(b.product || "")) return json({ error: "bad request" }, 400);
+  if (!(await owns(b.store, b.secret))) return json({ error: "not your shop" }, 403);
+  const k = "attr:" + b.product;
+  const have = await env.MEMBERS.get(k, { type: "json" });
+  if (have && have.store !== b.store) return json({ error: "not your listing" }, 403);
+  const a = clean(b.a);
+  if (JSON.stringify(a).length > 6000) return json({ error: "too long" }, 400);
+  if (!Object.keys(a).length) { if (have) await env.MEMBERS.delete(k); return json({ ok: true }); }
+  await env.MEMBERS.put(k, JSON.stringify({ store: b.store, a, at: Date.now() }));
+  return json({ ok: true });
+}
+
+export async function getAttrs(env, product) {
+  if (!ID.test(product || "")) return json({ error: "bad request" }, 400);
+  const v = await env.MEMBERS.get("attr:" + product, { type: "json" });
+  return json(v ? { store: v.store, a: v.a } : { a: null });
+}

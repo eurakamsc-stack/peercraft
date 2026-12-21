@@ -1,0 +1,57 @@
+// Category details for a listing ("Details" in the listing form): which fields show depends on
+// the category and subcategory (web/public/attrs.json, shared with the website). Saved on the
+// PeerCraft site next to the listing (web/src/attrs.js), signed with the shop's move secret,
+// so it needs no network change.
+import data from "../../../web/public/attrs.json";
+import { moveSecret } from "./movekey";
+
+const SITE = "https://peer-craft.com";
+export type Field = { t: "text" | "one" | "many" | "yes" | "size" | "vol" | "num"; v?: string[]; max?: number; sug?: string[]; n: Record<string, string> };
+export type Attrs = Record<string, string | string[] | boolean | number | { n: number; u: string }>;
+const D = data as unknown as { fields: Record<string, Field>; values: Record<string, Record<string, string>>; cats: Record<string, string[]>; subs: Record<string, string[]>; units: Record<string, string[]> };
+export const UNITS = D.units;
+
+/** Field keys for a category + subcategory, in order, no repeats. */
+export function fieldsFor(category: string, sub: string): [string, Field][] {
+  const keys = [...(D.cats[category] ?? []), ...(D.subs[sub] ?? [])];
+  return [...new Set(keys)].filter(k => D.fields[k]).map(k => [k, D.fields[k]]);
+}
+export const fieldName = (f: Field, lang: string) => f.n[lang] ?? f.n.en;
+export const valueName = (v: string, lang: string) => D.values[v]?.[lang] ?? D.values[v]?.en ?? v;
+
+/** Only filled values of the fields this category shows (the rest are kept in the form, not saved). */
+export function cleanAttrs(a: Attrs, category: string, sub: string): Attrs {
+  const out: Attrs = {};
+  for (const [k, f] of fieldsFor(category, sub)) {
+    const v = a[k];
+    if (v == null || v === "") continue;
+    if (f.t === "many" && Array.isArray(v) && v.length) out[k] = v.slice(0, f.max ?? 15);
+    else if ((f.t === "size" || f.t === "vol") && typeof v === "object" && !Array.isArray(v) && Number(v.n) > 0) out[k] = { n: Number(v.n), u: v.u };
+    else if (f.t === "num" && Number(v) > 0) out[k] = Number(v);
+    else if (f.t === "yes" && typeof v === "boolean") out[k] = v;
+    else if ((f.t === "text" || f.t === "one") && typeof v === "string" && v.trim()) out[k] = v.trim();
+  }
+  return out;
+}
+
+export async function loadAttrs(productId: string, storeId: string): Promise<Attrs> {
+  try {
+    const r = await fetch(`${SITE}/api/attrs/${encodeURIComponent(productId)}`, { cache: "no-store" });
+    const j = r.ok ? await r.json() : null;
+    return j && j.a && j.store === storeId ? (j.a as Attrs) : {};
+  } catch { return {}; }
+}
+export async function saveAttrs(storeId: string, productId: string, a: Attrs): Promise<void> {
+  await fetch(`${SITE}/api/attrs`, { method: "POST", headers: { "content-type": "application/json" },
+    body: JSON.stringify({ store: storeId, product: productId, secret: moveSecret(), a }) }).catch(() => {});
+}
+
+/** [field name, value text] rows to show on a product page, in the visitor's language. */
+export function attrRows(a: Attrs, lang: string): [string, string][] {
+  return Object.entries(a).filter(([k]) => D.fields[k]).map(([k, v]) => {
+    const f = D.fields[k];
+    const txt = Array.isArray(v) ? v.map(x => valueName(x, lang)).join(", ") : typeof v === "boolean" ? valueName(v ? "yes" : "no", lang)
+      : v && typeof v === "object" ? `${v.n.toLocaleString(lang)} ${v.u}` : typeof v === "number" ? v.toLocaleString(lang) : f.t === "one" ? valueName(v, lang) : String(v);
+    return [fieldName(f, lang), txt];
+  });
+}

@@ -68,6 +68,7 @@ header{position:sticky}.top{position:relative}
 .subhead h1{font-family:Georgia,'Times New Roman',serif;font-weight:500;font-size:clamp(30px,3.6vw,46px);margin:0 0 14px}
 .subchips{display:flex;gap:14px;overflow-x:auto;padding:4px 2px 12px;scrollbar-width:thin}.subchip{flex:none;width:118px;display:grid;justify-items:center;gap:8px;text-align:center;color:inherit;text-decoration:none;font-weight:600;font-size:14px}
 .subchip .hubi{max-width:96px}.subchip .hubi i{font-size:40px}.subchip.on .hubi{outline:3px solid var(--ink);outline-offset:3px}
+.pattrs{display:grid;grid-template-columns:minmax(120px,max-content) 1fr;gap:8px 18px;margin:12px 0 16px}.pattrs dt{color:var(--soft)}.pattrs dd{margin:0;font-weight:600}
 .hubempty{background:#f0efea;border-radius:16px;padding:28px;text-align:center;color:var(--soft);margin:24px 0 40px}
 @media (max-width:900px){.hubrow{grid-template-columns:repeat(3,minmax(0,1fr))}}@media (max-width:520px){.hubrow{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:22px 16px;padding-block:12px 40px}
@@ -574,6 +575,25 @@ function subPage(cat, key, all) {
     catGrid(list, me ? subLabel(me) : key);
 }
 
+// Category details the seller filled in (web/src/attrs.js; field names: /attrs.json).
+let ATTRS = null;
+async function showAttrs(p) {
+  if (!p || String(p.id).startsWith('sample-')) return;
+  try {
+    const [def, r] = await Promise.all([ATTRS || fetch('/attrs.json').then(x => x.json()), fetch('/api/attrs/' + encodeURIComponent(p.id)).then(x => x.json())]);
+    ATTRS = def;
+    const el = $('#pAttrs'); if (!el || !r || !r.a || r.store !== p.store.id) return;
+    const vn = v => (def.values[v] || {})[lang] || (def.values[v] || {}).en || v;
+    const rows = Object.entries(r.a).filter(([k]) => def.fields[k]).map(([k, v]) => {
+      const f = def.fields[k], name = f.n[lang] || f.n.en;
+      const txt = Array.isArray(v) ? v.map(vn).join(', ') : typeof v === 'boolean' ? vn(v ? 'yes' : 'no')
+        : v && typeof v === 'object' ? `${Number(v.n).toLocaleString(lang)} ${v.u}` : typeof v === 'number' ? Number(v).toLocaleString(lang) : f.t === 'one' ? vn(v) : String(v);
+      return `<dt>${esc(name)}</dt><dd>${esc(txt)}</dd>`;
+    });
+    if (rows.length) { el.innerHTML = rows.join(''); el.hidden = false; }
+  } catch {}
+}
+
 async function setupTranslate(p) {
   const btn = $('#trBtn');
   if (!btn || !('Translator' in self) || !('LanguageDetector' in self)) return;
@@ -922,6 +942,7 @@ async function renderProduct(id) {
       <div class="how" ${webMethods(p).length && p.price_fiat && st.currency ? 'hidden' : ''}><strong>${T_.howTitle}</strong><ol>${T_.how.map(x => `<li>${esc(x)}</li>`).join('')}</ol></div>
       <details><summary>${esc(T_.itemDetails)}</summary>
         <ul class="facts"><li><span class="ic">✋</span>${esc((phys ? T_.madeBy : T_.digitalBy).replace('{n}', st.name))}</li></ul>
+        <dl class="pattrs" id="pAttrs" hidden></dl>
         <div class="desc">${esc(p.description)}</div>
         ${(p.tags || []).filter(x => !x.startsWith('sub:')).length ? `<div class="ptags">${p.tags.filter(x => !x.startsWith('sub:')).map(x => `<span>${esc(x)}</span>`).join('')}</div>` : ''}</details>
       ${phys || st.policies ? `<details><summary>${esc(T_.shipReturns)}</summary>
@@ -938,7 +959,7 @@ async function renderProduct(id) {
   ${like.length ? `<section class="psec"><h2>${esc(T_.mayLike)}</h2><div class="grid">${like.map(card).join('')}</div></section>` : ''}
   ${listed ? `<p class="shop listed">${esc(T_.listedOn.replace('{n}', listed))}</p>` : ''}`;
   fillImages(main);
-  setupTranslate(p);
+  setupTranslate(p); showAttrs(p);
   // Photos: load extra ones on demand.
   const photos = [photo0];
   let cur = 0;
