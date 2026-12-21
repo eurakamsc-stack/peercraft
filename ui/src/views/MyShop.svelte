@@ -223,7 +223,13 @@
   const writeLS = (k: string, v: unknown) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e: any) { msg = $t("draftTooBig"); } };
   let drafts = $state<Draft[]>(readLS("peercraft.drafts", []));
   let draftId = $state<string | null>(null);
-  let profiles = $state<ShipProfile[]>(readLS("peercraft.profiles", []));
+  // Shipping profiles live in "peercraft.shipProfiles" (Settings > Shipping profiles). Early versions of
+  // the listing form kept their own list under "peercraft.profiles": both are read and merged.
+  function readProfiles(): ShipProfile[] {
+    const all = [...readLS<ShipProfile[]>("peercraft.shipProfiles", []), ...readLS<ShipProfile[]>("peercraft.profiles", [])];
+    return all.filter((x, i) => x && x.name && all.findIndex(y => y.name === x.name) === i);
+  }
+  let profiles = $state<ShipProfile[]>(readProfiles());
   let profileOf = $state<Record<string, string>>(readLS("peercraft.shipProfileOf", {}));
   let profileName = $state("");
   let profilePick = $state("");
@@ -255,13 +261,13 @@
     const name = profileName.trim().slice(0, 40);
     if (!name) return;
     const pr: ShipProfile = { name, shipping_fiat: ship.shipping_fiat, shipping_hot: ship.shipping_hot, ships_to: ship.ships_to, processing_days: ship.processing_days };
-    profiles = [...profiles.filter(x => x.name !== name), pr];
-    writeLS("peercraft.profiles", profiles);
+    profiles = [...readProfiles().filter(x => x.name !== name), pr];
+    writeLS("peercraft.shipProfiles", profiles); writeLS("peercraft.profiles", []);
     profilePick = name; profileName = "";
   }
   function deleteProfile(name: string) {
-    profiles = profiles.filter(x => x.name !== name);
-    writeLS("peercraft.profiles", profiles);
+    profiles = readProfiles().filter(x => x.name !== name);
+    writeLS("peercraft.shipProfiles", profiles); writeLS("peercraft.profiles", []);
     profilePick = "";
   }
 
@@ -769,7 +775,7 @@
             <button type="submit" class="btn sm" disabled={busy || !newSecName.trim()}>{$t("add")}</button><button type="button" class="link" onclick={() => { newSecFor = ""; bulkSec = ""; }}>{$t("cancel")}</button>
           </form>
         {/if}
-        <select class="sm" disabled={!picked.length || busy} bind:value={bulkAct} aria-label={$t("bulkEdit")}>
+        <select class="sm" disabled={!picked.length || busy} bind:value={bulkAct} aria-label={$t("bulkEdit")} onfocus={() => (profiles = readProfiles())}>
           <option value="">{$t("bulkEdit")} ▾</option>
           <option value="tags">{$t("bulkTags")}</option>
           <option value="price">{$t("bulkPrice")}</option>

@@ -11,7 +11,9 @@
   const readLS = <T,>(k: string, d: T): T => { try { return JSON.parse(localStorage.getItem(k) || "null") ?? d; } catch { return d; } };
   const writeLS = (k: string, v: unknown) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
 
-  let profiles = $state<ShipProfile[]>(readLS("peercraft.shipProfiles", []));
+  // Older listing forms kept profiles under "peercraft.profiles": merged in here.
+  const allProfiles = [...readLS<ShipProfile[]>("peercraft.shipProfiles", []), ...readLS<ShipProfile[]>("peercraft.profiles", [])];
+  let profiles = $state<ShipProfile[]>(allProfiles.filter((x, i) => x && x.name && allProfiles.findIndex(y => y.name === x.name) === i));
   let useOf = $state<Record<string, string>>(readLS("peercraft.shipProfileOf", {}));
   let store: Item<Store> | null = $state(null);
   let products: Item<Product>[] = $state([]);
@@ -45,14 +47,14 @@
     const e: ShipProfile = { ...editing, name: editing.name.trim().slice(0, 40), ships_to: editing.ships_to.toUpperCase() };
     profiles = [...profiles.filter(x => x.name !== oldName && x.name !== e.name), e];
     if (oldName && oldName !== e.name) for (const k of Object.keys(useOf)) if (useOf[k] === oldName) useOf[k] = e.name;
-    writeLS("peercraft.shipProfiles", profiles); writeLS("peercraft.shipProfileOf", useOf);
+    writeLS("peercraft.shipProfiles", profiles); writeLS("peercraft.shipProfileOf", useOf); writeLS("peercraft.profiles", []);
     editing = null;
     if (push) await apply(e, using(e.name));
   }
   function remove(name: string) {
     profiles = profiles.filter(x => x.name !== name);
     for (const k of Object.keys(useOf)) if (useOf[k] === name) delete useOf[k];
-    writeLS("peercraft.shipProfiles", profiles); writeLS("peercraft.shipProfileOf", useOf);
+    writeLS("peercraft.shipProfiles", profiles); writeLS("peercraft.shipProfileOf", useOf); writeLS("peercraft.profiles", []);
   }
 
   // Writes the profile's shipping into each listing, one by one.
