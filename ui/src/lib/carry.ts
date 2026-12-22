@@ -3,7 +3,7 @@
 // (see desktop/pc-carry.ts). When a new big version starts with no shop yet, it puts the
 // shop and all listings back from that copy.
 import type { Api } from "./api";
-import { isBackup, makeBackup, myShop, restoreBackup } from "./backup";
+import { isBackup, makeCarry, myShop, restoreBackup } from "./backup";
 
 type Bridge = { get: () => Promise<string | null>; save: (text: string) => Promise<boolean> };
 const bridge = () => (window as any).__PEERCRAFT_CARRY__ as Bridge | undefined;
@@ -12,8 +12,12 @@ let timer: ReturnType<typeof setInterval> | undefined;
 
 async function saveNow(api: Api) {
   const b = bridge(); if (!b) return;
-  const backup = await makeBackup(api, true).catch(() => null);
-  if (backup) await b.save(JSON.stringify(backup)).catch(() => {});
+  // A shop too big for one file is kept without its videos.
+  for (const videos of [true, false]) {
+    const copy = await makeCarry(api, videos).catch(() => null);
+    if (!copy) return;
+    try { if (await b.save(JSON.stringify(copy))) return; } catch {}
+  }
 }
 
 /** Call once when the app starts. `restored` gets the number of listings put back. */

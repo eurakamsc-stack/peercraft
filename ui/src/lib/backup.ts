@@ -13,7 +13,7 @@ export type PastSale = {
 export type PastMessage = { time: number; mine: boolean; with: string; text: string };
 export type ShopBackup = {
   kind: "peercraft-shop-backup"; version: 1 | 2; saved: number; store: Store;
-  products: (Omit<Product, "store_hash"> & { video?: string })[];
+  products: (Omit<Product, "store_hash"> & { id?: string; video?: string })[];
   /** Full backups only. */
   store_id?: string; move_secret?: string; sales?: PastSale[]; messages?: PastMessage[]; local?: Record<string, string>;
 };
@@ -30,6 +30,19 @@ function localSettings(): Record<string, string> {
     if (k.startsWith("peercraft.") && !LOCAL_SKIP.test(k)) out[k] = localStorage.getItem(k) ?? "";
   }
   return out;
+}
+
+// What the automatic carry-over leaves out: marks about messages, orders and other shops of the
+// old network, which mean nothing on the new one.
+const CARRY_SKIP = /^peercraft\.(cart|favItems|followedShops|savedForLater|seen\w+|readMsgs|starredConvs|trashedConvs|orderStageOf|shippedAt|paidOrders|net|carry\w+)$/;
+/** The copy for the automatic carry-over: shop, listings, settings and the shop's move secret,
+ *  so that a big update can also move what the site keeps for the shop. */
+export async function makeCarry(api: Api, withVideos: boolean): Promise<ShopBackup | null> {
+  const b = await makeBackup(api, withVideos);
+  const store = b && (await myShop(api));
+  if (!b || !store) return null;
+  return { ...b, store_id: b64(store.hash), move_secret: moveSecret(),
+    local: Object.fromEntries(Object.entries(localSettings()).filter(([k]) => !CARRY_SKIP.test(k))) };
 }
 
 async function pastSales(api: Api): Promise<PastSale[]> {
@@ -74,7 +87,7 @@ export async function makeBackup(api: Api, withVideos = false, full = false): Pr
   const products = await Promise.all((await api.productsForStore(store.hash)).map(async p => {
     const { store_hash, ...rest } = p.value; void store_hash;
     const video = withVideos ? (await api.getVideo(p.hash).catch(() => null)) ?? "" : "";
-    return video ? { ...rest, video } : rest;
+    return { ...rest, id: p.key, ...(video ? { video } : {}) };
   }));
   const b: ShopBackup = { kind: "peercraft-shop-backup", version: full ? 2 : 1, saved: Date.now(), store: store.value, products };
   if (full) {
@@ -110,7 +123,7 @@ export async function restoreBackup(api: Api, b: ShopBackup): Promise<{ added: n
   let added = 0, failed = 0;
   for (const p of b.products ?? []) {
     if (have.has(p.title)) continue;
-    const { video, ...rest } = p;
+    const { video, id, ...rest } = p; void id;
     try {
       const made = await api.createProduct({ ...rest, section: secs.includes(rest.section ?? "") ? rest.section : "", store_hash: store.hash } as Product);
       if (video) await api.setVideo(made.hash, video).catch(() => {});
