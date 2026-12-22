@@ -34,6 +34,10 @@ td button{padding:4px 8px;font-size:12px;margin:1px}
   <p class="muted small">Bu bilgisayar şifreni hatırlar, bir dahaki sefere tekrar yazman gerekmez. Bu sayfa sadece senin için; başka kimseyle paylaşma.</p>
 </div>
 <div id="out" hidden>
+  <h2 style="margin:22px 0 0">İndirmeler</h2>
+  <div class="card"><div class="kpis" id="dk"></div>
+  <table style="margin-top:12px"><thead><tr><th>Tarih</th><th>Bilgisayar</th><th>Ülke</th></tr></thead><tbody id="drows"></tbody></table>
+  <p class="muted" style="font-size:13px">Sitedeki indirme düğmesinden gelenler. İndirirken isim sorulmaz. Uygulamanın kendi güncellemeleri sayılmaz.</p></div>
   <h2 style="margin:22px 0 0">Kurucu satıcı başvuruları</h2>
   <div class="card kpis" id="fk"></div>
   <div class="card"><table><thead><tr><th>Ad</th><th>E-posta</th><th>Kategori</th><th>Dükkân / Instagram</th><th>Tarih</th><th>Durum</th><th></th></tr></thead><tbody id="frows"></tbody></table>
@@ -70,7 +74,7 @@ function show(j) {
     <td>${r.status === 'free' ? `<button data-a="unfree" data-s="${esc(r.id)}">Ücretsizi kaldır</button>` : `<button data-a="free" data-s="${esc(r.id)}">Ücretsiz yap</button>`}
     <button data-a="extend" data-n="30" data-s="${esc(r.id)}">+30 gün</button><button data-a="extend" data-n="365" data-s="${esc(r.id)}">+1 yıl</button></td></tr>`).join('') || '<tr><td colspan="6" class="muted">Henüz mağaza yok.</td></tr>';
 }
-async function load() { try { show(await api()); fshow(await fapi()); mshow(await mapi()); } catch (e) { $('#err').textContent = e.message === 'wrong key' ? 'Şifre yanlış' : e.message; $('#login').hidden = false; } }
+async function load() { try { show(await api()); fshow(await fapi()); mshow(await mapi()); dshow(await dapi()); } catch (e) { $('#err').textContent = e.message === 'wrong key' ? 'Şifre yanlış' : e.message; $('#login').hidden = false; } }
 $('#go').onclick = () => { key = $('#key').value.trim(); localStorage.setItem('pc-owner', key); load(); };
 $('#key').onkeydown = e => { if (e.key === 'Enter') $('#go').click(); };
 $('#rows').onclick = async e => {
@@ -131,5 +135,15 @@ $('#mrows').onclick = async e => {
   b.disabled = true;
   try { mshow(await mapi({old: b.dataset.o, new: b.dataset.n, ok: b.dataset.m === '1'})); } catch (x) { alert(x.message); }
 };
+async function dapi() {
+  const r = await fetch('/api/owner/downloads', {headers: {authorization: 'Bearer ' + key}});
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || r.status);
+  return j;
+}
+function dshow(j) {
+  $('#dk').innerHTML = [['Toplam', j.total], ['Son 30 gün', j.month], ['Son 7 gün', j.week]].map(([k, v]) => `<div><b>${esc(v)}</b><span class="muted">${esc(k)}</span></div>`).join('');
+  $('#drows').innerHTML = j.last.map(r => `<tr><td>${new Date(r.at).toLocaleString('tr-TR', {dateStyle: 'medium', timeStyle: 'short'})}</td><td>${esc(r.os)}</td><td>${esc(r.where || '–')}</td></tr>`).join('') || '<tr><td colspan="3" class="muted">Henüz indirme yok.</td></tr>';
+}
 if (key) load();
 </script></main></body></html>

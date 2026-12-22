@@ -16,6 +16,7 @@ import { fx } from "./fx.js";
 import { aiListing, aiPreflight, aiStatus } from "./ai.js";
 import { mailPreflight, notifyConfirm, notifyInfo, notifyStart, notifyStop, orderMails } from "./mail.js";
 import { checkOwner, filterList, loadMembers, memberInfo, ownerApi, shown, stripeWebhook } from "./members.js";
+import { noteDownload, ownerDownloads, tellNewShops } from "./downloads.js";
 import { founderJoin, founderSeats, ownerFounders } from "./founders.js";
 import { checkout, connectBegin, connectCallback, connectPreflight, connectStatus, connectStop, connectWebhook, paidOrders, paidStatus } from "./stripeconnect.js";
 import { seoPage, productImage, sitemap } from "./seo.js";
@@ -24,11 +25,12 @@ import { seoPage, productImage, sitemap } from "./seo.js";
 const NODE_PATHS = ["/api-health", "/dna_hash"];
 const REPO = "eurakamsc-stack/peercraft";
 
-async function download(request) {
+async function download(request, env, ctx) {
   const url = new URL(request.url);
   const ua = request.headers.get("user-agent") || "";
   const os = url.searchParams.get("os") ||
     (/Macintosh|Mac OS X/.test(ua) ? "mac" : /Linux|X11/.test(ua) && !/Android/.test(ua) ? "linux" : "win");
+  ctx.waitUntil(noteDownload(env, request, ["win", "mac", "linux"].includes(os) ? os : "win").catch(() => {}));
   const ext = { win: ".exe", mac: ".dmg", linux: ".AppImage" }[os] || ".exe";
   const fallback = `https://github.com/${REPO}/releases/latest`;
   try {
@@ -203,7 +205,7 @@ export default {
   async scheduled(event, env, ctx) {
     if (!env.MEMBERS) return;
     // Hourly: "back in stock" e-mails. Daily (03:17): the backups below.
-    if (event.cron === "*/5 * * * *") { ctx.waitUntil(warmList(env).catch(() => {})); return; }
+    if (event.cron === "*/5 * * * *") { ctx.waitUntil(warmList(env).catch(() => {}).then(() => tellNewShops(env)).catch(() => {})); return; }
     ctx.waitUntil(restockCheck(env).catch(() => {}));
     if (event.cron !== "17 3 * * *") return;
     const v = await env.MEMBERS.get("members");
@@ -226,7 +228,7 @@ export default {
     if (url.pathname === "/sitemap.xml") return sitemap(env);
     if (url.pathname.startsWith("/shop/img/") && url.pathname.endsWith(".jpg")) return productImage(env, url.pathname.slice(10, -4));
     if (/^\/shop\/[psc]\/./.test(url.pathname) && request.method === "GET") return seoPage(env, url);
-    if (url.pathname === "/download") return download(request);
+    if (url.pathname === "/download") return download(request, env, ctx);
     if (url.pathname.startsWith("/api/member/") && request.method === "GET")
       return memberInfo(env, decodeURIComponent(url.pathname.slice(12)), id => storeExists(env, id));
     if (url.pathname === "/api/member" && request.method === "OPTIONS")
@@ -242,6 +244,7 @@ export default {
     if (url.pathname.startsWith("/api/stripe/paid/") && request.method === "GET") return paidStatus(env, decodeURIComponent(url.pathname.slice(17)));
     if (url.pathname === "/api/stripe-webhook" && request.method === "POST") return stripeWebhook(env, request);
     if (url.pathname === "/api/owner") return ownerApi(env, request);
+    if (url.pathname === "/api/owner/downloads") return ownerDownloads(env, request, r => checkOwner(env, r));
     if (url.pathname === "/api/owner/founders") return ownerFounders(env, request, r => checkOwner(env, r));
     if (url.pathname.startsWith("/api/shop/") && request.method === "OPTIONS") return movePreflight();
     if (url.pathname.startsWith("/api/restock") && request.method === "OPTIONS") return restockPreflight();
