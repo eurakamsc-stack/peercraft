@@ -57,6 +57,19 @@ edit('src/main/launch.ts', "import { ZomeCallSigner } from '@holochain/hc-spin-r
 edit('src/main/launch.ts', '  if (!kangarooFs.keystoreInitialized()) {',
   '  keepDataBeforeNewEngine(kangarooFs.profileDataDir);\n  if (!kangarooFs.keystoreInitialized()) {');
 
+// The opening window in PeerCraft's look and in the computer's language (see splash/).
+for (const f of ['index.css', 'inter-tight-latin-wght-normal.woff2', 'inter-tight-latin-ext-wght-normal.woff2'])
+  fs.copyFileSync(path.join(here, 'splash', f), path.join('src/renderer', f));
+const splashJs = fs.readFileSync(path.join(here, 'splash', 'splash.js'), 'utf-8');
+for (const page of ['loading', 'enterPassword', 'setupPassword', 'setupPasswordOptional']) {
+  const file = `src/renderer/${page}.html`;
+  for (const id of ['id="app"', 'id="productName"', 'id="activity"'])
+    if (!fs.readFileSync(file, 'utf-8').includes(id)) throw new Error(`kangaroo-patch: ${id} not found in ${file}`);
+  edit(file, '</body>', () => `<script>\n${splashJs}</script>\n  </body>`);
+}
+edit('src/main/windows.ts', "    backgroundColor: '#fbf9f7',\n    webPreferences: {\n      preload: path.join(__dirname, '../preload/splashscreen.js'),",
+  "    backgroundColor: '#111111',\n    webPreferences: {\n      preload: path.join(__dirname, '../preload/splashscreen.js'),");
+
 // const.ts: export the binaries folder.
 edit('src/main/const.ts', "const BINARIES_DIRECTORY = path.join(RESOURCES_DIRECTORY, 'bins');",
   "export const BINARIES_DIRECTORY = path.join(RESOURCES_DIRECTORY, 'bins');");

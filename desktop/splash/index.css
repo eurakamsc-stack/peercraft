@@ -1,0 +1,288 @@
+/* PeerCraft's opening window (replaces Kangaroo's src/renderer/index.css, see kangaroo-patch.mjs).
+   800 x 450, no window frame: the background drags the window. */
+@font-face {
+  font-family: 'Inter Tight';
+  font-weight: 100 900;
+  src: url('./inter-tight-latin-ext-wght-normal.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+1E00-1E9F, U+20A0-20C0;
+}
+@font-face {
+  font-family: 'Inter Tight';
+  font-weight: 100 900;
+  src: url('./inter-tight-latin-wght-normal.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+2000-206F, U+20AC, U+2122;
+}
+* {
+  box-sizing: border-box;
+  -webkit-font-smoothing: antialiased;
+}
+html,
+body {
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+  background: #111;
+  color: #fff;
+  font: 15px/1.5 'Inter Tight', 'Segoe UI', system-ui, sans-serif;
+  -webkit-app-region: drag;
+  user-select: none;
+}
+input,
+button,
+#close-btn,
+#understood-div {
+  -webkit-app-region: no-drag;
+}
+.hidden {
+  display: none !important;
+}
+.column {
+  display: flex;
+  flex-direction: column;
+}
+.row {
+  display: flex;
+}
+
+/* left: the mark; right: name and form */
+.pc-mark {
+  position: absolute;
+  left: 58px;
+  top: 50%;
+  width: 224px;
+  height: 140px;
+  margin-top: -70px;
+}
+.pc-mark i {
+  position: absolute;
+  top: 0;
+  width: 140px;
+  height: 140px;
+  border-radius: 50%;
+  background: #fff;
+}
+.pc-mark i + i {
+  right: 0;
+  background: #ff5b1f;
+}
+.pc-busy .pc-mark i {
+  animation: pc-in 1.8s cubic-bezier(0.6, 0, 0.3, 1) infinite alternate;
+}
+.pc-busy .pc-mark i + i {
+  animation-name: pc-in2;
+}
+@keyframes pc-in {
+  to {
+    transform: translateX(42px);
+  }
+}
+@keyframes pc-in2 {
+  to {
+    transform: translateX(-42px);
+  }
+}
+.splash-content-wrapper {
+  position: absolute;
+  inset: 0 48px 34px 344px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+.pc-name {
+  font-weight: 600;
+  font-size: 54px;
+  line-height: 1;
+  letter-spacing: -0.045em;
+}
+.pc-name span {
+  color: #ff5b1f;
+}
+.splash-product-name {
+  display: none;
+}
+.splash-version {
+  margin-top: 8px;
+  color: #8f8f8f;
+  font-size: 13px;
+}
+.content {
+  margin-top: 26px;
+}
+h2 {
+  margin: 0 0 12px;
+  font-weight: 600;
+  font-size: 21px;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+}
+/* Kangaroo centres its texts with inline styles. */
+.content div {
+  text-align: left !important;
+}
+#choose-password-div > div:not(.warning),
+#choose-setup-div > div:not(.warning) {
+  max-width: none !important;
+  margin-bottom: 8px !important;
+  color: #c4c4c4;
+  font-size: 14px;
+  line-height: 1.45 !important;
+}
+#choose-password-div b,
+#understood-div b,
+#choose-setup-div > div[style*='bold'] {
+  color: #fff;
+  font-weight: 600 !important;
+}
+u {
+  text-decoration: none;
+}
+.pw-input {
+  width: 100%;
+  height: 48px;
+  padding: 0 20px;
+  border: 1.5px solid #3a3a3a;
+  border-radius: 99px;
+  outline: 0;
+  background: #1d1d1f;
+  color: #fff;
+  font: inherit;
+  font-size: 17px;
+}
+.pw-input:focus {
+  border-color: #ff5b1f;
+}
+.pw-input::placeholder {
+  color: #8f8f8f;
+}
+button {
+  align-self: flex-start;
+  min-height: 44px;
+  padding: 0 28px;
+  border: 0;
+  border-radius: 99px;
+  background: #ff5b1f;
+  color: #111;
+  font: inherit;
+  font-weight: 600;
+  font-size: 16px;
+  cursor: pointer;
+}
+button:hover {
+  background: #ff7440;
+}
+button:disabled {
+  background: #2a2a2c;
+  color: #8f8f8f;
+  cursor: default;
+}
+button:focus-visible,
+#close-btn:focus-visible,
+#understood-checkbox:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+#choose-setup-div {
+  flex-flow: row wrap;
+  gap: 0 8px;
+}
+#choose-setup-div > :not(button) {
+  flex: 1 0 100%;
+}
+#choose-setup-div button {
+  margin: 8px 0 0 !important;
+  padding: 0 20px;
+  font-size: 15px;
+}
+#with-password-btn {
+  order: 1;
+  border: 1.5px solid #6a6a6a;
+  background: transparent;
+  color: #fff;
+}
+#with-password-btn:hover {
+  background: #2a2a2c;
+}
+#choose-setup-div .warning {
+  order: 2;
+}
+.previous-step-btn {
+  position: fixed;
+  top: 14px;
+  left: 16px;
+  min-height: 36px;
+  padding: 0 14px;
+  background: transparent;
+  color: #c4c4c4;
+  font-size: 14px;
+}
+.previous-step-btn:hover {
+  background: #2a2a2c;
+}
+#understood-div {
+  max-width: none !important;
+  margin-bottom: 10px;
+  color: #c4c4c4;
+  font-size: 13.5px;
+  line-height: 1.4;
+}
+#understood-checkbox {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin: 1px 6px 0 0;
+  accent-color: #ff5b1f;
+}
+.warning {
+  min-height: 22px;
+  padding: 2px 0 4px;
+  color: #ff9a75;
+  font-size: 14px;
+}
+#understood-div.red,
+#understood-div.red b {
+  color: #ff9a75;
+}
+.splash-loading-message {
+  margin-top: 26px;
+  font-size: 18px;
+  color: #fff;
+}
+.content .splash-loading-message {
+  margin-top: 0;
+}
+.pc-hint {
+  margin-top: 4px;
+  color: #8f8f8f;
+  font-size: 14px;
+}
+.splash-license {
+  position: fixed;
+  left: 20px;
+  bottom: 14px;
+  color: #757575;
+  font-size: 11px;
+}
+#app > img:not(#close-btn) {
+  bottom: 12px !important;
+  right: 20px !important;
+  width: 170px !important;
+  filter: invert(1) hue-rotate(180deg) brightness(1.7);
+  opacity: 0.8;
+}
+#close-btn {
+  top: 12px !important;
+  right: 14px !important;
+  width: 34px !important;
+  padding: 5px;
+  border-radius: 50%;
+  filter: invert(1);
+  opacity: 0.8;
+}
+#close-btn:hover {
+  opacity: 1;
+}
+@media (prefers-reduced-motion: reduce) {
+  .pc-mark i {
+    animation: none !important;
+  }
+}
