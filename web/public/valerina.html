@@ -108,6 +108,13 @@ footer .big{font-weight:800;font-size:clamp(60px,17.5vw,300px);letter-spacing:-.
   .cta.l{left:18px}.cta.r{right:18px}
   .tagline{font-size:13px}
 }
+@media (max-width:700px){
+  .menu{overflow-y:auto;padding:18px 18px 24px}
+  .menu nav{gap:0;margin:28px 0}
+  .menu nav a{display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:24px;line-height:1.2;letter-spacing:-.01em;text-transform:none;padding:16px 2px;border-bottom:1px solid rgba(255,255,255,.18)}
+  .menu nav a:first-child{border-top:1px solid rgba(255,255,255,.18)}
+  .menu nav a::after{content:"\2192";font-weight:400;opacity:.55}
+}
 @media (prefers-reduced-motion:reduce){.menu{transition:none}}
 </style>
 </head>
