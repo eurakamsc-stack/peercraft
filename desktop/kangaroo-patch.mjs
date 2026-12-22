@@ -67,8 +67,7 @@ for (const page of ['loading', 'enterPassword', 'setupPassword', 'setupPasswordO
     if (!fs.readFileSync(file, 'utf-8').includes(id)) throw new Error(`kangaroo-patch: ${id} not found in ${file}`);
   edit(file, '</body>', () => `<script>\n${splashJs}</script>\n  </body>`);
 }
-edit('src/main/windows.ts', "    backgroundColor: '#fbf9f7',\n    webPreferences: {\n      preload: path.join(__dirname, '../preload/splashscreen.js'),",
-  "    backgroundColor: '#111111',\n    webPreferences: {\n      preload: path.join(__dirname, '../preload/splashscreen.js'),");
+edit('src/main/windows.ts', "backgroundColor: '#fbf9f7',", "backgroundColor: '#111111',");
 
 // const.ts: export the binaries folder.
 edit('src/main/const.ts', "const BINARIES_DIRECTORY = path.join(RESOURCES_DIRECTORY, 'bins');",
