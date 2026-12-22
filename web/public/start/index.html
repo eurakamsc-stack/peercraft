@@ -49,6 +49,7 @@ h2{font-weight:800;font-size:clamp(44px,8vw,128px);letter-spacing:-.045em;line-h
 .pic img{width:100%;height:100%;object-fit:cover;object-position:top left}
 .p-sand{background:#e9dfd0}.p-blue{background:#0b5cad}.p-rose{background:#d9b8b2}
 /* drawings */
+.ico.app{background:none!important}.ico.app img{width:100%;height:100%}
 .p-green{background:#a9ccba}.big{text-align:center;color:#111;font-weight:600;font-size:clamp(20px,2vw,28px)}.big .ico{width:clamp(90px,9vw,140px);height:clamp(90px,9vw,140px);border-radius:32px;font-size:clamp(48px,5vw,74px);margin:0 auto 16px;box-shadow:0 18px 50px rgba(0,0,0,.18)}
 .card .mono{white-space:nowrap;overflow:hidden}.card{overflow:hidden}
 .dl{background:#fff;color:#111;border-radius:16px;padding:20px 22px;width:min(78%,400px);display:grid;gap:14px;box-shadow:0 18px 50px rgba(0,0,0,.16)}
@@ -378,7 +379,7 @@ const T={
 let lang="en", os=/Mac/.test(navigator.platform)?"mac":"win";
 const el=(tag,cls,...kids)=>{const e=document.createElement(tag);if(cls)e.className=cls;e.append(...kids);return e};
 const shot=(n,alt)=>{const i=el("img");i.src="/img/start/"+(lang==="fr"&&n<4?"en":lang)+"-"+n+".jpg";i.alt=alt;i.loading="lazy";return el("div","pic",i)};
-const logo=c=>el("span","ico "+(c||""),c?"":"P");
+const logo=c=>{const e=el("span","ico "+(c||"app"));if(!c){const i=el("img");i.src="/img/start/app.png";i.alt="";e.append(i)}return e};
 const draw={
  win:[t=>el("div","pic p-sand",el("div","dl",el("span","mono",t.d1),el("div","",logo(),"PeerCraft.exe",el("i","",t.d2)))),
   t=>el("div","pic p-blue",el("div","win",el("strong","",t.p1),el("div","",el("u","",t.p2),el("span","tag","1 · "+t.a1)),el("div","",el("span","b",t.p3),el("span","tag","2 · "+t.a2))))],
