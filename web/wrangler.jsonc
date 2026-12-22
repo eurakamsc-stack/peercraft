@@ -9,13 +9,14 @@
   // Web showcase membership (web/src/members.js): Stripe links go in MEMBER_LINK_*;
   // MEMBERSHIP_ENFORCE "1" hides unpaid shops after their trial. Secrets
   // STRIPE_WEBHOOK_SECRET and OWNER_KEY are set in the Cloudflare dashboard.
-  // Stripe Connect (web/src/stripeconnect.js): var STRIPE_CONNECT_CLIENT_ID and secrets
-  // STRIPE_CONNECT_KEY, STRIPE_CONNECT_WEBHOOK, set in the Cloudflare dashboard (keep_vars).
+  // Stripe Connect (web/src/stripeconnect.js): STRIPE_CONNECT_CLIENT_ID below (public id);
+  // secrets STRIPE_CONNECT_KEY, STRIPE_CONNECT_WEBHOOK are set in the Cloudflare dashboard.
   "vars": {
     "NODE_ORIGIN": "https://node.peer-craft.com",
     "MEMBER_LINK_MONTH": "https://buy.stripe.com/00waEY7xQ7Qv6z27N90Ba00",
     "MEMBER_LINK_YEAR": "https://buy.stripe.com/00w14og4meeT3mQffB0Ba01",
     "MEMBER_PORTAL": "https://billing.stripe.com/p/login/00waEY7xQ7Qv6z27N90Ba00",
+    "STRIPE_CONNECT_CLIENT_ID": "ca_Vqeu0w2rvbdJ9cECXN8ruNt183Us3xaF",
     "MEMBERSHIP_ENFORCE": "0",
     "TRIAL_DAYS": "90",
     // "Fill from photo" (web/src/ai.js): needs the secret ANTHROPIC_API_KEY.
