@@ -10,6 +10,7 @@ set -euo pipefail
 # The apps' own hApp from the latest release: the node must run the very same file
 # to be on the same network (a hApp compiled elsewhere has a different DNA hash).
 : "${HAPP_URL:=https://github.com/eurakamsc-stack/peercraft/releases/latest/download/peercraft.happ}"
+: "${RELEASE_PAGE:=https://github.com/eurakamsc-stack/peercraft/releases/latest}"
 : "${CONDUCTOR_PASSPHRASE:?Set CONDUCTOR_PASSPHRASE (keeps the keys of this node encrypted)}"
 APP_ID=peercraft
 ADMIN=4444
@@ -29,6 +30,18 @@ if [ -n "$HAPP_URL" ] && curl -fsSL --retry 3 -o /data/release.happ.new "$HAPP_U
   echo "[peercraft] using the released hApp from $HAPP_URL"
 fi
 [ -s /data/release.happ ] && HAPP_PATH=/data/release.happ
+# The apps' network is named after the release (0.8.3 -> PeerCraft-0.8.x). Take the name from the
+# release itself: this file's setting can be up to an hour older than the hApp, and the node
+# would then sit alone on a network of its own.
+if [ -n "$HAPP_URL" ]; then
+  TAG="$(curl -fsSI --retry 3 "$RELEASE_PAGE" | tr -d '\r' | sed -nE 's#^[Ll]ocation: .*/tag/v([0-9]+\.[0-9]+)\.[0-9]+$#\1#p' | tail -1 || true)"
+  case "$TAG" in
+    0.0|"") ;; # unknown: keep the setting
+    0.*) NETWORK_SEED="PeerCraft-$TAG.x" ;;
+    *) NETWORK_SEED="PeerCraft-${TAG%%.*}.x.x" ;;
+  esac
+  echo "[peercraft] network: $NETWORK_SEED"
+fi
 sed -e "s#__BOOTSTRAP_URL__#${BOOTSTRAP_URL}#" -e "s#__RELAY_URL__#${RELAY_URL}#" \
   /opt/peercraft/conductor-config.yaml > /data/conductor-config.yaml
 

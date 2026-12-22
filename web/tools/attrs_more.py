@@ -219,7 +219,7 @@ SUBS = {
  'vhome': ['theme','technique'], 'vclothing': ['silhouette','closure'], 'collect': ['theme','scale'],
 }
 TAIL = ['eco','how_made','tools_used','warn','batch','eu_maker','eu_person']
-# Dec 22: returns per listing, production partner, bowls, lamp fittings, wind chimes.
+# Returns per listing, production partner, bowls, lamp fittings, wind chimes.
 N.update({
  'returns':'Returns and exchanges|İade ve değişim|Retours et échanges|Rückgabe und Umtausch|Devoluciones y cambios|Resi e cambi|Devoluções e trocas|Retourneren en ruilen|Zwroty i wymiany|返品・交換',
  'return_days':'Return within (days)|İade süresi (gün)|Délai de retour (jours)|Rückgabefrist (Tage)|Plazo de devolución (días)|Termine per il reso (giorni)|Prazo de devolução (dias)|Retourtermijn (dagen)|Czas na zwrot (dni)|返品期限（日）',
@@ -229,7 +229,16 @@ N.update({
  'fitting':'Bulb socket|Ampul duyu|Douille|Lampenfassung|Casquillo|Attacco lampadina|Soquete|Lampfitting|Gwint żarówki|口金',
  'tubes':'Number of tubes or bells|Boru ya da çan sayısı|Nombre de tubes ou cloches|Anzahl Röhren oder Glocken|Número de tubos o campanas|Numero di tubi o campane|Número de tubos ou sinos|Aantal buizen of bellen|Liczba rurek lub dzwonków|チューブ・ベルの数',
 })
+N.update({
+ 'shade_top':'Shade width, top|Abajur üst genişliği|Largeur du haut de l\'abat-jour|Schirmbreite oben|Ancho superior de la pantalla|Larghezza superiore del paralume|Largura superior da cúpula|Kapbreedte boven|Szerokość klosza u góry|シェード上部の幅',
+ 'shade_bottom':'Shade width, bottom|Abajur alt genişliği|Largeur du bas de l\'abat-jour|Schirmbreite unten|Ancho inferior de la pantalla|Larghezza inferiore del paralume|Largura inferior da cúpula|Kapbreedte onder|Szerokość klosza u dołu|シェード下部の幅',
+ 'shade_fit':'Shade attachment|Abajur bağlantısı|Fixation de l\'abat-jour|Schirmbefestigung|Fijación de la pantalla|Fissaggio del paralume|Fixação da cúpula|Bevestiging van de kap|Mocowanie klosza|シェードの取り付け',
+})
 V.update({
+ 'sf_clip':'Clips on the bulb|Ampule kıskaçla takılır|Pince sur l\'ampoule|Klemmt an der Glühbirne|Pinza en la bombilla|Pinza sulla lampadina|Presilha na lâmpada|Klemt op de lamp|Zacisk na żarówkę|電球クリップ式',
+ 'sf_spider':'Spider (sits on a harp)|Tel çerçeveye oturur|Sur lyre|Auf Harfe (Spider)|Sobre arpa|Su arpa|Sobre harpa|Op harp|Na stelażu (harfa)|ハープ式',
+ 'sf_uno':'Uno (around the socket)|Uno (duyun çevresine)|Uno (autour de la douille)|Uno (um die Fassung)|Uno (alrededor del casquillo)|Uno (attorno al portalampada)|Uno (em volta do soquete)|Uno (rond de fitting)|Uno (wokół oprawki)|ウノ式（ソケット）',
+ 'sf_screw':'Screws on|Vidalanır|À vis|Zum Schrauben|De rosca|A vite|De rosca|Schroefbaar|Przykręcany|ねじ込み式',
  'rx_both':'Returns and exchanges accepted|İade ve değişim olur|Retours et échanges acceptés|Rückgabe und Umtausch möglich|Se aceptan devoluciones y cambios|Resi e cambi accettati|Aceita devoluções e trocas|Retourneren en ruilen mogelijk|Zwroty i wymiany możliwe|返品・交換可',
  'rx_return':'Returns accepted|İade olur|Retours acceptés|Rückgabe möglich|Se aceptan devoluciones|Resi accettati|Aceita devoluções|Retourneren mogelijk|Zwroty możliwe|返品可',
  'rx_exchange':'Exchanges only|Sadece değişim olur|Échanges uniquement|Nur Umtausch|Solo cambios|Solo cambi|Apenas trocas|Alleen ruilen|Tylko wymiana|交換のみ',
@@ -238,9 +247,10 @@ V.update({
 F['returns'] = {'t': 'one', 'v': pick('rx', V)}
 F['return_days'] = {'t': 'one', 'v': ['7','14','21','30','45','60','90']}
 F['partner'] = {'t': 'text'}
+F['shade_top'] = {'t': 'size'}; F['shade_bottom'] = {'t': 'size'}; F['shade_fit'] = {'t': 'one', 'v': pick('sf', V)}
 F['raised'] = {'t': 'yes'}; F['slow_feed'] = {'t': 'yes'}
 F['fitting'] = {'t': 'many', 'v': ['E26','E27','E12','E14','B22','GU10','G9'], 'max': 7}
 F['tubes'] = {'t': 'num'}
 SUBS['ptreats'] = ['raised','slow_feed','dishwasher','diameter','personal'] + SUBS['ptreats']
-SUBS['lighting'] = ['fitting'] + SUBS['lighting']; SUBS['outdoor'] = ['tubes'] + SUBS['outdoor']
+SUBS['lighting'] = ['fitting','shade_top','shade_bottom','shade_fit'] + SUBS['lighting'] + ['pattern']; SUBS['outdoor'] = ['tubes'] + SUBS['outdoor']
 TAIL = ['returns','return_days'] + TAIL[:3] + ['partner'] + TAIL[3:]
