@@ -14,7 +14,9 @@ export const UNITS = D.units;
 
 /** Field keys for a category + subcategory, in order, no repeats. */
 export function fieldsFor(category: string, sub: string): [string, Field][] {
-  const keys = [...(sub === "other" ? ["other_kind"] : []), ...(D.cats[category] ?? []), ...(D.subs[sub] ?? [])];
+  // The subcategory's own fields come right after the category's first three.
+  const cat = D.cats[category] ?? [];
+  const keys = [...(sub === "other" ? ["other_kind"] : []), ...cat.slice(0, 3), ...(D.subs[sub] ?? []), ...cat.slice(3)];
   return [...new Set(keys)].filter(k => D.fields[k]).map(k => [k, D.fields[k]]);
 }
 export const fieldName = (f: Field, lang: string) => f.n[lang] ?? f.n.en;
@@ -33,6 +35,20 @@ export function cleanAttrs(a: Attrs, category: string, sub: string): Attrs {
     else if ((f.t === "text" || f.t === "one") && typeof v === "string" && v.trim()) out[k] = v.trim();
   }
   return out;
+}
+
+/** Photo per choice: option number o (0 or 1), and for each value the photo's place (0 = cover).
+ *  Kept with the details under the key "optph"; not a field, so it never shows as a detail row. */
+export type OptPhotos = { o: number; m: Record<string, number> };
+export function optPhotos(a: Attrs): OptPhotos | null {
+  const x = a.optph as unknown as OptPhotos | undefined;
+  return x && typeof x === "object" && (x.o === 0 || x.o === 1) && x.m && typeof x.m === "object" ? x : null;
+}
+/** From the form: value -> photo (data URL). Values or photos that are gone are left out. */
+export function packOptPhotos(o: number, pics: Record<string, string>, values: string[], photos: string[]): Attrs {
+  const m: Record<string, number> = {};
+  for (const v of values) { const i = pics[v] ? photos.indexOf(pics[v]) : -1; if (i >= 0) m[v] = i; }
+  return Object.keys(m).length ? { optph: { o, m } as unknown as Attrs[string] } : {};
 }
 
 export async function loadAttrs(productId: string, storeId: string): Promise<Attrs> {

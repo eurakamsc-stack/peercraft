@@ -774,6 +774,7 @@ async function showAttrs(p) {
     const [def, r] = await Promise.all([ATTRS || fetch('/attrs.json').then(x => x.json()), fetch('/api/attrs/' + encodeURIComponent(p.id)).then(x => x.json())]);
     ATTRS = def;
     const el = $('#pAttrs'); if (!el || !r || !r.a || r.store !== p.store.id) return;
+    if (r.a.optph && r.a.optph.m) state.optph = {id: p.id, ...r.a.optph};
     const vn = v => (def.values[v] || {})[lang] || (def.values[v] || {}).en || v;
     const rows = Object.entries(r.a).filter(([k]) => def.fields[k]).map(([k, v]) => {
       const f = def.fields[k], name = f.n[lang] || f.n.en;
@@ -1241,6 +1242,11 @@ async function renderProduct(id) {
   };
   main.querySelectorAll('.thumbs button[data-ph]').forEach(async (b, i) => { b.onclick = () => showPh(i); if (i) { const src = await loadPh(i); if (src) b.querySelector('img').src = src; } });
   main.querySelectorAll('.arrow').forEach(b => b.onclick = () => showPh(cur + Number(b.dataset.step)));
+  // The seller linked photos to choices (attrs "optph"): picking one shows its photo.
+  main.querySelectorAll('#pick select[name^=opt]').forEach(s => s.addEventListener('change', () => {
+    const x = state.optph && state.optph.id === p.id ? state.optph : null, n = x && s.name === 'opt' + x.o ? x.m[s.value] : undefined;
+    if (Number.isInteger(n) && n < nPh) showPh(n);
+  }));
   window.scrollTo(0, 0);
   wireCheckout(p);
 }

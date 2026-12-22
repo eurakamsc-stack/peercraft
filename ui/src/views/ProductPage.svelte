@@ -10,7 +10,7 @@
   import { favItems } from "../lib/favs";
   import { checkPayment, connectWallet, injected, isAddress, isTxHash, orderTotal, payWithWallet } from "../lib/eth";
   import { fill, t, lang } from "../lib/i18n";
-  import { attrRows as rowsOf, loadAttrs, type Attrs } from "../lib/attrs";
+  import { attrRows as rowsOf, loadAttrs, optPhotos, type Attrs } from "../lib/attrs";
   import type { NetSettings } from "../lib/settings";
   import Cover from "./Cover.svelte";
   import Heart from "./Heart.svelte";
@@ -37,6 +37,9 @@
   let shown = $state(0);
   let options = $derived(product.value.options ?? []);
   let choices: string[] = $state([]);
+  // The seller linked a photo to this choice: show it when the buyer picks it.
+  let picked = $derived.by(() => { const x = optPhotos(attrsOf); const v = x ? choices[x.o] : undefined; return x && v !== undefined ? x.m[v] : undefined; });
+  $effect(() => { if (picked !== undefined && photos[picked]) { shown = picked; showVideo = false; } });
   let choicesOk = $derived(options.every((o, i) => o.values.includes(choices[i] ?? "")));
   let asking = $state(false);
   let question = $state("");

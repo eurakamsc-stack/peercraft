@@ -5,6 +5,12 @@
   let { category, sub, attrs = $bindable() }: { category: string; sub: string; attrs: Attrs } = $props();
   // "What it is" for subcategory Other has its own box under the subcategory list.
   let fields = $derived(fieldsFor(category, sub).filter(([k]) => k !== "other_kind"));
+  // Long lists start with the first ones (and those already filled); the rest open with one click.
+  const FIRST = 9;
+  let all = $state(false);
+  const filled = (k: string) => attrs[k] != null && attrs[k] !== "" && !(Array.isArray(attrs[k]) && !(attrs[k] as string[]).length);
+  let hidden = $derived(all || fields.length <= FIRST + 2 ? 0 : fields.filter(([k], i) => i >= FIRST && !filled(k)).length);
+  let shown = $derived(hidden ? fields.filter(([k], i) => i < FIRST || filled(k)) : fields);
   const many = (k: string) => (Array.isArray(attrs[k]) ? (attrs[k] as string[]) : []);
   function toggle(k: string, v: string, max: number) {
     const l = many(k);
@@ -25,7 +31,7 @@
     <h3>{$t("attrTitle")}</h3>
     <p class="muted small">{$t("attrHelp")}</p>
     <div class="grid">
-    {#each fields as [k, f] (k)}
+    {#each shown as [k, f] (k)}
       <div class="af" class:wide={f.t === "many" || f.t === "yes" || f.t === "text"}>
         <span class="al" id={"al-" + k}>{fieldName(f, $lang)}{#if f.t === "many" && (f.max ?? 0) < (f.v?.length ?? 0)} <small class="muted">({fill($t("attrUpTo"), f.max ?? 1)})</small>{/if}</span>
         {#if f.t === "text"}
@@ -62,6 +68,7 @@
       </div>
     {/each}
     </div>
+    {#if hidden}<button type="button" class="link more" onclick={() => (all = true)}>＋ {fill($t("attrMore"), hidden)}</button>{/if}
   </div>
 {/if}
 
@@ -72,6 +79,7 @@
   .af { display: grid; gap: 6px; align-content: start; }
   .af.wide { grid-column: 1 / -1; }
   .al { font-weight: 600; }
+  .more { margin-top: 14px; }
   .chips { display: flex; flex-wrap: wrap; gap: 8px; }
   .chip { border: 1px solid var(--line); background: var(--bg); color: inherit; border-radius: 999px; padding: 7px 14px; font: inherit; cursor: pointer; }
   .chip[aria-pressed="true"] { background: var(--ink, #222); color: var(--bg, #fff); border-color: transparent; }

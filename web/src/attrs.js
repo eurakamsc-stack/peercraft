@@ -14,11 +14,19 @@ const cors = { "access-control-allow-origin": "*", "access-control-allow-methods
 const json = (v, status = 200) => new Response(JSON.stringify(v), { status, headers: { "content-type": "application/json", "cache-control": "no-store", ...cors } });
 export const attrsPreflight = () => new Response(null, { headers: cors });
 
+// Photo per choice: {o: which option (0 or 1), m: {value: photo number}}.
+function photoMap(v) {
+  if (!v || (v.o !== 0 && v.o !== 1) || !v.m || typeof v.m !== "object" || Array.isArray(v.m)) return null;
+  const m = Object.fromEntries(Object.entries(v.m).filter(([k, n]) => k && k.length <= 40 && Number.isInteger(n) && n >= 0 && n < 20).slice(0, 30));
+  return Object.keys(m).length ? { o: v.o, m } : null;
+}
+
 function clean(a) {
   const out = {};
   if (!a || typeof a !== "object" || Array.isArray(a)) return out;
   for (const [k, v] of Object.entries(a).slice(0, 40)) {
     if (!KEY.test(k)) continue;
+    if (k === "optph") { const m = photoMap(v); if (m) out[k] = m; continue; }
     if (typeof v === "string" && v.trim()) out[k] = v.trim().slice(0, 200);
     else if (typeof v === "boolean") out[k] = v;
     else if (typeof v === "number" && isFinite(v) && v >= 0) out[k] = Math.round(v * 100) / 100;
@@ -39,7 +47,8 @@ export async function saveAttrs(env, request, owns) {
   if (JSON.stringify(a).length > 6000) return json({ error: "too long" }, 400);
   if (!Object.keys(a).length) { if (have) await env.MEMBERS.delete(k); await index(env, b.product, null); return json({ ok: true }); }
   await env.MEMBERS.put(k, JSON.stringify({ store: b.store, a, at: Date.now() }));
-  await index(env, b.product, { s: b.store, a });
+  const { optph, ...shown } = a; // the filters only need the details
+  await index(env, b.product, Object.keys(shown).length ? { s: b.store, a: shown } : null);
   return json({ ok: true });
 }
 

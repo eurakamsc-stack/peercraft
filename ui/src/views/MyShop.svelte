@@ -6,7 +6,7 @@
   import AttrFields from "./AttrFields.svelte";
   import PersEdit from "./PersEdit.svelte";
   import { itemSale, keepSales, makeSale, ownSales, restoreOwnSales, untouched, withoutSale, withSale, type ItemSale } from "../lib/itemsale";
-  import { cleanAttrs, loadAttrs, saveAttrs, type Attrs } from "../lib/attrs";
+  import { cleanAttrs, loadAttrs, optPhotos, packOptPhotos, saveAttrs, type Attrs } from "../lib/attrs";
   import PolicyTabs from "./PolicyTabs.svelte";
   import { CURRENCIES, DIGITAL_CATEGORIES, PHYSICAL_CATEGORIES, b64, isPhysical, item, saleNow, sameHash, type Api, type FileInfo, type Item, type Product, type Store } from "../lib/api";
   import { connectWallet, injected, isAddress } from "../lib/eth";
@@ -155,6 +155,22 @@
   let more = $state(emptyMore());
   let sub = $state("");
   let attrs = $state<Attrs>({});
+  // Photo per choice: null = off; o = which option, m = value -> photo (data URL).
+  let optPics = $state<{ o: number; m: Record<string, string> } | null>(null);
+  let picValues = $derived(optPics ? valuesOf(optPics.o) : []);
+  let listingPhotos = $derived([p.cover_image, ...p.images].filter(x => x?.startsWith("data:image/")));
+  function valuesOf(i: number) { return [...new Set((opts[i]?.values ?? "").split(",").map(v => v.trim().slice(0, 40)).filter(Boolean))].slice(0, 30); }
+  function takeAttrs(a: Attrs) {
+    attrs = a;
+    const x = optPhotos(a);
+    optPics = x ? { o: x.o, m: Object.fromEntries(Object.entries(x.m).filter(([, n]) => listingPhotos[n]).map(([v, n]) => [v, listingPhotos[n]])) } : null;
+  }
+  const attrsToSave = (category: string): Attrs => ({
+    ...cleanAttrs($state.snapshot(attrs) as Attrs, category, sub),
+    ...(optPics ? packOptPhotos(optionPlace(optPics.o), $state.snapshot(optPics.m), picValues, listingPhotos) : {}),
+  });
+  // An empty first option is dropped when saving, so the second one becomes the first.
+  const optionPlace = (i: number) => (i === 1 && !(opts[0].name.trim() && valuesOf(0).length) ? 0 : i);
   // A subcategory belongs to one category: picking another category clears it.
   $effect(() => { if (sub && sub !== "other" && !subsOf(p.category).some(x => x.k === sub)) sub = ""; });
   let firstChoices = $derived([...new Set(opts[0].values.split(",").map(v => v.trim().slice(0, 40)).filter(Boolean))].slice(0, 30));
@@ -471,8 +487,8 @@
     opts = [0, 1].map(i => ({ name: v.options?.[i]?.name ?? "", values: (v.options?.[i]?.values ?? []).join(", ") }));
     const vals = v.options?.[0]?.values ?? [];
     sub = subOfTags(v.tags) || guessSub(v.category, v.title, v.tags);
-    attrs = {};
-    loadAttrs(b64(pr.hash), b64(store!.hash)).then(a => { if (editingProduct === pr) attrs = a; });
+    attrs = {}; optPics = null;
+    loadAttrs(b64(pr.hash), b64(store!.hash)).then(a => { if (editingProduct === pr) takeAttrs(a); });
     more = { tags: (v.tags ?? []).filter(x => !x.startsWith("sub:")).join(", "), pers: v.personalization ?? "", persReq: !!v.personalization_required,
       persExtra: (v.extra_personalization ?? []).map(f => ({ ...f })),
       varyPrice: !!v.option_prices?.length, varyStock: !!v.option_stock?.length,
@@ -485,7 +501,7 @@
     editingProduct = null;
     p = { ...emptyProduct(), category: p.category };
     opts = [{ name: "", values: "" }, { name: "", values: "" }];
-    more = emptyMore(); sub = ""; attrs = {};
+    more = emptyMore(); sub = ""; attrs = {}; optPics = null;
     video = null; hasVideo = false;
   }
 
@@ -598,13 +614,13 @@
         await api.updateProduct(editingProduct.hash, latest?.signed_action.hashed.hash ?? editingProduct.hash, value);
         if (kind === "digital" && pFile) await api.setFile(editingProduct.hash, await readFile(pFile));
         if (video !== null) await api.setVideo(editingProduct.hash, video);
-        await saveAttrs(b64(store!.hash), b64(editingProduct.hash), cleanAttrs($state.snapshot(attrs) as Attrs, value.category, sub));
+        await saveAttrs(b64(store!.hash), b64(editingProduct.hash), attrsToSave(value.category));
       } else {
         const created = await api.createProduct(value);
         rememberProfile(created.hash);
         if (kind === "digital" && pFile) await api.setFile(created.hash, await readFile(pFile));
         if (video) await api.setVideo(created.hash, video);
-        const a = cleanAttrs($state.snapshot(attrs) as Attrs, value.category, sub);
+        const a = attrsToSave(value.category);
         if (Object.keys(a).length) await saveAttrs(b64(store!.hash), b64(created.hash), a);
       }
       if (draftId) dropDraft(draftId);
@@ -1079,6 +1095,28 @@
           </table>
         {/if}
       {/if}
+      {#if listingPhotos.length > 1 && opts.some((o, i) => o.name.trim() && valuesOf(i).length)}
+        <div class="optph">
+          <label class="check"><input type="checkbox" checked={!!optPics} onchange={e => (optPics = e.currentTarget.checked ? { o: opts[0].name.trim() && valuesOf(0).length ? 0 : 1, m: {} } : null)} /> {$t("optPhOn")}</label>
+          <p class="muted small">{$t("optPhHelp")}</p>
+          {#if optPics}
+            {#if opts.every((o, i) => o.name.trim() && valuesOf(i).length)}
+              <select aria-label={$t("optName")} value={optPics.o} onchange={e => (optPics = { o: Number(e.currentTarget.value), m: {} })}>
+                {#each opts as o, i}<option value={i}>{o.name.trim()}</option>{/each}
+              </select>
+            {/if}
+            {#each picValues as v (v)}
+              <div class="oprow" role="group" aria-label={v}>
+                <b>{v}</b>
+                {#each listingPhotos as ph, i}
+                  <button type="button" class="opbtn" aria-pressed={optPics.m[v] === ph} aria-label={`${v}: ${i + 1} / ${listingPhotos.length}`}
+                    onclick={() => { const m = optPics!.m; if (m[v] === ph) delete m[v]; else m[v] = ph; }}><img src={ph} alt="" /></button>
+                {/each}
+              </div>
+            {/each}
+          {/if}
+        </div>
+      {/if}
       <h3>{$t("persTitle")}</h3>
       <PersEdit bind:value={more.pers} label={$t("persLabel")} placeholder={$t("persPh")} />
       {#if more.pers.trim()}<label class="check"><input type="checkbox" bind:checked={more.persReq} /> {$t("persReq")}</label>
@@ -1210,6 +1248,12 @@
   .disc { align-items: center; gap: 8px; } .disc input:first-child { flex: 1; } .disc input:nth-child(2) { width: 64px; }
   .logo { width: 84px; height: 84px; border-radius: 50%; object-fit: cover; }
   .bannerprev { width: 100%; aspect-ratio: 4 / 1; object-fit: cover; border-radius: 12px; }
+  .optph { margin: 14px 0; }
+  .oprow { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+  .oprow b { min-width: 110px; overflow-wrap: anywhere; }
+  .opbtn { padding: 0; width: 52px; height: 52px; border: 2px solid var(--line); border-radius: 8px; overflow: hidden; background: none; cursor: pointer; }
+  .opbtn img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .opbtn[aria-pressed="true"] { border-color: var(--accent, #ff5b1f); box-shadow: 0 0 0 2px var(--accent, #ff5b1f); }
   .photos { display: flex; gap: 8px; flex-wrap: wrap; }
   .ph { position: relative; }
   .ph img { width: 72px; height: 72px; object-fit: cover; border-radius: 10px; display: block; }
