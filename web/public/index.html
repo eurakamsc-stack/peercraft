@@ -395,11 +395,17 @@ document.querySelectorAll('[data-lang]').forEach(b=>b.onclick=()=>setLang(b.data
 
 // menu
 const menu=document.getElementById('menu'),mb=document.getElementById('menuBtn');
-function openMenu(o){ if(o){menu.hidden=false;requestAnimationFrame(()=>menu.classList.add('open'));document.getElementById('closeBtn').focus();}
-  else{menu.classList.remove('open');setTimeout(()=>menu.hidden=true,560);mb.focus();} mb.setAttribute('aria-expanded',o);}
+function openMenu(o,keepPlace){ if(o){menu.hidden=false;requestAnimationFrame(()=>menu.classList.add('open'));document.getElementById('closeBtn').focus();}
+  else{menu.classList.remove('open');setTimeout(()=>menu.hidden=true,560);if(!keepPlace)mb.focus({preventScroll:true});} mb.setAttribute('aria-expanded',o);}
 mb.onclick=()=>openMenu(true);
 document.getElementById('closeBtn').onclick=()=>openMenu(false);
-menu.querySelectorAll('nav a').forEach(a=>a.addEventListener('click',()=>openMenu(false)));
+// Section links: close the menu, then scroll (focusing the menu button first sent phones back to the top).
+menu.querySelectorAll('nav a').forEach(a=>a.addEventListener('click',e=>{
+  const h=a.getAttribute('href'),t=h.startsWith('#')&&document.getElementById(h.slice(1));
+  openMenu(false,true); if(!t) return;
+  e.preventDefault(); history.pushState(null,'',h);
+  setTimeout(()=>t.scrollIntoView({behavior:'smooth',block:'start'}),30);
+}));
 addEventListener('keydown',e=>{if(e.key==='Escape'&&!menu.hidden)openMenu(false)});
 
 

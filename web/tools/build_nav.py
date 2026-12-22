@@ -1,13 +1,14 @@
-"""Writes public/nav.js: the site header shared by /pricing/ and /help/ (same links,
+"""Writes public/nav.js: the site header shared by /pricing/, /faq/ and /help/ (on phones a
+Menu button opens a full-screen menu like the home page's) (same links,
 same look, same 10 languages as the home page header). Run after editing langs.py."""
 import json, os, sys
 here = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, here)
 import langs
-KEYS = ['idx', 'm1', 'm2', 'm3', 'm4', 'm5', 'm6', 'sub']
+KEYS = ['idx', 'm1', 'm2', 'm3', 'm4', 'm5', 'm6', 'sub', 'menu', 'close']
 NAV = {
-  'en': dict(idx='Home', m1='What you can sell', m2='How it works', m3='Browse the shop', m4='For sellers', m5='Questions', m6='Pricing', sub='Handmade & digital marketplace'),
-  'tr': dict(idx='Ana sayfa', m1='Neler satılır', m2='Nasıl çalışır', m3='Mağazaya göz at', m4='Satıcılar için', m5='Sorular', m6='Fiyatlar', sub='El yapımı ve dijital pazar yeri'),
+  'en': dict(idx='Home', m1='What you can sell', m2='How it works', m3='Browse the shop', m4='For sellers', m5='Questions', m6='Pricing', sub='Handmade & digital marketplace', menu='Menu', close='Close'),
+  'tr': dict(idx='Ana sayfa', m1='Neler satılır', m2='Nasıl çalışır', m3='Mağazaya göz at', m4='Satıcılar için', m5='Sorular', m6='Fiyatlar', sub='El yapımı ve dijital pazar yeri', menu='Menü', close='Kapat'),
 }
 for k, v in langs.L.items():
   NAV[k] = {x: v[x] for x in KEYS}
@@ -23,7 +24,13 @@ var css=".pc-top{display:flex;align-items:center;justify-content:space-between;p
 ".pc-top nav a{text-decoration:none;color:#6b6b6b;font-size:clamp(15px,1.2vw,18px);padding-bottom:4px;white-space:nowrap;border-bottom:2px solid transparent}.pc-top nav a:hover{color:#111}.pc-top nav a.on{color:#111;border-bottom-color:#111}"+
 ".pc-top select{font:inherit;font-size:14px;border:1px solid #d6d6d6;border-radius:99px;padding:7px 14px;background:#fff;color:#111;flex:none}"+
 
-"@media (max-width:900px){.pc-top{flex-wrap:wrap;padding:18px;gap:14px}.pc-top .pc-logo small{font-size:9px;letter-spacing:.05em}.pc-top select{padding:6px 10px;font-size:13px}.pc-top nav{order:3;width:100%;gap:18px}.pc-top nav a{font-size:15px}}";
+".pc-mbtn{display:none;align-items:center;gap:8px;margin-left:auto;background:none;border:0;font:inherit;font-weight:600;font-size:16px;color:#111;cursor:pointer;padding:10px 4px;min-height:44px}"+
+".pc-menu{position:fixed;inset:0;z-index:1000;background:#000;color:#fff;display:flex;flex-direction:column;padding:18px 18px 24px;overflow-y:auto;font-family:'Inter Tight',system-ui,sans-serif}.pc-menu[hidden]{display:none}"+
+".pc-menu .pc-mtop{display:flex;justify-content:space-between;align-items:center;font-weight:600;font-size:16px}.pc-menu .pc-mtop button{background:none;border:0;color:#fff;font:inherit;cursor:pointer;padding:10px 4px;min-height:44px}"+
+".pc-menu nav{display:flex;flex-direction:column;margin:28px 0}.pc-menu nav a{display:flex;justify-content:space-between;align-items:center;gap:12px;color:#fff;text-decoration:none;font-weight:800;font-size:24px;line-height:1.2;letter-spacing:-.01em;padding:16px 2px;border-bottom:1px solid rgba(255,255,255,.18)}"+
+".pc-menu nav a:first-child{border-top:1px solid rgba(255,255,255,.18)}.pc-menu nav a::after{content:'\\2192';font-weight:400;opacity:.55}.pc-menu nav a.on{color:#ff8a5c}"+
+".pc-menu select{align-self:flex-start;margin-top:auto;font:inherit;font-size:15px;border:1px solid #555;border-radius:99px;padding:9px 16px;background:#000;color:#fff}"+
+"@media (max-width:900px){.pc-top{padding:18px;gap:14px}.pc-top .pc-logo small{font-size:9px;letter-spacing:.05em}.pc-top nav,.pc-top>select{display:none}.pc-mbtn{display:flex}}";
 var st=document.createElement("style");st.textContent=css;document.head.appendChild(st);
 function pick(){var q=new URLSearchParams(location.search).get("lang");if(q&&NAV[q])return q;
  try{var s=localStorage.getItem("pc-lang");if(s&&NAV[s])return s}catch(e){}
@@ -38,11 +45,28 @@ window.pcHeader=function(el,active,onLang){
  var sel=document.createElement("select");sel.setAttribute("aria-label","Language");
  Object.keys(NAMES).forEach(function(k){var o=document.createElement("option");o.value=k;o.textContent=NAMES[k];sel.appendChild(o)});
  el.appendChild(sel);
+ var mb=document.createElement("button");mb.type="button";mb.className="pc-mbtn";mb.setAttribute("aria-expanded","false");
+ mb.innerHTML='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg><span></span>';
+ el.appendChild(mb);
+ var m=document.createElement("div");m.className="pc-menu";m.hidden=true;m.setAttribute("role","dialog");m.setAttribute("aria-modal","true");
+ m.innerHTML='<div class="pc-mtop"><span>PeerCraft</span><button type="button"></button></div><nav></nav>';
+ var mnav=m.querySelector("nav"),mclose=m.querySelector(".pc-mtop button");
+ LINKS.forEach(function(l){var x=document.createElement("a");x.href=l[1];x.dataset.k=l[0];if(l[0]===active){x.className="on";x.setAttribute("aria-current","page")}mnav.appendChild(x)});
+ var msel=sel.cloneNode(true);m.appendChild(msel);document.body.appendChild(m);
+ function open(o){m.hidden=!o;mb.setAttribute("aria-expanded",String(o));document.documentElement.style.overflow=o?"hidden":"";if(o)mclose.focus();else mb.focus({preventScroll:true})}
+ mb.onclick=function(){open(true)};mclose.onclick=function(){open(false)};
+ mnav.addEventListener("click",function(e){if(e.target.closest("a"))open(false)});
+ addEventListener("keydown",function(e){if(e.key==="Escape"&&!m.hidden)open(false)});
  function set(l){var t=NAV[l]||NAV.en;a.querySelector("small").textContent=t.sub;
-  nav.querySelectorAll("a").forEach(function(x){x.textContent=t[x.dataset.k]});sel.value=l;document.documentElement.lang=l;if(onLang)onLang(l)}
- sel.onchange=function(){try{localStorage.setItem("pc-lang",sel.value);localStorage.setItem("pc-lang-manual","1")}catch(e){}set(sel.value)};
+  nav.querySelectorAll("a").forEach(function(x){x.textContent=t[x.dataset.k]});
+  mnav.querySelectorAll("a").forEach(function(x){x.textContent=t[x.dataset.k]});
+  mb.querySelector("span").textContent=t.menu;mclose.textContent=t.close;m.setAttribute("aria-label",t.menu);
+  sel.value=l;msel.value=l;document.documentElement.lang=l;if(onLang)onLang(l)}
+ function change(v){try{localStorage.setItem("pc-lang",v);localStorage.setItem("pc-lang-manual","1")}catch(e){}set(v)}
+ sel.onchange=function(){change(sel.value)};msel.onchange=function(){change(msel.value)};
  set(pick());
 };
+window.PC_NAV=NAV;window.PC_LINKS=LINKS;
 })();
 '''
 out = js.replace('__NAV__', json.dumps(NAV, ensure_ascii=False)).replace('__NAMES__', json.dumps(NAMES, ensure_ascii=False))
