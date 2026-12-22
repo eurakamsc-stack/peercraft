@@ -323,7 +323,7 @@ for k, (vals, last) in M.ADD.items():
 F['sizes']['max'] = 12; F['ring_size'] = {'t': 'many', 'v': [str(x / 2).replace('.0', '') for x in range(6, 27)], 'max': 21}; F['frame_color'] = {'t': 'one', 'v': F['color']['v']}
 for k, l in M.SUBS.items(): S[k] = list(dict.fromkeys(S.get(k, []) + l))
 for _c in C:
-  if _c in ('books','vintage'): C[_c] = C[_c] + ['warn','eu_maker','eu_person']
+  if _c in ('books','vintage'): C[_c] = C[_c] + ['returns','return_days','warn','eu_maker','eu_person']
   elif 'files' not in C[_c]: C[_c] = C[_c] + M.TAIL
 C['wedding'] = C['wedding'][:4] + ['occasion','season'] + C['wedding'][4:]; C['paper'] = C['paper'][:4] + ['shape'] + C['paper'][4:]
 UNITS = {'size': ['cm','mm','in'], 'vol': ['ml','oz','g']}

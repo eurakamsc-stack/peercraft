@@ -219,3 +219,28 @@ SUBS = {
  'vhome': ['theme','technique'], 'vclothing': ['silhouette','closure'], 'collect': ['theme','scale'],
 }
 TAIL = ['eco','how_made','tools_used','warn','batch','eu_maker','eu_person']
+# Dec 22: returns per listing, production partner, bowls, lamp fittings, wind chimes.
+N.update({
+ 'returns':'Returns and exchanges|İade ve değişim|Retours et échanges|Rückgabe und Umtausch|Devoluciones y cambios|Resi e cambi|Devoluções e trocas|Retourneren en ruilen|Zwroty i wymiany|返品・交換',
+ 'return_days':'Return within (days)|İade süresi (gün)|Délai de retour (jours)|Rückgabefrist (Tage)|Plazo de devolución (días)|Termine per il reso (giorni)|Prazo de devolução (dias)|Retourtermijn (dagen)|Czas na zwrot (dni)|返品期限（日）',
+ 'partner':'Production help from|Üretimde yardım eden|Partenaire de production|Produktionspartner|Socio de producción|Partner di produzione|Parceiro de produção|Productiepartner|Partner produkcyjny|製造パートナー',
+ 'raised':'Raised bowl|Yükseltilmiş kap|Gamelle surélevée|Erhöhter Napf|Comedero elevado|Ciotola rialzata|Comedouro elevado|Verhoogde bak|Miska na podwyższeniu|高さのある食器',
+ 'slow_feed':'Slows eating|Yavaş yediren kap|Ralentit le repas|Anti-Schling-Napf|Comida lenta|Rallenta il pasto|Come devagar|Eet-langzaam-bak|Spowalnia jedzenie|早食い防止',
+ 'fitting':'Bulb socket|Ampul duyu|Douille|Lampenfassung|Casquillo|Attacco lampadina|Soquete|Lampfitting|Gwint żarówki|口金',
+ 'tubes':'Number of tubes or bells|Boru ya da çan sayısı|Nombre de tubes ou cloches|Anzahl Röhren oder Glocken|Número de tubos o campanas|Numero di tubi o campane|Número de tubos ou sinos|Aantal buizen of bellen|Liczba rurek lub dzwonków|チューブ・ベルの数',
+})
+V.update({
+ 'rx_both':'Returns and exchanges accepted|İade ve değişim olur|Retours et échanges acceptés|Rückgabe und Umtausch möglich|Se aceptan devoluciones y cambios|Resi e cambi accettati|Aceita devoluções e trocas|Retourneren en ruilen mogelijk|Zwroty i wymiany możliwe|返品・交換可',
+ 'rx_return':'Returns accepted|İade olur|Retours acceptés|Rückgabe möglich|Se aceptan devoluciones|Resi accettati|Aceita devoluções|Retourneren mogelijk|Zwroty możliwe|返品可',
+ 'rx_exchange':'Exchanges only|Sadece değişim olur|Échanges uniquement|Nur Umtausch|Solo cambios|Solo cambi|Apenas trocas|Alleen ruilen|Tylko wymiana|交換のみ',
+ 'rx_none':'No returns or exchanges|İade ve değişim yok|Ni retour ni échange|Keine Rückgabe, kein Umtausch|Sin devoluciones ni cambios|Nessun reso o cambio|Sem devoluções nem trocas|Niet retourneren of ruilen|Brak zwrotów i wymian|返品・交換不可',
+})
+F['returns'] = {'t': 'one', 'v': pick('rx', V)}
+F['return_days'] = {'t': 'one', 'v': ['7','14','21','30','45','60','90']}
+F['partner'] = {'t': 'text'}
+F['raised'] = {'t': 'yes'}; F['slow_feed'] = {'t': 'yes'}
+F['fitting'] = {'t': 'many', 'v': ['E26','E27','E12','E14','B22','GU10','G9'], 'max': 7}
+F['tubes'] = {'t': 'num'}
+SUBS['ptreats'] = ['raised','slow_feed','dishwasher','diameter','personal'] + SUBS['ptreats']
+SUBS['lighting'] = ['fitting'] + SUBS['lighting']; SUBS['outdoor'] = ['tubes'] + SUBS['outdoor']
+TAIL = ['returns','return_days'] + TAIL[:3] + ['partner'] + TAIL[3:]

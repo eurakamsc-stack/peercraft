@@ -47,7 +47,7 @@ export async function saveAttrs(env, request, owns) {
   if (JSON.stringify(a).length > 9000) return json({ error: "too long" }, 400);
   if (!Object.keys(a).length) { if (have) await env.MEMBERS.delete(k); await index(env, b.product, null); return json({ ok: true }); }
   await env.MEMBERS.put(k, JSON.stringify({ store: b.store, a, at: Date.now() }));
-  const { optph, warn, batch, eu_maker, eu_person, care, ...shown } = a; // the filters only need the short details
+  const { optph, warn, batch, eu_maker, eu_person, care, partner, ...shown } = a; // the filters only need the short details
   await index(env, b.product, Object.keys(shown).length ? { s: b.store, a: shown } : null);
   return json({ ok: true });
 }
