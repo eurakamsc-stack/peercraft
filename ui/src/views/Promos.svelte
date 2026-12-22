@@ -4,9 +4,11 @@
   import type { Api, Item, Order, Store } from "../lib/api";
   import { orderFiat, saleNow, sameHash } from "../lib/api";
   import { fill, t } from "../lib/i18n";
+  import { loadItemSales, ownSales } from "../lib/itemsale";
   import StoreExtras from "./StoreExtras.svelte";
 
-  let { api }: { api: Api } = $props();
+  let { api, nav = () => {} }: { api: Api; nav?: (v: "shop") => void } = $props();
+  loadItemSales();
   let store = $state<Item<Store> | null>(null);
   let orders: Item<Order>[] = $state([]);
   let loaded = $state(false);
@@ -82,6 +84,9 @@
       <div class="card"><b>{$t("pSaleT")}</b><p>{$t("pSaleP")}</p>
         <span class="state">{saleNow(store.value) ? `${saleNow(store.value)}% · ${$t("pRunning")}` : $t("notRunning")}</span>
         <button class="btn sm" onclick={() => goTo("pc-sale")}>{$t("pSetup")}</button></div>
+      <div class="card"><b>{$t("isCardT")}</b><p>{$t("isCardP")}</p>
+        <span class="state">{Object.keys($ownSales).length ? fill($t("isCount"), Object.keys($ownSales).length) : $t("notRunning")}</span>
+        <button class="btn sm" onclick={() => nav("shop")}>{$t("isGo")}</button></div>
     </div>
   </section>
 

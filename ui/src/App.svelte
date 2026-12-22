@@ -255,7 +255,7 @@
       {:else if view === "dash"}
         <Dashboard {api} {go} />
       {:else if view === "editshop" || view === "set-shop" || view === "set-info" || view === "set-policies" || view === "fin-pay" || view === "mk-sales"}
-        {#if view === "mk-sales"}<Promos {api} />{/if}
+        {#if view === "mk-sales"}<Promos {api} nav={v => go(v)} />{/if}
         {#key view}<MyShop {api} mode="edit" part={({ "set-shop": "basics", "set-info": "info", "set-policies": "policies", "fin-pay": "pay", "mk-sales": "sales" } as const)[view as "set-shop"] ?? "all"} saved={() => (myStore = null)} />{/key}
       {:else if view === "set-options"}
         <OptionsPage {api} {net} change={n => (net = n)} close={() => go("dash")} saved={() => (myStore = null)} />

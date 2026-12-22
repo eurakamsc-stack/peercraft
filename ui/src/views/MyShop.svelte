@@ -4,9 +4,10 @@
 
 <script lang="ts">
   import AttrFields from "./AttrFields.svelte";
+  import { itemSale, keepSales, makeSale, ownSales, restoreOwnSales, untouched, withoutSale, withSale, type ItemSale } from "../lib/itemsale";
   import { cleanAttrs, loadAttrs, saveAttrs, type Attrs } from "../lib/attrs";
   import PolicyTabs from "./PolicyTabs.svelte";
-  import { CURRENCIES, DIGITAL_CATEGORIES, PHYSICAL_CATEGORIES, b64, isPhysical, item, sameHash, type Api, type FileInfo, type Item, type Product, type Store } from "../lib/api";
+  import { CURRENCIES, DIGITAL_CATEGORIES, PHYSICAL_CATEGORIES, b64, isPhysical, item, saleNow, sameHash, type Api, type FileInfo, type Item, type Product, type Store } from "../lib/api";
   import { connectWallet, injected, isAddress } from "../lib/eth";
   import { fmtSize, imageToDataUrl, readFile } from "../lib/files";
   import { fill, lang, t } from "../lib/i18n";
@@ -203,6 +204,7 @@
       products = (await api.productsForStore(store.hash)).sort((a, b) => b.time - a.time);
       if (part === "pay") { const key = store.key; loadLook(key, true).then(l => { klarna = !!l?.klarna; klarnaWas = klarna; taxInfo = { tax: !!l?.tax, c: l?.taxc ?? "", p: l?.taxp ?? "", ids: { ...(l?.taxids ?? {}) } }; taxWas = JSON.stringify(taxInfo); }); }
       if (part === "info" && !lookReady) { const key = store.key; loadLook(key, true).then(l => { shopLook = l ?? emptyLook(); lookReady = true; }); }
+      if (part === "all") { const key = store.key; restoreOwnSales(key).then(endOldSales); }
       // File info only matters for digital items; fetch in the background so the page shows at once.
       for (const pr of products) if (pr.value.kind !== "physical") api.fileInfo(pr.hash).then(f => (files[pr.key] = f)).catch(() => {});
     }
@@ -329,7 +331,27 @@
     await moveToSection(list, bulkSec === "__none" ? "" : bulkSec); picked = []; bulkSec = "";
   }
   // Bulk edit: add tags, change prices by a percentage, apply a shipping profile.
-  let bulkAct = $state<"" | "tags" | "price" | "ship" | "pers">("");
+  let bulkAct = $state<"" | "tags" | "price" | "sale" | "saleoff" | "ship" | "pers">("");
+  let bulkSalePct = $state("15");
+  let bulkSaleUntil = $state("");
+  /** Sales whose end date has passed: put the old prices back (unless the seller changed the price since). */
+  let endingSales = false;
+  async function endOldSales() {
+    if (!store || endingSales) return;
+    endingSales = true;
+    const over: Record<string, null> = {};
+    let back = 0;
+    for (const pr of products) {
+      const x = $ownSales[pr.key];
+      if (!x) continue;
+      if (!untouched(pr.value, x)) { if (Date.now() - (x.at ?? 0) > 6e5) over[pr.key] = null; continue; }
+      if (!x.until || x.until > Date.now()) continue;
+      try { await saveProductValue(pr, withoutSale(pr.value, x)); over[pr.key] = null; back++; } catch {}
+    }
+    await keepSales(store.key, over);
+    endingSales = false;
+    if (back) await load();
+  }
   let bulkPersMode = $state<"on" | "off">("on");
   let bulkPersText = $state("");
   let bulkPersReq = $state(false);
@@ -348,12 +370,25 @@
     const tags = bulkTags.split(",").map(x => x.trim().toLowerCase()).filter(Boolean);
     const pct = Number(bulkPct.replace(",", "."));
     const prof = profiles.find(x => x.name === bulkProf);
+    const salePct = Math.min(90, Math.max(1, Math.round(Number(bulkSalePct) || 0)));
+    const saleEnd = bulkSaleUntil ? new Date(bulkSaleUntil + "T23:59:59").getTime() : 0;
+    const sales: Record<string, ItemSale | null> = {};
     for (const pr of list) {
       try {
         const v = pr.value;
         let value: Product | null = null;
         if (bulkAct === "tags" && tags.length) value = { ...v, tags: [...new Set([...(v.tags ?? []), ...tags])].slice(0, 13) };
         else if (bulkAct === "price" && pct && pct > -100) value = { ...v, price_fiat: scale(v.price_fiat, pct), option_prices: v.option_prices?.map(x => scale(x, pct) ?? x) };
+        else if (bulkAct === "sale") {
+          const x = store ? makeSale(v, store.key, salePct, saleEnd, $ownSales[pr.key]) : null;
+          if (!x) continue;
+          await saveProductValue(pr, withSale(v, x)); sales[pr.key] = x; ok++; continue;
+        } else if (bulkAct === "saleoff") {
+          const x = $ownSales[pr.key];
+          if (!x) continue;
+          if (untouched(v, x)) await saveProductValue(pr, withoutSale(v, x));
+          sales[pr.key] = null; ok++; continue;
+        }
         else if (bulkAct === "ship" && prof && isPhysical(v)) value = {
           ...v, ships_to: prof.ships_to.toUpperCase().split(/[^A-Z]+/).filter(c => c.length === 2),
           processing_days: Math.min(90, Math.max(0, Number(prof.processing_days) || 0)),
@@ -369,6 +404,7 @@
       } catch (e: any) { msg ||= e?.message ?? String(e); }
     }
     if (bulkAct === "ship") { try { localStorage.setItem("peercraft.shipProfileOf", JSON.stringify(profileOf)); } catch {} }
+    if (store && !(await keepSales(store.key, sales))) msg ||= $t("isOffline");
     bulkDone = fill($t("bulkDone"), ok);
     bulkAct = ""; bulkTags = ""; bulkPct = ""; bulkProf = ""; picked = [];
     busy = false;
@@ -620,6 +656,8 @@
   );
 </script>
 
+{#snippet was(pr: Item<Product>)}{@const x = $itemSale(pr.key, pr.value)}{#if x}{" "}<s class="was">{Number(x.was).toLocaleString(undefined, { minimumFractionDigits: 2 })}</s>{" "}<span class="spct" title={x.until ? fill($t("saleEnds"), new Date(x.until).toLocaleDateString()) : ""}>−{x.pct}%</span>{/if}{/snippet}
+
 {#if !loaded}
   <p class="muted">…</p>
 {:else if !store && mode !== "edit"}
@@ -809,6 +847,8 @@
         <select class="sm" disabled={!picked.length || busy} bind:value={bulkAct} aria-label={$t("bulkEdit")} onfocus={() => (profiles = readProfiles())}>
           <option value="">{$t("bulkEdit")} ▾</option>
           <option value="tags">{$t("bulkTags")}</option>
+          <option value="sale">{$t("isPut")}</option>
+          <option value="saleoff" disabled={!products.some(x => picked.includes(x.key) && $ownSales[x.key])}>{$t("isEnd")}</option>
           <option value="price">{$t("bulkPrice")}</option>
           <option value="ship" disabled={!profiles.length}>{$t("bulkShip")}</option>
           <option value="pers">{$t("bulkPers")}</option>
@@ -824,6 +864,13 @@
           {:else if bulkAct === "price"}
             <label class="inl"><input bind:value={bulkPct} inputmode="decimal" placeholder="10" aria-label={$t("bulkPrice")} />%</label>
             <span class="small muted">{$t("bulkPriceHelp")}</span>
+          {:else if bulkAct === "sale"}
+            <!-- svelte-ignore a11y_autofocus -->
+            <label class="inl"><input class="pct" bind:value={bulkSalePct} inputmode="numeric" maxlength="2" aria-label={$t("percentOff")} autofocus />% {$t("off")}</label>
+            <label class="inl">{$t("saleUntil")} <input type="date" bind:value={bulkSaleUntil} min={new Date().toISOString().slice(0, 10)} /></label>
+            <span class="small muted">{$t("isHelp")}{#if saleNow(store?.value)} {$t("isBoth")}{/if}</span>
+          {:else if bulkAct === "saleoff"}
+            <span class="small muted">{$t("isEndHelp")}</span>
           {:else if bulkAct === "pers"}
             <label class="inl"><input type="radio" bind:group={bulkPersMode} value="on" /> {$t("bulkPersOn")}</label>
             {#if bulkPersMode === "on"}<input bind:value={bulkPersText} maxlength="200" placeholder={$t("impPersPh")} aria-label={$t("bulkPersOn")} /><label class="inl"><input type="checkbox" bind:checked={bulkPersReq} /> {$t("bulkPersReq")}</label>{/if}
@@ -831,7 +878,7 @@
           {:else}
             <select bind:value={bulkProf} aria-label={$t("bulkShip")}><option value="">{$t("chooseProfile")}</option>{#each profiles as sp}<option value={sp.name}>{sp.name}</option>{/each}</select>
           {/if}
-          <button type="submit" class="btn sm" disabled={busy || (bulkAct === "tags" ? !bulkTags.trim() : bulkAct === "price" ? !Number(bulkPct.replace(",", ".")) : bulkAct === "pers" ? false : !bulkProf)}>{$t("apply")}</button>
+          <button type="submit" class="btn sm" disabled={busy || (bulkAct === "tags" ? !bulkTags.trim() : bulkAct === "price" ? !Number(bulkPct.replace(",", ".")) : bulkAct === "sale" ? !(Number(bulkSalePct) >= 1 && Number(bulkSalePct) <= 90) : bulkAct === "pers" || bulkAct === "saleoff" ? false : !bulkProf)}>{$t("apply")}</button>
           <button type="button" class="link" onclick={() => (bulkAct = "")}>{$t("cancel")}</button>
         </form>
       {/if}
@@ -861,7 +908,7 @@
                 <div class="im"><Cover src={pr.value.cover_image} category={pr.value.category} title={pr.value.title} /></div>
                 <span class="tt">{pr.value.title}</span>
                 <span class="small muted">{stockText(pr)}</span>
-                <span class="pr">{priceText(pr)}</span>
+                <span class="pr">{priceText(pr)}{@render was(pr)}</span>
               </button>
               <div class="cfoot">
                 <input type="checkbox" checked={picked.includes(pr.key)} onchange={() => togglePick(pr.key)} aria-label={pr.value.title} />
@@ -899,7 +946,7 @@
               <div class="thumb"><Cover src={pr.value.cover_image} category={pr.value.category} title={pr.value.title} /></div>
               <button class="open grow" onclick={() => editProduct(pr)}><b>{#if pr.value.featured}★ {/if}{pr.value.title}</b><span class="small muted">{pr.value.section || ""}</span></button>
               <span class="small muted">{stockText(pr)}</span>
-              <span class="pr">{priceText(pr)}</span>
+              <span class="pr">{priceText(pr)}{@render was(pr)}</span>
               <button class="link" onclick={() => editProduct(pr)}>{$t("edit")}</button>
               <a class="link" href={webLink(pr)} target="_blank" rel="noopener">{$t("viewOnWeb")} ↗</a>
               <button class="link danger" onclick={() => remove(pr)}>{$t("delete")}</button>
@@ -1283,4 +1330,7 @@
   .pvim { border-radius: 12px; overflow: hidden; }
   .pvprice { font-size: 24px; font-weight: 700; margin: 4px 0 12px; }
   .pre { white-space: pre-wrap; }
+  .was { font-weight: 400; color: var(--soft); font-size: 13px; }
+  .spct { color: #c2410c; font-weight: 700; font-size: 13px; }
+  input.pct { width: 62px; }
 </style>

@@ -215,7 +215,7 @@ const tr: typeof en = {
   payWith: "Nasıl ödemek istersin?", mCard: "Kart", mPaypal: "PayPal", mHot: "HOT (kripto)",
   mCash: "Teslim alırken öde", pickupPlace: "Elden teslim (isteğe bağlı)", pickupPh: "örn. Kadıköy, İstanbul: saat için mesaj atın",
   pickupHelp: "Yakınındaki alıcılar ürünü gelip alır ve sana elden öder. Kargo ücreti yok.",
-  discountCodes: "İndirim kodları", discountHelp: "Müşterilerinle bir kod paylaş. Ürün fiyatından yüzde indirim yapar (kargodan değil).",
+  discountCodes: "İndirim kodları", discountHelp: "Müşterilerinle bir kod paylaş; alıcı onu ödemede kendi yazar, ürünlere ayrıca uygulaman gerekmez. Ürün fiyatından yüzde indirim yapar (kargodan değil).",
   discountCode: "İndirim kodu", percentOff: "İndirim yüzdesi", off: "indirim", addCode: "Kod ekle",
   codeApplied: "Kod uygulandı: %{n} indirim", codeUnknown: "Bu kod bu dükkânda geçerli değil",
   pickupStep: "Teslim yeri: {n}. Ödemeyi ürünü alırken satıcıya yaparsın.",

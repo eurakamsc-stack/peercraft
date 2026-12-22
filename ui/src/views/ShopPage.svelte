@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { itemSale, loadItemSales } from "../lib/itemsale";
+  loadItemSales();
   import { showPrice } from "../lib/fx";
   // A seller's shop page, laid out the same way for every shop (like Etsy):
   // banner, shop header, tabs, the seller's own sections and featured items.
@@ -206,7 +208,7 @@
           {#each shown as p (p.key)}
             <div class="cw"><Heart id={p.key} /><button class="card" onclick={() => open(p)}>
               <div class="im"><Cover src={p.value.cover_image} category={p.value.category} title={p.value.title} /></div>
-              <span class="title">{p.value.title}</span><span class="price">{price(p.value)}</span>
+              <span class="title">{p.value.title}</span><span class="price">{price(p.value)}{#if $itemSale(p.key, p.value)} <span class="isale">−{$itemSale(p.key, p.value)!.pct}%</span>{/if}</span>
               {#if !isPhysical(p.value)}<span class="dtag">{$t("instant")}</span>{/if}
             </button></div>
           {/each}
@@ -319,4 +321,5 @@
   .pager button { min-width: 40px; height: 40px; border-radius: 999px; border: 1px solid var(--line); background: transparent; color: inherit; padding: 0 10px; cursor: pointer; }
   .pager button.on { background: var(--ink, #222); color: var(--bg, #fff); border-color: transparent; font-weight: 700; }
   .pager button:disabled { opacity: .4; cursor: default; }
+  .isale { color: #c2410c; }
 </style>

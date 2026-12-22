@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { itemSale, loadItemSales } from "../lib/itemsale";
+  loadItemSales();
   import { showPrice } from "../lib/fx";
   import { CATEGORIES, type Api, type Item, type Product, type Store } from "../lib/api";
   import { fill, t } from "../lib/i18n";
@@ -109,7 +111,7 @@
         <div class="im"><Cover src={p.value.cover_image} category={p.value.category} title={p.value.title} /></div>
         <span class="title">{p.value.title}</span>
         <span class="muted small">{stores[b64(p.value.store_hash)] ?? ""}</span>
-        <span class="price">{price(p.value)}{#if saleNow(storeInfo[b64(p.value.store_hash)]) && p.value.price_fiat} <span class="sale">−{saleNow(storeInfo[b64(p.value.store_hash)])}%</span>{/if}</span>
+        <span class="price">{price(p.value)}{#if saleNow(storeInfo[b64(p.value.store_hash)]) && p.value.price_fiat} <span class="sale">−{saleNow(storeInfo[b64(p.value.store_hash)])}%</span>{:else if $itemSale(p.key, p.value)} <span class="sale">−{$itemSale(p.key, p.value)!.pct}%</span>{/if}</span>
         {#if !isPhysical(p.value)}<span class="tag">{$t("instant")}</span>{/if}
       </button></div>
     {/each}

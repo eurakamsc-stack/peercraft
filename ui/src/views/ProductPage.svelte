@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { itemSale, loadItemSales } from "../lib/itemsale";
   import { showPrice, approxPrice, viewCur } from "../lib/fx";
   import RestockAsk from "./RestockAsk.svelte";
   import type { Api, Item, Method, Product, Review, Store } from "../lib/api";
@@ -52,6 +53,8 @@
   let sale = $derived(saleNow(store?.value));
   let unitFiat = $derived(priceFor(product.value, choices));
   let range = $derived(priceRange(product.value));
+  loadItemSales();
+  let single = $derived($itemSale(product.key, product.value, choices[0] ? (product.value.options?.[0]?.values ?? []).indexOf(choices[0]) : -1));
   let vacation = $derived(!!store?.value.vacation);
   let pers = $state("");
   let persX: string[] = $state([]);
@@ -247,7 +250,7 @@
     <h1 class:long={product.value.title.length > 70}>{product.value.title}</h1>
     {#if vacation}<div class="vac"><b>{$t("vacationBadge")}</b>{#if store?.value.vacation_note}<p>{store.value.vacation_note}</p>{/if}</div>{/if}
     {#if sale && product.value.price_fiat}<p class="saleline"><span class="salepct">{fill($t("salePct"), sale)}</span>{#if store?.value.sale_until}<span class="muted small"> · {fill($t("saleEnds"), new Date(store.value.sale_until).toLocaleDateString(undefined, { day: "numeric", month: "long" }))}</span>{/if}</p>{/if}
-    <p class="big">{#if product.value.price_fiat}{#if range && !choices[0]}{$t("from")} {/if}{#if sale}<span class="now">{money({ ...product.value, price_hot: "", price_fiat: saleMoney(range && !choices[0] ? range[0] : unitFiat) })}</span> <s class="was">{money({ ...product.value, price_hot: "", price_fiat: range && !choices[0] ? range[0] : unitFiat })}</s>{:else}{money({ ...product.value, price_hot: "", price_fiat: range && !choices[0] ? range[0] : unitFiat })}{/if}{/if}{#if product.value.price_fiat && product.value.price_hot}<span class="or"> · </span>{/if}{#if product.value.price_hot}{product.value.price_hot} HOT{/if}</p>
+    <p class="big">{#if product.value.price_fiat}{#if range && !choices[0]}{$t("from")} {/if}{#if sale}<span class="now">{money({ ...product.value, price_hot: "", price_fiat: saleMoney(range && !choices[0] ? range[0] : unitFiat) })}</span> <s class="was">{money({ ...product.value, price_hot: "", price_fiat: range && !choices[0] ? range[0] : unitFiat })}</s>{:else}{money({ ...product.value, price_hot: "", price_fiat: range && !choices[0] ? range[0] : unitFiat })}{#if single} <s class="was">{money({ ...product.value, price_hot: "", price_fiat: single.was })}</s> <span class="salepct">−{single.pct}%</span>{/if}{/if}{/if}{#if product.value.price_fiat && product.value.price_hot}<span class="or"> · </span>{/if}{#if product.value.price_hot}{product.value.price_hot} HOT{/if}</p>
     {#if product.value.price_fiat && cur && $approxPrice(1, cur)}<p class="small muted fxnote">{$t("fxNote").replace("{c}", $viewCur).replace("{s}", cur)}</p>{/if}
     {#if store}
       <p class="seller"><button class="slink" onclick={() => openShop(store!.key)}>{store.value.name}</button>
