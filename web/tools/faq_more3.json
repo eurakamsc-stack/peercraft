@@ -3,8 +3,8 @@
  "buy": [
   {"h": "Por que ponto a ponto (peer-to-peer)?", "qa": [
    ["O que quer dizer ponto a ponto?", "Cada loja pertence a quem a cria e fica no computador dessa pessoa, no app PeerCraft. Os apps compartilham lojas e pedidos diretamente entre si. Não existe uma grande empresa no meio dona de todas as lojas e de todos os dados dos clientes."],
-   ["O que é melhor para quem compra?", "Seu dinheiro vai para o artesão, não para uma plataforma que fica com uma parte. Seu endereço e seu e-mail vão só para o vendedor, trancados para que só ele possa ler. Ninguém junta suas compras para mostrar anúncios ou vender seus dados."],
-   ["Se não há empresa no meio, como o site funciona?", "Mantemos um computador de apoio sempre ligado para que o peer-craft.com mostre as lojas mesmo com os computadores dos vendedores desligados. Ele só guarda o que as lojas já publicam e dados de pedidos trancados para o vendedor. Não consegue ler seu endereço nem seu pagamento."]
+   ["O que é melhor para quem compra?", "Seu dinheiro vai para o artesão, não para uma plataforma que fica com uma parte. Seu endereço e seu e-mail são criptografados para o vendedor do seu pedido; outros usuários não podem vê-los. Ninguém junta suas compras para mostrar anúncios ou vender seus dados."],
+   ["Se não há empresa no meio, como o site funciona?", "Mantemos um computador de apoio sempre ligado para que o peer-craft.com mostre as lojas mesmo com os computadores dos vendedores desligados. Ele só guarda o que as lojas já publicam e dados de pedidos trancados para o vendedor. Quando você faz um pedido, seu endereço passa por ele e é criptografado ali para o vendedor; não guardamos cópia legível. Ele nunca vê o número do seu cartão."]
   ]},
   {"h": "Comprar com segurança", "qa": [
    ["Como pago?", "Com cartão na página de pagamento do próprio vendedor, com PayPal ou em dinheiro na retirada (se a loja oferecer). O dinheiro vai direto para o vendedor. O PeerCraft nunca guarda seu dinheiro nem vê o número do seu cartão."],
@@ -19,7 +19,7 @@
    ["Envio e rastreio", "O vendedor envia o item e coloca o código de rastreio na página do seu pedido. O anúncio mostra de onde a loja envia e quantos dias precisa para preparar."],
    ["Trocas e devoluções", "Cada loja define suas próprias regras. Leia «Políticas de envio e devolução» na página do produto antes de comprar."],
    ["Arquivos digitais", "Os itens digitais chegam ao app PeerCraft, trancados para que só você possa abrir."],
-   ["Seus dados pessoais", "Só o vendedor do seu pedido pode ler seu endereço e seu e-mail. Seu carrinho e seus favoritos ficam no seu próprio navegador."]
+   ["Seus dados pessoais", "Seu endereço e seu e-mail são criptografados para o vendedor do seu pedido; outros usuários não podem vê-los. Seu carrinho e seus favoritos ficam no seu próprio navegador."]
   ]}
  ],
  "sell": [
@@ -52,8 +52,8 @@
  "buy": [
   {"h": "Waarom peer-to-peer?", "qa": [
    ["Wat betekent peer-to-peer?", "Elke winkel is van de maker en staat op diens eigen computer, in de PeerCraft-app. De apps delen winkels en bestellingen rechtstreeks met elkaar. Er zit geen groot bedrijf tussen dat alle winkels en alle klantgegevens bezit."],
-   ["Wat is er beter voor kopers?", "Je geld gaat naar de maker, niet naar een platform dat een deel inhoudt. Je adres en e-mail gaan alleen naar de verkoper, zo afgesloten dat alleen hij ze kan lezen. Niemand verzamelt je aankopen om je advertenties te tonen of je gegevens te verkopen."],
-   ["Als er geen bedrijf tussen zit, hoe werkt de website dan?", "We laten één hulpcomputer altijd draaien, zodat peer-craft.com winkels kan tonen ook als de computers van verkopers uit staan. Daar staat alleen wat winkels toch al publiceren en bestelgegevens die voor de verkoper zijn afgesloten. Je adres of betaling kan hij niet lezen."]
+   ["Wat is er beter voor kopers?", "Je geld gaat naar de maker, niet naar een platform dat een deel inhoudt. Je adres en e-mail worden versleuteld voor de verkoper van je bestelling; andere gebruikers kunnen ze niet zien. Niemand verzamelt je aankopen om je advertenties te tonen of je gegevens te verkopen."],
+   ["Als er geen bedrijf tussen zit, hoe werkt de website dan?", "We laten één hulpcomputer altijd draaien, zodat peer-craft.com winkels kan tonen ook als de computers van verkopers uit staan. Daar staat alleen wat winkels toch al publiceren en bestelgegevens die voor de verkoper zijn afgesloten. Als je bestelt, gaat je adres erlangs en wordt het daar versleuteld voor de verkoper; we bewaren geen leesbare kopie. Je kaartnummer ziet hij nooit."]
   ]},
   {"h": "Veilig kopen", "qa": [
    ["Hoe betaal ik?", "Met je kaart via de eigen betaalpagina van de verkoper, met PayPal of contant bij afhalen (als de winkel dat aanbiedt). Het geld gaat rechtstreeks naar de verkoper. PeerCraft houdt nooit je geld vast en ziet nooit je kaartnummer."],
@@ -68,7 +68,7 @@
    ["Verzending en track & trace", "De verkoper verstuurt het artikel en zet het trackingnummer op je bestelpagina. In de advertentie staat vanwaar de winkel verstuurt en hoeveel dagen hij nodig heeft om het klaar te maken."],
    ["Retourneren en ruilen", "Elke winkel bepaalt zijn eigen regels. Lees «Verzend- en retourbeleid» op de productpagina voor je koopt."],
    ["Digitale bestanden", "Digitale artikelen komen in de PeerCraft-app, zo afgesloten dat alleen jij ze kunt openen."],
-   ["Je persoonlijke gegevens", "Alleen de verkoper van je bestelling kan je adres en e-mail lezen. Je winkelmandje en favorieten blijven in je eigen browser."]
+   ["Je persoonlijke gegevens", "Je adres en e-mail worden versleuteld voor de verkoper van je bestelling; andere gebruikers kunnen ze niet zien. Je winkelmandje en favorieten blijven in je eigen browser."]
   ]}
  ],
  "sell": [

@@ -5,7 +5,7 @@
     "craft", "paper", "wedding", "kids", "vintage", "toys", "pets", "shoes", "books", "electronics", "other", "digital"];
   const T = {
     en: { cta: "Become a founding seller", kick: "First 100 sellers", h: "Free for life, for our first 100 sellers.",
-      p: "Open your shop on PeerCraft and never pay the monthly fee. In return, share your shop on Instagram or Pinterest once a month. We send the app to every seller we accept.",
+      p: "Open your shop on PeerCraft and never pay the monthly fee. In return, keep at least 5 items in your shop and share it on Instagram or Pinterest once a month. We send the app to every seller we accept.",
       name: "Your name", email: "E-mail", cat: "What do you sell?", pick: "Choose a category", link: "Your shop or Instagram (optional)",
       join: "Join the list", wait: "Join the waitlist", left: "{n} of {t} seats left", full: "Full: you join the waitlist",
       ok: "You're on the list. We'll write to you soon with the app.", okWait: "You're on the waitlist for this category. We'll write to you when a seat opens.",
@@ -16,7 +16,7 @@
         wedding: "Weddings", kids: "Kids & baby", vintage: "Vintage", toys: "Toys & games", pets: "Pet supplies", shoes: "Shoes",
         books: "Books, films & music", electronics: "Electronics", other: "Other handmade", digital: "Digital products" } },
     tr: { cta: "Kurucu satıcı ol", kick: "İlk 100 satıcı", h: "İlk 100 satıcımıza ömür boyu ücretsiz.",
-      p: "Dükkânını PeerCraft'ta aç, aylık ücreti hiç ödeme. Karşılığında dükkânını ayda bir Instagram veya Pinterest'te paylaş. Kabul ettiğimiz her satıcıya uygulamayı biz göndeririz.",
+      p: "Dükkânını PeerCraft'ta aç, aylık ücreti hiç ödeme. Karşılığında dükkânında en az 5 ürün tut ve ayda bir Instagram veya Pinterest'te paylaş. Kabul ettiğimiz her satıcıya uygulamayı biz göndeririz.",
       name: "Adın", email: "E-posta", cat: "Ne satıyorsun?", pick: "Bir kategori seç", link: "Dükkânın veya Instagram'ın (isteğe bağlı)",
       join: "Listeye katıl", wait: "Bekleme listesine katıl", left: "{t} yerden {n} yer kaldı", full: "Dolu: bekleme listesine girersin",
       ok: "Listedesin. Yakında uygulamayla birlikte sana yazacağız.", okWait: "Bu kategorinin bekleme listesindesin. Yer açılınca sana yazacağız.",
@@ -27,7 +27,7 @@
         wedding: "Düğün", kids: "Çocuk ve bebek", vintage: "Vintage", toys: "Oyun ve oyuncak", pets: "Evcil hayvan", shoes: "Ayakkabı",
         books: "Kitap, film ve müzik", electronics: "Elektronik", other: "Diğer el yapımı", digital: "Dijital ürünler" } },
     fr: { cta: "Devenir vendeur fondateur", kick: "100 premiers vendeurs", h: "Gratuit à vie pour nos 100 premiers vendeurs.",
-      p: "Ouvrez votre boutique sur PeerCraft sans jamais payer l'abonnement mensuel. En échange, partagez votre boutique sur Instagram ou Pinterest une fois par mois. Nous envoyons l'application à chaque vendeur accepté.",
+      p: "Ouvrez votre boutique sur PeerCraft sans jamais payer l'abonnement mensuel. En échange, gardez au moins 5 articles dans votre boutique et partagez-la sur Instagram ou Pinterest une fois par mois. Nous envoyons l'application à chaque vendeur accepté.",
       name: "Votre nom", email: "E-mail", cat: "Que vendez-vous ?", pick: "Choisissez une catégorie", link: "Votre boutique ou Instagram (facultatif)",
       join: "Rejoindre la liste", wait: "Rejoindre la liste d'attente", left: "{n} places sur {t}", full: "Complet : vous rejoignez la liste d'attente",
       ok: "Vous êtes sur la liste. Nous vous écrirons bientôt avec l'application.", okWait: "Vous êtes sur la liste d'attente de cette catégorie. Nous vous écrirons dès qu'une place se libère.",

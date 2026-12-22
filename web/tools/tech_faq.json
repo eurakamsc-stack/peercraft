@@ -40,7 +40,7 @@
      ],
      [
       "Who can read my customers' home addresses?",
-      "Only you. The buyer's address and e-mail go into a locked box that only your app has the key to. Everyone else, including us, only sees the locked box."
+      "The seller of that order. The buyer's address and e-mail are put in a locked box for your app; other users only see the locked box. For orders on the website, our server does the locking, and we keep no readable copy."
      ],
      [
       "Will anyone at PeerCraft ever see a card number?",
@@ -95,7 +95,7 @@
      ],
      [
       "Müşterilerimin ev adreslerini kim okuyabilir?",
-      "Sadece sen. Alıcının adresi ve e-postası, anahtarı sadece senin uygulamanda olan kilitli bir kutuya konur. Biz dahil herkes sadece kilitli kutuyu görür."
+      "O siparişin satıcısı, yani sen. Alıcının adresi ve e-postası senin uygulaman için kilitli bir kutuya konur; diğer kullanıcılar sadece kilitli kutuyu görür. Siteden gelen siparişlerde kutuyu bizim sunucumuz kilitler ve okunabilir bir kopya saklamayız."
      ],
      [
       "PeerCraft'ta biri hiç kart numarası görür mü?",
@@ -150,7 +150,7 @@
      ],
      [
       "Wer kann die Wohnadressen meiner Kunden lesen?",
-      "Nur du. Adresse und E-Mail des Käufers kommen in eine verschlossene Box, deren Schlüssel nur deine App hat. Alle anderen, auch wir, sehen nur die verschlossene Box."
+      "Der Verkäufer dieser Bestellung, also du. Adresse und E-Mail des Käufers kommen in eine verschlossene Box für deine App; andere Nutzer sehen nur die verschlossene Box. Bei Bestellungen auf der Website verschließt unser Server die Box, und wir behalten keine lesbare Kopie."
      ],
      [
       "Sieht bei PeerCraft jemals jemand eine Kartennummer?",
@@ -205,7 +205,7 @@
      ],
      [
       "Qui peut lire l'adresse de mes clients ?",
-      "Vous seul. L'adresse et l'e-mail de l'acheteur sont mis dans une boîte fermée dont seule votre application a la clé. Tous les autres, nous compris, ne voient que la boîte fermée."
+      "Le vendeur de la commande, donc vous. L'adresse et l'e-mail de l'acheteur sont mis dans une boîte fermée pour votre application ; les autres utilisateurs ne voient que la boîte fermée. Pour les commandes passées sur le site, c'est notre serveur qui ferme la boîte, et nous ne gardons aucune copie lisible."
      ],
      [
       "Quelqu'un chez PeerCraft verra-t-il un jour un numéro de carte ?",
@@ -260,7 +260,7 @@
      ],
      [
       "¿Quién puede leer las direcciones de mis clientes?",
-      "Solo tú. La dirección y el correo del comprador van en una caja cerrada cuya llave solo tiene tu aplicación. Todos los demás, incluidos nosotros, solo ven la caja cerrada."
+      "El vendedor de ese pedido, es decir, tú. La dirección y el correo del comprador van en una caja cerrada para tu aplicación; los demás usuarios solo ven la caja cerrada. En los pedidos de la web, nuestro servidor cierra la caja y no guardamos ninguna copia legible."
      ],
      [
       "¿Alguien en PeerCraft verá alguna vez un número de tarjeta?",
@@ -315,7 +315,7 @@
      ],
      [
       "Chi può leggere gli indirizzi dei miei clienti?",
-      "Solo tu. Indirizzo ed e-mail dell'acquirente finiscono in una scatola chiusa la cui chiave ce l'ha solo la tua app. Tutti gli altri, noi compresi, vedono solo la scatola chiusa."
+      "Il venditore di quell'ordine, cioè tu. L'indirizzo e l'e-mail dell'acquirente vanno in una scatola chiusa per la tua app; gli altri utenti vedono solo la scatola chiusa. Per gli ordini sul sito è il nostro server a chiudere la scatola, e non ne conserviamo una copia leggibile."
      ],
      [
       "Qualcuno in PeerCraft vedrà mai un numero di carta?",
@@ -370,7 +370,7 @@
      ],
      [
       "Quem pode ler o endereço dos meus clientes?",
-      "Só você. O endereço e o e-mail do comprador vão para uma caixa trancada cuja chave só o seu aplicativo tem. Todos os outros, inclusive nós, só veem a caixa trancada."
+      "O vendedor desse pedido, ou seja, você. O endereço e o e-mail do comprador vão para uma caixa trancada para o seu aplicativo; os outros usuários só veem a caixa trancada. Nos pedidos feitos no site, é o nosso servidor que tranca a caixa, e não guardamos cópia legível."
      ],
      [
       "Alguém no PeerCraft vai ver um número de cartão?",
@@ -425,7 +425,7 @@
      ],
      [
       "Wie kan de adressen van mijn klanten lezen?",
-      "Alleen jij. Het adres en e-mailadres van de koper gaan in een afgesloten doos waarvan alleen jouw app de sleutel heeft. Alle anderen, wij ook, zien alleen de dichte doos."
+      "De verkoper van die bestelling, jij dus. Het adres en e-mailadres van de koper gaan in een afgesloten doos voor jouw app; andere gebruikers zien alleen de dichte doos. Bij bestellingen op de website sluit onze server de doos af, en we bewaren geen leesbare kopie."
      ],
      [
       "Ziet iemand bij PeerCraft ooit een kaartnummer?",
@@ -480,7 +480,7 @@
      ],
      [
       "Kto może przeczytać adresy moich klientów?",
-      "Tylko ty. Adres i e-mail kupującego trafiają do zamkniętego pudełka, do którego klucz ma tylko twoja aplikacja. Wszyscy inni, łącznie z nami, widzą tylko zamknięte pudełko."
+      "Sprzedawca tego zamówienia, czyli Ty. Adres i e-mail kupującego trafiają do zamkniętej skrzynki dla Twojej aplikacji; inni użytkownicy widzą tylko zamkniętą skrzynkę. Przy zamówieniach na stronie skrzynkę zamyka nasz serwer, a my nie przechowujemy czytelnej kopii."
      ],
      [
       "Czy ktoś w PeerCraft kiedyś zobaczy numer karty?",
@@ -535,7 +535,7 @@
      ],
      [
       "お客様の住所を読めるのは誰？",
-      "あなただけです。購入者の住所とメールは、あなたのアプリだけが鍵を持つ鍵付きの箱に入ります。私たちを含め、ほかの人には閉じた箱しか見えません。"
+      "その注文の出品者、つまりあなたです。購入者の住所とメールは、あなたのアプリ向けの鍵付きの箱に入り、ほかの利用者には閉じた箱しか見えません。サイトでの注文では私たちのサーバーが箱に鍵をかけ、読める形の控えは残しません。"
      ],
      [
       "PeerCraftの誰かがカード番号を見ることはある？",

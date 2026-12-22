@@ -12,11 +12,11 @@
      ],
      [
       "What is better for buyers?",
-      "Your money goes to the maker, not to a platform taking a cut. Your address and e-mail are sent only to the seller, locked so that only they can read them. Nobody collects your shopping to show you ads or sell your data."
+      "Your money goes to the maker, not to a platform taking a cut. Your address and e-mail are encrypted for the seller of your order; other shoppers cannot see them. Nobody collects your shopping to show you ads or sell your data."
      ],
      [
       "If there is no company in the middle, how does the website work?",
-      "We run one always-on helper computer so peer-craft.com can show shops even when the sellers' computers are off. It only holds what shops publish anyway, plus order details locked for the seller. It cannot read your address or your payment."
+      "We run one always-on helper computer so peer-craft.com can show shops even when the sellers' computers are off. It only holds what shops publish anyway, plus order details locked for the seller. When you order, your address passes through it and is encrypted there for the seller; we keep no readable copy. It never sees your card number."
      ]
     ]
    },
@@ -70,7 +70,7 @@
      ],
      [
       "Your personal data",
-      "Only the seller of your order can read your address and e-mail. Your basket and favourites stay in your own browser."
+      "Your address and e-mail are encrypted for the seller of your order; other shoppers cannot see them. Your basket and favourites stay in your own browser."
      ]
     ]
    }
@@ -174,11 +174,11 @@
      ],
      [
       "Alıcı için ne daha iyi?",
-      "Paran komisyon kesen bir platforma değil, üreticiye gider. Adresin ve e-postan sadece satıcıya gönderilir ve kilitlidir, onu sadece satıcı okuyabilir. Kimse alışverişlerini toplayıp sana reklam göstermez ya da verini satmaz."
+      "Paran komisyon kesen bir platforma değil, üreticiye gider. Adresin ve e-postan siparişinin satıcısı için kilitlenir; diğer kullanıcılar göremez. Kimse alışverişlerini toplayıp sana reklam göstermez ya da verini satmaz."
      ],
      [
       "Ortada şirket yoksa web sitesi nasıl çalışıyor?",
-      "Satıcıların bilgisayarları kapalıyken de peer-craft.com mağazaları gösterebilsin diye sürekli açık bir yardımcı bilgisayar çalıştırıyoruz. Orada sadece mağazaların zaten herkese açık yayınladıkları ve satıcı için kilitlenmiş sipariş bilgileri durur. Adresini ya da ödemeni okuyamaz."
+      "Satıcıların bilgisayarları kapalıyken de peer-craft.com mağazaları gösterebilsin diye sürekli açık bir yardımcı bilgisayar çalıştırıyoruz. Orada sadece mağazaların zaten herkese açık yayınladıkları ve satıcı için kilitlenmiş sipariş bilgileri durur. Sipariş verdiğinde adresin buradan geçer ve satıcı için burada kilitlenir; okunabilir bir kopyasını saklamayız. Kart numaranı hiç görmez."
      ]
     ]
    },
@@ -232,7 +232,7 @@
      ],
      [
       "Kişisel bilgilerin",
-      "Adresini ve e-postanı sadece siparişinin satıcısı okuyabilir. Sepetin ve favorilerin kendi tarayıcında kalır."
+      "Adresin ve e-postan siparişinin satıcısı için kilitlenir; diğer kullanıcılar göremez. Sepetin ve favorilerin kendi tarayıcında kalır."
      ]
     ]
    }

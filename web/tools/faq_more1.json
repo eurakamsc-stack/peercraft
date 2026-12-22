@@ -3,8 +3,8 @@
  "buy": [
   {"h": "Warum Peer-to-Peer?", "qa": [
    ["Was bedeutet Peer-to-Peer?", "Jeder Shop gehört seinem Macher und liegt auf dessen eigenem Computer, in der PeerCraft-App. Die Apps teilen Shops und Bestellungen direkt miteinander. Es gibt keine große Firma in der Mitte, der alle Shops und alle Kundendaten gehören."],
-   ["Was ist besser für Käufer?", "Dein Geld geht an den Macher, nicht an eine Plattform, die mitverdient. Deine Adresse und E-Mail gehen nur an den Verkäufer, so verschlossen, dass nur er sie lesen kann. Niemand sammelt deine Einkäufe, um dir Werbung zu zeigen oder deine Daten zu verkaufen."],
-   ["Wenn es keine Firma in der Mitte gibt, wie funktioniert die Website?", "Wir betreiben einen ständig laufenden Hilfscomputer, damit peer-craft.com Shops auch zeigen kann, wenn die Computer der Verkäufer aus sind. Er enthält nur, was Shops ohnehin veröffentlichen, und für den Verkäufer verschlossene Bestelldaten. Deine Adresse oder Zahlung kann er nicht lesen."]
+   ["Was ist besser für Käufer?", "Dein Geld geht an den Macher, nicht an eine Plattform, die mitverdient. Deine Adresse und E-Mail werden für den Verkäufer deiner Bestellung verschlüsselt; andere Nutzer können sie nicht sehen. Niemand sammelt deine Einkäufe, um dir Werbung zu zeigen oder deine Daten zu verkaufen."],
+   ["Wenn es keine Firma in der Mitte gibt, wie funktioniert die Website?", "Wir betreiben einen ständig laufenden Hilfscomputer, damit peer-craft.com Shops auch zeigen kann, wenn die Computer der Verkäufer aus sind. Er enthält nur, was Shops ohnehin veröffentlichen, und für den Verkäufer verschlossene Bestelldaten. Wenn du bestellst, läuft deine Adresse über ihn und wird dort für den Verkäufer verschlüsselt; wir behalten keine lesbare Kopie. Deine Kartennummer sieht er nie."]
   ]},
   {"h": "Sicher einkaufen", "qa": [
    ["Wie bezahle ich?", "Per Karte über die eigene Zahlungsseite des Verkäufers, mit PayPal oder bar bei Abholung (wenn der Shop das anbietet). Das Geld geht direkt an den Verkäufer. PeerCraft hält nie dein Geld und sieht nie deine Kartennummer."],
@@ -19,7 +19,7 @@
    ["Versand und Sendungsverfolgung", "Der Verkäufer verschickt den Artikel und trägt die Sendungsnummer auf deiner Bestellseite ein. Im Angebot steht, von wo der Shop versendet und wie viele Tage er zur Vorbereitung braucht."],
    ["Rückgabe und Umtausch", "Jeder Shop legt eigene Regeln fest. Lies vor dem Kauf „Versand- und Rückgaberichtlinien“ auf der Produktseite."],
    ["Digitale Dateien", "Digitale Artikel kommen in der PeerCraft-App an, so verschlossen, dass nur du sie öffnen kannst."],
-   ["Deine persönlichen Daten", "Nur der Verkäufer deiner Bestellung kann deine Adresse und E-Mail lesen. Warenkorb und Favoriten bleiben in deinem eigenen Browser."]
+   ["Deine persönlichen Daten", "Deine Adresse und E-Mail werden für den Verkäufer deiner Bestellung verschlüsselt; andere Nutzer können sie nicht sehen. Warenkorb und Favoriten bleiben in deinem eigenen Browser."]
   ]}
  ],
  "sell": [
@@ -52,8 +52,8 @@
  "buy": [
   {"h": "Pourquoi le pair-à-pair ?", "qa": [
    ["Que veut dire pair-à-pair ?", "Chaque boutique appartient à son créateur et vit sur son propre ordinateur, dans l'app PeerCraft. Les apps se partagent directement les boutiques et les commandes. Il n'y a pas de grande entreprise au milieu qui possède toutes les boutiques et toutes les données des clients."],
-   ["Qu'est-ce qui est mieux pour les acheteurs ?", "Votre argent va au créateur, pas à une plateforme qui prend sa part. Votre adresse et votre e-mail ne sont envoyés qu'au vendeur, verrouillés pour que lui seul puisse les lire. Personne ne collecte vos achats pour vous montrer des pubs ou vendre vos données."],
-   ["S'il n'y a pas d'entreprise au milieu, comment fonctionne le site ?", "Nous faisons tourner un ordinateur d'appoint toujours allumé pour que peer-craft.com affiche les boutiques même quand les ordinateurs des vendeurs sont éteints. Il ne contient que ce que les boutiques publient déjà et des détails de commande verrouillés pour le vendeur. Il ne peut lire ni votre adresse ni votre paiement."]
+   ["Qu'est-ce qui est mieux pour les acheteurs ?", "Votre argent va au créateur, pas à une plateforme qui prend sa part. Votre adresse et votre e-mail sont chiffrés pour le vendeur de votre commande ; les autres utilisateurs ne peuvent pas les voir. Personne ne collecte vos achats pour vous montrer des pubs ou vendre vos données."],
+   ["S'il n'y a pas d'entreprise au milieu, comment fonctionne le site ?", "Nous faisons tourner un ordinateur d'appoint toujours allumé pour que peer-craft.com affiche les boutiques même quand les ordinateurs des vendeurs sont éteints. Il ne contient que ce que les boutiques publient déjà et des détails de commande verrouillés pour le vendeur. Quand vous commandez, votre adresse y passe et y est chiffrée pour le vendeur ; nous n'en gardons aucune copie lisible. Il ne voit jamais votre numéro de carte."]
   ]},
   {"h": "Acheter en sécurité", "qa": [
    ["Comment je paie ?", "Par carte via la page de paiement du vendeur, par PayPal, ou en espèces au retrait (si la boutique le propose). L'argent va directement au vendeur. PeerCraft ne détient jamais votre argent et ne voit jamais votre numéro de carte."],
@@ -68,7 +68,7 @@
    ["Livraison et suivi", "Le vendeur expédie l'article et ajoute le numéro de suivi sur votre page de commande. L'annonce indique d'où la boutique expédie et combien de jours il lui faut pour préparer."],
    ["Retours et échanges", "Chaque boutique fixe ses propres règles. Lisez « Conditions de livraison et de retour » sur la page du produit avant d'acheter."],
    ["Fichiers numériques", "Les articles numériques arrivent dans l'app PeerCraft, verrouillés pour que vous seul puissiez les ouvrir."],
-   ["Vos données personnelles", "Seul le vendeur de votre commande peut lire votre adresse et votre e-mail. Votre panier et vos favoris restent dans votre propre navigateur."]
+   ["Vos données personnelles", "Votre adresse et votre e-mail sont chiffrés pour le vendeur de votre commande ; les autres utilisateurs ne peuvent pas les voir. Votre panier et vos favoris restent dans votre propre navigateur."]
   ]}
  ],
  "sell": [
