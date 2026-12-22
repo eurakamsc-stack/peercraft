@@ -10,7 +10,7 @@
 //   Secrets: CSC_LINK (base64 .p12), CSC_KEY_PASSWORD, APPLE_ID,
 //   APPLE_APP_SPECIFIC_PASSWORD, APPLE_TEAM_ID.
 // Run from the kangaroo folder: node ../src/desktop/signing-patch.mjs
-import { readFileSync, writeFileSync, appendFileSync } from 'node:fs';
+import { copyFileSync, readFileSync, writeFileSync, appendFileSync } from 'node:fs';
 
 const file = 'templates/electron-builder-template.yml';
 let yml = readFileSync(file, 'utf8');
@@ -41,6 +41,10 @@ if (process.platform === 'darwin' && has('CSC_LINK', 'CSC_KEY_PASSWORD', 'APPLE_
 } else if (process.platform === 'darwin' && env.GITHUB_ENV) {
   // No certificate: don't let electron-builder pick up a random identity.
   appendFileSync(env.GITHUB_ENV, 'CSC_IDENTITY_AUTO_DISCOVERY=false\n');
+  // Seal the app so that a Mac can open it after the person allows it (see adhoc-sign.cjs).
+  copyFileSync(new URL('./adhoc-sign.cjs', import.meta.url), 'build/adhoc-sign.cjs');
+  if (!/^asarUnpack:/m.test(yml)) throw new Error('no "asarUnpack:" in ' + file);
+  yml = yml.replace(/^asarUnpack:/m, 'afterPack: ./build/adhoc-sign.cjs\nasarUnpack:');
 }
 
 writeFileSync(file, yml);
