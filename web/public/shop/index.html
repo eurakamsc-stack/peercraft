@@ -27,7 +27,7 @@ header{position:sticky;top:0;z-index:9;background:var(--bg);border-bottom:1px so
 .catbtn{flex:none;display:flex;align-items:center;gap:8px;border:0;background:transparent;font-weight:600;font-size:15px;padding:10px 12px;border-radius:999px;cursor:pointer;min-height:44px}
 .catbtn:hover,.catbtn[aria-expanded=true]{background:var(--card)}
 .catpanel{position:absolute;z-index:20;top:calc(100% - 6px);left:max(16px,2.4vw);width:min(340px,calc(100vw - 32px));max-height:min(70vh,620px);overflow:auto;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 40px rgba(17,17,17,.14);padding:6px 0}
-.catpanel[hidden]{display:none}
+.catpanel[hidden]{display:none}.sitelinks{border-top:1px solid var(--line);margin-top:6px;padding-top:6px}.sitelinks a{display:block;padding:12px 22px;font-size:16px;color:inherit;text-decoration:none}.sitelinks a:hover,.sitelinks a:focus-visible{background:var(--card)}.sitelinks .sl-head{font-weight:700}
 .catpanel button{display:block;width:100%;text-align:left;border:0;background:transparent;padding:13px 22px;font-size:16px;cursor:pointer}
 .catpanel button:hover,.catpanel button:focus-visible,.catpanel button[aria-current=true]{background:var(--card)}
 header{position:sticky}.top{position:relative}
@@ -245,6 +245,7 @@ footer.big{background:#1f3b33;color:#f3efe6;margin-top:56px}.fin{display:grid;gr
   <div class="fbar"><div class="w"><span>© <span id="yr"></span> PeerCraft</span><span data-t="fNoMiddle"></span><span class="fnote" data-t="footer"></span></div></div>
 </footer>
 
+<script src="/nav.js"></script>
 <script>
 // Where the "Get the app" buttons point. The promo site's download section.
 const DOWNLOAD_URL = '/#sellers';
@@ -909,7 +910,14 @@ function renderCats() {
     `<button data-cat="${c}" aria-pressed="${state.cat === c}">${esc(c ? t().grp[c] : t().all)}</button>`).join('');
   const names = CATS.map(c => [c, t().grp[c]]).sort((a, b) => a[1].localeCompare(b[1], lang));
   $('#catPanel').innerHTML = [['', t().all], ...names].map(([c, n]) =>
-    `<button data-cat="${c}" aria-current="${state.cat === c}">${esc(n)}</button>`).join('');
+    `<button data-cat="${c}" aria-current="${state.cat === c}">${esc(n)}</button>`).join('') + siteLinks();
+}
+// The site menu (same links as the header of the other pages, from /nav.js) under the categories.
+function siteLinks() {
+  const N = window.PC_NAV, L = window.PC_LINKS; if (!N || !L) return '';
+  const w = N[lang] || N.en;
+  return '<div class="sitelinks"><a class="sl-head" href="/">PeerCraft</a>' +
+    L.filter(([k]) => k !== 'm3' && k !== 'idx').map(([k, h]) => `<a href="${h}">${esc(w[k])}</a>`).join('') + '</div>';
 }
 function card(p) {
   const art = p._img ? sampleArt(p) : `<img alt="" data-img="${esc(p.id)}" loading="lazy" hidden>`;
