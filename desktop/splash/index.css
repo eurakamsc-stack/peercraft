@@ -263,11 +263,9 @@ button:focus-visible,
   font-size: 11px;
 }
 #app > img:not(#close-btn) {
-  bottom: 12px !important;
-  right: 20px !important;
-  width: 170px !important;
-  filter: invert(1) hue-rotate(180deg) brightness(1.7);
-  opacity: 0.8;
+  bottom: 13px !important;
+  right: 18px !important;
+  width: 340px !important;
 }
 #close-btn {
   top: 12px !important;

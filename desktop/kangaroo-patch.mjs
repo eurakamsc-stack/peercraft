@@ -60,6 +60,9 @@ edit('src/main/launch.ts', '  if (!kangarooFs.keystoreInitialized()) {',
 // The opening window in PeerCraft's look and in the computer's language (see splash/).
 for (const f of ['index.css', 'inter-tight-latin-wght-normal.woff2', 'inter-tight-latin-ext-wght-normal.woff2'])
   fs.copyFileSync(path.join(here, 'splash', f), path.join('src/renderer', f));
+// Same picture as Kangaroo's, with white letters for the black background.
+if (!fs.existsSync('src/renderer/img/powered_by_holochain.png')) throw new Error('kangaroo-patch: powered_by_holochain.png moved');
+fs.copyFileSync(path.join(here, 'splash', 'powered_by_holochain.png'), 'src/renderer/img/powered_by_holochain.png');
 const splashJs = fs.readFileSync(path.join(here, 'splash', 'splash.js'), 'utf-8');
 for (const page of ['loading', 'enterPassword', 'setupPassword', 'setupPasswordOptional']) {
   const file = `src/renderer/${page}.html`;
