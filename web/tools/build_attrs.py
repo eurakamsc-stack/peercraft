@@ -314,6 +314,18 @@ S = {  # extra fields for some subcategories (shown right after the category's f
 # Asked last for everything made by hand
 MADE = ['care','maker','made_when']
 for _c in ['jewelry','clothing','shoes','bags','home','ceramics','candles','textiles','accessories','handmade_art','bath','craft','paper','wedding','kids','toys','pets','electronics']: C[_c] = C[_c] + (MADE if _c in ('jewelry','clothing','shoes','bags','home','ceramics','textiles','accessories','kids','toys','pets') else MADE[1:])
+# The second batch of fields and values: web/tools/attrs_more.py
+import sys; sys.dont_write_bytecode = True
+import attrs_more as M
+N.update({k: row(v) for k, v in M.N.items()}); V.update({k: row(v) for k, v in M.V.items()}); F.update(M.F)
+for k, (vals, last) in M.ADD.items():
+  v = [x for x in F[k]['v'] if x not in vals]; F[k] = {**F[k], 'v': v[:len(v) - last] + vals + v[len(v) - last:]}
+F['sizes']['max'] = 12; F['ring_size'] = {'t': 'many', 'v': [str(x / 2).replace('.0', '') for x in range(6, 27)], 'max': 21}; F['frame_color'] = {'t': 'one', 'v': F['color']['v']}
+for k, l in M.SUBS.items(): S[k] = list(dict.fromkeys(S.get(k, []) + l))
+for _c in C:
+  if _c in ('books','vintage'): C[_c] = C[_c] + ['warn','eu_maker','eu_person']
+  elif 'files' not in C[_c]: C[_c] = C[_c] + M.TAIL
+C['wedding'] = C['wedding'][:4] + ['occasion','season'] + C['wedding'][4:]; C['paper'] = C['paper'][:4] + ['shape'] + C['paper'][4:]
 UNITS = {'size': ['cm','mm','in'], 'vol': ['ml','oz','g']}
 for k, f in F.items():
   for v in f.get('v', []):
@@ -326,5 +338,11 @@ for f in out['fields'].values(): assert len(f['n']) == 10
 for v in V.values(): assert len(v) == 10, v
 _subs = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'public', 'subcats.json')))
 assert not set(S) - {x['k'] for l in _subs.values() for x in l}, 'unknown subcategory'
+assert all(set(k) <= set('abcdefghijklmnopqrstuvwxyz_') for k in F), 'keys: a-z and _ only (web/src/attrs.js)'
 open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'public', 'attrs.json'), 'w').write(json.dumps(out, ensure_ascii=False, separators=(',', ':')))
 print(len(F), 'fields', len(V), 'values', len(C), 'cats')
+# The website loads only the visitor's language: attrs/<lang>.json
+_d = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'public', 'attrs'); os.makedirs(_d, exist_ok=True)
+for l in L:
+  one = {'fields': {k: {**{a: b for a, b in f.items() if a in ('t', 'v')}, 'n': {l: f['n'][l]}} for k, f in out['fields'].items()}, 'values': {k: {l: v[l]} for k, v in V.items()}}
+  open(os.path.join(_d, l + '.json'), 'w').write(json.dumps(one, ensure_ascii=False, separators=(',', ':')))

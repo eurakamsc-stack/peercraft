@@ -24,13 +24,13 @@ function photoMap(v) {
 function clean(a) {
   const out = {};
   if (!a || typeof a !== "object" || Array.isArray(a)) return out;
-  for (const [k, v] of Object.entries(a).slice(0, 40)) {
+  for (const [k, v] of Object.entries(a).slice(0, 60)) {
     if (!KEY.test(k)) continue;
     if (k === "optph") { const m = photoMap(v); if (m) out[k] = m; continue; }
     if (typeof v === "string" && v.trim()) out[k] = v.trim().slice(0, 200);
     else if (typeof v === "boolean") out[k] = v;
     else if (typeof v === "number" && isFinite(v) && v >= 0) out[k] = Math.round(v * 100) / 100;
-    else if (Array.isArray(v)) { const l = v.filter(x => typeof x === "string" && x.trim()).slice(0, 15).map(x => x.trim().slice(0, 60)); if (l.length) out[k] = l; }
+    else if (Array.isArray(v)) { const l = v.filter(x => typeof x === "string" && x.trim()).slice(0, 25).map(x => x.trim().slice(0, 60)); if (l.length) out[k] = l; }
     else if (v && typeof v === "object" && typeof v.n === "number" && isFinite(v.n) && v.n > 0 && /^[a-z]{1,4}$/.test(v.u || "")) out[k] = { n: Math.round(v.n * 100) / 100, u: v.u };
   }
   return out;
@@ -44,10 +44,10 @@ export async function saveAttrs(env, request, owns) {
   const have = await env.MEMBERS.get(k, { type: "json" });
   if (have && have.store !== b.store) return json({ error: "not your listing" }, 403);
   const a = clean(b.a);
-  if (JSON.stringify(a).length > 6000) return json({ error: "too long" }, 400);
+  if (JSON.stringify(a).length > 9000) return json({ error: "too long" }, 400);
   if (!Object.keys(a).length) { if (have) await env.MEMBERS.delete(k); await index(env, b.product, null); return json({ ok: true }); }
   await env.MEMBERS.put(k, JSON.stringify({ store: b.store, a, at: Date.now() }));
-  const { optph, ...shown } = a; // the filters only need the details
+  const { optph, warn, batch, eu_maker, eu_person, care, ...shown } = a; // the filters only need the short details
   await index(env, b.product, Object.keys(shown).length ? { s: b.store, a: shown } : null);
   return json({ ok: true });
 }

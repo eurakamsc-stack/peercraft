@@ -641,13 +641,19 @@ for (const l in CMX) Object.assign(T[l], CMX[l]);
 const cardMin = cur => /^(JPY|KRW|VND|CLP|XOF|XAF|XPF|PYG|UGX|RWF|KMF|GNF|DJF|BIF|MGA|VUV)$/i.test(cur) ? 50 : 0.5;
 
 // ---- Category filters ("All filters"): offers, shop location, item type, price, and the
-// details sellers fill in per category (web/src/attrs.js index + /attrs.json for names).
+// details sellers fill in per category (web/src/attrs.js index + /attrs/<lang>.json for names).
 state.f = {};
 let AIDX = null, ADEF = null;
+// Field and value names, in the visitor's language only (web/tools/build_attrs.py writes one file each).
+const ADEFS = {};
+function attrDef() {
+  const l = lang;
+  return ADEFS[l] = ADEFS[l] || fetch(`/attrs/${l}.json`).then(r => { if (!r.ok) throw 0; return r.json(); }).catch(e => { delete ADEFS[l]; throw e; });
+}
 function loadFilterData() {
   if (AIDX) return;
   AIDX = {};
-  Promise.all([fetch('/api/attrs').then(r => r.json()), ADEF || fetch('/attrs.json').then(r => r.json())])
+  Promise.all([fetch('/api/attrs').then(r => r.json()), attrDef()])
     .then(([i, d]) => { AIDX = (i && i.idx) || {}; ADEF = d; if (state.cat && !state.store && !location.hash.startsWith('#/p/')) renderList(); })
     .catch(() => {});
 }
@@ -678,8 +684,8 @@ function applyF(list) {
   });
 }
 const fCount = () => Object.entries(state.f).filter(([k, v]) => k !== 'pmax' && v != null && v !== '' && v !== false && !(Array.isArray(v) && !v.length)).reduce((n, [k, v]) => n + (Array.isArray(v) ? v.length : 1), 0);
-const vName = v => (ADEF && ADEF.values[v] ? ADEF.values[v][lang] || ADEF.values[v].en : v);
-const kName = k => (ADEF && ADEF.fields[k] ? ADEF.fields[k].n[lang] || ADEF.fields[k].n.en : k);
+const vName = v => (ADEF && ADEF.values[v] ? ADEF.values[v][lang] || v : v);
+const kName = k => (ADEF && ADEF.fields[k] ? ADEF.fields[k].n[lang] || k : k);
 function priceLabel(key) {
   const c = fCur(), m = v => fmtCur(v, c).replace(/[.,]00(?=\D*$)/, '');
   const T_ = t();
@@ -766,18 +772,16 @@ function bottomRows(cat) {
   return html + `<nav class="crumbs left bottomcrumb" aria-label="Breadcrumb"><a href="#/" data-cat="">${esc(T_.allCats)}</a><span aria-hidden="true">/</span><a href="${catHref(cat)}">${esc(T_.grp[cat] || cat)}</a>${state.sub ? `<span aria-hidden="true">/</span><span>${esc((subsIn(cat).find(x => x.k === state.sub) || {n: {}}).n[lang] || (subsIn(cat).find(x => x.k === state.sub) || {n: {en: state.sub}}).n.en || state.sub)}</span>` : ''}</nav>`;
 }
 
-// Category details the seller filled in (web/src/attrs.js; field names: /attrs.json).
-let ATTRS = null;
+// Category details the seller filled in (web/src/attrs.js; field names: /attrs/<lang>.json).
 async function showAttrs(p) {
   if (!p || String(p.id).startsWith('sample-')) return;
   try {
-    const [def, r] = await Promise.all([ATTRS || fetch('/attrs.json').then(x => x.json()), fetch('/api/attrs/' + encodeURIComponent(p.id)).then(x => x.json())]);
-    ATTRS = def;
+    const [def, r] = await Promise.all([attrDef(), fetch('/api/attrs/' + encodeURIComponent(p.id)).then(x => x.json())]);
     const el = $('#pAttrs'); if (!el || !r || !r.a || r.store !== p.store.id) return;
     if (r.a.optph && r.a.optph.m) state.optph = {id: p.id, ...r.a.optph};
-    const vn = v => (def.values[v] || {})[lang] || (def.values[v] || {}).en || v;
+    const vn = v => (def.values[v] || {})[lang] || v;
     const rows = Object.entries(r.a).filter(([k]) => def.fields[k]).map(([k, v]) => {
-      const f = def.fields[k], name = f.n[lang] || f.n.en;
+      const f = def.fields[k], name = f.n[lang] || k;
       const txt = Array.isArray(v) ? v.map(vn).join(', ') : typeof v === 'boolean' ? vn(v ? 'yes' : 'no')
         : v && typeof v === 'object' ? `${Number(v.n).toLocaleString(lang)} ${v.u}` : typeof v === 'number' ? Number(v).toLocaleString(lang) : f.t === 'one' ? vn(v) : String(v);
       return `<dt>${esc(name)}</dt><dd>${esc(txt)}</dd>`;
@@ -1373,6 +1377,7 @@ function wireCheckout(p) {
     update();
   };
   const update = () => {
+    if (!f.isConnected) return 1; // the visitor has left the page meanwhile
     const qty = phys ? Math.min(99, Math.max(1, parseInt(f.qty.value) || 1)) : 1;
     const m = f.m.value || (f.querySelector('[name=m]:checked') || {}).value;
     const pickup = m === 'cash';
@@ -1746,6 +1751,8 @@ function applyLang() {
   { const one = `<span><b>${esc(t().title)}</b>${esc(t().lead)}</span>`; $('#tk').innerHTML = one.repeat(4); }
   $('#getApp').href = DOWNLOAD_URL;
   if (FX.rates) fillCurSel();
+  // Filter names in the new language, once they are here.
+  if (ADEF) { const l = lang; attrDef().then(d => { if (l !== lang) return; ADEF = d; if (state.cat && !state.store && !location.hash.startsWith('#/p/')) renderList(); }).catch(() => {}); }
   renderCats(); route();
 }
 

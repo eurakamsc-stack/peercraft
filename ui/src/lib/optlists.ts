@@ -26,6 +26,8 @@ const HOME = ["home", "handmade_art", "textiles", "art", "vintage"];
 /** Order = order in the picker; the ones for the listing's category come first. */
 export const LISTS: OptList[] = [
   { k: "ringUS", cats: ["jewelry", "wedding"], name: SIZE, values: fixed(range(3, 13, 0.5).map(x => `US ${x}`)) },
+  // Inner circumference in mm: 36.5 at US 0, about 2.55 more per size (EU sizes are the same number).
+  { k: "ringBoth", cats: ["jewelry", "wedding"], name: SIZE, values: fixed(range(3, 13, 0.5).map(x => `US ${x} (${(Math.PI * (11.63 + 0.8128 * Number(x))).toFixed(1)} mm)`)) },
   { k: "ringEU", cats: ["jewelry", "wedding"], name: SIZE, values: fixed(range(44, 70).map(x => `EU ${x}`)) },
   { k: "ringUK", cats: ["jewelry", "wedding"], name: SIZE, values: fixed([..."FGHIJKLMNOPQRSTUVWXYZ"].map(x => `UK ${x}`)) },
   { k: "chainCm", cats: ["jewelry"], name: LEN, values: fixed(range(35, 80, 5).map(x => `${x} cm`)) },
