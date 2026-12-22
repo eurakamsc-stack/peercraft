@@ -166,7 +166,7 @@ export async function sitemap(env) {
   const day = new Date(at || Date.now()).toISOString().slice(0, 10);
   const u = (loc, pri, mod) => `<url><loc>${esc(loc)}</loc>${mod ? `<lastmod>${mod}</lastmod>` : ""}<priority>${pri}</priority></url>`;
   const rows = [
-    u(SITE + "/", "1.0"), u(SITE + "/shop/", "0.9", day), u(SITE + "/pricing/", "0.7"), u(SITE + "/faq/", "0.7"), u(SITE + "/help/", "0.6"),
+    u(SITE + "/", "1.0"), u(SITE + "/shop/", "0.9", day), u(SITE + "/pricing/", "0.7"), u(SITE + "/faq/", "0.7"), u(SITE + "/help/", "0.6"), u(SITE + "/terms/", "0.3"), u(SITE + "/privacy/", "0.3"),
   ];
   const groups = new Set(), subs = new Set(), stores = new Set();
   for (const p of items) {
