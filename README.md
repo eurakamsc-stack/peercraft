@@ -49,3 +49,4 @@ npm start               # 2 local agents with the UI (needs hc-spin, holochain, 
 Early public versions. Download the app from https://peer-craft.com/download.
 
 - 0.4.0: discount codes, pay at pickup, photos in reviews. New network: shops from 0.3.x must be set up again.
+- 0.8.0: 3 options with 70 values each, a price and stock for each combination, 20 photos and 2 videos, paid personalization, files from the buyer. New network: shops and listings move by themselves (open 0.7.27 once before updating, so the site's side moves too); past orders, messages and reviews stay behind.
