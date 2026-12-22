@@ -1769,8 +1769,31 @@ applyLang(); saveFavs();
   }
   try { state.products = fillLogos(await call('web_list_products')); }
   catch (e) { state.error = true; state.products = []; }
+  listAt = Date.now();
   route();
+  // The first answer can be a copy that is being renewed right now: look once more.
+  setTimeout(renew, 20000);
 })();
+// A page left open (a phone tab, for example) asks again when the visitor comes back to it,
+// and redraws only when something changed and nothing is being filled in.
+let listAt = 0, renewing = false, touched = false;
+for (const ev of ['input', 'change']) document.addEventListener(ev, e => { if (e.target.closest('#main')) touched = true; }, true);
+window.addEventListener('hashchange', () => { touched = false; });
+async function renew() {
+  if (state.demo || !API || document.hidden || renewing || !state.products) return;
+  renewing = true;
+  try {
+    const list = fillLogos(await call('web_list_products'));
+    listAt = Date.now();
+    if (!Array.isArray(list) || JSON.stringify(list) === JSON.stringify(state.products)) return;
+    const pid = (location.hash.match(/^#\/p\/(.+)$/) || [])[1], find = l => JSON.stringify(l.find(x => x.id === decodeURIComponent(pid)));
+    const same = pid && find(list) === find(state.products);
+    state.products = list; state.error = false;
+    if (touched || same || location.hash.startsWith('#/order')) return;
+    const y = scrollY; route(); if (!pid) scrollTo(0, y);
+  } catch {} finally { renewing = false; }
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - listAt > 30000) renew(); });
 </script>
 <script src="/founders.js" defer></script>
 </body>

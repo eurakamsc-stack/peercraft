@@ -8,7 +8,7 @@
 //               latest public GitHub release (falls back to the releases page).
 import { restockCheck, restockCount, restockJoin, restockPreflight, restockStop } from "./restock.js";
 import { getLook, getLookImage, owns, saveLook, saveLookImage } from "./shoplook.js";
-import { freshPreflight, saveFresh, withFresh } from "./fresh.js";
+import { freshPreflight, overlayFromList, saveFresh, withFresh } from "./fresh.js";
 import { attrsPreflight, saveAttrs, getAttrs, attrsIndex } from "./attrs.js";
 import { itemSalePreflight, itemSales, saveItemSale } from "./itemsale.js";
 import { movePreflight, movedMap, ownerMoves, shopKey, shopMove, shopMoved } from "./shopmove.js";
@@ -140,10 +140,21 @@ async function cachedPublic(request, target, fn, ctx, env) {
       ctx.waitUntil(cache.put(key, hit.clone()).catch(() => {}));
     }
   }
+  // Each city keeps its own copy, which can be hours old where nobody looked. The list in KV
+  // is renewed every 5 minutes and right after a seller saves: when it is newer, use it.
+  const fetched = hit ? Number(hit.headers.get("x-pc-fetched") || 0) : 0;
+  if (hit && Date.now() - fetched > FRESH_MS && env.MEMBERS && ["web_list_products", "web_get_product", "web_get_store"].includes(fn)) {
+    const kept = await env.MEMBERS.get("pub:list", { type: "json" }).catch(() => null);
+    if (kept && kept.at > fetched && kept.dna === target.pathname.split("/")[2]) {
+      const old = fn === "web_list_products" ? null : await hit.text();
+      const body = old === null ? kept.body : overlayFromList(fn, old, kept.body, payloadOf(target)) || old;
+      hit = new Response(body, { headers: { "content-type": "application/json", "cache-control": "public, max-age=86400",
+        "x-pc-fetched": String(old === null ? kept.at : fetched) } });
+    }
+  }
   let res = hit;
   if (hit) {
-    const age = Date.now() - Number(hit.headers.get("x-pc-fetched") || 0);
-    if (age > FRESH_MS) ctx.waitUntil(refresh().catch(() => {}));
+    if (Date.now() - fetched > FRESH_MS) ctx.waitUntil(refresh().catch(() => {}));
   } else {
     res = await refresh();
     if (!res) return new Response("Node error", { status: 502, headers: { "cache-control": "no-store" } });

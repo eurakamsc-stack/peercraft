@@ -24,12 +24,13 @@ function pick(f, texts, extra) {
     if (kind === "bool" && typeof v === "boolean") out[k] = v;
     if (kind === "num" && typeof v === "number" && isFinite(v)) out[k] = v;
     if (kind === "strs" && Array.isArray(v)) out[k] = v.filter(x => typeof x === "string").slice(0, 60).map(x => x.slice(0, 80));
+    if (kind === "rates" && Array.isArray(v)) out[k] = v.filter(r => r && typeof r.country === "string").slice(0, 250).map(r => ({ country: r.country.slice(0, 2), price: String(r.price ?? "").slice(0, 40), extra: String(r.extra ?? "").slice(0, 40) }));
     if (kind === "nums" && Array.isArray(v)) out[k] = v.filter(x => typeof x === "number" && isFinite(x)).slice(0, 60);
   }
   return out;
 }
 const storeFields = f => pick(f, STORE_KEYS, { sections: "strs", vacation: "bool", sale_percent: "num", sale_until: "num", has_banner: "bool" });
-const productFields = f => pick(f, PRODUCT_KEYS, { featured: "bool", tags: "strs", ships_to: "strs", in_stock: "bool", personalization_required: "bool", option_prices: "strs", option_stock: "nums" });
+const productFields = f => pick(f, PRODUCT_KEYS, { featured: "bool", tags: "strs", ships_to: "strs", in_stock: "bool", personalization_required: "bool", option_prices: "strs", option_stock: "nums", ship_rates: "rates" });
 
 const enc = id => btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(id)))).replace(/\+/g, "-").replace(/\//g, "_");
 
@@ -87,6 +88,38 @@ export async function withFresh(env, fn, body, payloadId, fr) {
   return body;
 }
 
+/** Lays the kept product list (KV "pub:list", at most a few minutes old) over an older copy of
+ *  one listing or shop, so a city that has not been visited for a while does not show old prices.
+ *  Returns the new text, or null when the list knows nothing about it. */
+export function overlayFromList(fn, body, listBody, id) {
+  try {
+    const list = JSON.parse(listBody), v = JSON.parse(body);
+    if (fn === "web_get_product" && v && v.product) {
+      const p = list.find(x => x && x.id === id);
+      if (!p) return null;
+      Object.assign(v.product, productFields(p));
+      if (v.product.store && p.store) { const { logo, ...st } = storeFields(p.store); Object.assign(v.product.store, st); }
+      return JSON.stringify(v);
+    }
+    if (fn === "web_get_store" && v && v.id) {
+      const p = list.find(x => x && x.store && x.store.id === id);
+      if (!p) return null;
+      const { logo, ...st } = storeFields(p.store);
+      return JSON.stringify(Object.assign(v, st));
+    }
+  } catch {}
+  return null;
+}
+
+// Every other Cloudflare location reads the list kept in KV when its own copy is old:
+// put the change in there too, so it shows everywhere within about a minute.
+async function keepFresh(env, dna, fr) {
+  const kept = await env.MEMBERS.get("pub:list", { type: "json" });
+  if (!kept || kept.dna !== dna) return;
+  const body = await withFresh(env, "web_list_products", kept.body, "", fr);
+  if (body !== kept.body) await env.MEMBERS.put("pub:list", JSON.stringify({ dna, at: Date.now(), body }));
+}
+
 // Repaint this location's cached copies (the seller usually looks from the same city).
 async function repaint(env, origin, dna, store, fr, product) {
   const cache = caches.default;
@@ -132,6 +165,7 @@ export async function saveFresh(env, request, owns) {
     if (b.product !== undefined) fr.products[b.product] = productFields(b.fields);
     else fr.stores[b.store] = { fields: storeFields(b.fields), ...(typeof b.banner === "string" ? { banner: b.banner } : {}) };
     await repaint(env, new URL(request.url).origin, dna, b.store, fr, b.product);
+    await keepFresh(env, dna, fr);
   })().catch(() => {});
   return json({ ok: true });
 }
