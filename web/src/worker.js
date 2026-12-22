@@ -199,7 +199,7 @@ export default {
     if (v) await env.MEMBERS.put("backup:members:" + new Date().toISOString().slice(0, 10), v, { expirationTtl: 35 * 86400 });
     const fv = await env.MEMBERS.get("founders");
     if (fv) await env.MEMBERS.put("backup:founders:" + new Date().toISOString().slice(0, 10), fv, { expirationTtl: 35 * 86400 });
-    for (const k of ["moved", "moverequests"]) {
+    for (const k of ["moved", "moverequests", "itemsales"]) {
       const x = await env.MEMBERS.get(k);
       if (x) await env.MEMBERS.put(`backup:${k}:` + new Date().toISOString().slice(0, 10), x, { expirationTtl: 35 * 86400 });
     }

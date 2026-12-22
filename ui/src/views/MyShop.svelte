@@ -1332,5 +1332,6 @@
   .pre { white-space: pre-wrap; }
   .was { font-weight: 400; color: var(--soft); font-size: 13px; }
   .spct { color: #c2410c; font-weight: 700; font-size: 13px; }
-  input.pct { width: 62px; }
+  .bulkform input.pct { width: 66px; min-width: 66px; }
+  .bulkform input[type="date"] { width: 170px; min-width: 170px; }
 </style>
