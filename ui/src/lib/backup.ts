@@ -25,7 +25,7 @@ const ARCHIVE = "peercraft.archive";
 export const archive = (): Archive | null => { try { return JSON.parse(localStorage.getItem(ARCHIVE) || "null"); } catch { return null; } };
 
 // This computer's own settings worth keeping (order stages, saved replies, shipping profiles...).
-const LOCAL_SKIP = /^peercraft\.(moveSecret|moveSecretFor|archive|shopDraft|lastBackup)$/;
+const LOCAL_SKIP = /^peercraft\.(moveSecret|moveSecretFor|archive|shopDraft|lastBackup|carry\w+)$/;
 function localSettings(): Record<string, string> {
   const out: Record<string, string> = {};
   for (let i = 0; i < localStorage.length; i++) {
@@ -33,6 +33,22 @@ function localSettings(): Record<string, string> {
     if (k.startsWith("peercraft.") && !LOCAL_SKIP.test(k)) out[k] = localStorage.getItem(k) ?? "";
   }
   return out;
+}
+
+// What the automatic carry-over leaves out: marks about messages, orders and other shops of the
+// old network, which mean nothing on the new one.
+const CARRY_SKIP = /^peercraft\.(cart|favItems|followedShops|savedForLater|seen\w+|readMsgs|starredConvs|trashedConvs|orderStageOf|shippedAt|paidOrders|net|carry\w+)$/;
+/** Settings on this computer point to listings by id: put the new ids in place of the old. */
+export function renameIds(ids: [string, string][]) {
+  const map = new Map(ids);
+  for (const [k, v] of Object.entries(localSettings())) {
+    const now = v.replace(/uhCkk[A-Za-z0-9_-]{48}/g, id => map.get(id) ?? id);
+    if (now !== v) localStorage.setItem(k, now);
+  }
+}
+/** Settings from a backup: those this computer doesn't have yet, or (`all`) in place of its own. */
+export function restoreSettings(b: ShopBackup, all = false) {
+  for (const [k, v] of Object.entries(b.local ?? {})) if (k.startsWith("peercraft.") && (all || localStorage.getItem(k) === null)) localStorage.setItem(k, v);
 }
 
 async function pastSales(api: Api): Promise<PastSale[]> {
@@ -71,13 +87,22 @@ export async function myShop(api: Api): Promise<Item<Store> | null> {
   return (await api.getStore(first.hash)) ?? first;
 }
 
-export async function makeBackup(api: Api, withVideos = false, full = false): Promise<ShopBackup | null> {
+/** The copy for the automatic carry-over: shop, listings, settings and the shop's move secret. */
+export async function makeCarry(api: Api, media: "all" | "photos" | "none"): Promise<ShopBackup | null> {
+  const b = await makeBackup(api, media === "all", false, media !== "none");
+  const store = b && (await myShop(api));
+  if (!b || !store) return null;
+  return { ...b, store_id: b64(store.hash), move_secret: moveSecret(),
+    local: Object.fromEntries(Object.entries(localSettings()).filter(([k]) => !CARRY_SKIP.test(k))) };
+}
+
+export async function makeBackup(api: Api, withVideos = false, full = false, morePhotos = true): Promise<ShopBackup | null> {
   const store = await myShop(api);
   if (!store) return null;
   const products = await Promise.all((await api.productsForStore(store.hash)).map(async p => {
     const { store_hash, more_photos, videos, ...rest } = p.value; void store_hash;
     const media = async (list: Uint8Array[] = []) => (await Promise.all(list.map(h => api.media(h).catch(() => null)))).filter((x): x is string => !!x);
-    const photos = await media(more_photos), clips = withVideos ? await media(videos) : [];
+    const photos = morePhotos ? await media(more_photos) : [], clips = withVideos ? await media(videos) : [];
     return { ...rest, id: p.key, ...(photos.length ? { photos } : {}), ...(clips.length ? { clips } : {}) };
   }));
   const b: ShopBackup = { kind: "peercraft-shop-backup", version: full ? 2 : 1, saved: Date.now(), store: store.value, products };
@@ -99,29 +124,33 @@ export function restoreExtras(b: ShopBackup, newShop: boolean): number {
   const merged: Archive = { saved: b.saved, shop: b.store.name, sales: b.sales ?? [], messages: b.messages ?? [] };
   if (old && old.saved > b.saved) return old.sales.length;
   try { localStorage.setItem(ARCHIVE, JSON.stringify(merged)); } catch {}
-  for (const [k, v] of Object.entries(b.local ?? {})) if (k.startsWith("peercraft.") && localStorage.getItem(k) === null) localStorage.setItem(k, v);
+  restoreSettings(b);
   if (newShop && b.move_secret) localStorage.setItem("peercraft.moveSecret", b.move_secret);
   return merged.sales.length;
 }
 
-/** Puts a backup into this app: makes the shop if there is none, adds listings not there yet (by title). */
-export async function restoreBackup(api: Api, b: ShopBackup): Promise<{ added: number; failed: number; storeId: string; created: boolean }> {
+/** Puts a backup into this app: makes the shop if there is none, adds listings not there yet (by title).
+ *  `ids`: the listings' ids in the backup and the ones they have now. */
+export async function restoreBackup(api: Api, b: ShopBackup): Promise<{ added: number; failed: number; storeId: string; created: boolean; ids: [string, string][] }> {
   let store = await myShop(api);
   const created = !store;
   if (!store) store = await api.createStore({ ...b.store });
   const secs = store.value.sections ?? [];
-  const have = new Set((await api.productsForStore(store.hash)).map(p => p.value.title));
+  const have = new Map((await api.productsForStore(store.hash)).map(p => [p.value.title, p.key]));
+  const ids: [string, string][] = [];
   let added = 0, failed = 0;
   for (const p of b.products ?? []) {
-    if (have.has(p.title)) continue;
-    const { id, photos = [], clips = [], video, ...rest } = p; void id;
+    const { id, photos = [], clips = [], video, ...rest } = p;
+    const there = have.get(p.title);
+    if (there) { if (id && id !== there) ids.push([id, there]); continue; }
     try {
       const media = { ...(await placePhotos(api, [rest.cover_image, ...(rest.images ?? []), ...photos].filter(Boolean))), videos: await placeVideos(api, video ? [video, ...clips] : clips) };
       const made = await api.createProduct({ ...rest, ...media, section: secs.includes(rest.section ?? "") ? rest.section : "", store_hash: store.hash } as Product);
+      if (id) ids.push([id, made.key]);
       added++;
     } catch { failed++; }
   }
-  return { added, failed, storeId: b64(store.hash), created };
+  return { added, failed, storeId: b64(store.hash), created, ids };
 }
 
 export const isBackup = (b: any): b is ShopBackup => b?.kind === "peercraft-shop-backup" && !!b.store;

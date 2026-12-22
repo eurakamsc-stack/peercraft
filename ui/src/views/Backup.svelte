@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { Api } from "../lib/api";
-  import { archive, isBackup, makeBackup, restoreBackup, restoreExtras, type ShopBackup } from "../lib/backup";
+  import { archive, isBackup, makeBackup, renameIds, restoreBackup, restoreExtras, type ShopBackup } from "../lib/backup";
   import { isLocked, lock, unlock, type Locked } from "../lib/lock";
   import { requestMove } from "../lib/movekey";
   import { fill, t } from "../lib/i18n";
@@ -83,6 +83,7 @@
     try {
       const r = await restoreBackup(api, b);
       const n = restoreExtras(b, r.created);
+      renameIds(r.ids);
       past = archive();
       ok = $t("bkRestored").replace("{n}", String(r.added)) + (r.failed ? " " + $t("bkFailed").replace("{n}", String(r.failed)) : "");
       if (n) ok += " " + fill($t("bkPastBack"), n);

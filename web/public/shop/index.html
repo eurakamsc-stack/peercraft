@@ -1066,7 +1066,11 @@ function renderShop(note) {
   state.storeInfo = state.storeInfo || {};
   if (!all.length && !state.demo && !(state.store in state.storeInfo) && !state.store.startsWith('sample-')) {
     state.storeInfo[state.store] = null;
-    call('web_get_store', state.store).then(x => { state.storeInfo[state.store] = x; }).catch(() => {}).finally(() => { if (state.store) renderShop(note); });
+    call('web_get_store', state.store).then(async x => {
+      state.storeInfo[state.store] = x;
+      const to = x ? '' : ((await (await fetch('/api/shop/moved')).json()).moved || {})[state.store];
+      if (to) location.replace('#/s/' + encodeURIComponent(to));
+    }).catch(() => {}).finally(() => { if (state.store) renderShop(note); });
   }
   state.looks = state.looks || {};
   if (!state.store.startsWith('sample-') && !(state.store in state.looks)) {
@@ -1207,6 +1211,9 @@ async function renderProduct(id) {
     store: {...sample.store, location: '', methods: [], policies: ''}}, cover_image: '', reviews: []};
   else { try { page = await call('web_get_product', id); } catch (e) { page = null; } }
   if (!page) {
+    // An old link: the listing may have a new address since a big update.
+    const to = state.demo ? '' : await fetch('/api/shop/carried/' + encodeURIComponent(id)).then(r => r.json()).then(j => j.to).catch(() => '');
+    if (to && to !== id) { location.replace('#/p/' + encodeURIComponent(to)); return; }
     main.innerHTML = `<a class="back" href="#/">${t().back}</a><div class="empty" style="margin-bottom:40px">${t().notFound}</div>`;
     return;
   }

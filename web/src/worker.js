@@ -12,7 +12,7 @@ import { freshPreflight, overlayFromList, saveFresh, withFresh } from "./fresh.j
 import { attrsPreflight, saveAttrs, getAttrs, attrsIndex } from "./attrs.js";
 import { itemSalePreflight, itemSales, saveItemSale } from "./itemsale.js";
 import { getOrderFile, saveOrderFile } from "./orderfile.js";
-import { movePreflight, movedMap, ownerMoves, shopKey, shopMove, shopMoved } from "./shopmove.js";
+import { movePreflight, movedMap, ownerMoves, shopCarried, shopCarry, shopKey, shopMove, shopMoved } from "./shopmove.js";
 import { fx } from "./fx.js";
 import { aiListing, aiPreflight, aiStatus } from "./ai.js";
 import { mailPreflight, notifyConfirm, notifyInfo, notifyStart, notifyStop, orderMails } from "./mail.js";
@@ -121,6 +121,15 @@ async function keepList(env, target, res) {
   const body = await res.clone().text();
   const dna = target.pathname.split("/")[2];
   const old = await env.MEMBERS.get("pub:list", { type: "json" });
+  // A big app update starts a fresh network: remember which listing was in which shop, so that
+  // sellers can carry their shops over (shopCarry in shopmove.js).
+  if (old && old.dna !== dna) {
+    try {
+      const was = (await env.MEMBERS.get("pub:before", { type: "json" })) || {};
+      for (const p of JSON.parse(old.body)) if (p && p.id && p.store) was[p.id] = p.store.id;
+      await env.MEMBERS.put("pub:before", JSON.stringify(was));
+    } catch {}
+  }
   if (!old || old.dna !== dna || old.body !== body) await env.MEMBERS.put("pub:list", JSON.stringify({ dna, at: Date.now(), body }));
 }
 export async function warmList(env) {
@@ -217,7 +226,7 @@ export default {
     if (v) await env.MEMBERS.put("backup:members:" + new Date().toISOString().slice(0, 10), v, { expirationTtl: 35 * 86400 });
     const fv = await env.MEMBERS.get("founders");
     if (fv) await env.MEMBERS.put("backup:founders:" + new Date().toISOString().slice(0, 10), fv, { expirationTtl: 35 * 86400 });
-    for (const k of ["moved", "moverequests", "itemsales"]) {
+    for (const k of ["moved", "moverequests", "itemsales", "carried", "pub:before"]) {
       const x = await env.MEMBERS.get(k);
       if (x) await env.MEMBERS.put(`backup:${k}:` + new Date().toISOString().slice(0, 10), x, { expirationTtl: 35 * 86400 });
     }
@@ -278,6 +287,9 @@ export default {
     if (url.pathname.startsWith("/api/attrs/") && request.method === "GET") return getAttrs(env, decodeURIComponent(url.pathname.slice(11)));
     if (url.pathname === "/api/shop/fresh" && request.method === "OPTIONS") return freshPreflight();
     if (url.pathname === "/api/shop/fresh" && request.method === "POST") return saveFresh(env, request, (st, sec) => owns(env, st, sec, id => storeExists(env, id)));
+    if (url.pathname === "/api/shop/carry" && request.method === "OPTIONS") return movePreflight();
+    if (url.pathname === "/api/shop/carry" && request.method === "POST") return shopCarry(env, request, id => storeExists(env, id));
+    if (url.pathname.startsWith("/api/shop/carried/") && request.method === "GET") return shopCarried(env, url.pathname.slice(18));
     if (url.pathname === "/api/shop/moved" && request.method === "GET") return shopMoved(env);
     if (url.pathname === "/api/owner/moves") return ownerMoves(env, request, r => checkOwner(env, r));
     if (url.pathname === "/api/founders/seats" && request.method === "GET") return founderSeats(env);

@@ -6,6 +6,8 @@
 // app opens the matching "#/" view. /sitemap.xml lists all of them; /shop/img/<id>.jpg is the
 // first photo of a listing as a normal image file (for previews and Google Images).
 
+import { carriedTo, movedMap } from "./shopmove.js";
+
 const SITE = "https://peer-craft.com";
 // Same groups as the shop page (public/shop/index.html): one category page per group.
 const GROUPS = {
@@ -133,6 +135,11 @@ export async function seoPage(env, url) {
     }
   } else if (parts[1] === "s" && parts[2]) m = storePage(parts[2], items);
   else if (parts[1] === "c" && parts[2]) m = categoryPage(parts[2], parts[3] || "", items);
+  // A listing or shop that moved to its new address with a big update.
+  if (!m && parts[2] && (parts[1] === "p" || parts[1] === "s")) {
+    const to = parts[1] === "p" ? await carriedTo(env, parts[2]) : (await movedMap(env))[parts[2]];
+    if (to) return Response.redirect(`${url.origin}/shop/${parts[1]}/${to}`, 301);
+  }
   const html = await shell(env, url.origin);
   if (!m) {
     // Unknown or removed: still open the app (it may know newer items), but tell search engines.
