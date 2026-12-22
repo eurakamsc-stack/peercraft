@@ -2,8 +2,9 @@ import { isWrite, saved } from "./toast";
 import { isMoved } from "./movekey";
 import { freshProduct, freshStore } from "./fresh";
 import type { ActionHash, AgentPubKey, AppClient, Link, Record } from "@holochain/client";
-import { encodeHashToBase64 } from "@holochain/client";
+import { decodeHashFromBase64, encodeHashToBase64 } from "@holochain/client";
 import { decode } from "@msgpack/msgpack";
+import { detailsText, type Sent } from "./orderdetails";
 
 export type Store = {
   name: string; description: string; wallet_address: string; logo: string; currency?: string; card_link?: string; paypal_me?: string;
@@ -33,7 +34,7 @@ export type Bundle = { min_items: number; min_amount: string; percent: number };
 export type OfferKind = "cart" | "favorite" | "thanks";
 export type Offer = { kind: OfferKind; code: string; percent: number };
 export type ShipRate = { country: string; price: string; extra: string };
-export type PersonalizationField = { prompt: string; required: boolean };
+export type PersonalizationField = { prompt: string; required: boolean; /** Added to the item price when filled in ("" = free). */ price?: string };
 export type Discount = { code: string; percent: number };
 export type ProductOption = { name: string; values: string[] };
 export type ChatMessage = { hash: ActionHash; from: AgentPubKey; to: AgentPubKey; about: ActionHash | null; text: string; time: number };
@@ -53,7 +54,7 @@ export type Product = {
   /** Price in the store's currency for card and PayPal; empty means HOT only. */
   price_fiat?: string;
   shipping_fiat?: string;
-  /** Extra photos after the cover (max 4). */
+  /** Photos 2 to 5 (after the cover); the rest are in more_photos. */
   images?: string[];
   options?: ProductOption[];
   section?: string;
@@ -63,10 +64,19 @@ export type Product = {
   /** What the buyer should write, like "Name to engrave" ("" = none). */
   personalization?: string;
   personalization_required?: boolean;
-  /** Card/PayPal price per choice of the first option (empty = same price). */
+  /** Card/PayPal price per combination of the options in price_on, last option changing
+   *  fastest ("" = that combination is not sold; empty list = same price). */
   option_prices?: string[];
-  /** Items left per choice of the first option (empty = not tracked). */
+  /** Items left per combination of the options in stock_on (empty list = not tracked). */
   option_stock?: number[];
+  /** Which options (0, 1, 2) change the price / have their own stock; empty = the first. */
+  price_on?: number[];
+  stock_on?: number[];
+  /** Added to the item price when the buyer fills in the first box ("" = free). */
+  personalization_price?: string;
+  /** Photos 6 to 20 and up to two videos, kept apart from the listing (see api.media). */
+  more_photos?: ActionHash[];
+  videos?: ActionHash[];
   /** Shipping for each additional item (default rate). */
   shipping_extra_fiat?: string;
   /** Per-country shipping (first item + each additional). */
@@ -99,8 +109,9 @@ export type Order = {
   discount_percent?: number;
   /** Shop sale in force when ordered (filled in by the zome). */
   sale_percent?: number;
-  personalization?: string;
-  extra_personalization?: string[];
+  /** Which personalization boxes the buyer filled in. What they wrote is sealed in details. */
+  answered?: boolean[];
+  details?: unknown;
   /** Two-letter country (physical card/PayPal orders): sets the shipping price. */
   ship_country?: string;
   /** Checkout id, items and items total from this shop in that checkout. */
@@ -155,22 +166,51 @@ export function saleNow(s: Store | undefined | null): number {
   if (!s?.sale_percent) return 0;
   return s.sale_until && Date.now() > s.sale_until ? 0 : s.sale_percent;
 }
-/** Index of the buyer's choice for the first option (-1 = none). */
-const firstChoice = (p: Product, choices: (string | undefined)[]) => (p.options?.[0]?.values ?? []).indexOf(choices[0] ?? "\u0000");
-/** Card/PayPal price for these choices. */
+/** Most price or stock combinations one listing can have. */
+export const MAX_COMBINATIONS = 1500;
+const following = (on?: number[]) => (on?.length ? on : [0]);
+/** Place of these choices in a per-combination list (-1 = not all of them are picked yet). */
+export function combination(p: Product, on: number[] | undefined, choices: (string | undefined)[]): number {
+  let at = 0;
+  for (const i of following(on)) {
+    const values = p.options?.[i]?.values ?? [], j = values.indexOf(choices[i] ?? "\u0000");
+    if (j < 0) return -1;
+    at = at * values.length + j;
+  }
+  return at;
+}
+/** Every combination of the named options, in list order. */
+export function combinations(options: ProductOption[], on: number[]): string[][] {
+  return following(on).reduce<string[][]>((all, i) => all.flatMap(c => (options[i]?.values ?? []).map(v => [...c, v])), [[]]);
+}
+/** The place of the picked choices in option_prices (-1 = one price, or not all picked). */
+export const priceChoice = (p: Product, choices: (string | undefined)[] = []) => (p.option_prices?.length ? combination(p, p.price_on, choices) : -1);
+/** Card/PayPal price for these choices, without paid personalization ("" = not sold). */
 export function priceFor(p: Product, choices: (string | undefined)[] = []): string {
-  const i = firstChoice(p, choices);
-  return i >= 0 && p.option_prices?.length ? p.option_prices[i] : p.price_fiat ?? "";
+  const i = priceChoice(p, choices);
+  return i >= 0 ? p.option_prices![i] ?? "" : p.price_fiat ?? "";
 }
 /** Items left for these choices (null = not tracked). */
 export function stockFor(p: Product, choices: (string | undefined)[] = []): number | null {
-  const i = firstChoice(p, choices);
-  return i >= 0 && p.option_stock?.length ? p.option_stock[i] : p.stock ?? null;
+  const i = p.option_stock?.length ? combination(p, p.stock_on, choices) : -1;
+  return i >= 0 ? p.option_stock![i] ?? p.stock ?? null : p.stock ?? null;
+}
+/** The personalization boxes of a listing, first one included. */
+export const boxesOf = (p: Product): PersonalizationField[] => (p.personalization
+  ? [{ prompt: p.personalization, required: !!p.personalization_required, price: p.personalization_price ?? "" }, ...(p.extra_personalization ?? [])] : []);
+/** What the filled-in boxes add to the price of one item ("0" = nothing). */
+export const personalizationPrice = (p: Product, answered: boolean[]) =>
+  (boxesOf(p).reduce((a, f, i) => a + (answered[i] ? toCents(f.price) : 0), 0) / 100).toFixed(2);
+/** Card/PayPal price of one item as ordered: the choices plus paid personalization. */
+export function orderPrice(p: Product, choices: (string | undefined)[], answered: boolean[]): string {
+  const base = priceFor(p, choices), extra = toCents(personalizationPrice(p, answered));
+  return extra && toCents(base) ? ((toCents(base) + extra) / 100).toFixed(2) : base;
 }
 /** Lowest and highest card price when choices cost different amounts. */
 export function priceRange(p: Product): [string, string] | null {
   if (!p.option_prices?.length) return null;
-  const n = p.option_prices.map(Number);
+  const n = p.option_prices.filter(Boolean).map(Number);
+  if (!n.length) return null;
   const lo = Math.min(...n), hi = Math.max(...n);
   return lo === hi ? null : [lo.toFixed(2), hi.toFixed(2)];
 }
@@ -259,6 +299,15 @@ export function api(client: AppClient) {
     return out.filter(Boolean) as Item<T>[];
   }
 
+  // A photo or video never changes, so each one is asked for once.
+  const mediaSeen = new Map<string, string>();
+  async function media(h: ActionHash): Promise<string | null> {
+    const k = b64(h);
+    const got = mediaSeen.get(k) ?? (await call<string | null>("get_media", h));
+    if (got) mediaSeen.set(k, got);
+    return got;
+  }
+
   return {
     me: () => client.myPubKey,
     // stores
@@ -277,9 +326,15 @@ export function api(client: AppClient) {
     deleteProduct: (h: ActionHash) => call("delete_product", h),
     originalProduct: (h: ActionHash) => call<ActionHash>("get_original_product_hash", h),
     latestProduct: (h: ActionHash) => call<Record | null>("get_latest_product", h),
-    /** Listing video (data: URL) of a product's original hash; "" removes it. */
-    setVideo: (product_hash: ActionHash, video: string) => call<null>("set_product_video", { product_hash, video }),
-    getVideo: (product_hash: ActionHash) => call<string | null>("get_product_video", product_hash),
+    /** Photos 6 to 20 and listing videos (data: URLs) are kept apart from the listing. */
+    addMedia: async (data: string): Promise<ActionHash> => {
+      // Already stored (an edit that keeps its photos): use it again.
+      for (const [k, v] of mediaSeen) if (v === data) return decodeHashFromBase64(k);
+      const h = await call<ActionHash>("add_media", data);
+      mediaSeen.set(b64(h), data);
+      return h;
+    },
+    media,
     allProducts: async () => (await many<Product>(targets(await call<Link[]>("get_all_products")), "get_latest_product"))
       .filter(x => sameHash(x.author, client.myPubKey) || !isMoved(b64(x.value.store_hash))),
     productsForStore: async (s: ActionHash) =>
@@ -288,9 +343,16 @@ export function api(client: AppClient) {
       call<FileInfo>("set_product_file", { product_hash, file_name: f.file_name, mime: f.mime, data: f.data }),
     fileInfo: (h: ActionHash) => call<FileInfo | null>("get_my_product_file_info", h),
     // orders
-    createOrder: (o: Order) => call<Record>("create_order", o).then(r => item<Order>(r)),
-    placeOrder: (order: Order, address: string | null) =>
-      call<Record>("place_order", { order, address }).then(r => item<Order>(r)),
+    /** Physical orders give the address; `sent` is what the buyer wrote and the files they
+     *  chose for the personalization boxes. Both are sealed for the seller. */
+    placeOrder: async (order: Order, address: string | null, sent: Sent) => {
+      const files = await Promise.all(sent.files.map(async f => ({ b: f.box, n: f.name, m: f.mime,
+        ...(await call<{ hash: ActionHash; key: Uint8Array }>("add_order_file", { data: f.data })) })));
+      return item<Order>(await call<Record>("place_order", { order, address, details: detailsText(sent, files) }));
+    },
+    /** The sealed personalization of an order as text (see lib/orderdetails.ts). */
+    readDetails: (h: ActionHash) => call<string | null>("read_details", h),
+    openOrderFile: (hash: ActionHash, key: Uint8Array) => call<{ data: Uint8Array } | null>("open_order_file", { hash, key }),
     shipOrder: (order_hash: ActionHash, shipment: Shipment) => call<Record>("ship_order", { order_hash, shipment }),
     readShipTo: (h: ActionHash) => call<string | null>("read_ship_to", h),
     getOrder: async (h: ActionHash) => { const r = await call<Record | null>("get_order", h); return r ? item<Order>(r) : null; },

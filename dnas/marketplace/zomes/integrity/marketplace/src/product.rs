@@ -51,11 +51,13 @@ pub struct Product {
     pub personalization: String,
     #[serde(default)]
     pub personalization_required: bool,
-    /// Price for each choice of the first option (card/PayPal), same order as its values.
-    /// Empty means every choice costs `price_fiat`.
+    /// Card/PayPal prices that depend on the buyer's choices: one per combination of the
+    /// options named in `price_on`, last option changing fastest. "" means that
+    /// combination is not sold. Empty means every choice costs `price_fiat`.
     #[serde(default)]
     pub option_prices: Vec<String>,
-    /// Items left for each choice of the first option. Empty means not tracked per choice.
+    /// Items left per combination of the options named in `stock_on`, in the same order.
+    /// Empty means not tracked per choice.
     #[serde(default)]
     pub option_stock: Vec<u32>,
     /// Card/PayPal shipping for each additional item (default rate); empty or "0" is free.
@@ -67,6 +69,22 @@ pub struct Product {
     /// More personalization boxes after the first one.
     #[serde(default)]
     pub extra_personalization: Vec<PersonalizationField>,
+    /// Which options (0, 1, 2) change the price; empty means the first one.
+    #[serde(default)]
+    pub price_on: Vec<u8>,
+    /// Which options (0, 1, 2) have their own stock; empty means the first one.
+    #[serde(default)]
+    pub stock_on: Vec<u8>,
+    /// Added to the item price when the buyer fills in the first personalization box
+    /// (card/PayPal, shop currency); "" is free.
+    #[serde(default)]
+    pub personalization_price: String,
+    /// Photos 6 to 20: `Media` entries, in order.
+    #[serde(default)]
+    pub more_photos: Vec<ActionHash>,
+    /// Up to two listing videos: `Media` entries, in order.
+    #[serde(default)]
+    pub videos: Vec<ActionHash>,
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
@@ -85,6 +103,9 @@ pub struct PersonalizationField {
     pub prompt: String,
     #[serde(default)]
     pub required: bool,
+    /// Added to the item price when the buyer fills in this box; "" is free.
+    #[serde(default)]
+    pub price: String,
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
@@ -97,16 +118,56 @@ impl Product {
     pub fn is_physical(&self) -> bool {
         self.kind == KIND_PHYSICAL
     }
-    /// Index of the buyer's choice for the first option.
-    pub fn first_choice(&self, choices: &[String]) -> Option<usize> {
-        let o = self.options.first()?;
-        o.values.iter().position(|v| Some(v) == choices.first())
+    /// Place of the buyer's choices in a per-combination list (see `option_prices`).
+    pub fn combination(&self, on: &[u8], choices: &[String]) -> Option<usize> {
+        let on: &[u8] = if on.is_empty() { &[0] } else { on };
+        let mut at = 0;
+        for i in on {
+            let values = &self.options.get(*i as usize)?.values;
+            let chosen = choices.get(*i as usize)?;
+            at = at * values.len() + values.iter().position(|v| v == chosen)?;
+        }
+        Some(at)
     }
-    /// Card/PayPal price for these choices.
+    /// How many combinations the named options have; None when an option does not exist
+    /// or there are too many.
+    pub fn combinations(&self, on: &[u8]) -> Option<usize> {
+        let on: &[u8] = if on.is_empty() { &[0] } else { on };
+        let mut n = 1usize;
+        for i in on {
+            n = n.checked_mul(self.options.get(*i as usize)?.values.len())?;
+        }
+        (n <= MAX_COMBINATIONS).then_some(n)
+    }
+    /// Card/PayPal price for these choices, without paid personalization.
+    /// "" when this combination is not sold.
     pub fn fiat_price_for(&self, choices: &[String]) -> String {
-        match self.first_choice(choices) {
-            Some(i) if !self.option_prices.is_empty() => self.option_prices[i].clone(),
-            _ => self.price_fiat.clone(),
+        if self.option_prices.is_empty() {
+            return self.price_fiat.clone();
+        }
+        self.combination(&self.price_on, choices)
+            .and_then(|i| self.option_prices.get(i).cloned())
+            .unwrap_or_default()
+    }
+    /// Number of personalization boxes.
+    pub fn boxes(&self) -> usize {
+        if self.personalization.is_empty() { 0 } else { 1 + self.extra_personalization.len() }
+    }
+    /// Extra cents per item for the personalization boxes the buyer filled in.
+    pub fn personalization_cents(&self, answered: &[bool]) -> Option<u64> {
+        let prices = std::iter::once(&self.personalization_price).chain(self.extra_personalization.iter().map(|f| &f.price));
+        let mut sum = 0u64;
+        for (price, _) in prices.zip(answered).filter(|(_, yes)| **yes) {
+            sum = sum.checked_add(cents(price)?)?;
+        }
+        Some(sum)
+    }
+    /// Card/PayPal price of one item: the chosen combination plus paid personalization.
+    pub fn order_price(&self, choices: &[String], answered: &[bool]) -> String {
+        let base = self.fiat_price_for(choices);
+        match (cents(&base), self.personalization_cents(answered)) {
+            (Some(b), Some(extra)) if extra > 0 && b > 0 => format_cents(b + extra),
+            _ => base,
         }
     }
     /// Card/PayPal shipping in cents for this many items sent to this country.
@@ -119,10 +180,10 @@ impl Product {
     }
     /// Items left for these choices, if tracked.
     pub fn stock_for(&self, choices: &[String]) -> Option<u32> {
-        match self.first_choice(choices) {
-            Some(i) if !self.option_stock.is_empty() => Some(self.option_stock[i]),
-            _ => self.stock,
+        if self.option_stock.is_empty() {
+            return self.stock;
         }
+        self.combination(&self.stock_on, choices).and_then(|i| self.option_stock.get(i).copied()).or(self.stock)
     }
 }
 
@@ -143,8 +204,8 @@ pub fn validate_create_product(
 /// Checks shared by create and update.
 fn validate_product_fields(product: &Product) -> ExternResult<ValidateCallbackResult> {
     let n = char_len(product.title.trim());
-    if n == 0 || n > 120 {
-        return invalid("Product title must be 1 to 120 characters");
+    if n == 0 || n > 140 {
+        return invalid("Product title must be 1 to 140 characters");
     }
     if char_len(&product.description) > 5000 {
         return invalid("Product description is too long");
@@ -162,7 +223,13 @@ fn validate_product_fields(product: &Product) -> ExternResult<ValidateCallbackRe
         return invalid("Section names must be 1 to 40 characters");
     }
     if product.images.len() > MAX_EXTRA_IMAGES {
-        return invalid("A product can have at most 5 photos");
+        return invalid("A product can have at most 5 photos inside the listing");
+    }
+    if product.more_photos.len() > MAX_MORE_PHOTOS {
+        return invalid("A product can have at most 20 photos");
+    }
+    if product.videos.len() > MAX_VIDEOS {
+        return invalid("A product can have at most 2 videos");
     }
     if product.images.iter().any(|i| i.len() > MAX_IMAGE_CHARS || !i.starts_with("data:image/")) {
         return invalid("Each photo must be an image of at most 400 KB");
@@ -190,10 +257,22 @@ fn validate_extras(product: &Product) -> ExternResult<ValidateCallbackResult> {
         }
     }
     if char_len(&product.personalization) > MAX_PERSONALIZATION_PROMPT || product.personalization.trim() != product.personalization {
-        return invalid("Personalization instructions must be at most 200 characters");
+        return invalid("Personalization instructions must be at most 500 characters");
     }
     if product.personalization_required && product.personalization.is_empty() {
         return invalid("Write what the buyer should personalize");
+    }
+    if cents(&product.personalization_price).is_none() {
+        return invalid("Personalization prices must be amounts with at most 2 decimals");
+    }
+    let paid = |p: &str| cents(p).unwrap_or(0) > 0;
+    if paid(&product.personalization_price) && product.personalization.is_empty() {
+        return invalid("Write what the buyer should personalize");
+    }
+    if product.price_fiat.is_empty()
+        && (paid(&product.personalization_price) || product.extra_personalization.iter().any(|f| paid(&f.price)))
+    {
+        return invalid("Paid personalization needs a card price");
     }
     if product.extra_personalization.len() > MAX_EXTRA_PERSONALIZATION {
         return invalid("A product can have at most 5 personalization boxes");
@@ -204,21 +283,31 @@ fn validate_extras(product: &Product) -> ExternResult<ValidateCallbackResult> {
     for f in &product.extra_personalization {
         let n = char_len(&f.prompt);
         if n == 0 || n > MAX_PERSONALIZATION_PROMPT || f.prompt.trim() != f.prompt {
-            return invalid("Personalization instructions must be 1 to 200 characters");
+            return invalid("Personalization instructions must be 1 to 500 characters");
+        }
+        if cents(&f.price).is_none() {
+            return invalid("Personalization prices must be amounts with at most 2 decimals");
         }
     }
-    let first = product.options.first().map_or(0, |o| o.values.len());
-    if !product.option_prices.is_empty() {
-        if product.option_prices.len() != first {
-            return invalid("Give a price for each choice of the first option");
+    for on in [&product.price_on, &product.stock_on] {
+        if on.windows(2).any(|w| w[0] >= w[1]) || on.iter().any(|i| *i as usize >= product.options.len()) {
+            return invalid("Prices and stock can only follow this product's own options");
         }
-        if product.price_fiat.is_empty() || !product.option_prices.iter().all(|p| is_fiat_price(p)) {
+    }
+    if !product.option_prices.is_empty() {
+        if product.combinations(&product.price_on) != Some(product.option_prices.len()) {
+            return invalid("Give a price for each combination, at most 1500");
+        }
+        if product.price_fiat.is_empty()
+            || !product.option_prices.iter().all(|p| p.is_empty() || is_fiat_price(p))
+            || product.option_prices.iter().all(|p| p.is_empty())
+        {
             return invalid("Choice prices must be amounts with at most 2 decimals");
         }
     }
     if !product.option_stock.is_empty() {
-        if product.option_stock.len() != first || !product.is_physical() {
-            return invalid("Give a stock number for each choice of the first option");
+        if product.combinations(&product.stock_on) != Some(product.option_stock.len()) || !product.is_physical() {
+            return invalid("Give a stock number for each combination, at most 1500");
         }
         if product.option_stock.iter().any(|n| *n > 1_000_000) {
             return invalid("Stock is too large");
@@ -229,7 +318,7 @@ fn validate_extras(product: &Product) -> ExternResult<ValidateCallbackResult> {
 
 fn validate_options(options: &[ProductOption]) -> ExternResult<ValidateCallbackResult> {
     if options.len() > MAX_OPTIONS {
-        return invalid("A product can have at most 2 options");
+        return invalid("A product can have at most 3 options");
     }
     let ok_text = |s: &str| { let n = char_len(s.trim()); n > 0 && n <= MAX_OPTION_CHARS && s.trim() == s };
     for (i, o) in options.iter().enumerate() {
@@ -240,7 +329,7 @@ fn validate_options(options: &[ProductOption]) -> ExternResult<ValidateCallbackR
             return invalid("Option names must be different");
         }
         if o.values.is_empty() || o.values.len() > MAX_OPTION_VALUES {
-            return invalid("Each option needs 1 to 30 choices");
+            return invalid("Each option needs 1 to 70 choices");
         }
         for (j, v) in o.values.iter().enumerate() {
             if !ok_text(v) {

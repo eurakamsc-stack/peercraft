@@ -32,7 +32,7 @@ export function makeSale(p: Product, store: string, pct: number, until: number, 
   const back = running && untouched(p, running) ? running : null;
   const was = back?.was ?? p.price_fiat, wo = back ? back.wo : p.option_prices?.length ? [...p.option_prices] : undefined;
   const x: ItemSale = { s: store, pct, until, at: Date.now(), was: (cents(was) / 100).toFixed(2), now: off(was, pct) };
-  if (wo?.length) { x.wo = wo.map(v => (cents(v) / 100).toFixed(2)); x.no = wo.map(v => off(v, pct)); }
+  if (wo?.length) { x.wo = wo.map(v => v && (cents(v) / 100).toFixed(2)); x.no = wo.map(v => v && off(v, pct)); }
   return cents(x.now) < cents(x.was) ? x : null;
 }
 export const withSale = (p: Product, x: ItemSale): Product => ({ ...p, price_fiat: x.now, ...(x.no ? { option_prices: x.no } : {}) });
@@ -56,10 +56,10 @@ export async function restoreOwnSales(store: string) {
   ownSales.update(v => ({ ...Object.fromEntries(mine), ...v }));
 }
 
-/** $itemSale(id, product, choice index): the sale in force and the price before, or null. */
+/** $itemSale(id, product, price combination): the sale in force and the price before, or null. */
 export const itemSale = derived([ownSales, siteSales], ([own, site]) => (id: string, p: Product, choice = -1): { pct: number; until: number; was: string } | null => {
   const x = own[id] ?? site[id];
   if (!x || (x.until && Date.now() > x.until) || !untouched(p, x)) return null;
-  const low = x.wo?.length ? Math.min(...x.wo.map(Number)).toFixed(2) : x.was;
-  return { pct: x.pct, until: x.until, was: choice >= 0 && x.wo ? x.wo[choice] : low };
+  const low = x.wo?.length ? Math.min(...x.wo.filter(Boolean).map(Number)).toFixed(2) : x.was;
+  return { pct: x.pct, until: x.until, was: choice >= 0 && x.wo ? x.wo[choice] || low : low };
 });

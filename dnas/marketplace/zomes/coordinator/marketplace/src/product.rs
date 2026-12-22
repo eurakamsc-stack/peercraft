@@ -210,54 +210,16 @@ pub fn get_deleted_products_for_store(
         .collect())
 }
 
-
-/// The newest video link of a product (original action), if any.
-pub fn video_link(original: &ActionHash) -> ExternResult<Option<Link>> {
-    let links = get_links(
-        LinkQuery::try_new(original.clone(), LinkTypes::ProductToVideo)?,
-        GetStrategy::default(),
-    )?;
-    Ok(links.into_iter().max_by_key(|l| l.timestamp))
-}
-
-#[derive(Serialize, Deserialize, Debug)]
-pub struct SetVideoInput {
-    /// The product's original action.
-    pub product_hash: ActionHash,
-    /// data:video/mp4;base64,... (or webm); "" removes the video.
-    pub video: String,
-}
-
-/// Seller: add, replace or (with "") remove a listing's video.
+/// Seller: store a photo or video (data: URL); the product then names it by the returned hash.
 #[hdk_extern]
-pub fn set_product_video(input: SetVideoInput) -> ExternResult<()> {
-    let links = get_links(
-        LinkQuery::try_new(input.product_hash.clone(), LinkTypes::ProductToVideo)?,
-        GetStrategy::default(),
-    )?;
-    let me = agent_info()?.agent_initial_pubkey;
-    for link in links.into_iter().filter(|l| l.author == me) {
-        if let Some(h) = link.target.clone().into_action_hash() {
-            let _ = delete_entry(h);
-        }
-        delete_link(link.create_link_hash, GetOptions::default())?;
-    }
-    if input.video.is_empty() {
-        return Ok(());
-    }
-    let hash = create_entry(&EntryTypes::ProductVideo(ProductVideo {
-        product_hash: input.product_hash.clone(),
-        video: input.video,
-    }))?;
-    create_link(input.product_hash, hash, LinkTypes::ProductToVideo, ())?;
-    Ok(())
+pub fn add_media(data: String) -> ExternResult<ActionHash> {
+    create_entry(&EntryTypes::Media(Media { data }))
 }
 
-/// A product's video (data: URL), if it has one.
+/// A photo or video by hash; None while it is still on its way to this computer.
 #[hdk_extern]
-pub fn get_product_video(product_hash: ActionHash) -> ExternResult<Option<String>> {
-    let Some(link) = video_link(&product_hash)? else { return Ok(None) };
-    let Some(h) = link.target.into_action_hash() else { return Ok(None) };
-    let Some(record) = get(h, GetOptions::default())? else { return Ok(None) };
-    Ok(record.entry().to_app_option::<ProductVideo>().ok().flatten().map(|v| v.video))
+pub fn get_media(hash: ActionHash) -> ExternResult<Option<String>> {
+    Ok(get(hash, GetOptions::default())?
+        .and_then(|r| r.entry().to_app_option::<Media>().ok().flatten())
+        .map(|m| m.data))
 }

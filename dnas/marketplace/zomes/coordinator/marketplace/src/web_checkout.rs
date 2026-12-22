@@ -43,12 +43,12 @@ pub struct WebOrderInput {
     /// A discount code the buyer typed, or "".
     #[serde(default)]
     pub discount_code: String,
-    /// The buyer's answer to the product's personalization request, or "".
+    /// Which personalization boxes the buyer filled in, in order.
     #[serde(default)]
-    pub personalization: String,
-    /// Answers to the extra personalization boxes, in order.
+    pub answered: Vec<bool>,
+    /// The answers and the buyer's files (JSON text), sealed for the seller, or "".
     #[serde(default)]
-    pub extra_personalization: Vec<String>,
+    pub details: String,
     /// Two-letter country the item ships to (physical, not pickup).
     #[serde(default)]
     pub country: String,
@@ -218,7 +218,7 @@ pub fn web_place_order(input: WebOrderInput) -> ExternResult<WebOrderPlaced> {
         shipping_hot: String::new(),
         ship_to,
         method: input.method,
-        price_fiat: product.fiat_price_for(&input.choices),
+        price_fiat: product.order_price(&input.choices, &input.answered),
         shipping_fiat: if physical && !pickup { product.shipping_fiat.clone() } else { String::new() },
         currency: store.currency,
         pay_note: input.pay_note.trim().to_string(),
@@ -229,8 +229,8 @@ pub fn web_place_order(input: WebOrderInput) -> ExternResult<WebOrderPlaced> {
         discount_code,
         discount_percent,
         sale_percent: 0, // set by create_order from the shop's current sale
-        personalization: input.personalization.trim().to_string(),
-        extra_personalization: input.extra_personalization.iter().map(|a| a.trim().to_string()).collect(),
+        details: crate::order::seal_details(&seller, &input.answered, Some(input.details).filter(|d| !d.is_empty()))?,
+        answered: input.answered,
         ship_country: if physical && !pickup { input.country.trim().to_uppercase() } else { String::new() },
         basket: input.basket.trim().chars().take(64).collect(),
         basket_items: input.basket_items,

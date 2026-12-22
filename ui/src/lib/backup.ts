@@ -4,6 +4,8 @@
 // computer's settings, and the shop's move secret; it is always locked with a password (lock.ts).
 import { b64, item, sameHash, type Api, type Item, type Product, type Store } from "./api";
 import { moveSecret } from "./movekey";
+import { placePhotos, placeVideos } from "./media";
+import { detailsLine, orderDetails } from "./orderdetails";
 
 export type PastSale = {
   time: number; product: string; quantity: number; choices: string[]; personalization: string;
@@ -13,7 +15,8 @@ export type PastSale = {
 export type PastMessage = { time: number; mine: boolean; with: string; text: string };
 export type ShopBackup = {
   kind: "peercraft-shop-backup"; version: 1 | 2; saved: number; store: Store;
-  products: (Omit<Product, "store_hash"> & { video?: string })[];
+  /** `photos` are photos 6 to 20 and `clips` the videos (data URLs). Before 0.8 there was one `video`. */
+  products: (Omit<Product, "store_hash" | "more_photos" | "videos"> & { id?: string; photos?: string[]; clips?: string[]; video?: string })[];
   /** Full backups only. */
   store_id?: string; move_secret?: string; sales?: PastSale[]; messages?: PastMessage[]; local?: Record<string, string>;
 };
@@ -46,7 +49,7 @@ async function pastSales(api: Api): Promise<PastSale[]> {
     const delivered = await api.isDelivered(o.hash).catch(() => false);
     return {
       time: o.time, product: titles.get(key) ?? "", quantity: v.quantity ?? 1, choices: v.choices ?? [],
-      personalization: [v.personalization ?? "", ...(v.extra_personalization ?? [])].filter(Boolean).join(" | "),
+      personalization: detailsLine(await orderDetails(api, o)),
       method: v.method || "hot", price: v.price_fiat || v.price_hot || "", shipping: v.shipping_fiat || v.shipping_hot || "",
       currency: v.currency || (v.method && v.method !== "hot" ? "" : "HOT"), discount: v.discount_percent ?? 0,
       country: v.ship_country ?? "", contact, address, delivered,
@@ -72,9 +75,10 @@ export async function makeBackup(api: Api, withVideos = false, full = false): Pr
   const store = await myShop(api);
   if (!store) return null;
   const products = await Promise.all((await api.productsForStore(store.hash)).map(async p => {
-    const { store_hash, ...rest } = p.value; void store_hash;
-    const video = withVideos ? (await api.getVideo(p.hash).catch(() => null)) ?? "" : "";
-    return video ? { ...rest, video } : rest;
+    const { store_hash, more_photos, videos, ...rest } = p.value; void store_hash;
+    const media = async (list: Uint8Array[] = []) => (await Promise.all(list.map(h => api.media(h).catch(() => null)))).filter((x): x is string => !!x);
+    const photos = await media(more_photos), clips = withVideos ? await media(videos) : [];
+    return { ...rest, id: p.key, ...(photos.length ? { photos } : {}), ...(clips.length ? { clips } : {}) };
   }));
   const b: ShopBackup = { kind: "peercraft-shop-backup", version: full ? 2 : 1, saved: Date.now(), store: store.value, products };
   if (full) {
@@ -110,10 +114,10 @@ export async function restoreBackup(api: Api, b: ShopBackup): Promise<{ added: n
   let added = 0, failed = 0;
   for (const p of b.products ?? []) {
     if (have.has(p.title)) continue;
-    const { video, ...rest } = p;
+    const { id, photos = [], clips = [], video, ...rest } = p; void id;
     try {
-      const made = await api.createProduct({ ...rest, section: secs.includes(rest.section ?? "") ? rest.section : "", store_hash: store.hash } as Product);
-      if (video) await api.setVideo(made.hash, video).catch(() => {});
+      const media = { ...(await placePhotos(api, [rest.cover_image, ...(rest.images ?? []), ...photos].filter(Boolean))), videos: await placeVideos(api, video ? [video, ...clips] : clips) };
+      const made = await api.createProduct({ ...rest, ...media, section: secs.includes(rest.section ?? "") ? rest.section : "", store_hash: store.hash } as Product);
       added++;
     } catch { failed++; }
   }

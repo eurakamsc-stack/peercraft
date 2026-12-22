@@ -1,10 +1,10 @@
 <script lang="ts">
   // Seller side of one personalization box: the question, and how the buyer answers it
-  // (writes it, or picks a letter / a month / one of the seller's own choices). See lib/pers.ts.
+  // (writes it, sends a photo, or picks a letter / a month / one of the seller's own choices). See lib/pers.ts.
   import { untrack } from "svelte";
   import { t } from "../lib/i18n";
   import { buildPers, parsePers, PERS_MAX, type PersKind } from "../lib/pers";
-  let { value = $bindable(""), label, placeholder = "" }: { value: string; label: string; placeholder?: string } = $props();
+  let { value = $bindable(""), price = $bindable(""), cur = "", label, placeholder = "" }: { value: string; /** Extra price, asked only when `cur` is given. */ price?: string; cur?: string; label: string; placeholder?: string } = $props();
   let text = $state(""), kind = $state<PersKind>("text"), list = $state("");
   let last: string | null = null;
   // Another listing was opened (or a draft loaded): read its question again.
@@ -20,10 +20,12 @@
   <label>{label}<input bind:value={text} oninput={save} maxlength={Math.max(20, left)} {placeholder} /></label>
   <label>{$t("persHow")}<select bind:value={kind} onchange={save}>
     <option value="text">{$t("persKText")}</option><option value="letter">{$t("persKLetter")}</option>
-    <option value="month">{$t("persKMonth")}</option><option value="list">{$t("persKList")}</option></select></label>
+    <option value="month">{$t("persKMonth")}</option><option value="list">{$t("persKList")}</option>
+    <option value="file">{$t("persKFile")}</option></select></label>
   {#if kind === "list"}
     <label class="wide">{$t("persList")}<input bind:value={list} oninput={save} maxlength={Math.max(20, PERS_MAX - 3 - text.length)} placeholder={$t("persListPh")} /></label>
   {/if}
+  {#if cur && text.trim()}<label>{$t("persPrice")} ({cur})<input bind:value={price} inputmode="decimal" placeholder={$t("persPricePh")} /></label>{/if}
 </div>
 
 <style>

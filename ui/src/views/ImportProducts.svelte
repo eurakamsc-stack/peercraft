@@ -1,6 +1,8 @@
 <script lang="ts">
   import { DIGITAL_CATEGORIES, PHYSICAL_CATEGORIES, type Api, type Item, type Product, type Store } from "../lib/api";
   import { imageToDataUrl } from "../lib/files";
+  import { placePhotos } from "../lib/media";
+  import { PERS_MAX } from "../lib/pers";
   import { t } from "../lib/i18n";
   import { detectColumns, parseCsv, toDrafts, toFiat, toHot, type Draft, type Field } from "../lib/importer";
   import { b64 } from "../lib/api";
@@ -97,7 +99,7 @@
       existing.set(k, [...(existing.get(k) ?? []), p]);
     }
     const shipsTo = prof ? prof.ships_to.toUpperCase().split(/[^A-Z]+/).filter(c => c.length === 2) : [];
-    const prompt = (persPrompt.trim() || $t("impPersPh")).slice(0, 200);
+    const prompt = (persPrompt.trim() || $t("impPersPh")).slice(0, PERS_MAX);
     const profileOf = readLS<Record<string, string>>("peercraft.shipProfileOf", {});
     const storeId = b64(store.hash);
     /** Materials go to the listing's details (kept on the website), only if not filled yet. */
@@ -117,12 +119,12 @@
             let changed = false;
             if (!v.cover_image && d.image) { coverImg ??= await cover(d.image); v.cover_image = coverImg; changed ||= !!coverImg; }
             if (!(v.images?.length) && d.images.length) {
-              extra ??= (await Promise.all(d.images.map(cover))).filter(Boolean).slice(0, 4);
-              if (extra.length) { v.images = extra; changed = true; }
+              extra ??= (await Promise.all(d.images.map(cover))).filter(Boolean);
+              if (extra.length) { Object.assign(v, await placePhotos(api, [v.cover_image || extra[0], ...(v.cover_image ? extra : extra.slice(1))])); changed = true; }
             }
             if (!(v.tags?.length) && d.tags.length) { v.tags = [...d.tags]; changed = true; }
             if ((!v.category || v.category === "other") && d.category !== "other") { v.category = d.category; changed = true; }
-            if (!(v.options?.length) && d.options.length) { v.options = d.options.map(o => ({ ...o, values: [...o.values] })); v.option_prices = []; v.option_stock = []; changed = true; }
+            if (!(v.options?.length) && d.options.length) { v.options = d.options.map(o => ({ ...o, values: [...o.values] })); v.option_prices = []; v.option_stock = []; v.price_on = []; v.stock_on = []; changed = true; }
             if (!v.personalization && d.pers) { v.personalization = prompt; v.personalization_required = false; changed = true; }
             if (prof && v.kind === "physical") {
               const next = { ships_to: shipsTo, processing_days: Math.min(90, Math.max(0, Number(prof.processing_days) || 0)), shipping_fiat: v.price_fiat ? (prof.shipping_fiat.trim() || "0") : v.shipping_fiat };
@@ -141,12 +143,12 @@
         }
         const img = await cover(d.image);
         if (d.image && !img) noImage++;
-        const images = (await Promise.all(d.images.map(cover))).filter(Boolean).slice(0, 4);
+        const images = (await Promise.all(d.images.map(cover))).filter(Boolean);
         const price_fiat = fiat(d), price_hot = hot(d);
         const sub = guessSub(d.category, d.title, d.tags);
         const made = await api.createProduct({
           store_hash: store.hash, title: d.title, description: d.description,
-          price_hot, price_fiat, category: d.category, cover_image: img, images,
+          price_hot, price_fiat, category: d.category, ...(await placePhotos(api, [img, ...images].filter(Boolean))),
           tags: [...d.tags.slice(0, sub ? 12 : 13), ...(sub ? ["sub:" + sub] : [])],
           options: d.options.map(o => ({ ...o, values: [...o.values] })),
           personalization: d.pers ? prompt : "", personalization_required: false,

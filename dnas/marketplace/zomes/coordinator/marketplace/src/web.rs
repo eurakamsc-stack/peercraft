@@ -112,10 +112,11 @@ pub struct WebProduct {
     pub personalization: String,
     #[serde(default)]
     pub personalization_required: bool,
-    /// Card/PayPal price per choice of the first option (empty = same price).
+    /// Card/PayPal price per combination of the `price_on` options (empty = same price;
+    /// "" inside = that combination is not sold).
     #[serde(default)]
     pub option_prices: Vec<String>,
-    /// Items left per choice of the first option (empty = not tracked per choice).
+    /// Items left per combination of the `stock_on` options (empty = not tracked per choice).
     #[serde(default)]
     pub option_stock: Vec<u32>,
     /// Shipping for each additional item (default rate) and per-country prices.
@@ -125,6 +126,17 @@ pub struct WebProduct {
     pub ship_rates: Vec<ShipRate>,
     #[serde(default)]
     pub extra_personalization: Vec<PersonalizationField>,
+    /// Which options the prices and stock follow (empty = the first one).
+    #[serde(default)]
+    pub price_on: Vec<u8>,
+    #[serde(default)]
+    pub stock_on: Vec<u8>,
+    /// Extra price when the first personalization box is filled in ("" = free).
+    #[serde(default)]
+    pub personalization_price: String,
+    /// Number of videos; fetch video n with web_product_video.
+    #[serde(default)]
+    pub videos: u32,
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone)]
@@ -142,9 +154,6 @@ pub struct WebProductPage {
     pub product: WebProduct,
     pub cover_image: String,
     pub reviews: Vec<WebReview>,
-    /// True when the listing has a video (fetch it with web_product_video).
-    #[serde(default)]
-    pub has_video: bool,
 }
 
 fn parse_hash(id: &str) -> ExternResult<ActionHash> {
@@ -264,7 +273,8 @@ fn web_product(original: &ActionHash) -> ExternResult<Option<(WebProduct, String
             ships_to,
             price_fiat: product.price_fiat,
             shipping_fiat,
-            photos: (!product.cover_image.is_empty()) as u32 + product.images.len() as u32,
+            photos: (!product.cover_image.is_empty()) as u32 + product.images.len() as u32 + product.more_photos.len() as u32,
+            videos: product.videos.len() as u32,
             options: product.options,
             section: product.section,
             featured: product.featured,
@@ -276,6 +286,9 @@ fn web_product(original: &ActionHash) -> ExternResult<Option<(WebProduct, String
             shipping_extra_fiat: product.shipping_extra_fiat,
             ship_rates: product.ship_rates,
             extra_personalization: product.extra_personalization,
+            price_on: product.price_on,
+            stock_on: product.stock_on,
+            personalization_price: product.personalization_price,
         },
         product.cover_image,
         reviews,
@@ -325,29 +338,11 @@ pub fn web_get_product(id: String) -> ExternResult<Option<WebProductPage>> {
     if !listed {
         return Ok(None);
     }
-    let has_video = crate::product::video_link(&original)?.is_some();
     Ok(web_product(&original)?.map(|(product, cover_image, reviews)| WebProductPage {
         product,
         cover_image,
         reviews,
-        has_video,
     }))
-}
-
-/// A listed product's video (a data: URL); "" when there is none or the shop is hidden.
-#[hdk_extern]
-pub fn web_product_video(id: String) -> ExternResult<String> {
-    let original = parse_hash(&id)?;
-    let Some(record) = get_latest_product(original.clone())? else {
-        return Ok(String::new());
-    };
-    let Some(p) = record.entry().to_app_option::<Product>().ok().flatten() else {
-        return Ok(String::new());
-    };
-    if crate::report::hidden_stores()?.contains(&p.store_hash) {
-        return Ok(String::new());
-    }
-    Ok(crate::product::get_product_video(original)?.unwrap_or_default())
 }
 
 #[derive(Serialize, Deserialize, Debug)]
@@ -357,18 +352,41 @@ pub struct WebPhotoInput {
     pub n: u32,
 }
 
+fn listed_product(id: &str) -> ExternResult<Option<Product>> {
+    let product = get_latest_product(parse_hash(id)?)?.and_then(|r| r.entry().to_app_option::<Product>().ok().flatten());
+    match product {
+        Some(p) if !crate::report::hidden_stores()?.contains(&p.store_hash) => Ok(Some(p)),
+        _ => Ok(None),
+    }
+}
+
 /// Photo n (a data: URL) of a listed product; "" when there is none.
 #[hdk_extern]
 pub fn web_product_photo(input: WebPhotoInput) -> ExternResult<String> {
-    let original = parse_hash(&input.id)?;
-    let Some(record) = get_latest_product(original)? else {
+    let Some(p) = listed_product(&input.id)? else {
         return Ok(String::new());
     };
-    let Some(p) = record.entry().to_app_option::<Product>().ok().flatten() else {
+    let inside: Vec<String> = std::iter::once(p.cover_image).filter(|c| !c.is_empty()).chain(p.images).collect();
+    let n = input.n as usize;
+    if let Some(photo) = inside.get(n) {
+        return Ok(photo.clone());
+    }
+    match p.more_photos.get(n - inside.len()) {
+        Some(hash) => Ok(crate::product::get_media(hash.clone())?.filter(|d| d.starts_with("data:image/")).unwrap_or_default()),
+        None => Ok(String::new()),
+    }
+}
+
+/// Video n (a data: URL) of a listed product; "" when there is none.
+#[hdk_extern]
+pub fn web_product_video(input: WebPhotoInput) -> ExternResult<String> {
+    let Some(p) = listed_product(&input.id)? else {
         return Ok(String::new());
     };
-    let all: Vec<String> = std::iter::once(p.cover_image).filter(|c| !c.is_empty()).chain(p.images).collect();
-    Ok(all.get(input.n as usize).cloned().unwrap_or_default())
+    match p.videos.get(input.n as usize) {
+        Some(hash) => Ok(crate::product::get_media(hash.clone())?.filter(|d| is_video(d)).unwrap_or_default()),
+        None => Ok(String::new()),
+    }
 }
 
 /// One shop by id, so its page shows even before it has listings; None when unknown or hidden.

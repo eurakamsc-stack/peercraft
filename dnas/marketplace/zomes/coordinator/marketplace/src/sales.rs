@@ -183,6 +183,31 @@ fn read_product(product_hash: &ActionHash) -> ExternResult<Product> {
         .ok_or(guest("Product has no entry"))
 }
 
+fn encrypt(data: &[u8]) -> ExternResult<(Vec<u8>, Vec<u8>, Vec<u8>)> {
+    let key = random_bytes(32)?.into_vec();
+    let nonce = random_bytes(24)?.into_vec();
+    let ciphertext = XChaCha20Poly1305::new(Key::from_slice(&key))
+        .encrypt(XNonce::from_slice(&nonce), data)
+        .map_err(|_| guest("Could not encrypt this"))?;
+    Ok((key, nonce, ciphertext))
+}
+
+fn decrypt(key: &[u8], nonce: &[u8], ciphertext: &[u8]) -> ExternResult<Vec<u8>> {
+    if key.len() != 32 || nonce.len() != 24 {
+        return Err(guest("The encrypted data is malformed"));
+    }
+    XChaCha20Poly1305::new(Key::from_slice(key))
+        .decrypt(XNonce::from_slice(nonce), ciphertext)
+        .map_err(|_| guest("Could not decrypt the file"))
+}
+
+/// Encrypt `data` so that only I and `to` can read it.
+pub(crate) fn seal(to: &AgentPubKey, data: &[u8]) -> ExternResult<Sealed> {
+    let (key, nonce, ciphertext) = encrypt(data)?;
+    let wrapped_key = ed_25519_x_salsa20_poly1305_encrypt(me()?, to.clone(), key.into())?;
+    Ok(Sealed { wrapped_key, nonce, ciphertext })
+}
+
 /// Encrypt `data` for the order's buyer and publish it as the order's delivery.
 fn publish_delivery(
     order_hash: ActionHash,
@@ -191,13 +216,7 @@ fn publish_delivery(
     mime: String,
     data: &[u8],
 ) -> ExternResult<Record> {
-    let seller = me()?;
-    let key = random_bytes(32)?.into_vec();
-    let nonce = random_bytes(24)?.into_vec();
-    let ciphertext = XChaCha20Poly1305::new(Key::from_slice(&key))
-        .encrypt(XNonce::from_slice(&nonce), data)
-        .map_err(|_| guest("Could not encrypt the delivery"))?;
-    let wrapped_key = ed_25519_x_salsa20_poly1305_encrypt(seller, buyer.clone(), key.into())?;
+    let Sealed { wrapped_key, nonce, ciphertext } = seal(&buyer, data)?;
     let delivery_hash = create_entry(&EntryTypes::Delivery(Delivery {
         order_hash: order_hash.clone(),
         buyer,
@@ -325,7 +344,7 @@ fn reduce_stock(product_hash: &ActionHash, units: u32, choices: &[String]) -> Ex
         .to_app_option()
         .map_err(|e| wasm_error!(e))?
         .ok_or(guest("Product has no entry"))?;
-    let choice = product.first_choice(choices).filter(|_| !product.option_stock.is_empty());
+    let choice = product.combination(&product.stock_on, choices).filter(|i| *i < product.option_stock.len());
     if product.stock.is_none() && choice.is_none() {
         return Ok(());
     }
@@ -409,15 +428,74 @@ pub fn open_delivery(order_hash: ActionHash) -> ExternResult<Option<OpenedFile>>
     }
     let seller = record.action().author().clone();
     let key = ed_25519_x_salsa20_poly1305_decrypt(buyer, seller, delivery.wrapped_key)?;
-    if key.as_ref().len() != 32 || delivery.nonce.len() != 24 {
-        return Err(guest("Delivery is malformed"));
-    }
-    let data = XChaCha20Poly1305::new(Key::from_slice(key.as_ref()))
-        .decrypt(XNonce::from_slice(&delivery.nonce), delivery.ciphertext.as_ref())
-        .map_err(|_| guest("Could not decrypt the file"))?;
+    let data = decrypt(key.as_ref(), &delivery.nonce, &delivery.ciphertext)?;
     Ok(Some(OpenedFile {
         file_name: delivery.file_name,
         mime: delivery.mime,
         data,
     }))
+}
+
+/// Buyer or seller: what the buyer wrote in the personalization boxes and which files
+/// they sent, as the JSON text their app made. None when the order has none.
+#[hdk_extern]
+pub fn read_details(order_hash: ActionHash) -> ExternResult<Option<String>> {
+    let (order_record, order) = read_order(&order_hash)?;
+    let Some(sealed) = order.details else {
+        return Ok(None);
+    };
+    let me = me()?;
+    let buyer = order_record.action().author().clone();
+    let other = if me == order.seller {
+        buyer
+    } else if me == buyer {
+        order.seller
+    } else {
+        return Err(guest("Only the buyer and seller can read this"));
+    };
+    let key = ed_25519_x_salsa20_poly1305_decrypt(me, other, sealed.wrapped_key)?;
+    let text = decrypt(key.as_ref(), &sealed.nonce, &sealed.ciphertext)?;
+    String::from_utf8(text).map(Some).map_err(|_| guest("The details are not valid text"))
+}
+
+#[derive(Serialize, Deserialize, Debug)]
+pub struct AddOrderFileInput {
+    #[serde(with = "serde_bytes")]
+    pub data: Vec<u8>,
+}
+
+/// Where a buyer's file is and the key that opens it. Goes into the order's sealed details.
+#[derive(Serialize, Deserialize, Debug, Clone)]
+pub struct OrderFileRef {
+    pub hash: ActionHash,
+    #[serde(with = "serde_bytes")]
+    pub key: Vec<u8>,
+}
+
+/// Buyer: store a file for an order, encrypted with a fresh key.
+#[hdk_extern]
+pub fn add_order_file(input: AddOrderFileInput) -> ExternResult<OrderFileRef> {
+    if input.data.is_empty() || input.data.len() > rules::MAX_FILE_BYTES {
+        return Err(guest("The file must be between 1 byte and 3 MB"));
+    }
+    let (key, nonce, ciphertext) = encrypt(&input.data)?;
+    let hash = create_entry(&EntryTypes::OrderFile(OrderFile { nonce, ciphertext }))?;
+    Ok(OrderFileRef { hash, key })
+}
+
+#[derive(Serialize, Deserialize, Debug)]
+pub struct OrderFileData {
+    #[serde(with = "serde_bytes")]
+    pub data: Vec<u8>,
+}
+
+/// Open a buyer's file; None while it is still on its way to this computer.
+#[hdk_extern]
+pub fn open_order_file(input: OrderFileRef) -> ExternResult<Option<OrderFileData>> {
+    let Some(file) = get(input.hash, GetOptions::default())?
+        .and_then(|r| r.entry().to_app_option::<OrderFile>().ok().flatten())
+    else {
+        return Ok(None);
+    };
+    Ok(Some(OrderFileData { data: decrypt(&input.key, &file.nonce, &file.ciphertext)? }))
 }

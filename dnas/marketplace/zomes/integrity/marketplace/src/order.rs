@@ -53,12 +53,14 @@ pub struct Order {
     /// Shop-wide sale percent in force when the order was placed.
     #[serde(default)]
     pub sale_percent: u8,
-    /// The buyer's answer to the product's personalization request.
+    /// Which personalization boxes the buyer filled in, in the product's order. This is
+    /// public (the price depends on it); what they wrote is in `details`.
     #[serde(default)]
-    pub personalization: String,
-    /// Answers to the product's extra personalization boxes, same order.
+    pub answered: Vec<bool>,
+    /// The answers and the keys of the buyer's files, sealed so that only the buyer
+    /// and the seller can read them.
     #[serde(default)]
-    pub extra_personalization: Vec<String>,
+    pub details: Option<Sealed>,
     /// Country the item is shipped to (two letters, physical non-pickup card/PayPal orders):
     /// the shipping price depends on it. The full address stays boxed in `ship_to`.
     #[serde(default)]
@@ -75,6 +77,17 @@ pub struct Order {
     /// "Buy more, save more" percent off the item price (instead of a code).
     #[serde(default)]
     pub bundle_percent: u8,
+}
+
+/// Text encrypted in the zome with a one-use key that is boxed for the other person.
+/// (Only the small key goes through the keystore, whose requests are capped near 8 KiB.)
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
+pub struct Sealed {
+    pub wrapped_key: XSalsa20Poly1305EncryptedData,
+    #[serde(with = "serde_bytes")]
+    pub nonce: Vec<u8>,
+    #[serde(with = "serde_bytes")]
+    pub ciphertext: Vec<u8>,
 }
 
 impl Order {
@@ -132,28 +145,20 @@ pub fn validate_create_order(
     if store.vacation {
         return invalid("This shop is on vacation and takes no orders right now");
     }
-    if product.personalization.is_empty() {
-        if !order.personalization.is_empty() {
-            return invalid("This item has no personalization");
-        }
-    } else {
-        if char_len(&order.personalization) > MAX_PERSONALIZATION_CHARS {
-            return invalid("Personalization is too long");
-        }
-        if product.personalization_required && order.personalization.trim().is_empty() {
-            return invalid("This item needs your personalization");
-        }
-    }
-    if order.extra_personalization.len() != product.extra_personalization.len() {
+    if order.answered.len() != product.boxes() {
         return invalid("Answer each personalization box of this item");
     }
-    for (f, a) in product.extra_personalization.iter().zip(&order.extra_personalization) {
-        if char_len(a) > MAX_PERSONALIZATION_CHARS {
+    let required = std::iter::once(product.personalization_required).chain(product.extra_personalization.iter().map(|f| f.required));
+    if required.zip(&order.answered).any(|(required, answered)| required && !answered) {
+        return invalid("This item needs your personalization");
+    }
+    match &order.details {
+        None if order.answered.contains(&true) => return invalid("The personalization is missing"),
+        Some(_) if !order.answered.contains(&true) => return invalid("This item has no personalization"),
+        Some(d) if d.nonce.len() != 24 || d.ciphertext.len() > MAX_DETAILS_BYTES + 16 => {
             return invalid("Personalization is too long");
         }
-        if f.required && a.trim().is_empty() {
-            return invalid("This item needs your personalization");
-        }
+        _ => {}
     }
     if char_len(&order.basket) > 64 || order.basket_items > 10_000 || cents(&order.basket_total).is_none() {
         return invalid("Basket details are not valid");
@@ -161,6 +166,12 @@ pub fn validate_create_order(
     if order.is_hot() {
         if !is_price(&product.price_hot) || order.price_hot != product.price_hot {
             return invalid("Order price must match the product price");
+        }
+        if product.personalization_cents(&order.answered) != Some(0) {
+            return invalid("Paid personalization works with card, PayPal and pickup payments");
+        }
+        if !product.option_prices.is_empty() && product.fiat_price_for(&order.choices).is_empty() {
+            return invalid("This combination is not sold");
         }
         if !is_eth_address(&order.buyer_wallet) {
             return invalid("Buyer wallet must look like 0x followed by 40 hex characters");
@@ -181,7 +192,7 @@ pub fn validate_create_order(
         if !store.accepts(&order.method) {
             return invalid("This shop does not take that payment method");
         }
-        if !is_fiat_price(&product.price_fiat) || order.price_fiat != product.fiat_price_for(&order.choices) {
+        if !is_fiat_price(&order.price_fiat) || order.price_fiat != product.order_price(&order.choices, &order.answered) {
             return invalid("Order price must match the product price");
         }
         if order.currency != store.currency {

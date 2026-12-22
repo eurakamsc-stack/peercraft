@@ -2,7 +2,9 @@
   // Basket: items grouped by shop. Each shop is paid once (card or PayPal),
   // then one order per item goes to that shop.
   import type { Api, Item, Method, Product, Store } from "../lib/api";
-  import { b64, bundleFor, discountFor, fiatTotal, isPhysical, methodKey, methodsFor, offerOf, priceFor, saleNow, shippingFor } from "../lib/api";
+  import { b64, bundleFor, discountFor, fiatTotal, boxesOf, isPhysical, methodKey, methodsFor, offerOf, orderPrice, saleNow, shippingFor, stockFor } from "../lib/api";
+  import { takeFiles, type Waiting } from "../lib/filebox";
+  import { ANSWER_MAX } from "../lib/orderdetails";
   import { basketId, cart, dropLater, later, moveToCart, removeLine, removeLines, saveForLater, setQty, waitingSince } from "../lib/cart";
   import { myCountry, rememberCountry, shipCountries } from "../lib/countries";
   import { fill, t } from "../lib/i18n";
@@ -21,26 +23,34 @@
     }).catch(() => (loaded = true));
   });
 
-  type Line = { i: number; p: Item<Product>; qty: number; choices: string[]; pers: string; extra: string[]; old: boolean };
+  type Line = { i: number; p: Item<Product>; qty: number; choices: string[]; answers: string[]; files: Waiting[]; answered: boolean[]; old: boolean };
   let groups = $derived.by(() => {
     const out = new Map<string, Line[]>();
     $cart.forEach((l, i) => {
       const p = products[l.key]; if (!p) return;
       const k = b64(p.value.store_hash);
-      out.set(k, [...(out.get(k) ?? []), { i, p, qty: l.qty, choices: l.choices, pers: l.personalization ?? "", extra: l.extra ?? [], old: waitingSince(l) }]);
+      out.set(k, [...(out.get(k) ?? []), { i, p, qty: l.qty, choices: l.choices, ...boxes(p.value, l.answers ?? [], l.files ?? []), old: waitingSince(l) }]);
     });
     return [...out.entries()].map(([k, lines]) => ({ k, store: stores[k] ?? null, lines }));
   });
+  function boxes(p: Product, a: string[], files: Waiting[]) {
+    const answers = boxesOf(p).map((_, i) => (a[i] ?? "").trim().slice(0, ANSWER_MAX));
+    return { answers, files, answered: answers.map((x, i) => !!x || files.some(f => f.box === i)) };
+  }
+  const unit = (l: Line) => orderPrice(l.p.value, l.choices, l.answered);
+  /** The seller changed the options, stopped selling this combination, or now asks a required question. */
+  const stale = (l: Line) => !unit(l) || (l.p.value.options ?? []).length !== l.choices.length || (l.p.value.options ?? []).some((o, i) => !o.values.includes(l.choices[i]))
+    || boxesOf(l.p.value).some((f, i) => f.required && !l.answered[i]);
   let missing = $derived(loaded ? $cart.filter(l => !products[l.key]).length : 0);
 
   const physical = (p: Product) => isPhysical(p);
   let country = $state(myCountry());
   const lineShip = (l: Line, pickup = false) => (physical(l.p.value) && !pickup ? shippingFor(l.p.value, country, l.qty) : "");
   const lineTotal = (l: Line, pct = 0, pickup = false, sale = 0) =>
-    fiatTotal(priceFor(l.p.value, l.choices) || "0", physical(l.p.value) ? l.qty : 1, lineShip(l, pickup), pct, sale);
+    fiatTotal(unit(l) || "0", physical(l.p.value) ? l.qty : 1, lineShip(l, pickup), pct, sale);
   const units = (ls: Line[]) => ls.reduce((a, l) => a + (physical(l.p.value) ? l.qty : 1), 0);
   /** Items total after the shop sale (no shipping, no code): for buy-more offers and the minimum order. */
-  const itemsTotal = (ls: Line[], sale = 0) => (ls.reduce((a, l) => a + Math.round(Number(fiatTotal(priceFor(l.p.value, l.choices) || "0", physical(l.p.value) ? l.qty : 1, "", 0, sale)) * 100), 0) / 100).toFixed(2);
+  const itemsTotal = (ls: Line[], sale = 0) => (ls.reduce((a, l) => a + Math.round(Number(fiatTotal(unit(l) || "0", physical(l.p.value) ? l.qty : 1, "", 0, sale)) * 100), 0) / 100).toFixed(2);
   /** Countries every physical item in the group ships to. */
   const groupCountries = (ls: Line[]) => {
     const phys = ls.filter(l => physical(l.p.value));
@@ -78,6 +88,7 @@
     const needsAddress = !pickup && g.lines.some(l => physical(l.p.value));
     if (!g.store || !method || (needsAddress && (address.trim().length < 6 || !country)) || (!pickup && !note.trim())) { msg = $t("errors"); return; }
     if (g.store.value.min_order && Number(items) < Number(g.store.value.min_order)) { msg = fill($t("minOrderNeed"), `${g.store.value.min_order} ${g.store.value.currency ?? ""}`); return; }
+    if (g.lines.some(stale)) { msg = $t("cartStale"); return; }
     busy = true;
     const basket = basketId();
     if (needsAddress) rememberCountry(country);
@@ -86,15 +97,14 @@
         const latest = await api.latestProduct(l.p.hash);
         const o = {
           product_hash: latest!.signed_action.hashed.hash, seller: l.p.author, price_hot: "", buyer_wallet: "", tx_hash: "",
-          method, price_fiat: priceFor(l.p.value, l.choices), currency: g.store.value.currency ?? "", pay_note: note.trim().slice(0, 300),
-          personalization: l.pers.slice(0, 500),
-          extra_personalization: (l.p.value.extra_personalization ?? []).map((_, j) => (l.extra[j] ?? "").slice(0, 500)),
+          method, price_fiat: unit(l), currency: g.store.value.currency ?? "", pay_note: note.trim().slice(0, 300),
+          answered: l.answered,
           shipping_fiat: lineShip(l, pickup), ship_country: physical(l.p.value) && !pickup ? country : "", choices: l.choices,
           discount_code: useCode ? code.trim().toUpperCase() : "", discount_percent: useCode ? codePct : 0,
           basket, basket_items: units(g.lines), basket_total: items,
         };
-        if (physical(l.p.value)) await api.placeOrder({ ...o, quantity: l.qty }, pickup ? null : address.trim());
-        else await api.createOrder(o);
+        const phys = physical(l.p.value);
+        await api.placeOrder(phys ? { ...o, quantity: l.qty } : o, phys && !pickup ? address.trim() : null, { answers: l.answers, files: await takeFiles(l.files) });
       }
       removeLines(new Set(g.lines.map(l => l.i)));
       active = ""; note = ""; code = "";
@@ -133,12 +143,13 @@
               <div class="info">
                 <button class="ttl" onclick={() => open(l.p)}>{l.p.value.title}</button>
                 {#if l.choices.length}<p class="muted small">{(l.p.value.options ?? []).map((o, j) => `${o.name}: ${l.choices[j]}`).join(" · ")}</p>{/if}
-                {#if l.pers || l.extra.some(Boolean)}<p class="muted small">{$t("persTitle")}: {[l.pers, ...l.extra].filter(Boolean).join(" · ")}</p>{/if}
+                {#if l.answered.some(Boolean)}<p class="muted small">{$t("persTitle")}: {[...l.answers.filter(Boolean), ...l.files.map(f => f.name)].join(" · ")}</p>{/if}
+                {#if stale(l)}<p class="err small">{$t("cartStale")}</p>{/if}
                 <div class="row">
                   {#if physical(l.p.value)}
                     <label class="q">{$t("quantity")}
                       <select value={l.qty} onchange={e => setQty(l.i, Number((e.target as HTMLSelectElement).value))}>
-                        {#each Array.from({ length: Math.min(99, l.p.value.stock ?? 99) }, (_, n) => n + 1) as n}<option value={n}>{n}</option>{/each}
+                        {#each Array.from({ length: Math.min(99, stockFor(l.p.value, l.choices) ?? 99) }, (_, n) => n + 1) as n}<option value={n}>{n}</option>{/each}
                       </select></label>
                   {/if}
                   <button class="link" onclick={() => saveForLater(l.i)}>{$t("saveLater")}</button>

@@ -1,5 +1,6 @@
 // Shop Manager page texts added Dec 20 (Etsy-style page-by-page pass). Merged into i18n.ts.
 export const EN2 = {
+  persKFile: "Sends a photo or file", persPrice: "Extra price", persPricePh: "Free", persFileHelp: "A photo or PDF, up to 3 MB. Only the seller can open it.", persFileBig: "The file must be at most {n} MB.", persLate: "Personalization is on its way…", orderFileLate: "This file hasn't arrived yet. Try again in a few minutes.", comboNotSold: "This combination isn't available. Pick another one.", comboSold: "For sale", combosAll: "Same for all", combosMany: "{n} combinations is too many: at most {m}. Choose fewer options here.", cartStale: "The seller changed this item. Remove it and add it again.", optNamePh3: "Finish", optValsPh3: "Matte, Shiny", photoFirst: "Move forward", mediaLoading: "Loading photos and videos…", mediaLate: "Some photos of this listing haven't arrived yet. Open it again in a minute.",
   gMorning: "Good morning, {n}", gAfternoon: "Good afternoon, {n}", gEvening: "Good evening, {n}", dHome: "Home",
   visBanner: "{n} things may make your shop harder to find", visBannerP: "Better photos, tags and shop details help buyers find your items.", notNow: "Not now", seeVisibility: "See search visibility",
   seeAll: "See all", shipWeek: "To ship within a week", nOrders: "{n} orders", ignore: "Ignore", next: "Next",
@@ -65,8 +66,8 @@ export const EN2 = {
   appImportP: "Bring all your Etsy listings in with the CSV file Etsy gives you.", appMail: "Order e-mails",
   appMailP: "Get an e-mail when someone orders on the website.", appBackup: "Back up your shop", appBackupP: "Save your shop and listings to one file.",
   appsMore: "More apps are coming. Missing something? Tell us.",
-  videoTitle: "Video", videoHelp: "A short video (5 to 15 seconds, MP4, up to 2 MB) shows your item in motion. It plays without sound.",
-  videoAdd: "Add a video", videoHas: "This listing has a video.", videoTooBig: "The video must be an MP4 or WebM file of at most 2 MB.",
+  videoTitle: "Video", videoHelp: "Up to two short videos (5 to 15 seconds, MP4, up to 2 MB each) show your item in motion. They play without sound.",
+  videoAdd: "Add a video", videoTooBig: "The video must be an MP4 or WebM file of at most 2 MB.",
   persHow: "How does the buyer answer?", persKText: "Writes it", persKLetter: "Picks a letter (A-Z)", persKMonth: "Picks a month", persKList: "Picks from my list", persList: "Your list, separated by commas", persListPh: "Red, Blue, Green",
   attrMore: "Show {n} more details", optPhOn: "Link photos to choices", optPhHelp: "When a buyer picks a choice, your page shows its photo. For example, picking “Blue” shows the blue one.",
   olOpen: "Pick from a ready list", olWhich: "List", olLang: "Language of the list", olHelp: "Tap the ones you don't sell to leave them out.", olAll: "Select all", olNone: "Clear all", olUse: "Use these {n}",
@@ -117,6 +118,7 @@ export const EN2 = {
   isPut: "Put on sale", isEnd: "End the sale", isHelp: "Buyers see the old price crossed out next to the new one. On the end date the old price comes back when this app is open.", isBoth: "Your shop sale is on too: it comes off on top of this.", isEndHelp: "The prices from before the sale come back.", isOffline: "Prices saved, but peer-craft.com could not be reached: the old price may not show crossed out there. Try again.", isCardT: "Sale on chosen items", isCardP: "Pick one or more listings and take a percentage off.", isCount: "{n} on sale", isGo: "Choose items",
 };
 export const TR2: Record<keyof typeof EN2, string> = {
+  persKFile: "Fotoğraf veya dosya göndersin", persPrice: "Ek ücret", persPricePh: "Ücretsiz", persFileHelp: "Fotoğraf ya da PDF, en çok 3 MB. Sadece satıcı açabilir.", persFileBig: "Dosya en çok {n} MB olabilir.", persLate: "Kişiselleştirme bilgisi yolda…", orderFileLate: "Bu dosya henüz gelmedi. Birkaç dakika sonra tekrar dene.", comboNotSold: "Bu seçim satışta değil. Başka bir seçim yap.", comboSold: "Satışta", combosAll: "Hepsine aynısını yaz", combosMany: "{n} birleşim çok fazla: en çok {m} olabilir. Burada daha az seçenek işaretle.", cartStale: "Satıcı bu üründe değişiklik yaptı. Sepetten çıkarıp yeniden ekle.", optNamePh3: "Yüzey", optValsPh3: "Mat, Parlak", photoFirst: "Öne al", mediaLoading: "Fotoğraflar ve videolar yükleniyor…", mediaLate: "Bu ürünün bazı fotoğrafları henüz gelmedi. Bir dakika sonra yeniden aç.",
   gMorning: "Günaydın, {n}", gAfternoon: "İyi günler, {n}", gEvening: "İyi akşamlar, {n}", dHome: "Ana sayfa",
   visBanner: "{n} şey dükkânının bulunmasını zorlaştırabilir", visBannerP: "Daha iyi fotoğraf, etiket ve dükkân bilgisi alıcıların seni bulmasına yardım eder.", notNow: "Şimdi değil", seeVisibility: "Aramada görünürlüğe bak",
   seeAll: "Tümünü gör", shipWeek: "Bir hafta içinde gönderilecek", nOrders: "{n} sipariş", ignore: "Gizle", next: "İleri",
@@ -182,8 +184,8 @@ export const TR2: Record<keyof typeof EN2, string> = {
   appImportP: "Etsy'nin verdiği CSV dosyasıyla bütün Etsy ürünlerini getir.", appMail: "Sipariş e-postaları",
   appMailP: "Sitede biri sipariş verince e-posta al.", appBackup: "Dükkânını yedekle", appBackupP: "Dükkânını ve ürünlerini tek dosyaya kaydet.",
   appsMore: "Yeni uygulamalar geliyor. Bir eksik mi var? Bize yaz.",
-  videoTitle: "Video", videoHelp: "Kısa bir video (5-15 saniye, MP4, en çok 2 MB) ürününü hareket halinde gösterir. Sessiz oynar.",
-  videoAdd: "Video ekle", videoHas: "Bu ürünün videosu var.", videoTooBig: "Video en çok 2 MB büyüklüğünde bir MP4 ya da WebM dosyası olmalı.",
+  videoTitle: "Video", videoHelp: "En fazla iki kısa video (5-15 saniye, MP4, her biri en çok 2 MB) ürününü hareket halinde gösterir. Sessiz oynar.",
+  videoAdd: "Video ekle", videoTooBig: "Video en çok 2 MB büyüklüğünde bir MP4 ya da WebM dosyası olmalı.",
   persHow: "Alıcı nasıl cevaplasın?", persKText: "Kendisi yazsın", persKLetter: "Harf seçsin (A-Z)", persKMonth: "Ay seçsin", persKList: "Benim listemden seçsin", persList: "Listen (virgülle ayır)", persListPh: "Kırmızı, Mavi, Yeşil",
   attrMore: "{n} bilgi kutusu daha göster", optPhOn: "Seçeneklere fotoğraf bağla", optPhHelp: "Alıcı bir seçeneğe basınca sayfada onun fotoğrafı açılır. Örneğin “Mavi” seçilince mavi olan görünür.",
   olOpen: "Hazır listeden seç", olWhich: "Liste", olLang: "Listenin dili", olHelp: "Satmadıklarına dokun, listeden çıksın.", olAll: "Hepsini seç", olNone: "Hepsini kaldır", olUse: "Bu {n} seçeneği kullan",
