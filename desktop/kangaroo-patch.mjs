@@ -15,6 +15,7 @@ function edit(file, anchor, replacement) {
 fs.copyFileSync(path.join(here, 'pc-network.ts'), 'src/main/pc-network.ts');
 fs.copyFileSync(path.join(here, 'pc-ai.ts'), 'src/main/pc-ai.ts');
 fs.copyFileSync(path.join(here, 'pc-carry.ts'), 'src/main/pc-carry.ts');
+fs.copyFileSync(path.join(here, 'pc-update.ts'), 'src/main/pc-update.ts');
 
 // Holochain engine: Kangaroo pins 0.7.0; ship the current 0.7 release instead. The keystore
 // (lair 0.9) needs the matching zome call signer. Hashes: sha256 of the files on
@@ -110,12 +111,15 @@ edit('src/main/index.ts', 'const KANGAROO_FILESYSTEM = KangarooFileSystem.connec
 }
 
 const KANGAROO_FILESYSTEM = KangarooFileSystem.connect(`);
+// index.ts: tell people about a new big version, which Kangaroo's own updater skips.
+edit('src/main/index.ts', "    console.log('updateCheckResult: ', updateCheckResult);",
+  "    console.log('updateCheckResult: ', updateCheckResult);\n    void offerBigUpdate();");
 // filesystem.ts: a missing default logs folder is nothing to stop for.
 edit('src/main/filesystem.ts', 'fs.rmdirSync(defaultLogsPath);',
   'try { fs.rmdirSync(defaultLogsPath); } catch (e) { console.warn("Default logs folder not removed: ", e); }');
 const idx = fs.readFileSync('src/main/index.ts', 'utf-8');
 fs.writeFileSync('src/main/index.ts',
-  "import { pcNetInfo, writePcNet, PcNet } from './pc-network';\nimport { registerPcAi } from './pc-ai';\nimport { registerPcCarry } from './pc-carry';\nimport { BINARIES_DIRECTORY as PC_BINARIES_DIRECTORY } from './const';\n" +
+  "import { pcNetInfo, writePcNet, PcNet } from './pc-network';\nimport { registerPcAi } from './pc-ai';\nimport { registerPcCarry } from './pc-carry';\nimport { offerBigUpdate } from './pc-update';\nimport { BINARIES_DIRECTORY as PC_BINARIES_DIRECTORY } from './const';\n" +
   idx.replaceAll('pcNetInfo(BINARIES_DIRECTORY)', 'pcNetInfo(PC_BINARIES_DIRECTORY)'));
 
 // preload: expose the two calls to the PeerCraft UI.
