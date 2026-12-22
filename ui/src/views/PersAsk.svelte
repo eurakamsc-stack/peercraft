@@ -25,7 +25,7 @@
   {@const q = parsePers(f.prompt)}
   {@const picks = persChoices(f.prompt, $lang)}
   {@const sent = files.find(x => x.box === i)}
-  <label class="field"><span class="q"><b>{q.text || $t("persTitle")}</b>{#if !f.required} <span class="muted small">({$t("optional")})</span>{/if}{#if Number(f.price)} <span class="fee">+{$showPrice(f.price!, cur)}</span>{/if}</span>
+  <label class="field"><span class="q"><b>{q.text || $t("persTitle")}</b>{#if !f.required}{" "}<span class="muted small">({$t("optional")})</span>{/if}{#if Number(f.price)}{" "}<span class="fee">+{$showPrice(f.price!, cur)}</span>{/if}</span>
     {#if q.kind === "file"}
       <span class="muted small">{$t("persFileHelp")}</span>
       {#if !sent}<input type="file" accept="image/*,application/pdf" onchange={e => pick(i, e)} />{/if}
