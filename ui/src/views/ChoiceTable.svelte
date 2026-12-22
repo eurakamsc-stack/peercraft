@@ -39,6 +39,7 @@
 
 <style>
   .checks { display: flex; flex-wrap: wrap; gap: 8px 20px; margin: 10px 0; }
+  .check { display: flex; gap: 8px; align-items: center; font-weight: 600; } .check input { width: auto; margin: 0; }
   .all { display: flex; gap: 10px; margin: 6px 0; } .all input { max-width: 140px; }
   .box { max-height: 420px; overflow: auto; border: 1px solid var(--line); border-radius: 10px; margin-bottom: 14px; }
   table { border-collapse: collapse; width: 100%; }
