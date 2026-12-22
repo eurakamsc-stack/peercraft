@@ -32,6 +32,17 @@ fi
 sed -e "s#__BOOTSTRAP_URL__#${BOOTSTRAP_URL}#" -e "s#__RELAY_URL__#${RELAY_URL}#" \
   /opt/peercraft/conductor-config.yaml > /data/conductor-config.yaml
 
+# A newer Holochain changes its data files for good: keep one copy from before the update
+# (only when there is room for it).
+ENGINE="$(holochain --version | tr -d '\n')"
+if [ "$(cat /data/engine-version 2>/dev/null || true)" != "$ENGINE" ]; then
+  NEED=$(du -sk /data/holochain | cut -f1); FREE=$(df -Pk /data | awk 'NR==2{print $4}')
+  if [ "$NEED" -gt 100 ] && [ "$FREE" -gt $((NEED * 3)) ]; then
+    rm -rf /data/before-engine && { cp -a /data/holochain /data/before-engine || rm -rf /data/before-engine; }
+  fi
+  echo "$ENGINE" > /data/engine-version
+fi
+
 echo "$CONDUCTOR_PASSPHRASE" | holochain --piped -c /data/conductor-config.yaml &
 CONDUCTOR=$!
 

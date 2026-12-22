@@ -3,8 +3,8 @@
 # always matches the zomes on main.
 FROM rust:1-bookworm AS tools
 RUN apt-get update && apt-get install -y --no-install-recommends cmake perl golang && rm -rf /var/lib/apt/lists/*
-RUN cargo install holochain --version 0.7.2 --locked \
- && cargo install holochain_cli --version 0.7.2 --locked \
+RUN cargo install holochain --version 0.7.3 --locked \
+ && cargo install holochain_cli --version 0.7.3 --locked \
  && cargo install holochain_http_gateway --version 0.4.2 --locked \
  && cargo install kitsune2_bootstrap_srv --version 0.5.4 --locked
 
