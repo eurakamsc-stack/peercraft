@@ -3,8 +3,8 @@
 // remembers the price before, to show it crossed out:
 //   POST /api/itemsale {store, secret, items: [{id, pct, until, was, now}]}   pct 0 = sale over
 //   GET  /api/itemsale  -> {idx: {product: {s: store, pct, until, was, now, wo?, no?}}}
-// was/now = card price before/after; wo/no = the same for listings whose first choice changes
-// the price. The old price is only shown while the listing still costs exactly "now".
+// was/now = card price before/after; wo/no = the same for listings whose choices change
+// the price (one entry per combination). The old price is only shown while the listing still costs exactly "now".
 // Signed with the shop's move secret. One KV value: "itemsales".
 const ID = /^[A-Za-z0-9_-]{20,120}$/;
 const PRICE = /^\d{1,9}(\.\d{1,2})?$/;
@@ -17,7 +17,7 @@ function clean(x, store) {
   if (!PRICE.test(x.was || "") || !PRICE.test(x.now || "") || Number(x.now) >= Number(x.was)) return null;
   if (!Number.isInteger(x.pct) || x.pct < 1 || x.pct > 90) return null;
   const out = { s: store, pct: x.pct, until: Number.isFinite(x.until) && x.until > 0 ? Math.round(x.until) : 0, was: x.was, now: x.now };
-  const list = v => Array.isArray(v) && v.length > 0 && v.length <= 60 && v.every(p => PRICE.test(p));
+  const list = v => Array.isArray(v) && v.length > 0 && v.length <= 1500 && v.every(p => p === "" || PRICE.test(p)); // "" = combination not sold
   if (list(x.wo) && list(x.no) && x.wo.length === x.no.length) { out.wo = x.wo; out.no = x.no; }
   return out;
 }

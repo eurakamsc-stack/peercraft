@@ -54,7 +54,7 @@ Also fill the rest of the listing form, but only from the seller's notes; leave 
 - price, shipping_price: numbers exactly as the notes give them (no currency sign). Never invent a price. If the notes give no price, leave price empty and put a short price idea in price_hint, clearly as an idea for the seller to decide (for example "Similar handmade sets often sell for 40-60"). Otherwise price_hint is "".
 - stock: how many are available, if the notes say. processing_days: days to prepare before shipping, if the notes say.
 - ships_to: two-letter country codes the notes name (e.g. "Canada and USA" gives CA, US). Empty when not given.
-- options: at most 2 choices the buyer picks (for example Length: 40 cm, 45 cm), only when the notes list them.
+- options: at most 3 choices the buyer picks (for example Length: 40 cm, 45 cm), only when the notes list them.
 - personalization: what the buyer should tell the seller, only when the notes say the item can be personalised.`;
 
 const CATEGORIES = ["jewelry", "ceramics", "candles", "textiles", "accessories", "home", "handmade_art", "clothing", "shoes", "bags", "bath", "books", "craft", "paper", "wedding", "kids", "toys", "pets", "electronics", "vintage", "other", "templates", "ebooks", "music", "fonts", "art", "courses"];
@@ -142,7 +142,7 @@ export async function aiListing(env, request, ensureStore) {
     price: num(out.price), price_hint: String(out.price_hint || "").slice(0, 200),
     shipping_price: num(out.shipping_price), stock: int(out.stock), processing_days: int(out.processing_days),
     ships_to: (out.ships_to || []).map(c => String(c).toUpperCase()).filter(c => /^[A-Z]{2}$/.test(c)).slice(0, 60),
-    options: (out.options || []).slice(0, 2).map(o => ({ name: String(o.name || "").slice(0, 40), values: (o.values || []).map(v => String(v).slice(0, 40)).filter(Boolean).slice(0, 30) })).filter(o => o.name && o.values.length),
+    options: (out.options || []).slice(0, 3).map(o => ({ name: String(o.name || "").slice(0, 40), values: (o.values || []).map(v => String(v).slice(0, 40)).filter(Boolean).slice(0, 70) })).filter(o => o.name && o.values.length),
     personalization: String(out.personalization || "").slice(0, 200),
     title: String(out.title || "").slice(0, 120),
     description: String(out.description || "").slice(0, 5000),

@@ -11,6 +11,7 @@ import { getLook, getLookImage, owns, saveLook, saveLookImage } from "./shoplook
 import { freshPreflight, overlayFromList, saveFresh, withFresh } from "./fresh.js";
 import { attrsPreflight, saveAttrs, getAttrs, attrsIndex } from "./attrs.js";
 import { itemSalePreflight, itemSales, saveItemSale } from "./itemsale.js";
+import { getOrderFile, saveOrderFile } from "./orderfile.js";
 import { movePreflight, movedMap, ownerMoves, shopKey, shopMove, shopMoved } from "./shopmove.js";
 import { fx } from "./fx.js";
 import { aiListing, aiPreflight, aiStatus } from "./ai.js";
@@ -266,6 +267,8 @@ export default {
     }
     if (url.pathname === "/api/shop/key" && request.method === "POST") return shopKey(env, request, id => storeExists(env, id));
     if (url.pathname === "/api/shop/move" && request.method === "POST") return shopMove(env, request, id => storeExists(env, id));
+    if (url.pathname === "/api/orderfile" && request.method === "POST") return saveOrderFile(env, request);
+    if (url.pathname.startsWith("/api/orderfile/") && request.method === "GET") return getOrderFile(env, url.pathname.slice(15));
     if (url.pathname === "/api/itemsale" && request.method === "OPTIONS") return itemSalePreflight();
     if (url.pathname === "/api/itemsale" && request.method === "POST") return saveItemSale(env, request, (st, sec) => owns(env, st, sec, id => storeExists(env, id)));
     if (url.pathname === "/api/itemsale" && request.method === "GET") return itemSales(env);
