@@ -18,6 +18,7 @@ import { mailPreflight, notifyConfirm, notifyInfo, notifyStart, notifyStop, orde
 import { checkOwner, filterList, loadMembers, memberInfo, ownerApi, shown, stripeWebhook } from "./members.js";
 import { noteDownload, ownerDownloads, tellNewShops } from "./downloads.js";
 import { noteOrder, ownerOverview } from "./overview.js";
+import { noteVisit, ownerVisits } from "./visits.js";
 import { founderJoin, founderSeats, ownerFounders } from "./founders.js";
 import { checkout, connectBegin, connectCallback, connectPreflight, connectStatus, connectStop, connectWebhook, paidOrders, paidStatus } from "./stripeconnect.js";
 import { seoPage, productImage, sitemap } from "./seo.js";
@@ -248,6 +249,8 @@ export default {
     if (url.pathname === "/api/stripe-webhook" && request.method === "POST") return stripeWebhook(env, request);
     if (url.pathname === "/api/owner") return ownerApi(env, request);
     if (url.pathname === "/api/owner/overview") return ownerOverview(env, request, r => checkOwner(env, r));
+    if (url.pathname === "/api/visit") return request.method === "POST" ? noteVisit(env, request).catch(() => new Response(null, { status: 204 })) : new Response("Method not allowed", { status: 405 });
+    if (url.pathname === "/api/owner/visits") return ownerVisits(env, request, r => checkOwner(env, r));
     if (url.pathname === "/api/owner/downloads") return ownerDownloads(env, request, r => checkOwner(env, r));
     if (url.pathname === "/api/owner/founders") return ownerFounders(env, request, r => checkOwner(env, r));
     if (url.pathname.startsWith("/api/shop/") && request.method === "OPTIONS") return movePreflight();

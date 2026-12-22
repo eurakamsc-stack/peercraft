@@ -156,6 +156,7 @@ footer .big{font-weight:800;font-size:clamp(60px,17.5vw,300px);letter-spacing:-.
 <main><aside id="toc"></aside><div class="body" id="body">__STATIC__</div></main>
 <footer><div class="big" aria-hidden="true">PeerCraft</div><div class="foot"><span>Built on Holochain</span><a href="/help/">Help</a><span>© 2026 PeerCraft</span></div></footer>
 <script src="/nav.js"></script>
+<script src="/visit.js" defer></script>
 <script>
 const KIND="__KIND__",UI=__UI__,D=__DATA__,MAIL="__MAIL__";
 document.getElementById(KIND==="terms"?"tT":"tP").setAttribute("aria-current","page");

@@ -94,6 +94,25 @@ edit('src/main/index.ts', "  ipcMain.handle('get-name-and-version', () => ({",
     app.exit(0);
   });
   ipcMain.handle('get-name-and-version', () => ({`);
+// index.ts: one PeerCraft at a time. Two starts at once trip over each other (the second one fails
+// on the logs folder) and would open the same data twice. A second start shows the open window.
+edit('src/main/index.ts', 'const KANGAROO_FILESYSTEM = KangarooFileSystem.connect(',
+  `if (!RUN_OPTIONS.profile) {
+  if (!app.requestSingleInstanceLock()) process.exit(0);
+  app.on('second-instance', () => {
+    if (IS_APP_QUITTING) return app.relaunch(); // still closing: open again once it is done
+    const win = MAIN_WINDOW ?? SPLASH_SCREEN_WINDOW;
+    if (!win || win.isDestroyed()) return;
+    if (win.isMinimized()) win.restore();
+    win.show();
+    win.focus();
+  });
+}
+
+const KANGAROO_FILESYSTEM = KangarooFileSystem.connect(`);
+// filesystem.ts: a missing default logs folder is nothing to stop for.
+edit('src/main/filesystem.ts', 'fs.rmdirSync(defaultLogsPath);',
+  'try { fs.rmdirSync(defaultLogsPath); } catch (e) { console.warn("Default logs folder not removed: ", e); }');
 const idx = fs.readFileSync('src/main/index.ts', 'utf-8');
 fs.writeFileSync('src/main/index.ts',
   "import { pcNetInfo, writePcNet, PcNet } from './pc-network';\nimport { registerPcAi } from './pc-ai';\nimport { registerPcCarry } from './pc-carry';\nimport { BINARIES_DIRECTORY as PC_BINARIES_DIRECTORY } from './const';\n" +
