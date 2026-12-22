@@ -268,6 +268,12 @@ export function plain<T>(v: T): T {
   return v;
 }
 
+// Reading a whole shop (with its photos) from the disk takes a while, and several parts of the
+// app ask for it at the same moment: they share one answer. Forgotten after 20 seconds and
+// after every save.
+const SHARE_MS = 20_000;
+let listings: { key: string; list: Promise<Item<Product>[]> } | undefined;
+
 export function api(client: AppClient) {
   // The desktop shell (Kangaroo) opens this window a moment before its zome call
   // signer is ready, so the first calls can fail with "signer undefined": retry those.
@@ -276,7 +282,7 @@ export function api(client: AppClient) {
     for (let i = 0; ; i++) {
       try {
         const out = (await client.callZome({ role_name: "marketplace", zome_name: "marketplace", fn_name, payload })) as T;
-        if (isWrite(fn_name)) saved();
+        if (isWrite(fn_name)) { listings = undefined; saved(); }
         return out;
       } catch (e: any) {
         const m = String(e?.message ?? e);
@@ -337,8 +343,18 @@ export function api(client: AppClient) {
     media,
     allProducts: async () => (await many<Product>(targets(await call<Link[]>("get_all_products")), "get_latest_product"))
       .filter(x => sameHash(x.author, client.myPubKey) || !isMoved(b64(x.value.store_hash))),
-    productsForStore: async (s: ActionHash) =>
-      many<Product>(targets(await call<Link[]>("get_products_for_store", s)), "get_latest_product"),
+    productsForStore: async (s: ActionHash) => {
+      const key = b64(s);
+      let kept = listings;
+      if (kept?.key !== key) {
+        const mine = { key, list: call<Link[]>("get_products_for_store", s).then(l => many<Product>(targets(l), "get_latest_product")) };
+        const forget = () => { if (listings === mine) listings = undefined; };
+        mine.list.then(() => setTimeout(forget, SHARE_MS), forget);
+        listings = kept = mine;
+      }
+      // Copies: the caller may sort the list or change a listing in a form.
+      return (await kept.list).map(p => ({ ...p, value: { ...p.value } }));
+    },
     setFile: (product_hash: ActionHash, f: OpenedFile) =>
       call<FileInfo>("set_product_file", { product_hash, file_name: f.file_name, mime: f.mime, data: f.data }),
     fileInfo: (h: ActionHash) => call<FileInfo | null>("get_my_product_file_info", h),

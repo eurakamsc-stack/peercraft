@@ -30,13 +30,6 @@
     if (store) {
       store = (await api.getStore(store.hash)) ?? store;
       products = await api.productsForStore(store.hash);
-      for (const p of products) if (!isPhysical(p.value)) hasFile[p.key] = !!(await api.fileInfo(p.hash).catch(() => null));
-      let sum = 0, n = 0;
-      for (const p of products) for (const r of await api.reviewsForProduct(p.hash).catch(() => [])) { sum += r.value.rating; n++; }
-      rating = { avg: n ? sum / n : 0, n };
-      const rl: typeof reviewList = [];
-      for (const p of products) for (const r of await api.reviewsForProduct(p.hash).catch(() => [])) rl.push({ title: p.value.title, rating: r.value.rating, comment: r.value.comment, time: r.time });
-      reviewList = rl;
     }
     const raw = (await api.mySales()).sort((a, b) => b.time - a.time);
     sales = await Promise.all(raw.map(async order => {
@@ -51,6 +44,12 @@
       unread = inbox.filter(k => !seenM.includes(k)).length;
       openReports = (await api.reportsAboutMe().catch(() => [])).filter(r => r.time > Date.now() - 30 * 864e5).length;
     } catch {}
+    // The rest fills in by itself: asking for each listing's file and reviews takes longer.
+    await Promise.all(products.filter(p => !isPhysical(p.value)).map(async p => { hasFile[p.key] = !!(await api.fileInfo(p.hash).catch(() => null)); }));
+    const rl = (await Promise.all(products.map(async p => (await api.reviewsForProduct(p.hash).catch(() => []))
+      .map(r => ({ title: p.value.title, rating: r.value.rating, comment: r.value.comment, time: r.time }))))).flat();
+    reviewList = rl;
+    rating = { avg: rl.length ? rl.reduce((n, r) => n + r.rating, 0) / rl.length : 0, n: rl.length };
   }
   load();
 
@@ -130,7 +129,7 @@
 </script>
 
 {#if !loaded}
-  <p class="muted">…</p>
+  <p class="muted">{$t("dashOpening")}</p>
 {:else if !store}
   <div class="empty">{$t("openShopFirst")} <div style="margin-top:14px"><button class="btn" onclick={() => go("editshop")}>{$t("openShop")}</button></div></div>
 {:else}
