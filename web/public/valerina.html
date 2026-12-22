@@ -23,7 +23,7 @@ img{display:block;max-width:100%}
 .menu-btn{top:18px;right:22px;background:none;border:0;font:inherit;font-weight:600;font-size:15px;cursor:pointer;padding:4px}
 
 /* menu overlay */
-.menu{position:fixed;inset:0;z-index:60;background:#000;color:#fff;display:flex;flex-direction:column;justify-content:space-between;padding:22px 26px 28px;transform:translateY(-100%);transition:transform .55s cubic-bezier(.7,0,.2,1)}
+.menu{position:fixed;inset:0;z-index:60;background:#000;color:#fff;display:flex;flex-direction:column;justify-content:space-between;padding:22px 26px 28px;overflow-y:auto;transform:translateY(-100%);transition:transform .55s cubic-bezier(.7,0,.2,1)}
 .menu.open{transform:none}
 .menu-top{display:flex;justify-content:space-between;font-weight:600;font-size:15px}
 .menu-top button{background:none;border:0;color:#fff;font:inherit;cursor:pointer}
@@ -130,6 +130,7 @@ footer .big{font-weight:800;font-size:clamp(60px,17.5vw,300px);letter-spacing:-.
     <a href="#how" data-t="m2">How it works</a>
     <a href="shop/" data-t="m3">Browse the shop</a>
     <a href="#sellers" data-t="m4">For sellers</a>
+    <a href="/start/" data-t="m7">Install</a>
     <a href="/pricing/" data-t="m6">Pricing</a>
     <a href="/faq/" data-t="m5">Questions</a>
   </nav>
@@ -206,6 +207,7 @@ footer .big{font-weight:800;font-size:clamp(60px,17.5vw,300px);letter-spacing:-.
       <li><b data-t="p3h">Free import help</b><span data-t="p3p">We help you move your listings from Etsy or another marketplace.</span></li>
     </ul>
     <a class="pill" href="#founders" data-founders>Download the app</a>
+    <a class="pill ghost" href="/start/" data-t="ins">How to install PeerCraft</a>
     <a class="pill ghost" href="https://forum.holochain.org/" target="_blank" rel="noopener" data-t="join">Say hello on the Holochain forum</a>
   </div>
 </section>

@@ -10,7 +10,7 @@
       join: "Join the list", wait: "Join the waitlist", left: "{n} of {t} seats left", full: "Full: you join the waitlist",
       ok: "You're on the list. We'll write to you soon with the app.", okWait: "You're on the waitlist for this category. We'll write to you when a seat opens.",
       again: "You're already on the list with this e-mail.", err: "Please write your name and a valid e-mail.", slow: "Too many tries. Please try again in an hour.",
-      fail: "Something went wrong. Please try again.", close: "Close", fine: "No spam. We only write to you about your seat.",
+      fail: "Something went wrong. Please try again.", close: "Close", fine: "No spam. We only write to you about your seat.", inst: "Already accepted? Install PeerCraft",
       c: { jewelry: "Jewelry", clothing: "Clothing", home: "Home & living", handmade_art: "Art & prints", bags: "Bags & purses", accessories: "Accessories",
         bath: "Bath & beauty", ceramics: "Ceramics", candles: "Candles", textiles: "Textiles", craft: "Craft supplies", paper: "Paper & party",
         wedding: "Weddings", kids: "Kids & baby", vintage: "Vintage", toys: "Toys & games", pets: "Pet supplies", shoes: "Shoes",
@@ -21,7 +21,7 @@
       join: "Listeye katıl", wait: "Bekleme listesine katıl", left: "{t} yerden {n} yer kaldı", full: "Dolu: bekleme listesine girersin",
       ok: "Listedesin. Yakında uygulamayla birlikte sana yazacağız.", okWait: "Bu kategorinin bekleme listesindesin. Yer açılınca sana yazacağız.",
       again: "Bu e-postayla zaten listedesin.", err: "Lütfen adını ve geçerli bir e-posta yaz.", slow: "Çok fazla deneme. Lütfen bir saat sonra tekrar dene.",
-      fail: "Bir şeyler ters gitti. Lütfen tekrar dene.", close: "Kapat", fine: "Spam yok. Sana yalnızca yerin hakkında yazarız.",
+      fail: "Bir şeyler ters gitti. Lütfen tekrar dene.", close: "Kapat", fine: "Spam yok. Sana yalnızca yerin hakkında yazarız.", inst: "Kabul edildin mi? PeerCraft'ı kur",
       c: { jewelry: "Takı", clothing: "Giyim", home: "Ev ve yaşam", handmade_art: "El yapımı sanat", bags: "Çanta ve cüzdan", accessories: "Aksesuar",
         bath: "Banyo ve güzellik", ceramics: "Seramik", candles: "Mum", textiles: "Tekstil", craft: "Hobi malzemeleri", paper: "Kırtasiye ve parti",
         wedding: "Düğün", kids: "Çocuk ve bebek", vintage: "Vintage", toys: "Oyun ve oyuncak", pets: "Evcil hayvan", shoes: "Ayakkabı",
@@ -32,7 +32,7 @@
       join: "Rejoindre la liste", wait: "Rejoindre la liste d'attente", left: "{n} places sur {t}", full: "Complet : vous rejoignez la liste d'attente",
       ok: "Vous êtes sur la liste. Nous vous écrirons bientôt avec l'application.", okWait: "Vous êtes sur la liste d'attente de cette catégorie. Nous vous écrirons dès qu'une place se libère.",
       again: "Vous êtes déjà sur la liste avec cet e-mail.", err: "Indiquez votre nom et un e-mail valide.", slow: "Trop d'essais. Réessayez dans une heure.",
-      fail: "Une erreur s'est produite. Réessayez.", close: "Fermer", fine: "Pas de spam. Nous vous écrivons seulement au sujet de votre place.",
+      fail: "Une erreur s'est produite. Réessayez.", close: "Fermer", fine: "Pas de spam. Nous vous écrivons seulement au sujet de votre place.", inst: "Déjà accepté ? Installer PeerCraft",
       c: { jewelry: "Bijoux", clothing: "Vêtements", home: "Maison et déco", handmade_art: "Art et impressions", bags: "Sacs", accessories: "Accessoires",
         bath: "Bain et beauté", ceramics: "Céramique", candles: "Bougies", textiles: "Textile", craft: "Fournitures créatives", paper: "Papeterie et fête",
         wedding: "Mariage", kids: "Enfants et bébés", vintage: "Vintage", toys: "Jeux et jouets", pets: "Animaux", shoes: "Chaussures",
@@ -61,6 +61,7 @@
 #pcf .m{margin-top:10px;font-size:14px;min-height:20px}
 #pcf .m.e{color:#b3261e}
 #pcf .fine{font-size:12px;color:#7a837f;margin-top:8px;text-align:center}
+#pcf .inst{display:block;text-align:center;margin-top:12px;font-size:14px;font-weight:600;color:#123a32}
 #pcf .done{text-align:center;padding:24px 4px 8px;font-size:17px;line-height:1.45}
 #pcf .done b{display:block;font-size:40px;margin-bottom:8px}`;
   const st = document.createElement("style"); st.textContent = css; document.head.appendChild(st);
@@ -79,7 +80,7 @@
 <label for="pcf-c">${esc(t.cat)}</label><select id="pcf-c" name="category"><option value="">${esc(t.pick)}</option>${CATS.map(k => `<option value="${k}">${esc(c[k])}</option>`).join("")}</select>
 <div class="s" id="pcf-s"></div>
 <label for="pcf-l">${esc(t.link)}</label><input id="pcf-l" name="link" maxlength="200" placeholder="instagram.com/…">
-<button class="go" type="submit">${esc(t.join)}</button><div class="m" id="pcf-m"></div><div class="fine">${esc(t.fine)}</div></form></div>`;
+<button class="go" type="submit">${esc(t.join)}</button><div class="m" id="pcf-m"></div><div class="fine">${esc(t.fine)}</div></form><a class="inst" href="/start/">${esc(t.inst)}</a></div>`;
     $(".x").addEventListener("click", close);
     $("#pcf-c").addEventListener("change", showSeat);
     $("form").addEventListener("submit", submit);
