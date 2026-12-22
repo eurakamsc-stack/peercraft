@@ -16,7 +16,7 @@ import { aiListing, aiPreflight, aiStatus } from "./ai.js";
 import { mailPreflight, notifyConfirm, notifyInfo, notifyStart, notifyStop, orderMails } from "./mail.js";
 import { checkOwner, filterList, loadMembers, memberInfo, ownerApi, shown, stripeWebhook } from "./members.js";
 import { founderJoin, founderSeats, ownerFounders } from "./founders.js";
-import { checkout, connectBegin, connectCallback, connectPreflight, connectStatus, connectStop, connectWebhook, paidStatus } from "./stripeconnect.js";
+import { checkout, connectBegin, connectCallback, connectPreflight, connectStatus, connectStop, connectWebhook, paidOrders, paidStatus } from "./stripeconnect.js";
 import { seoPage, productImage, sitemap } from "./seo.js";
 //  /api/member/<shop>, /api/stripe-webhook, /api/owner
 //               web showcase membership (see members.js).
@@ -226,6 +226,7 @@ export default {
     if (url.pathname === "/api/stripe/connect/webhook" && request.method === "POST") return connectWebhook(env, request);
     if (url.pathname.startsWith("/api/stripe/connect/") && request.method === "GET") return connectStatus(env, decodeURIComponent(url.pathname.slice(20)));
     if (url.pathname === "/api/stripe/checkout" && request.method === "POST") return checkout(env, request, (fn, x) => nodeCall(env, fn, x), url.origin);
+    if (url.pathname === "/api/stripe/paid-orders" && request.method === "POST") return paidOrders(env, request, (st, sec) => owns(env, st, sec, id => storeExists(env, id)));
     if (url.pathname.startsWith("/api/stripe/paid/") && request.method === "GET") return paidStatus(env, decodeURIComponent(url.pathname.slice(17)));
     if (url.pathname === "/api/stripe-webhook" && request.method === "POST") return stripeWebhook(env, request);
     if (url.pathname === "/api/owner") return ownerApi(env, request);

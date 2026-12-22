@@ -4,13 +4,14 @@
   import { checkPayment, orderTotal } from "../lib/eth";
   import { short } from "../lib/files";
   import { fill, t } from "../lib/i18n";
+  import { stripePaid } from "../lib/stripeconnect";
   import type { NetSettings } from "../lib/settings";
 
   let { api, net }: { api: Api; net: NetSettings } = $props();
 
   type Row = {
     order: Item<Order>; title: string; delivered: boolean; status: string; busy: boolean;
-    physical: boolean; paid: boolean; shipBy: number; address: string; contact: string; reports: Report[]; carrier: string; tracking: string; note: string;
+    physical: boolean; paid: boolean; stripe: boolean; shipBy: number; address: string; contact: string; reports: Report[]; carrier: string; tracking: string; note: string;
   };
   let rows: Row[] = $state([]);
   let loaded = $state(false);
@@ -19,6 +20,12 @@
   let auto = $state((() => { try { return localStorage.getItem("peercraft.auto") !== "0"; } catch { return true; } })());
   $effect(() => { try { localStorage.setItem("peercraft.auto", auto ? "1" : "0"); } catch {} });
 
+  // Orders the seller marked as paid by hand (kept on this computer).
+  let handPaid: Record<string, 1> = (() => { try { return JSON.parse(localStorage.getItem("peercraft.paidOrders") ?? "{}"); } catch { return {}; } })();
+  const saveHand = () => { try { localStorage.setItem("peercraft.paidOrders", JSON.stringify(handPaid)); } catch {} };
+  /** Paid on the shop's Stripe page: Stripe confirms these, the seller has nothing to check. */
+  const viaStripe = (o: Order) => o.method === "card" && !!o.web_ref && o.pay_note === "Stripe";
+
   async function load() {
     const stores = (await api.allStores()).filter((s: Item<Store>) => sameHash(s.author, api.me()));
     wallet = stores[0]?.value.wallet_address ?? "";
@@ -26,21 +33,27 @@
     const sales = (await api.mySales()).sort((a, b) => b.time - a.time);
     const reports = await api.reportsAboutMe().catch(() => [] as Item<Report>[]);
     const prev = Object.fromEntries(rows.map(r => [r.order.key, r]));
+    const ask = sales.map(s => s.value).filter(viaStripe).map(o => o.web_ref!);
+    const known = ask.length && stores[0] ? await stripePaid(stores[0].key, ask) : null;
+    const confirmed = new Set(known?.paid ?? []);
     rows = await Promise.all(sales.map(async order => {
       const rec = await api.latestProduct(order.value.product_hash).catch(() => null);
       const product = rec ? item<Product>(rec).value : null;
       const old = prev[order.key];
+      const stripe = !!order.value.web_ref && confirmed.has(order.value.web_ref);
+      const paid = old?.paid || stripe || !!handPaid[order.key];
+      const physical = isPhysical(product) || !!order.value.ship_to;
       return {
         order,
         title: product?.title ?? "…",
         delivered: await api.isDelivered(order.hash).catch(() => false),
         status: old?.status ?? "",
         busy: false,
-        physical: isPhysical(product) || !!order.value.ship_to,
+        physical,
         shipBy: shipByDate(order.time, product?.processing_days ?? 3),
-        paid: old?.paid ?? false,
+        paid, stripe: stripe || !!old?.stripe,
         reports: reports.filter(x => sameHash(x.value.order_hash, order.hash)).map(x => x.value),
-        address: old?.address ?? "",
+        address: old?.address || (paid && physical ? (await api.readShipTo(order.hash).catch(() => null)) ?? "" : ""),
         contact: old?.contact ?? (order.value.contact ? (await api.readContact(order.hash).catch(() => null)) ?? "" : ""),
         carrier: old?.carrier ?? "",
         tracking: old?.tracking ?? "",
@@ -49,6 +62,8 @@
     }));
     loaded = true;
     if (auto) for (const r of rows) if (!r.delivered && !r.paid && isHotOrder(r.order.value)) await verify(r);
+    // Digital files paid on Stripe go out by themselves.
+    if (auto) for (const r of rows) if (!r.delivered && !r.physical && r.stripe) await confirmPaid(r);
   }
 
   /** The same transaction may only pay for one order. */
@@ -87,6 +102,7 @@
     try {
       if (r.physical) {
         r.paid = true;
+        if (!r.stripe) { handPaid[r.order.key] = 1; saveHand(); }
         r.address = (await api.readShipTo(r.order.hash).catch(() => null)) ?? "";
       } else {
         await api.deliver(r.order.hash);
@@ -97,6 +113,9 @@
     } catch (e: any) { r.status = e?.message ?? String(e); }
     r.busy = false;
   }
+
+  function markByHand(r: Row) { if (!viaStripe(r.order.value) || confirm($t("sureByHand"))) confirmPaid(r); }
+  function undoPaid(r: Row) { delete handPaid[r.order.key]; saveHand(); r.paid = false; }
 
   function amount(o: Order) {
     if (!isHotOrder(o)) return `${fiatTotal(o.price_fiat ?? "", o.quantity || 1, o.shipping_fiat ?? "", o.discount_percent || o.bundle_percent || 0, o.sale_percent ?? 0)} ${o.currency ?? ""}`;
@@ -205,7 +224,7 @@
     <label>{$t("oShipBy")}<select bind:value={when}>
       <option value="all">{$t("all")}</option><option value="late">{$t("kLate")}</option><option value="today">{$t("oToday")}</option>
       <option value="tomorrow">{$t("oTomorrow")}</option><option value="week">{$t("oWeek")}</option></select></label>
-    <label>{$t("payWith").replace("?", "")}<select bind:value={how}>
+    <label>{$t("oPayment")}<select bind:value={how}>
       <option value="all">{$t("all")}</option><option value="card">{$t("mCard")}</option><option value="paypal">{$t("mPaypal")}</option>
       <option value="cash">{$t("mCash")}</option><option value="hot">{$t("mHot")}</option></select></label>
     <label>{$t("oStage")}<select bind:value={stage}>
@@ -229,7 +248,7 @@
 {:else if !shown.length}<div class="empty">{$t("noMatch")}</div>
 {:else}
   <div class="scroll"><table>
-    <thead><tr><th>{$t("title")}</th><th>{$t("total")}</th><th>{$t("buyer")}</th><th>{$t("payWith").replace("?", "")}</th><th></th></tr></thead>
+    <thead><tr><th>{$t("title")}</th><th>{$t("total")}</th><th>{$t("oBuyer")}</th><th>{$t("oPayment")}</th><th></th></tr></thead>
     {#each groups as g}
     <tbody>
       {#if g.label}<tr class="grp" class:late={g.late}><th colspan="5">{$t("oShipBy")} {g.label}{#if g.late} · {$t("kLate")}{/if} ({g.rows.length})</th></tr>{/if}
@@ -267,7 +286,8 @@
               {#if r.status}<div class="small err">{r.status}</div>{/if}
             {:else if r.paid}
               <div class="ship">
-                <span class="ok">✓ {$t("paidShip")}</span>
+                <span class="ok">✓ {$t(r.stripe ? "paidStripe" : "paidShip")}</span>
+                {#if !r.stripe && !isHotOrder(r.order.value)}<div class="muted small">{$t("markedByYou")} <button class="link" onclick={() => undoPaid(r)}>{$t("undoPaid")}</button></div>{/if}
                 <div class="small"><b>{$t("shipTo")}</b><pre>{r.address || "…"}</pre></div>
                 <input placeholder={$t("carrier")} bind:value={r.carrier} maxlength="100" />
                 <input placeholder={$t("tracking")} bind:value={r.tracking} maxlength="200" />
@@ -275,7 +295,10 @@
                 <button class="btn" disabled={r.busy} onclick={() => ship(r)}>{$t("markShipped")}</button>
                 {#if r.status}<div class="small err">{r.status}</div>{/if}
               </div>
-            {:else if !isHotOrder(r.order.value)}<button class="ghost" disabled={r.busy} onclick={() => confirmPaid(r)}>{$t("markPaid")}</button>
+            {:else if !isHotOrder(r.order.value)}
+              <b class="unpaid">{$t("notPaidYet")}</b>
+              <div class="muted small">{$t(viaStripe(r.order.value) ? "stripeTells" : "checkMoney")}</div>
+              <button class={viaStripe(r.order.value) ? "link" : "ghost"} disabled={r.busy} onclick={() => markByHand(r)}>{$t("markPaid")}</button>
               {#if r.status}<div class="small err">{r.status}</div>{/if}
             {:else}<button class="ghost" disabled={r.busy} onclick={() => verify(r)}>{$t("check")}</button>
               {#if r.status}<div class="small err">{r.status}</div>{/if}{/if}
@@ -288,6 +311,7 @@
 {/if}
 
 <style>
+  .unpaid { color: var(--bad); }
   .pers { white-space: pre-wrap; }
   .stagesel { width: auto; margin-top: 6px; padding: 4px 8px; font-size: 13px; }
   .stagebox { display: flex; gap: 10px; align-items: end; margin-bottom: 16px; flex-wrap: wrap; }

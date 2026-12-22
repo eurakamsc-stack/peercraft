@@ -29,3 +29,17 @@ export async function stripeDisconnect(storeId: string): Promise<boolean> {
     return r.ok;
   } catch { return false; }
 }
+/** Which of my website orders (by web_ref) has Stripe confirmed as paid? null = could not ask. */
+export async function stripePaid(storeId: string, refs: string[]): Promise<{ connected: boolean; paid: string[] } | null> {
+  const out = { connected: false, paid: [] as string[] };
+  try {
+    for (let i = 0; i < Math.max(refs.length, 1); i += 40) {
+      const r = await fetch(`${SITE}/api/stripe/paid-orders`, { method: "POST", headers: { "content-type": "application/json" },
+        body: JSON.stringify({ store: storeId, secret: moveSecret(), refs: refs.slice(i, i + 40) }) });
+      if (!r.ok) return null;
+      const j = await r.json();
+      out.connected = !!j.connected; out.paid.push(...(j.paid ?? []));
+    }
+    return out;
+  } catch { return null; }
+}

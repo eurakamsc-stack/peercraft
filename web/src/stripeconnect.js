@@ -10,7 +10,9 @@
 //   Redirect URI in Stripe: https://peer-craft.com/api/stripe/connect/callback
 //
 // KV (MEMBERS): cstate:<state> = store (15 min) · stripeacct:<store> = {acct, at} · paid:<sha(code)> = {at}
+// · paidref:<web_ref>:<acct> = {at} (what the seller's app looks up)
 import { verify } from "./members.js";
+import { orderRef } from "./orderref.js";
 
 const ID = /^[A-Za-z0-9_-]{20,120}$/;
 const CODE = /^[0-9a-f]{32,128}$/;
@@ -134,6 +136,9 @@ export async function connectWebhook(env, request) {
   if ((ev.type === "checkout.session.completed" || ev.type === "checkout.session.async_payment_succeeded") && o.payment_status === "paid" && o.metadata && o.metadata.peercraft) {
     for (const c of String(o.metadata.codes || "").split(",").filter(x => /^[0-9a-f]{32,64}$/.test(x)))
       await env.MEMBERS.put("paid:" + (await sha(c)), JSON.stringify({ at: Date.now() }), { expirationTtl: 400 * 86400 });
+    // Per Stripe account: a payment made to some other shop's account must never mark this shop's order.
+    if (/^acct_[A-Za-z0-9]+$/.test(ev.account || "")) for (const c of String(o.metadata.codes || "").split(",").filter(x => /^[0-9a-f]{32,64}$/.test(x)))
+      await env.MEMBERS.put(`paidref:${orderRef(c)}:${ev.account}`, JSON.stringify({ at: Date.now() }), { expirationTtl: 400 * 86400 });
   }
   return json({ ok: true });
 }
@@ -142,4 +147,16 @@ export async function connectWebhook(env, request) {
 export async function paidStatus(env, code) {
   if (!CODE.test(code || "")) return json({ error: "bad request" }, 400);
   return json({ paid: !!(await env.MEMBERS.get("paid:" + (await sha(code.slice(0, 64))))) });
+}
+
+// POST /api/stripe/paid-orders {store, secret, refs:[web_ref]} -> {connected, paid:[web_ref]}
+// The seller's app asks which of its website orders Stripe has confirmed as paid.
+export async function paidOrders(env, request, owns) {
+  let b; try { b = await request.json(); } catch { return json({ error: "bad request" }, 400); }
+  if (!b || !ID.test(b.store || "") || !(await owns(b.store, b.secret))) return json({ error: "not your shop" }, 403);
+  const refs = (Array.isArray(b.refs) ? b.refs : []).filter(x => /^[0-9a-f]{64}$/.test(x)).slice(0, 40);
+  const a = await env.MEMBERS.get("stripeacct:" + b.store, { type: "json" });
+  if (!a || !a.acct) return json({ connected: false, paid: [] });
+  const hit = await Promise.all(refs.map(r => env.MEMBERS.get(`paidref:${r}:${a.acct}`)));
+  return json({ connected: true, paid: refs.filter((_, i) => hit[i]) });
 }
