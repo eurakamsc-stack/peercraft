@@ -58,7 +58,18 @@ export async function loadAttrs(productId: string, storeId: string): Promise<Att
     return j && j.a && j.store === storeId ? (j.a as Attrs) : {};
   } catch { return {}; }
 }
+// Texts typed before (care, manufacturer address…) are offered again in the next listing.
+const TYPED = "peercraft.attrTyped";
+export const typedBefore = (k: string): string[] => { try { return JSON.parse(localStorage.getItem(TYPED) || "{}")[k] ?? []; } catch { return []; } };
+function rememberTyped(a: Attrs) {
+  try {
+    const all: Record<string, string[]> = JSON.parse(localStorage.getItem(TYPED) || "{}") ?? {};
+    for (const [k, v] of Object.entries(a)) if (D.fields[k]?.t === "text" && typeof v === "string") all[k] = [v, ...(all[k] ?? []).filter(x => x !== v)].slice(0, 12);
+    localStorage.setItem(TYPED, JSON.stringify(all));
+  } catch {}
+}
 export async function saveAttrs(storeId: string, productId: string, a: Attrs): Promise<void> {
+  rememberTyped(a);
   await fetch(`${SITE}/api/attrs`, { method: "POST", headers: { "content-type": "application/json" },
     body: JSON.stringify({ store: storeId, product: productId, secret: moveSecret(), a }) }).then(r => { if (r.ok) saved(); }).catch(() => {});
 }

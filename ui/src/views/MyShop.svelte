@@ -5,6 +5,9 @@
 <script lang="ts">
   import AttrFields from "./AttrFields.svelte";
   import PersEdit from "./PersEdit.svelte";
+  import OptLists from "./OptLists.svelte";
+  import { emptyOwn, readOwn, writeOwn } from "../lib/ownnotes";
+  import { parsePers } from "../lib/pers";
   import { itemSale, keepSales, makeSale, ownSales, restoreOwnSales, untouched, withoutSale, withSale, type ItemSale } from "../lib/itemsale";
   import { cleanAttrs, loadAttrs, optPhotos, packOptPhotos, saveAttrs, type Attrs } from "../lib/attrs";
   import PolicyTabs from "./PolicyTabs.svelte";
@@ -102,6 +105,9 @@
   function copyListing(pr: Item<Product>) {
     editProduct(pr);
     editingProduct = null;
+    // The details (and photo per choice) come from the site a moment later: put them in the copy too.
+    const turn = formTurn;
+    loadAttrs(b64(pr.hash), b64(store!.hash)).then(a => { if (formTurn === turn && !editingProduct) takeAttrs(a); });
     p.title = (p.title + " " + $t("copySuffix")).slice(0, 120);
   }
   const togglePick = (k: string) => { picked = picked.includes(k) ? picked.filter(x => x !== k) : [...picked, k]; };
@@ -155,6 +161,18 @@
   let more = $state(emptyMore());
   let sub = $state("");
   let attrs = $state<Attrs>({});
+  // The seller's own notes (stock code, packed weight and size): lib/ownnotes.ts.
+  let own = $state(emptyOwn());
+  // Goes up each time the form is filled or emptied, so a late answer can't land in another listing.
+  let formTurn = 0;
+  // Questions asked on the shop's other listings, to use again with one click.
+  let askedBefore = $derived([...new Set(products.flatMap(x => [x.value.personalization ?? "", ...(x.value.extra_personalization ?? []).map(f => f.prompt)]).map(x => x.trim()).filter(Boolean))]
+    .filter(q => q !== more.pers.trim() && !more.persExtra.some(f => f.prompt.trim() === q)));
+  function askAgain(q: string) {
+    if (!q) return;
+    if (!more.pers.trim()) more.pers = q;
+    else if (more.persExtra.length < 4) more.persExtra = [...more.persExtra, { prompt: q, required: false }];
+  }
   // Photo per choice: null = off; o = which option, m = value -> photo (data URL).
   let optPics = $state<{ o: number; m: Record<string, string> } | null>(null);
   let picValues = $derived(optPics ? valuesOf(optPics.o) : []);
@@ -245,7 +263,7 @@
   }
 
   // Drafts and shipping profiles live on this computer only (no network change needed).
-  type Draft = { id: string; kind: "digital" | "physical"; p: ReturnType<typeof emptyProduct>; ship: typeof ship; opts: typeof opts; more?: ReturnType<typeof emptyMore>; saved: number };
+  type Draft = { id: string; kind: "digital" | "physical"; p: ReturnType<typeof emptyProduct>; ship: typeof ship; opts: typeof opts; more?: ReturnType<typeof emptyMore>; sub?: string; attrs?: Attrs; own?: ReturnType<typeof emptyOwn>; saved: number };
   type ShipProfile = { name: string; shipping_fiat: string; shipping_hot: string; ships_to: string; processing_days: string };
   const readLS = <T,>(k: string, d: T): T => { try { return JSON.parse(localStorage.getItem(k) || "null") ?? d; } catch { return d; } };
   const writeLS = (k: string, v: unknown) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e: any) { msg = $t("draftTooBig"); } };
@@ -264,7 +282,8 @@
   let draftMsg = $state("");
   function saveDraft() {
     const id = draftId ?? `d${Date.now()}`;
-    const d: Draft = { id, kind, p: $state.snapshot(p), ship: $state.snapshot(ship), opts: $state.snapshot(opts), more: $state.snapshot(more), saved: Date.now() };
+    const d: Draft = { id, kind, p: $state.snapshot(p), ship: $state.snapshot(ship), opts: $state.snapshot(opts), more: $state.snapshot(more),
+      sub, attrs: { ...($state.snapshot(attrs) as Attrs), ...(optPics ? packOptPhotos(optPics.o, $state.snapshot(optPics.m), picValues, listingPhotos) : { optph: "" }) }, own: $state.snapshot(own), saved: Date.now() };
     drafts = [d, ...drafts.filter(x => x.id !== id)];
     writeLS("peercraft.drafts", drafts);
     draftId = id;
@@ -274,6 +293,7 @@
   function openDraft(d: Draft) {
     cancelEdit(); pFile = null;
     kind = d.kind; p = { ...emptyProduct(), ...d.p }; ship = Object.assign({ shipping_extra_fiat: "0", rates: [] }, d.ship); opts = d.opts.map(o => ({ ...o })); more = { ...emptyMore(), ...(d.more ?? {}) };
+    sub = d.sub ?? ""; takeAttrs({ ...(d.attrs ?? {}) }); own = { ...emptyOwn(), ...(d.own ?? {}) };
     draftId = d.id; formOpen = true; window.scrollTo({ top: 0 });
   }
   function dropDraft(id: string) {
@@ -487,7 +507,7 @@
     opts = [0, 1].map(i => ({ name: v.options?.[i]?.name ?? "", values: (v.options?.[i]?.values ?? []).join(", ") }));
     const vals = v.options?.[0]?.values ?? [];
     sub = subOfTags(v.tags) || guessSub(v.category, v.title, v.tags);
-    attrs = {}; optPics = null;
+    attrs = {}; optPics = null; formTurn++; own = readOwn(b64(pr.hash));
     loadAttrs(b64(pr.hash), b64(store!.hash)).then(a => { if (editingProduct === pr) takeAttrs(a); });
     more = { tags: (v.tags ?? []).filter(x => !x.startsWith("sub:")).join(", "), pers: v.personalization ?? "", persReq: !!v.personalization_required,
       persExtra: (v.extra_personalization ?? []).map(f => ({ ...f })),
@@ -501,7 +521,7 @@
     editingProduct = null;
     p = { ...emptyProduct(), category: p.category };
     opts = [{ name: "", values: "" }, { name: "", values: "" }];
-    more = emptyMore(); sub = ""; attrs = {}; optPics = null;
+    more = emptyMore(); sub = ""; attrs = {}; optPics = null; own = emptyOwn(); formTurn++;
     video = null; hasVideo = false;
   }
 
@@ -608,8 +628,10 @@
         if (sameAsProfile) m[b64(h)] = prof!.name; else delete m[b64(h)];
         writeLS("peercraft.shipProfileOf", m);
       };
+      const ownNote = $state.snapshot(own);
       if (editingProduct) {
         rememberProfile(editingProduct.hash);
+        writeOwn(b64(editingProduct.hash), ownNote, ch);
         const latest = await api.latestProduct(editingProduct.hash);
         await api.updateProduct(editingProduct.hash, latest?.signed_action.hashed.hash ?? editingProduct.hash, value);
         if (kind === "digital" && pFile) await api.setFile(editingProduct.hash, await readFile(pFile));
@@ -618,6 +640,7 @@
       } else {
         const created = await api.createProduct(value);
         rememberProfile(created.hash);
+        writeOwn(b64(created.hash), ownNote, ch);
         if (kind === "digital" && pFile) await api.setFile(created.hash, await readFile(pFile));
         if (video) await api.setVideo(created.hash, video);
         const a = attrsToSave(value.category);
@@ -1013,7 +1036,7 @@
   <nav class="crumbs"><button class="link" onclick={closeForm}>{$t("listings")}</button> › <span>{editingProduct ? editingProduct.value.title : $t("newListing")}</span></nav>
   <h1 class="ftitle">{editingProduct ? $t("editProduct") : $t("newListing")}</h1>
   <div class="ftabs" role="tablist">
-    {#each [["f-photos", "tabPhotos"], ["f-about", "tabAbout"], ["f-options", "options"], ["f-price", "tabPrice"], ["f-ship", kind === "physical" ? "tabShipping" : "file"], ["f-settings", "tabSettings"]] as [id, label]}
+    {#each [["f-photos", "tabPhotos"], ["f-about", "tabAbout"], ["f-options", "options"], ["f-price", "tabPrice"], ["f-ship", kind === "physical" ? "tabShipping" : "file"], ["f-own", "ownT"], ["f-settings", "tabSettings"]] as [id, label]}
       <button role="tab" onclick={() => document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" })}>{$t(label as any)}</button>
     {/each}
   </div>
@@ -1075,6 +1098,7 @@
           <input bind:value={o.name} maxlength="40" placeholder={i === 0 ? $t("optNamePh1") : $t("optNamePh2")} aria-label={$t("optName")} />
           <input bind:value={o.values} placeholder={i === 0 ? "40 cm, 45 cm, 50 cm" : $t("optValsPh2")} aria-label={$t("optValues")} />
         </div>
+        <OptLists category={p.category} use={(name, values) => { o.name = name; o.values = values.join(", "); }} />
       {/each}
       {#if firstChoices.length && opts[0].name.trim()}
         <div class="checks">
@@ -1118,6 +1142,10 @@
         </div>
       {/if}
       <h3>{$t("persTitle")}</h3>
+      {#if askedBefore.length && (!more.pers.trim() || more.persExtra.length < 4)}
+        <label class="half">{$t("persAgain")}<select value="" onchange={e => { askAgain(e.currentTarget.value); e.currentTarget.value = ""; }}>
+          <option value="">{$t("attrPick")}</option>{#each askedBefore as q (q)}<option value={q}>{parsePers(q).text || q}</option>{/each}</select></label>
+      {/if}
       <PersEdit bind:value={more.pers} label={$t("persLabel")} placeholder={$t("persPh")} />
       {#if more.pers.trim()}<label class="check"><input type="checkbox" bind:checked={more.persReq} /> {$t("persReq")}</label>
         {#each more.persExtra as f, i}
@@ -1187,6 +1215,32 @@
         </div>
       {/if}
     </section>
+    <section class="fcard" id="f-own">
+      <h2>{$t("ownT")}</h2>
+      <p class="muted small">{$t("ownHelp")}</p>
+      <label class="half">{$t("ownSku")}<input bind:value={own.sku} maxlength="60" placeholder={$t("ownSkuPh")} /></label>
+      {#if firstChoices.length && opts[0].name.trim()}
+        <details class="ownby" open={Object.keys(own.by).length > 0}>
+          <summary>{fill($t("ownBy"), opts[0].name.trim())}</summary>
+          <table class="vary"><tbody>
+            {#each firstChoices as c (c)}<tr><td>{c}</td><td><input bind:value={own.by[c]} maxlength="60" aria-label={`${c} ${$t("ownSku")}`} /></td></tr>{/each}
+          </tbody></table>
+        </details>
+      {/if}
+      {#if kind === "physical"}
+        <div class="ownrow">
+          <label>{$t("ownW")}<input bind:value={own.w} inputmode="decimal" /></label>
+          <label>{$t("ownUnit")}<select bind:value={own.wu}>{#each ["g", "kg", "oz", "lb"] as u}<option value={u}>{u}</option>{/each}</select></label>
+        </div>
+        <div class="ownrow">
+          <label>{$t("ownL")}<input bind:value={own.l} inputmode="decimal" /></label>
+          <label>{$t("ownB")}<input bind:value={own.b} inputmode="decimal" /></label>
+          <label>{$t("ownH")}<input bind:value={own.h} inputmode="decimal" /></label>
+          <label>{$t("ownUnit")}<select bind:value={own.su}>{#each ["cm", "mm", "in"] as u}<option value={u}>{u}</option>{/each}</select></label>
+        </div>
+      {/if}
+      <label>{$t("ownNote")}<textarea bind:value={own.note} rows="2" maxlength="1000" placeholder={$t("ownNotePh")}></textarea></label>
+    </section>
     <section class="fcard" id="f-settings">
       <h2>{$t("tabSettings")}</h2>
       {#if store.value.sections?.length}
@@ -1249,6 +1303,8 @@
   .logo { width: 84px; height: 84px; border-radius: 50%; object-fit: cover; }
   .bannerprev { width: 100%; aspect-ratio: 4 / 1; object-fit: cover; border-radius: 12px; }
   .optph { margin: 14px 0; }
+  .ownby { margin: 4px 0 10px; } .ownby summary { cursor: pointer; }
+  .ownrow { display: flex; flex-wrap: wrap; gap: 12px; } .ownrow label { flex: 1 1 110px; max-width: 170px; }
   .oprow { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--line); }
   .oprow b { min-width: 110px; overflow-wrap: anywhere; }
   .opbtn { padding: 0; width: 52px; height: 52px; border: 2px solid var(--line); border-radius: 8px; overflow: hidden; background: none; cursor: pointer; }

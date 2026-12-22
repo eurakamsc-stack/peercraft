@@ -1,6 +1,6 @@
 <script lang="ts">
   // "Details" part of the listing form: fields change with the category (lib/attrs.ts).
-  import { fieldsFor, fieldName, valueName, UNITS, type Attrs } from "../lib/attrs";
+  import { fieldsFor, fieldName, valueName, typedBefore, UNITS, type Attrs } from "../lib/attrs";
   import { t, lang, fill } from "../lib/i18n";
   let { category, sub, attrs = $bindable() }: { category: string; sub: string; attrs: Attrs } = $props();
   // "What it is" for subcategory Other has its own box under the subcategory list.
@@ -35,8 +35,9 @@
       <div class="af" class:wide={f.t === "many" || f.t === "yes" || f.t === "text"}>
         <span class="al" id={"al-" + k}>{fieldName(f, $lang)}{#if f.t === "many" && (f.max ?? 0) < (f.v?.length ?? 0)} <small class="muted">({fill($t("attrUpTo"), f.max ?? 1)})</small>{/if}</span>
         {#if f.t === "text"}
-          <input aria-labelledby={"al-" + k} value={(attrs[k] as string) ?? ""} oninput={e => (attrs[k] = e.currentTarget.value)} maxlength="200" list={f.sug ? "sug-" + k : undefined} />
-          {#if f.sug}<datalist id={"sug-" + k}>{#each f.sug as s}<option value={s}></option>{/each}</datalist>{/if}
+          {@const sug = [...new Set([...typedBefore(k), ...(f.sug ?? [])])]}
+          <input aria-labelledby={"al-" + k} value={(attrs[k] as string) ?? ""} oninput={e => (attrs[k] = e.currentTarget.value)} maxlength="200" list={sug.length ? "sug-" + k : undefined} />
+          {#if sug.length}<datalist id={"sug-" + k}>{#each sug as s}<option value={s}></option>{/each}</datalist>{/if}
         {:else if f.t === "one"}
           <select aria-labelledby={"al-" + k} value={(attrs[k] as string) ?? ""} onchange={e => (attrs[k] = e.currentTarget.value)}>
             <option value="">{$t("attrPick")}</option>

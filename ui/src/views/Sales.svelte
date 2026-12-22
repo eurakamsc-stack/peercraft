@@ -1,10 +1,11 @@
 <script lang="ts">
   import type { Api, Item, Order, Product, Report, Store } from "../lib/api";
-  import { fiatTotal, isHotOrder, item, methodKey, sameHash, isPhysical, shipByDate, markShippedAt } from "../lib/api";
+  import { b64, fiatTotal, isHotOrder, item, methodKey, sameHash, isPhysical, shipByDate, markShippedAt } from "../lib/api";
   import { checkPayment, orderTotal } from "../lib/eth";
   import { short } from "../lib/files";
   import { fill, t } from "../lib/i18n";
   import { stripePaid } from "../lib/stripeconnect";
+  import { packText, readOwn, skuFor } from "../lib/ownnotes";
   import type { NetSettings } from "../lib/settings";
 
   let { api, net }: { api: Api; net: NetSettings } = $props();
@@ -14,6 +15,11 @@
     physical: boolean; paid: boolean; stripe: boolean; shipBy: number; address: string; contact: string; reports: Report[]; carrier: string; tracking: string; note: string;
   };
   let rows: Row[] = $state([]);
+  // The seller's private notes on the listing (stock code, packed weight and size, where it is kept).
+  function ownLine(r: Row) {
+    const o = readOwn(b64(r.order.value.product_hash)), sku = skuFor(o, r.order.value.choices ?? []);
+    return { text: [sku, packText(o), o.note].filter(Boolean).join(" · ") };
+  }
   let loaded = $state(false);
   let hasShop = $state(false);
   let wallet = $state("");
@@ -253,8 +259,9 @@
     <tbody>
       {#if g.label}<tr class="grp" class:late={g.late}><th colspan="5">{$t("oShipBy")} {g.label}{#if g.late} · {$t("kLate")}{/if} ({g.rows.length})</th></tr>{/if}
       {#each g.rows as r (r.order.key)}
+        {@const own = ownLine(r)}
         <tr>
-          <td>{r.title}<div class="muted small">{$t("oOrdered")} {new Date(r.order.time).toLocaleDateString()}{#if r.physical && open(r)} · {$t("oShipBy")} {fmtDay(r.shipBy)}{/if}</div>
+          <td>{r.title}{#if own.text}<div class="small">{own.text}</div>{/if}<div class="muted small">{$t("oOrdered")} {new Date(r.order.time).toLocaleDateString()}{#if r.physical && open(r)} · {$t("oShipBy")} {fmtDay(r.shipBy)}{/if}</div>
             {#each r.reports as rep}<div class="small err">⚑ {$t(("r_" + rep.reason) as any)}: {rep.message}</div>{/each}
             {#if open(r) && stages.length}
               <select class="stagesel" aria-label={$t("oStage")} value={stageOf[r.order.key] ?? ""} onchange={e => { const v = (e.currentTarget as HTMLSelectElement).value; if (v) stageOf[r.order.key] = v; else delete stageOf[r.order.key]; stageOf = { ...stageOf }; }}>
