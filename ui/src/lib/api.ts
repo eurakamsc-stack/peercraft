@@ -1,4 +1,5 @@
 import { isWrite, saved } from "./toast";
+import { isSitePayLink } from "./stripeconnect";
 import { isMoved } from "./movekey";
 import { freshProduct, freshStore } from "./fresh";
 import type { ActionHash, AgentPubKey, AppClient, Link, Record } from "@holochain/client";
@@ -127,7 +128,8 @@ export const isHotOrder = (o: Order) => !o.method || o.method === "hot";
 export function methodsFor(s: Store | undefined | null, p: Product): Method[] {
   if (!s) return [];
   const out: Method[] = [];
-  if (s.card_link && p.price_fiat) out.push("card");
+  // Stripe connected without a card link: card payment happens on the website (see stripeconnect.ts).
+  if (s.card_link && !isSitePayLink(s.card_link) && p.price_fiat) out.push("card");
   if (s.paypal_me && p.price_fiat) out.push("paypal");
   if (s.pickup && p.price_fiat && p.kind === "physical") out.push("cash");
   if (s.wallet_address && p.price_hot) out.push("hot");

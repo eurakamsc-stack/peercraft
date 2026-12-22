@@ -1,19 +1,23 @@
 <script lang="ts">
   // Settings > Payments: connect the shop's own Stripe so buyers pay the exact total by card.
+  import { untrack } from "svelte";
   import { t } from "../lib/i18n";
   import { stripeConnect, stripeDisconnect, stripeStatus, type StripeStatus } from "../lib/stripeconnect";
-  let { storeId, hasLink = true }: { storeId: string; hasLink?: boolean } = $props();
+  // cardLink: saves (true) or removes (false) the shop's website card link, so buyers see "Card".
+  let { storeId, hasLink = true, cardLink }: { storeId: string; hasLink?: boolean; cardLink: (on: boolean) => Promise<void> } = $props();
   let st = $state<StripeStatus | null>(null);
   let busy = $state(false), opened = $state(false), err = $state(false);
-  const check = async () => { busy = true; st = await stripeStatus(storeId); busy = false; };
-  $effect(() => { if (storeId) check(); });
+  const check = async () => { busy = true; st = await stripeStatus(storeId);
+    if (st?.connected && !hasLink) { err = false; try { await cardLink(true); } catch { err = true; } }
+    busy = false; };
+  $effect(() => { if (storeId) untrack(check); });
   async function connect() {
     busy = true; err = false;
     opened = await stripeConnect(storeId); err = !opened; busy = false;
   }
   async function stop() {
     if (!confirm($t("scStopAsk"))) return;
-    busy = true; await stripeDisconnect(storeId); await check();
+    busy = true; if (await stripeDisconnect(storeId)) await cardLink(false).catch(() => {}); await check();
   }
 </script>
 
@@ -26,7 +30,7 @@
     <p class="muted small">{$t("scSoon")}</p>
   {:else if st.connected}
     <p class="ok">✓ {$t("scConnected")}</p>
-    {#if !hasLink}<p class="err small">{$t("scNeedLink")}</p>{/if}
+    {#if err}<p class="err small">{$t("scNoCard")} <button class="link" onclick={check} disabled={busy}>{$t("scCheck")}</button></p>{/if}
     <button class="link danger" onclick={stop} disabled={busy}>{$t("scStop")}</button>
   {:else}
     <div class="row">

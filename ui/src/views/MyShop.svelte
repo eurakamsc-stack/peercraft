@@ -29,6 +29,7 @@
   import { emptyLook, loadLook, saveLook, type Look } from "../lib/look";
   import StripeConnect from "./StripeConnect.svelte";
   import TaxSettings from "./TaxSettings.svelte";
+  import { isSitePayLink, sitePayLink } from "../lib/stripeconnect";
   import { taxProblem, type TaxInfo } from "../lib/tax";
   import ShopPage from "./ShopPage.svelte";
 
@@ -575,6 +576,15 @@
   }
 
 
+  // Stripe connected (or disconnected): only the card link changes, the rest of the form stays unsaved.
+  async function cardLink(on: boolean) {
+    if (!store || (!on && !isSitePayLink(store.value.card_link))) return;
+    const latest = await api.latestStoreRecord(store.hash), old = (latest ? item<Store>(latest)?.value : null) ?? store.value;
+    const v = { ...old, currency: old.currency || "USD", card_link: on ? old.card_link || sitePayLink(store.key) : isSitePayLink(old.card_link) ? "" : old.card_link };
+    await api.updateStore(store.hash, latest?.signed_action.hashed.hash ?? store.hash, v);
+    store = { ...store, value: v }; s.card_link = v.card_link ?? "";
+  }
+
   async function saveStore() {
     msg = ""; okMsg = "";
     if (store && part === "pay") { const tp = taxProblem(taxInfo); if (tp) { msg = $t(tp as any); return; } }
@@ -828,8 +838,8 @@
     {#if !store || part === "all"}<h2 class="sub">{$t("payTo")}</h2>{/if}
     <p class="muted small">{$t("payToNote")}</p>
     {#if !(s.wallet_address.trim() || s.card_link.trim() || s.paypal_me.trim() || s.pickup.trim())}<p class="needpay">{$t("payLater")}</p>{/if}
-    {#if store}<StripeConnect storeId={store.key} hasLink={!!s.card_link.trim()} />{/if}
-    <label>{$t("cardLink")}<input bind:value={s.card_link} placeholder="https://buy.stripe.com/…" spellcheck="false" /></label>
+    {#if store}<StripeConnect storeId={store.key} hasLink={!!s.card_link.trim()} {cardLink} />{/if}
+    <label>{$t("cardLink")}<input value={isSitePayLink(s.card_link) ? "" : s.card_link} oninput={e => (s.card_link = e.currentTarget.value || (store && isSitePayLink(store.value.card_link) ? store.value.card_link! : ""))} placeholder="https://buy.stripe.com/…" spellcheck="false" /></label>
     {#if store}
       <label class="inl"><input type="checkbox" bind:checked={klarna} disabled={!s.card_link.trim()} /> {$t("klarnaOn")}</label>
       <details class="small"><summary>{$t("klarnaHow")}</summary>

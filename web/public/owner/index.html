@@ -138,9 +138,9 @@ async function fapi(body) {
 const invite = r => {
   const tr = r.lang === 'tr', fr = r.lang === 'fr';
   const sub = tr ? 'PeerCraft kurucu satıcı yerin hazır' : fr ? 'Votre place de vendeur fondateur PeerCraft' : 'Your PeerCraft founding seller seat';
-  const body = tr ? `Merhaba ${r.name},\n\nPeerCraft kurucu satıcılarından biri oldun: dükkânın ömür boyu ücretsiz.\n\nUygulamayı buradan indir: https://peer-craft.com/download\n\nTek ricamız dükkânını ayda bir Instagram veya Pinterest'te paylaşman ve PeerCraft'ı etiketlemen.\n\nSevgiler,\nÖzge`
-    : fr ? `Bonjour ${r.name},\n\nVous faites partie des vendeurs fondateurs de PeerCraft : votre boutique est gratuite à vie.\n\nTéléchargez l'application ici : https://peer-craft.com/download\n\nNotre seule demande : partagez votre boutique sur Instagram ou Pinterest une fois par mois en identifiant PeerCraft.\n\nÀ bientôt,\nÖzge`
-    : `Hi ${r.name},\n\nYou're one of PeerCraft's founding sellers: your shop is free for life.\n\nDownload the app here: https://peer-craft.com/download\n\nOur only ask: share your shop on Instagram or Pinterest once a month and tag PeerCraft.\n\nWarmly,\nÖzge`;
+  const body = tr ? `Merhaba ${r.name},\n\nPeerCraft kurucu satıcılarından biri oldun: dükkânın ömür boyu ücretsiz.\n\nUygulamayı indirme ve dükkân açma adımları burada: https://peer-craft.com/start/\n\nTek ricamız dükkânını ayda bir Instagram veya Pinterest'te paylaşman ve PeerCraft'ı etiketlemen.\n\nSevgiler,\nÖzge`
+    : fr ? `Bonjour ${r.name},\n\nVous faites partie des vendeurs fondateurs de PeerCraft : votre boutique est gratuite à vie.\n\nLe téléchargement et les étapes sont ici : https://peer-craft.com/start/\n\nNotre seule demande : partagez votre boutique sur Instagram ou Pinterest une fois par mois en identifiant PeerCraft.\n\nÀ bientôt,\nÖzge`
+    : `Hi ${r.name},\n\nYou're one of PeerCraft's founding sellers: your shop is free for life.\n\nDownload the app and follow the steps here: https://peer-craft.com/start/\n\nOur only ask: share your shop on Instagram or Pinterest once a month and tag PeerCraft.\n\nWarmly,\nÖzge`;
   return 'mailto:' + encodeURIComponent(r.email) + '?subject=' + encodeURIComponent(sub) + '&body=' + encodeURIComponent(body);
 };
 const safeLink = l => { if (!l) return '–'; const u = /^https?:\/\//i.test(l) ? l : l.startsWith('@') ? 'https://instagram.com/' + l.slice(1) : 'https://' + l; return /^https:\/\/[^\s]+$/i.test(u) || /^http:\/\/[^\s]+$/i.test(u) ? `<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(l)}</a>` : esc(l); };

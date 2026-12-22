@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { isSitePayLink } from "../lib/stripeconnect";
   import PersAsk from "./PersAsk.svelte";
   import { answeredBoxes, type BuyerFile } from "../lib/orderdetails";
   import { keepFiles } from "../lib/filebox";
@@ -91,6 +92,8 @@
   let shippingHot = $derived(physical ? product.value.shipping_hot || "0" : "");
   let total = $derived(orderTotal(product.value.price_hot, physical ? qty : 1, shippingHot));
   // Paid personalization can only be added to a card, PayPal or pickup price.
+  // The shop takes cards through Stripe on the website only.
+  let siteCard = $derived(!!store && isSitePayLink(store.value.card_link) && !!product.value.price_fiat && !store.value.vacation);
   let methods = $derived(methodsFor(store?.value, product.value).filter(m => m !== "hot" || !persPaid));
   let method = $state<Method | "">("");
   $effect(() => { if (!method || !methods.includes(method as Method)) method = methods[0] ?? ""; });
@@ -298,18 +301,19 @@
       {#if physical && !soldOut}
         <label class="field">{$t("quantity")}<select bind:value={qty}>{#each Array.from({ length: maxQty }, (_, i) => i + 1) as n}<option value={n}>{n}</option>{/each}</select></label>
       {/if}
-      {#if methods.length}<p class="muted small">{$t("payAccepted")}: {methods.map(m => $t(methodKey(m) as any)).join(", ")}</p>{:else if store}<p class="vac">{$t("noPayYet")}</p>{/if}
+      {#if methods.length}<p class="muted small">{$t("payAccepted")}: {methods.map(m => $t(methodKey(m) as any)).join(", ")}</p>{:else if store && !siteCard}<p class="vac">{$t("noPayYet")}</p>{/if}
+      {#if siteCard}<a class="btn cta" href={`https://peer-craft.com/shop/p/${product.key}`} target="_blank" rel="noreferrer">{$t("paySite")} ↗</a>{/if}
       {#if canCart && !soldOut}
         <button class="btn cta" onclick={toCart} disabled={!store || !choicesOk || !persOk}>{$t("addToCart")}</button>
         {#if added}<p class="ok">✓ {$t("addedToCart")} <button class="more" onclick={viewCart}>{$t("viewCart")}</button></p>{/if}
         <button class="ghost wide" onclick={() => (buying = true)} disabled={!store || !methods.length || !choicesOk || !persOk}>{$t("buyNow")}</button>
       {:else}
-        <button class="btn cta" onclick={() => (buying = true)} disabled={!store || soldOut || !methods.length || !choicesOk || !persOk}>{soldOut ? $t("soldOut") : $t("buy")}</button>
+        {#if methods.length || !siteCard}<button class="btn cta" onclick={() => (buying = true)} disabled={!store || soldOut || !methods.length || !choicesOk || !persOk}>{soldOut ? $t("soldOut") : $t("buy")}</button>{/if}
       {/if}
       {#if choicesOk && notSold}<p class="muted small">{$t("comboNotSold")}</p>{:else if soldOut}<RestockAsk productId={product.key} {mine} />{/if}
       {#if favOffer}<p class="offer">♥ {fill($t("offerFav"), favOffer.percent)} <code>{favOffer.code}</code></p>{/if}
       {#if store?.value.bundles?.length}<p class="small muted">{store.value.bundles.map(b => b.min_items ? fill($t("bundleItems"), b.min_items, b.percent) : fill($t("bundleAmount"), `${b.min_amount} ${cur}`, b.percent)).join(" · ")}</p>{/if}
-      {#if options.length && !choicesOk}<p class="muted small">{$t("pickOptions")}</p>{/if}
+      {#if options.length && !choicesOk && methods.length}<p class="muted small">{$t("pickOptions")}</p>{/if}
       {#if !persOk && choicesOk}<p class="muted small">{$t("persNeeded")}</p>{/if}
       <button class="ghost wide" onclick={() => (asking = !asking)}>{$t("askSeller")}</button>
       {#if store?.value.custom_orders}<button class="ghost wide" onclick={() => { asking = true; question = fill($t("customAsk"), product.value.title); }}>{$t("customReq")}</button>{/if}

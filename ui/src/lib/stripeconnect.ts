@@ -3,6 +3,11 @@
 import { moveSecret } from "./movekey";
 const SITE = "https://peer-craft.com";
 
+/** A shop with Stripe connected needs no card link of its own: this one (its page on the website,
+ *  where buyers pay by card) is saved in its place, so that the card option shows. */
+export const sitePayLink = (storeId: string) => `${SITE}/shop/s/${storeId}?pay=card`;
+export const isSitePayLink = (link: string | undefined) => !!link && link.startsWith(`${SITE}/shop/s/`);
+
 export type StripeStatus = { ready: boolean; connected: boolean };
 
 export async function stripeStatus(storeId: string): Promise<StripeStatus | null> {

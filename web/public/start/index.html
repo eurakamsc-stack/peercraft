@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Open your shop · PeerCraft</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600&display=swap">
+<style>
+:root{--ink:#111;--soft:#5f5f5f;--line:#e6e6e3;--card:#f2f1ee;--brand:#ff5b1f}
+*{box-sizing:border-box}
+body{margin:0;background:#fff;color:var(--ink);font:17px/1.6 "Inter Tight",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+a{color:inherit}
+:focus-visible{outline:3px solid #1f3fbf;outline-offset:2px}
+header{border-bottom:1px solid var(--line)}
+.logo{text-decoration:none;font-weight:600;font-size:24px;letter-spacing:-.04em}.logo span{color:var(--brand)}
+select{font:inherit;font-size:14px;border:1px solid #d6d6d6;border-radius:99px;padding:8px 12px;background:#fff}
+main{max-width:1080px;margin:0 auto;padding:56px max(16px,2.4vw) 80px;display:grid;grid-template-columns:220px 1fr;gap:56px}
+h1{font-weight:600;font-size:clamp(36px,5vw,60px);letter-spacing:-.04em;line-height:1;margin:0 0 16px}
+.intro{grid-column:1/-1}.intro p{color:var(--soft);max-width:60ch;margin:0}
+aside{position:sticky;top:24px;align-self:start;display:flex;flex-direction:column;gap:2px}
+aside a{text-decoration:none;padding:8px 12px;border-radius:10px;color:var(--soft)}
+aside a:hover{background:var(--card);color:var(--ink)}
+section{padding-bottom:40px;margin-bottom:40px;border-bottom:1px solid var(--line);scroll-margin-top:24px}
+section:last-child{border-bottom:0}
+h2{font-weight:600;font-size:28px;letter-spacing:-.03em;margin:0 0 18px}
+ol{margin:0;padding-left:1.3em;max-width:66ch}ol li{margin-bottom:12px}ol li::marker{font-weight:600}
+p.t{max-width:66ch;margin:0 0 12px}
+.note{background:var(--card);border-radius:16px;padding:18px 22px;max-width:66ch}
+@media (max-width:760px){main{grid-template-columns:1fr;gap:24px}aside{position:static;flex-direction:row;flex-wrap:wrap}}
+
+.os{display:flex;gap:8px;margin:0 0 20px}.os button{font:inherit;border:1px solid #d6d6d6;background:#fff;border-radius:99px;padding:9px 20px;cursor:pointer}.os button[aria-pressed=true]{background:#111;color:#fff;border-color:#111}
+.btn{display:inline-block;background:#111;color:#fff;text-decoration:none;border-radius:99px;padding:14px 26px;font-weight:600;margin:0 0 24px}
+.note{margin:18px 0 0}figure{margin:22px 0 0;max-width:460px}figcaption{color:var(--soft);font-size:14px;margin-bottom:8px}
+.dlg{background:#0a5fb4;color:#fff;border-radius:10px;padding:24px;display:grid;gap:18px}.dlg b{font-weight:500;font-size:22px;line-height:1.25}.dlg div{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.dlg u{font-size:16px}.dlg i{font-style:normal;border:2px solid #fff;padding:7px 20px}.dlg em{font-style:normal;background:#fff;color:#111;border-radius:99px;padding:3px 12px;font-size:14px}
+[hidden]{display:none!important}main{grid-template-columns:1fr;max-width:820px;gap:40px}
+</style>
+</head>
+<body>
+<header id="pchead"></header>
+<main>
+  <div class="intro"><h1 data-t="h1"></h1><p data-t="lead"></p></div>
+  <div>
+    <section><h2 data-t="n1"></h2>
+      <div class="os"><button type="button" data-os="win" data-t="win"></button><button type="button" data-os="mac" data-t="mac"></button></div>
+      <div id="win"><a class="btn" href="/download?os=win" data-t="dw"></a><ol data-l="w"></ol>
+        <figure><figcaption data-t="pic"></figcaption><div class="dlg"><b data-t="p1"></b><div><u data-t="p2"></u><em>← <span data-t="p4"></span></em></div><div><i data-t="p3"></i><em>← <span data-t="p5"></span></em></div></div></figure>
+        <p class="note" data-t="why"></p></div>
+      <div id="mac" hidden><a class="btn" href="/download?os=mac" data-t="dm"></a><ol data-l="m"></ol><p class="note" data-t="mwhy"></p></div>
+    </section>
+    <section><h2 data-t="n2"></h2><ol data-l="s"></ol></section>
+    <section><h2 data-t="n3"></h2><ol data-l="g"></ol></section>
+    <section><h2 data-t="n4"></h2><p class="t" data-t="help"></p></section>
+  </div>
+</main>
+<script src="/nav.js"></script>
+<script>
+// Sent to accepted sellers (owner page, invitation e-mail). English, French and Turkish.
+const T={
+"en": {
+"h1": "Open your shop",
+"lead": "From download to your first item. It takes about 20 minutes. If you get stuck, write to us and tell us what you see on the screen.",
+"n1": "1. Install PeerCraft",
+"win": "Windows",
+"mac": "Mac",
+"dw": "Download for Windows",
+"dm": "Download for Mac",
+"w": [
+"Press the button above. The file goes to your Downloads folder.",
+"If your browser says the file is not commonly downloaded, choose Keep.",
+"Open the file. Windows may show a blue window: \"Windows protected your PC\". Click More info, then Run anyway.",
+"If Windows asks about network access, choose Allow. Your shop needs it to reach buyers.",
+"PeerCraft opens by itself. The first start can take a minute or two. Next time, use the PeerCraft icon on your desktop."
+],
+"why": "Why the blue window? PeerCraft is new, and Windows does not know its maker yet. Only continue if you downloaded the file from peer-craft.com. If you do not see Run anyway, stop and write to us.",
+"m": [
+"You need a Mac with an Apple chip (M1 or newer). It does not work on older Intel Macs yet.",
+"Press the button above, open the file and drag PeerCraft into Applications.",
+"Open PeerCraft. Your Mac will say it cannot check the app. Close that message.",
+"Open System Settings, then Privacy & Security. Scroll down and press Open Anyway next to PeerCraft, then confirm."
+],
+"mwhy": "Your Mac asks because PeerCraft is new and not registered with Apple yet. Only continue if you downloaded the file from peer-craft.com.",
+"pic": "What the blue window looks like (drawing)",
+"p1": "Windows protected your PC",
+"p2": "More info",
+"p3": "Run anyway",
+"p4": "First click here",
+"p5": "Then here",
+"n2": "2. Set up your shop",
+"s": [
+"PeerCraft opens in the Shop Manager. Press Open your shop and enter your shop name.",
+"Go to Finances, then Payment settings, and press Connect my Stripe. Sign in to Stripe or open a free account there. Come back and press I connected it, check. Card payments now go straight to you.",
+"Go to Listings and press Add a listing: photos, title, price, stock and shipping fee.",
+"Already selling somewhere else? Bring your items with one file: Listings, then the import button.",
+"Your items usually reach peer-craft.com within a few minutes."
+],
+"n3": "3. Good to know",
+"g": [
+"Your shop lives on your computer. Open PeerCraft at least once a day so new orders reach you.",
+"Make a backup: Settings, Options, Backup. If your computer breaks, your shop comes back from that file.",
+"PeerCraft takes no commission. Stripe charges its own card fee.",
+"The app is in English and Turkish for now."
+],
+"n4": "Stuck?",
+"help": "Write to info@aillo.ca and tell us which step you are on. A photo of your screen helps."
+},
+"fr": {
+"h1": "Ouvrir votre boutique",
+"lead": "Du téléchargement à votre premier article. Comptez environ 20 minutes. Si vous êtes bloqué, écrivez-nous et dites-nous ce que vous voyez à l'écran.",
+"n1": "1. Installer PeerCraft",
+"win": "Windows",
+"mac": "Mac",
+"dw": "Télécharger pour Windows",
+"dm": "Télécharger pour Mac",
+"w": [
+"Cliquez sur le bouton ci-dessus. Le fichier arrive dans votre dossier Téléchargements.",
+"Si votre navigateur dit que le fichier n'est pas souvent téléchargé, choisissez Conserver.",
+"Ouvrez le fichier. Windows peut afficher une fenêtre bleue : « Windows a protégé votre ordinateur ». Cliquez sur Informations complémentaires, puis sur Exécuter quand même.",
+"Si Windows pose une question sur l'accès au réseau, choisissez Autoriser. Votre boutique en a besoin pour joindre les acheteurs.",
+"PeerCraft s'ouvre tout seul. Le premier démarrage peut prendre une minute ou deux. Ensuite, utilisez l'icône PeerCraft sur votre bureau."
+],
+"why": "Pourquoi cette fenêtre bleue ? PeerCraft est nouveau et Windows ne connaît pas encore son éditeur. Continuez seulement si vous avez téléchargé le fichier sur peer-craft.com. Si vous ne voyez pas Exécuter quand même, arrêtez-vous et écrivez-nous.",
+"m": [
+"Il faut un Mac avec une puce Apple (M1 ou plus récent). Les anciens Mac Intel ne sont pas encore pris en charge.",
+"Cliquez sur le bouton ci-dessus, ouvrez le fichier et glissez PeerCraft dans Applications.",
+"Ouvrez PeerCraft. Votre Mac dira qu'il ne peut pas vérifier l'application. Fermez ce message.",
+"Ouvrez Réglages Système, puis Confidentialité et sécurité. Descendez et cliquez sur Ouvrir quand même à côté de PeerCraft, puis confirmez."
+],
+"mwhy": "Votre Mac pose la question car PeerCraft est nouveau et n'est pas encore enregistré auprès d'Apple. Continuez seulement si vous avez téléchargé le fichier sur peer-craft.com.",
+"pic": "La fenêtre bleue (dessin)",
+"p1": "Windows a protégé votre ordinateur",
+"p2": "Informations complémentaires",
+"p3": "Exécuter quand même",
+"p4": "Cliquez d'abord ici",
+"p5": "Puis ici",
+"n2": "2. Préparer votre boutique",
+"s": [
+"PeerCraft s'ouvre sur le Shop Manager. Cliquez sur Open your shop et indiquez le nom de votre boutique.",
+"Allez dans Finances, puis Payment settings, et cliquez sur Connect my Stripe. Connectez-vous à Stripe ou ouvrez-y un compte gratuit. Revenez et cliquez sur I connected it, check. Les paiements par carte vous arrivent alors directement.",
+"Allez dans Listings et cliquez sur Add a listing : photos, titre, prix, stock et frais de port.",
+"Vous vendez déjà ailleurs ? Apportez vos articles avec un seul fichier : Listings, puis le bouton d'importation.",
+"Vos articles arrivent en général sur peer-craft.com en quelques minutes."
+],
+"n3": "3. Bon à savoir",
+"g": [
+"Votre boutique est sur votre ordinateur. Ouvrez PeerCraft au moins une fois par jour pour recevoir vos commandes.",
+"Faites une sauvegarde : Settings, Options, Backup. Si votre ordinateur tombe en panne, votre boutique revient grâce à ce fichier.",
+"PeerCraft ne prend aucune commission. Stripe facture ses propres frais de carte.",
+"L'application est pour l'instant en anglais et en turc."
+],
+"n4": "Bloqué ?",
+"help": "Écrivez à info@aillo.ca et dites-nous à quelle étape vous êtes. Une photo de votre écran nous aide."
+},
+"tr": {
+"h1": "Dükkânını aç",
+"lead": "İndirmeden ilk ürününe kadar her şey burada. Yaklaşık 20 dakika sürer. Takılırsan bize yaz ve ekranda ne gördüğünü söyle.",
+"n1": "1. PeerCraft'ı kur",
+"win": "Windows",
+"mac": "Mac",
+"dw": "Windows için indir",
+"dm": "Mac için indir",
+"w": [
+"Yukarıdaki düğmeye bas. Dosya, İndirilenler klasörüne gelir.",
+"Tarayıcın bu dosyanın sık indirilmediğini söylerse Sakla'yı seç.",
+"Dosyayı aç. Windows mavi bir pencere gösterebilir: \"Windows kişisel bilgisayarınızı korudu\". Önce Ek bilgi'ye, sonra Yine de çalıştır'a bas.",
+"Windows ağ erişimi sorarsa İzin ver'i seç. Dükkânının alıcılara ulaşması için gerekir.",
+"PeerCraft kendiliğinden açılır. İlk açılış bir iki dakika sürebilir. Sonraki sefer masaüstündeki PeerCraft simgesini kullan."
+],
+"why": "Mavi pencere neden çıkıyor? PeerCraft yeni ve Windows onu yapanı henüz tanımıyor. Sadece dosyayı peer-craft.com'dan indirdiysen devam et. Yine de çalıştır yazısını görmüyorsan dur ve bize yaz.",
+"m": [
+"Apple çipli bir Mac gerekir (M1 veya daha yenisi). Eski Intel Mac'lerde henüz çalışmıyor.",
+"Yukarıdaki düğmeye bas, dosyayı aç ve PeerCraft'ı Uygulamalar'a sürükle.",
+"PeerCraft'ı aç. Mac'in uygulamayı denetleyemediğini söyler. O mesajı kapat.",
+"Sistem Ayarları'nı, sonra Gizlilik ve Güvenlik'i aç. Aşağı in, PeerCraft'ın yanındaki Yine de Aç'a bas ve onayla."
+],
+"mwhy": "Mac'in bunu soruyor çünkü PeerCraft yeni ve Apple'a henüz kayıtlı değil. Sadece dosyayı peer-craft.com'dan indirdiysen devam et.",
+"pic": "Mavi pencere böyle görünür (çizim)",
+"p1": "Windows kişisel bilgisayarınızı korudu",
+"p2": "Ek bilgi",
+"p3": "Yine de çalıştır",
+"p4": "Önce buraya bas",
+"p5": "Sonra buraya",
+"n2": "2. Dükkânını hazırla",
+"s": [
+"PeerCraft, Mağaza yöneticisi sayfasıyla açılır. Mağazanı aç'a bas ve dükkânının adını yaz.",
+"Finans'a, sonra Ödeme ayarları'na gir ve Stripe hesabımı bağla'ya bas. Stripe'a giriş yap ya da orada ücretsiz hesap aç. Geri dönüp Bağladım, kontrol et'e bas. Kart ödemeleri artık doğrudan sana gelir.",
+"Ürünler'e gir ve Ürün ekle'ye bas: fotoğraf, başlık, fiyat, stok ve kargo ücreti.",
+"Başka yerde satış yapıyor musun? Ürünlerini tek dosyayla getir: Ürünler, sonra aktarma düğmesi.",
+"Ürünlerin genelde birkaç dakika içinde peer-craft.com'a ulaşır."
+],
+"n3": "3. Bilmen iyi olur",
+"g": [
+"Dükkânın senin bilgisayarında durur. Yeni siparişler sana ulaşsın diye PeerCraft'ı günde en az bir kez aç.",
+"Yedek al: Ayarlar, Seçenekler, Yedekleme. Bilgisayarın bozulursa dükkânın o dosyadan geri gelir.",
+"PeerCraft komisyon almaz. Stripe kendi kart ücretini keser.",
+"Uygulama şimdilik Türkçe ve İngilizce."
+],
+"n4": "Takıldın mı?",
+"help": "info@aillo.ca adresine yaz ve hangi adımda olduğunu söyle. Ekranının fotoğrafı işimize yarar."
+}
+};
+function set(l){const t=T[l]||T.en;document.documentElement.lang=T[l]?l:"en";
+document.querySelectorAll("[data-t]").forEach(e=>{e.textContent=t[e.dataset.t]});
+document.querySelectorAll("[data-l]").forEach(e=>{e.replaceChildren(...t[e.dataset.l].map(x=>{const li=document.createElement("li");li.textContent=x;return li}))});
+document.title=t.h1+" · PeerCraft"}
+function os(o){for(const x of ["win","mac"]){document.getElementById(x).hidden=x!==o;document.querySelector('[data-os="'+x+'"]').setAttribute("aria-pressed",x===o)}}
+document.querySelectorAll("[data-os]").forEach(b=>b.addEventListener("click",()=>os(b.dataset.os)));
+os(/Mac/.test(navigator.platform)?"mac":"win");
+pcHeader(document.getElementById("pchead"),"",set);
+</script>
+<script src="/visit.js" defer></script>
+</body>
+</html>
