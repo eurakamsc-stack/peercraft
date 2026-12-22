@@ -39,7 +39,7 @@ nav button.on{background:#3a2419;color:#ff9a6e;border-color:#d9501f}.logo{color:
 .ok{color:#6fc38c}.no{color:#f08a8a}.state{background:#16291d;color:#7fce9a}.state.bad{background:#341a1a;color:#f29b9b}
 .trial,.new{background:#1b2742;color:#9dbcff}.active,.accepted{background:#16291d;color:#7fce9a}.free{background:#2c1d3d;color:#cba6f7}
 .canceled,.wait{background:#33260f;color:#e8b860}.expired{background:#341a1a;color:#f29b9b}.rejected{background:#2b2825;color:#aaa39a}
-.bars{display:flex;align-items:flex-end;gap:3px;height:140px;margin-top:18px;border-bottom:1px solid #3b3631}.bars i{flex:1;background:#d9501f;border-radius:3px 3px 0 0;min-height:0}.bax{display:flex;justify-content:space-between;font-size:12px;color:#9b948b;padding-top:6px}
+.bars{display:flex;align-items:flex-end;gap:3px;height:140px;margin-top:18px;border-bottom:1px solid #3b3631}.bars i{flex:1;max-width:60px;background:#d9501f;border-radius:3px 3px 0 0;min-height:0}.bax{display:flex;justify-content:space-between;font-size:12px;color:#9b948b;padding-top:6px}
 .vcols{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:0 14px}.vcols h2{margin:0 0 6px}.vcols td:last-child{text-align:right;font-weight:600}
 </style></head><body><main>
 <div class="top"><span class="logo">peer<b>craft</b></span><span class="tag">Yönetim</span></div>
@@ -216,10 +216,10 @@ const PG = {home: 'Ana sayfa', shop: 'Mağaza', product: 'Ürün sayfası', stor
 function vshow(v) {
   if (!v) { $('#vk').innerHTML = '<span class="muted">Ziyaret sayıları şu an alınamadı.</span>'; return; }
   $('#vk').innerHTML = [['Bugün', v.today], ['Son 7 gün', v.week], ['Son 30 gün', v.month], ['Toplam', v.total]].map(([k, x]) => `<div><b>${esc(x)}</b><span class="muted">${esc(k)}</span></div>`).join('');
-  const day = s => new Date(s + 'T12:00').toLocaleDateString('tr-TR', {day: 'numeric', month: 'long'}), max = Math.max(1, ...v.days.map(x => x.n));
-  $('#vbars').innerHTML = v.days.map(x => `<i style="height:${Math.round(x.n / max * 100)}%" title="${esc(day(x.day))}: ${x.n}"></i>`).join('');
+  const day = s => new Date(s + 'T12:00').toLocaleDateString('tr-TR', {day: 'numeric', month: 'long'}), list = v.days.filter(x => x.day >= '2026-12-22'), max = Math.max(1, ...list.map(x => x.n)); // counting began that day
+  $('#vbars').innerHTML = list.map(x => `<i style="height:${Math.round(x.n / max * 100)}%" title="${esc(day(x.day))}: ${x.n}"></i>`).join('');
   $('#vbars').setAttribute('aria-label', `Son 30 gün, en yüksek gün ${max} ziyaret`);
-  if (v.days.length) $('#vax').innerHTML = `<span>${esc(day(v.days[0].day))}</span><span>Bugün</span>`;
+  if (list.length) $('#vax').innerHTML = (list.length > 1 ? `<span>${esc(day(list[0].day))}</span>` : '') + `<span>Bugün, ${esc(day(list.at(-1).day))}</span>`;
   const rows = (id, list, f) => { $(id).innerHTML = list.map(r => `<tr><td>${esc(f(r.k))}</td><td>${esc(r.n)}</td></tr>`).join('') || '<tr><td class="muted">Henüz ziyaret yok.</td></tr>'; };
   rows('#vsrc', v.sources, k => k === '' ? 'Doğrudan (adresi yazan, uygulamadan gelen)' : k === 'other' ? 'Diğer' : k);
   rows('#vcty', v.countries, land); rows('#vpg', v.pages, k => PG[k] || k);
