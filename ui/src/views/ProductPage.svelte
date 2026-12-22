@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { parsePers, persChoices } from "../lib/pers";
   import { itemSale, loadItemSales } from "../lib/itemsale";
   import { showPrice, approxPrice, viewCur } from "../lib/fx";
   import RestockAsk from "./RestockAsk.svelte";
@@ -283,11 +284,13 @@
       {/each}
       {#if product.value.personalization}
         <label class="field">{$t("persTitle")}{#if !product.value.personalization_required} <span class="muted small">({$t("optional")})</span>{/if}
-          <span class="muted small">{product.value.personalization}</span>
-          <textarea rows="2" bind:value={pers} maxlength="500"></textarea></label>
+          <span class="muted small">{parsePers(product.value.personalization).text}</span>
+          {#if persChoices(product.value.personalization, $lang)}<select bind:value={pers}><option value="">{$t("choose")}</option>{#each persChoices(product.value.personalization, $lang) ?? [] as c}<option value={c.value}>{c.label}</option>{/each}</select>
+          {:else}<textarea rows="2" bind:value={pers} maxlength="500"></textarea>{/if}</label>
         {#each product.value.extra_personalization ?? [] as f, i}
-          <label class="field">{f.prompt}{#if !f.required} <span class="muted small">({$t("optional")})</span>{/if}
-            <textarea rows="2" bind:value={persX[i]} maxlength="500"></textarea></label>
+          <label class="field">{parsePers(f.prompt).text || $t("persTitle")}{#if !f.required} <span class="muted small">({$t("optional")})</span>{/if}
+            {#if persChoices(f.prompt, $lang)}<select bind:value={persX[i]}><option value={undefined}>{$t("choose")}</option>{#each persChoices(f.prompt, $lang) ?? [] as c}<option value={c.value}>{c.label}</option>{/each}</select>
+            {:else}<textarea rows="2" bind:value={persX[i]} maxlength="500"></textarea>{/if}</label>
         {/each}
       {/if}
       {#if physical && !soldOut}

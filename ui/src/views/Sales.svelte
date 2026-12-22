@@ -264,7 +264,7 @@
           <td>{amount(r.order.value)}
             {#if r.physical}<div class="muted small">× {r.order.value.quantity ?? 1}</div>{/if}
             {#if r.order.value.choices?.length}<div class="choice">{r.order.value.choices.join(" · ")}</div>{/if}
-            {#if r.order.value.personalization}<div class="choice pers">✎ {[r.order.value.personalization, ...(r.order.value.extra_personalization ?? []).filter(Boolean)].join(" · ")}</div>{/if}
+            {#if r.order.value.personalization || r.order.value.extra_personalization?.some(Boolean)}<div class="choice pers">✎ {[r.order.value.personalization, ...(r.order.value.extra_personalization ?? [])].filter(Boolean).join(" · ")}</div>{/if}
             {#if r.order.value.ship_country}<div class="muted small">→ {r.order.value.ship_country}</div>{/if}</td>
           {#if isHotOrder(r.order.value)}
             <td><code>{short(r.order.value.buyer_wallet)}</code></td>

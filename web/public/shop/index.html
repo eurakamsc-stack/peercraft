@@ -1131,6 +1131,20 @@ document.addEventListener('submit', async e => {
 });
 document.addEventListener('change', e => { if (e.target.id === 'shopSort') { state.shopSort = e.target.value; state.shopPage = 0; renderShop(''); } });
 document.addEventListener('input', e => { if (e.target.id === 'shopQ') { state.shopQ = e.target.value; state.shopPage = 0; const pos = e.target.selectionStart; renderShop(''); const q = $('#shopQ'); q.focus(); q.setSelectionRange(pos, pos); } });
+// A personalization question can end with [A-Z], [MONTH] or [Red|Blue]: the buyer then picks from
+// a drop-down (same markers as ui/src/lib/pers.ts in the app).
+function persOf(prompt) {
+  const m = String(prompt || '').trim().match(/^([\s\S]*?)\s*\[([^[\]]+)\]$/);
+  if (m && m[2] === 'A-Z') return {text: m[1], list: [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'].map(x => [x, x])};
+  if (m && m[2] === 'MONTH') return {text: m[1], list: Array.from({length: 12}, (_, i) => { const n = new Intl.DateTimeFormat(lang, {month: 'long', timeZone: 'UTC'}).format(new Date(Date.UTC(2024, i, 15))); return [`${n} (${i + 1})`, n]; })};
+  if (m && m[2].includes('|')) return {text: m[1], list: [...new Set(m[2].split('|').map(x => x.trim()).filter(Boolean))].map(x => [x, x])};
+  return {text: String(prompt || ''), list: null};
+}
+function persField(name, prompt, required) {
+  const {list} = persOf(prompt), T_ = t();
+  if (!list) return `<textarea name="${name}" form="co" rows="2" maxlength="500" ${required ? 'required' : ''}></textarea>`;
+  return `<select name="${name}" form="co" ${required ? 'required' : ''}><option value="">${esc(T_.selOpt)}</option>${list.map(([v, l]) => `<option value="${esc(v)}">${esc(l)}</option>`).join('')}</select><p class="need" hidden>${esc(T_.selOpt)}</p>`;
+}
 async function renderProduct(id) {
   const main = $('#main');
   main.innerHTML = `<div class="pp"><div class="skel"></div><div></div></div>`;
@@ -1255,8 +1269,8 @@ function buyArea(p) {
   // Choices, personalization and quantity are shown right away (before "Buy now"); they belong to the form via form="co".
   const pick = `<div class="pick" id="pick">
     ${(p.options || []).map((o, i) => !(o.values || []).length ? '' : `<label><span>${esc(o.name)}</span><select name="opt${i}" form="co" required><option value="">${esc(t().selOpt)}</option>${o.values.map(v => `<option>${esc(v)}</option>`).join('')}</select><p class="need" hidden>${esc(t().selOpt)}</p></label>`).join('')}
-    ${p.personalization ? `<label><span>${esc(t().pers)}${p.personalization_required ? '' : ` (${esc(t().optional)})`}</span><small class="shop">${esc(p.personalization)}</small><textarea name="pers" form="co" rows="2" maxlength="500" ${p.personalization_required ? 'required' : ''}></textarea></label>` : ''}
-    ${p.personalization ? (p.extra_personalization || []).map((x, i) => `<label><span>${esc(x.prompt)}${x.required ? '' : ` (${esc(t().optional)})`}</span><textarea name="pers${i + 1}" form="co" rows="2" maxlength="500" ${x.required ? 'required' : ''}></textarea></label>`).join('') : ''}
+    ${p.personalization ? `<label><span>${esc(t().pers)}${p.personalization_required ? '' : ` (${esc(t().optional)})`}</span><small class="shop">${esc(persOf(p.personalization).text)}</small>${persField('pers', p.personalization, p.personalization_required)}</label>` : ''}
+    ${p.personalization ? (p.extra_personalization || []).map((x, i) => `<label><span>${esc(persOf(x.prompt).text || t().pers)}${x.required ? '' : ` (${esc(t().optional)})`}</span>${persField('pers' + (i + 1), x.prompt, x.required)}</label>`).join('') : ''}
     ${phys ? `<label><span>${t().qty}</span><select name="qty" form="co">${Array.from({length: 10}, (_, i) => `<option value="${i + 1}">${i + 1}</option>`).join('')}</select></label>` : ''}
   </div>`;
   const st = p.store;
@@ -1490,7 +1504,7 @@ function cartGroupHtml(g, gi) {
   const cc = commonCountries(g.lines), mc = myCountry();
   const lines = g.lines.map(l => {
     const opts = (l.p.options || []).map((o, i) => l.choices[i] ? `${esc(o.name)}: ${esc(l.choices[i])}` : '').filter(Boolean);
-    if (l.pers) opts.push(`${esc(T_.pers)}: ${esc(l.pers)}`);
+    if (l.pers || (l.extra || []).some(Boolean)) opts.push(`${esc(T_.pers)}: ${esc([l.pers, ...(l.extra || [])].filter(Boolean).join(' · '))}`);
     return `<div class="cline"><a class="cim" href="#/p/${encodeURIComponent(l.p.id)}"><img alt="" data-img="${esc(l.p.id)}" hidden></a>
       <div class="cinfo"><a href="#/p/${encodeURIComponent(l.p.id)}">${esc(l.p.title)}</a>${opts.length ? `<div class="shop">${opts.join(' · ')}</div>` : ''}
         <div class="crow">${physOf(l.p) ? `<label><span class="sr">${esc(T_.qty)}</span><select data-cqty="${l.i}" aria-label="${esc(T_.qty)}">${Array.from({length: 10}, (_, i) => `<option ${i + 1 === l.qty ? 'selected' : ''}>${i + 1}</option>`).join('')}${l.qty > 10 ? `<option selected>${l.qty}</option>` : ''}</select></label>` : ''}

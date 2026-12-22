@@ -133,7 +133,7 @@
               <div class="info">
                 <button class="ttl" onclick={() => open(l.p)}>{l.p.value.title}</button>
                 {#if l.choices.length}<p class="muted small">{(l.p.value.options ?? []).map((o, j) => `${o.name}: ${l.choices[j]}`).join(" · ")}</p>{/if}
-                {#if l.pers}<p class="muted small">{$t("persTitle")}: {[l.pers, ...l.extra.filter(Boolean)].join(" · ")}</p>{/if}
+                {#if l.pers || l.extra.some(Boolean)}<p class="muted small">{$t("persTitle")}: {[l.pers, ...l.extra].filter(Boolean).join(" · ")}</p>{/if}
                 <div class="row">
                   {#if physical(l.p.value)}
                     <label class="q">{$t("quantity")}

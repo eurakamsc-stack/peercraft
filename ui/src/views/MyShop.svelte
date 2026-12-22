@@ -4,6 +4,7 @@
 
 <script lang="ts">
   import AttrFields from "./AttrFields.svelte";
+  import PersEdit from "./PersEdit.svelte";
   import { itemSale, keepSales, makeSale, ownSales, restoreOwnSales, untouched, withoutSale, withSale, type ItemSale } from "../lib/itemsale";
   import { cleanAttrs, loadAttrs, saveAttrs, type Attrs } from "../lib/attrs";
   import PolicyTabs from "./PolicyTabs.svelte";
@@ -873,7 +874,7 @@
             <span class="small muted">{$t("isEndHelp")}</span>
           {:else if bulkAct === "pers"}
             <label class="inl"><input type="radio" bind:group={bulkPersMode} value="on" /> {$t("bulkPersOn")}</label>
-            {#if bulkPersMode === "on"}<input bind:value={bulkPersText} maxlength="200" placeholder={$t("impPersPh")} aria-label={$t("bulkPersOn")} /><label class="inl"><input type="checkbox" bind:checked={bulkPersReq} /> {$t("bulkPersReq")}</label>{/if}
+            {#if bulkPersMode === "on"}<PersEdit bind:value={bulkPersText} label={$t("persLabel")} placeholder={$t("impPersPh")} /><label class="inl"><input type="checkbox" bind:checked={bulkPersReq} /> {$t("bulkPersReq")}</label>{/if}
             <label class="inl"><input type="radio" bind:group={bulkPersMode} value="off" /> {$t("bulkPersOff")}</label>
           {:else}
             <select bind:value={bulkProf} aria-label={$t("bulkShip")}><option value="">{$t("chooseProfile")}</option>{#each profiles as sp}<option value={sp.name}>{sp.name}</option>{/each}</select>
@@ -1079,11 +1080,11 @@
         {/if}
       {/if}
       <h3>{$t("persTitle")}</h3>
-      <label>{$t("persLabel")}<input bind:value={more.pers} maxlength="200" placeholder={$t("persPh")} /></label>
+      <PersEdit bind:value={more.pers} label={$t("persLabel")} placeholder={$t("persPh")} />
       {#if more.pers.trim()}<label class="check"><input type="checkbox" bind:checked={more.persReq} /> {$t("persReq")}</label>
         {#each more.persExtra as f, i}
           <div class="persx">
-            <label>{fill($t("persN"), i + 2)}<input bind:value={f.prompt} maxlength="200" placeholder={$t("persPh2")} /></label>
+            <PersEdit bind:value={f.prompt} label={fill($t("persN"), i + 2)} placeholder={$t("persPh2")} />
             <label class="check"><input type="checkbox" bind:checked={f.required} /> {$t("persReq")}</label>
             <button class="link danger" onclick={() => (more.persExtra = more.persExtra.filter((_, j) => j !== i))}>{$t("delete")}</button>
           </div>
@@ -1332,6 +1333,7 @@
   .pre { white-space: pre-wrap; }
   .was { font-weight: 400; color: var(--soft); font-size: 13px; }
   .spct { color: #c2410c; font-weight: 700; font-size: 13px; }
+  .bulkform .inl input[type="radio"], .bulkform .inl input[type="checkbox"] { width: auto; margin: 0; }
   .bulkform input.pct { width: 66px; min-width: 66px; }
   .bulkform input[type="date"] { width: 170px; min-width: 170px; }
 </style>

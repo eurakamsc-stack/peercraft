@@ -18,7 +18,7 @@ on:
         default: false
 
 env:
-  APP_VERSION: "0.7.22"
+  APP_VERSION: "0.7.23"
 
 jobs:
   webhapp:
