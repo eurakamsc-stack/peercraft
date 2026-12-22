@@ -635,6 +635,10 @@ const TAXT = {"en": {"taxNote": "+ sales tax, calculated on the card payment pag
 for (const l in TAXT) Object.assign(T[l], TAXT[l], {taxReg: {"en": "Tax registration", "tr": "Vergi kaydı", "de": "Steuernummer", "fr": "Numéros de taxes", "es": "Registro fiscal", "it": "Registrazione fiscale", "pt": "Registro fiscal", "nl": "Btw-registratie", "pl": "Rejestracja podatkowa", "ja": "税登録番号"}[l]});
 const STX = {"en": {"payAfter": "After you place the order, you pay the exact total on the shop's secure Stripe card page.", "placePay": "Place order and pay by card", "payNow": "Pay now by card", "unpaid": "Not paid yet", "paidCard": "✓ Paid by card", "payErr": "The card page could not open. Try again from your order page.", "toPay": "Opening the secure card page…"}, "tr": {"payAfter": "Siparişi verdikten sonra tam tutarı mağazanın güvenli Stripe kart sayfasında ödersin.", "placePay": "Siparişi ver ve kartla öde", "payNow": "Şimdi kartla öde", "unpaid": "Henüz ödenmedi", "paidCard": "✓ Kartla ödendi", "payErr": "Kart sayfası açılamadı. Sipariş sayfandan tekrar dene.", "toPay": "Güvenli kart sayfası açılıyor…"}, "de": {"payAfter": "Nach der Bestellung zahlst du den genauen Betrag auf der sicheren Stripe-Kartenseite des Shops.", "placePay": "Bestellen und mit Karte zahlen", "payNow": "Jetzt mit Karte zahlen", "unpaid": "Noch nicht bezahlt", "paidCard": "✓ Mit Karte bezahlt", "payErr": "Die Kartenseite ließ sich nicht öffnen. Versuche es auf deiner Bestellseite erneut.", "toPay": "Sichere Kartenseite wird geöffnet…"}, "fr": {"payAfter": "Après la commande, vous payez le montant exact sur la page de paiement Stripe sécurisée de la boutique.", "placePay": "Commander et payer par carte", "payNow": "Payer maintenant par carte", "unpaid": "Pas encore payé", "paidCard": "✓ Payé par carte", "payErr": "La page de paiement n'a pas pu s'ouvrir. Réessayez depuis la page de votre commande.", "toPay": "Ouverture de la page de paiement sécurisée…"}, "es": {"payAfter": "Después de hacer el pedido, pagas el importe exacto en la página segura de Stripe de la tienda.", "placePay": "Hacer el pedido y pagar con tarjeta", "payNow": "Pagar ahora con tarjeta", "unpaid": "Aún sin pagar", "paidCard": "✓ Pagado con tarjeta", "payErr": "No se pudo abrir la página de pago. Inténtalo de nuevo desde la página de tu pedido.", "toPay": "Abriendo la página de pago segura…"}, "it": {"payAfter": "Dopo l'ordine paghi l'importo esatto sulla pagina sicura Stripe del negozio.", "placePay": "Ordina e paga con carta", "payNow": "Paga ora con carta", "unpaid": "Non ancora pagato", "paidCard": "✓ Pagato con carta", "payErr": "La pagina di pagamento non si è aperta. Riprova dalla pagina del tuo ordine.", "toPay": "Apertura della pagina di pagamento sicura…"}, "pt": {"payAfter": "Depois de fazer o pedido, você paga o valor exato na página segura da Stripe da loja.", "placePay": "Fazer pedido e pagar com cartão", "payNow": "Pagar agora com cartão", "unpaid": "Ainda não pago", "paidCard": "✓ Pago com cartão", "payErr": "Não foi possível abrir a página de pagamento. Tente de novo na página do pedido.", "toPay": "Abrindo a página de pagamento segura…"}, "nl": {"payAfter": "Na het bestellen betaal je het exacte bedrag op de beveiligde Stripe-kaartpagina van de winkel.", "placePay": "Bestellen en met kaart betalen", "payNow": "Nu met kaart betalen", "unpaid": "Nog niet betaald", "paidCard": "✓ Betaald met kaart", "payErr": "De betaalpagina kon niet openen. Probeer het opnieuw vanaf je bestelpagina.", "toPay": "Beveiligde betaalpagina wordt geopend…"}, "pl": {"payAfter": "Po złożeniu zamówienia płacisz dokładną kwotę na bezpiecznej stronie Stripe sklepu.", "placePay": "Zamów i zapłać kartą", "payNow": "Zapłać teraz kartą", "unpaid": "Jeszcze nie opłacone", "paidCard": "✓ Zapłacono kartą", "payErr": "Nie udało się otworzyć strony płatności. Spróbuj ponownie ze strony zamówienia.", "toPay": "Otwieranie bezpiecznej strony płatności…"}, "ja": {"payAfter": "注文後、ショップの安全なStripeカードページで正確な金額をお支払いいただきます。", "placePay": "注文してカードで支払う", "payNow": "今すぐカードで支払う", "unpaid": "まだ支払われていません", "paidCard": "✓ カードで支払い済み", "payErr": "カード支払いページを開けませんでした。注文ページからもう一度お試しください。", "toPay": "安全なカード支払いページを開いています…"}};
 for (const l in STX) Object.assign(T[l], STX[l]);
+const CMX = {"en": {"cardMin": "Card payments start at {n}. Add another item or a higher quantity.", "cardMinO": "This order is below {n}, the smallest amount a card can pay, so it cannot be paid by card. Please place a new order."}, "tr": {"cardMin": "Kartla ödeme en az {n} olmalı. Adedi artır ya da başka bir ürün ekle.", "cardMinO": "Bu sipariş {n} altında. Kartla en az bu tutar ödenebildiği için bu sipariş ödenemiyor. Lütfen yeni bir sipariş ver."}, "de": {"cardMin": "Kartenzahlung ist ab {n} möglich. Erhöhe die Menge oder füge einen Artikel hinzu.", "cardMinO": "Diese Bestellung liegt unter {n}, dem Mindestbetrag für Kartenzahlung, und kann nicht bezahlt werden. Bitte bestelle neu."}, "fr": {"cardMin": "Le paiement par carte est possible à partir de {n}. Augmentez la quantité ou ajoutez un article.", "cardMinO": "Cette commande est inférieure à {n}, le minimum pour payer par carte. Elle ne peut pas être payée ; passez une nouvelle commande."}, "es": {"cardMin": "El pago con tarjeta es posible a partir de {n}. Aumenta la cantidad o añade otro artículo.", "cardMinO": "Este pedido es inferior a {n}, el mínimo para pagar con tarjeta, y no se puede pagar. Haz un pedido nuevo."}, "it": {"cardMin": "Il pagamento con carta è possibile da {n}. Aumenta la quantità o aggiungi un articolo.", "cardMinO": "Questo ordine è inferiore a {n}, il minimo per pagare con carta, e non può essere pagato. Fai un nuovo ordine."}, "pt": {"cardMin": "O pagamento com cartão começa em {n}. Aumente a quantidade ou adicione outro item.", "cardMinO": "Este pedido está abaixo de {n}, o mínimo para pagar com cartão, e não pode ser pago. Faça um novo pedido."}, "nl": {"cardMin": "Met kaart betalen kan vanaf {n}. Verhoog het aantal of voeg een artikel toe.", "cardMinO": "Deze bestelling is lager dan {n}, het minimum voor kaartbetaling, en kan niet worden betaald. Plaats een nieuwe bestelling."}, "pl": {"cardMin": "Płatność kartą jest możliwa od {n}. Zwiększ ilość lub dodaj inny produkt.", "cardMinO": "To zamówienie jest poniżej {n}, minimum dla płatności kartą, i nie można go opłacić. Złóż nowe zamówienie."}, "ja": {"cardMin": "カード払いは{n}からご利用いただけます。数量を増やすか、別の商品を追加してください。", "cardMinO": "このご注文は、カード払いの最低金額{n}を下回るため、お支払いいただけません。新しくご注文ください。"}};
+for (const l in CMX) Object.assign(T[l], CMX[l]);
+// Stripe refuses card payments under 0.50 (50 in currencies without cents).
+const cardMin = cur => /^(JPY|KRW|VND|CLP|XOF|XAF|XPF|PYG|UGX|RWF|KMF|GNF|DJF|BIF|MGA|VUV)$/i.test(cur) ? 50 : 0.5;
 
 // ---- Category filters ("All filters"): offers, shop location, item type, price, and the
 // details sellers fill in per category (web/src/attrs.js index + /attrs.json for names).
@@ -1296,9 +1300,11 @@ function stripeOn(storeId) {
   return fetch('/api/stripe/connect/' + encodeURIComponent(storeId)).then(r => r.json()).then(j => (state.sconn[storeId] = !!(j && j.connected))).catch(() => (state.sconn[storeId] = false));
 }
 async function goPay(codes) {
+  state.payFail = 'other';
   try {
     const r = await fetch('/api/stripe/checkout', {method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify({codes})});
     const j = await r.json();
+    state.payFail = j.error === 'amount too small' ? 'small' : 'other';
     if (r.ok && j.url && /^https:\/\/checkout\.stripe\.com\//.test(j.url)) { location.href = j.url; return true; }
   } catch {}
   return false;
@@ -1337,7 +1343,7 @@ function wireCheckout(p) {
   const f = $('#co'); if (!f) return;
   if (webMethods(p).includes('card')) klarnaNote(p.store.id, $('#pick'));
   const cur = p.store.currency, phys = p.kind === 'physical';
-  let pct = 0, checked = '', bundle = 0, below = false, basket = {items: 1, total: '0'};
+  let pct = 0, checked = '', bundle = 0, below = false, belowMsg = '', basket = {items: 1, total: '0'};
   const checkCode = async () => {
     if (!f.dcode) return;
     const c = f.dcode.value.trim().toUpperCase(); if (c === checked) return; checked = c;
@@ -1360,7 +1366,9 @@ function wireCheckout(p) {
     basket = {items: qty, total: items};
     const bm = $('#bundleMsg'); if (bm) { bm.hidden = !(bundle && bundle > pct); bm.textContent = '✓ ' + t().bundleOk.replace('{n}', bundle); }
     const mm = $('#minMsg'); below = !!p.store.min_order && Number(items) < Number(p.store.min_order);
-    if (mm) { mm.hidden = !below; mm.textContent = t().minNeed.replace('{n}', money(p.store.min_order, cur)); }
+    belowMsg = below ? t().minNeed.replace('{n}', money(p.store.min_order, cur)) : '';
+    if (!below && m === 'card' && state.sconn && state.sconn[p.store.id] === true && Number(total) < cardMin(cur)) { below = true; belowMsg = t().cardMin.replace('{n}', money(cardMin(cur), cur)); }
+    if (mm) { mm.hidden = !below; mm.textContent = belowMsg; }
     if ($('#shipNote')) $('#shipNote').textContent = phys && Number(ship) ? ` (${t().shipping} ${money(ship, cur)})` : '';
     const cb = $('#ctyBox'); if (cb) { cb.hidden = pickup; f.country.required = !pickup; }
     if ($('#ppPrice')) $('#ppPrice').innerHTML = price(p, choice);
@@ -1413,7 +1421,7 @@ function wireCheckout(p) {
     await checkCode();
     if (f.dcode && f.dcode.value.trim() && !pct) { msg.textContent = t().codeBad; msg.hidden = false; f.dcode.focus(); return; }
     const qty = update();
-    if (below) { msg.textContent = t().minNeed.replace('{n}', money(p.store.min_order, cur)); msg.hidden = false; return; }
+    if (below) { msg.textContent = belowMsg; msg.hidden = false; return; }
     const country = f.country && f.querySelector('[name=m]:checked').value !== 'cash' ? f.country.value : '';
     if (country) { try { localStorage.setItem('pc-country', country); } catch {} }
     const code = [...crypto.getRandomValues(new Uint8Array(24))].map(b => b.toString(16).padStart(2, '0')).join('');
@@ -1517,7 +1525,7 @@ function wireCartGroup(g, gi) {
   const f = $('#cco' + gi); if (!f) return;
   if (commonMethods(g.lines).includes('card')) klarnaNote(g.store.id, f.querySelector('fieldset'));
   const st = g.store, cur = st.currency, sale = saleOf(st), first = g.lines[0].p;
-  let pct = 0, checked = '', bundle = 0, below = false;
+  let pct = 0, checked = '', bundle = 0, below = false, belowMsg = '';
   const q = s => f.querySelector(s);
   const update = () => {
     const m = (f.querySelector('[name=m]:checked') || {}).value, pickup = m === 'cash';
@@ -1532,7 +1540,9 @@ function wireCartGroup(g, gi) {
     q('.cShipRow').hidden = pickup || !g.lines.some(l => physOf(l.p)); q('.cShip').textContent = Number(ship) ? money(ship, cur) : t().freeShip;
     q('.cTotal').textContent = money(total, cur) + (approx(total, cur) ? '  (' + approx(total, cur) + ')' : '');
     below = !!st.min_order && Number(items) < Number(st.min_order);
-    q('.cmin').hidden = !below; q('.cmin').textContent = t().minNeed.replace('{n}', money(st.min_order, cur));
+    belowMsg = below ? t().minNeed.replace('{n}', money(st.min_order, cur)) : '';
+    if (!below && m === 'card' && state.sconn && state.sconn[st.id] === true && Number(total) < cardMin(cur)) { below = true; belowMsg = t().cardMin.replace('{n}', money(cardMin(cur), cur)); }
+    q('.cmin').hidden = !below; q('.cmin').textContent = belowMsg;
     const cb = q('.cty'); if (cb) { cb.hidden = pickup; f.country.required = !pickup; }
     const ab = q('.caddr'); if (ab) { ab.hidden = pickup; f.address.required = !pickup; }
     q('.cpay').hidden = pickup; q('.cpick').hidden = !pickup;
@@ -1569,7 +1579,7 @@ function wireCartGroup(g, gi) {
     await checkCode();
     if (f.dcode && f.dcode.value.trim() && !pct) { msg.textContent = t().codeBad; msg.hidden = false; f.dcode.focus(); return; }
     const {pickup, country, items} = update();
-    if (below) { msg.textContent = t().minNeed.replace('{n}', money(st.min_order, cur)); msg.hidden = false; return; }
+    if (below) { msg.textContent = belowMsg; msg.hidden = false; return; }
     if (country) { try { localStorage.setItem('pc-country', country); } catch {} }
     const method = f.querySelector('[name=m]:checked').value;
     const useCode = f.dcode && pct && pct >= bundle ? f.dcode.value.trim().toUpperCase() : '';
@@ -1672,11 +1682,13 @@ async function orderPay(code, o, box) {
   // Just back from Stripe (?paid=1): the payment notice may still be on its way, so keep "waiting".
   if (!/[?&]paid=1/.test(location.search)) stat.textContent = t().unpaid;
   stat.insertAdjacentHTML('afterend', `<button class="buy" id="payNow" type="button">${esc(t().payNow)}</button><p class="msg" id="payNowMsg" role="alert" hidden></p>`);
-  const b = $('#payNow');
+  const b = $('#payNow'), failed = () => { const m = $('#payNowMsg'), small = state.payFail === 'small'; b.hidden = small; m.textContent = small ? t().cardMinO.replace('{n}', money(cardMin(o.currency), o.currency)) : t().payErr; m.hidden = false; };
+  // Came here because the card page did not open: say why.
+  if (state.payFail) { failed(); state.payFail = ''; }
   b.addEventListener('click', async () => {
     b.disabled = true; b.textContent = t().toPay;
     if (await goPay(codes.includes(code) ? codes : [code, ...codes])) return;
-    b.disabled = false; b.textContent = t().payNow; const m = $('#payNowMsg'); m.textContent = t().payErr; m.hidden = false;
+    b.disabled = false; b.textContent = t().payNow; failed(); state.payFail = '';
   });
 }
 function renderOrders() {

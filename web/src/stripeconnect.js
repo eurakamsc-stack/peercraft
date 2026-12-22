@@ -101,7 +101,7 @@ export async function checkout(env, request, node, origin) {
   }
   const a = await env.MEMBERS.get("stripeacct:" + store, { type: "json" });
   if (!a || !a.acct) return json({ error: "shop not connected" }, 409);
-  if (cents < 50) return json({ error: "amount too small" }, 400);
+  if (cents < (ZERO.includes(cur.toUpperCase()) ? 5000 : 50)) return json({ error: "amount too small" }, 400);
   const unit = ZERO.includes(cur.toUpperCase()) ? Math.round(cents / 100) : cents;
   const name = (titles[0] + (titles.length > 1 ? ` (+${titles.length - 1})` : "")).slice(0, 200);
   const back = `${origin}/shop/#/order/${codes[0]}`;
