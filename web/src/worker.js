@@ -17,6 +17,7 @@ import { aiListing, aiPreflight, aiStatus } from "./ai.js";
 import { mailPreflight, notifyConfirm, notifyInfo, notifyStart, notifyStop, orderMails } from "./mail.js";
 import { checkOwner, filterList, loadMembers, memberInfo, ownerApi, shown, stripeWebhook } from "./members.js";
 import { noteDownload, ownerDownloads, tellNewShops } from "./downloads.js";
+import { noteOrder, ownerOverview } from "./overview.js";
 import { founderJoin, founderSeats, ownerFounders } from "./founders.js";
 import { checkout, connectBegin, connectCallback, connectPreflight, connectStatus, connectStop, connectWebhook, paidOrders, paidStatus } from "./stripeconnect.js";
 import { seoPage, productImage, sitemap } from "./seo.js";
@@ -198,7 +199,9 @@ async function afterOrder(env, url, target, lang) {
   const payload = btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_");
   const pr = await fetch(new URL(target.pathname.replace(/web_place_order$/, "web_get_product") + "?payload=" + encodeURIComponent(payload), env.NODE_ORIGIN));
   if (!pr.ok) return;
-  await orderMails(env, url.origin, input, await pr.json(), lang);
+  const page = await pr.json();
+  await noteOrder(env, page?.product?.store?.id).catch(() => {});
+  await orderMails(env, url.origin, input, page, lang);
 }
 export default {
   // Daily copy of the membership records (kept 35 days), in case one is overwritten by mistake.
@@ -244,6 +247,7 @@ export default {
     if (url.pathname.startsWith("/api/stripe/paid/") && request.method === "GET") return paidStatus(env, decodeURIComponent(url.pathname.slice(17)));
     if (url.pathname === "/api/stripe-webhook" && request.method === "POST") return stripeWebhook(env, request);
     if (url.pathname === "/api/owner") return ownerApi(env, request);
+    if (url.pathname === "/api/owner/overview") return ownerOverview(env, request, r => checkOwner(env, r));
     if (url.pathname === "/api/owner/downloads") return ownerDownloads(env, request, r => checkOwner(env, r));
     if (url.pathname === "/api/owner/founders") return ownerFounders(env, request, r => checkOwner(env, r));
     if (url.pathname.startsWith("/api/shop/") && request.method === "OPTIONS") return movePreflight();
