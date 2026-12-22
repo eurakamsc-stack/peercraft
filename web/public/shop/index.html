@@ -174,6 +174,8 @@ header{position:sticky}.top{position:relative}
 .pick textarea{padding:12px 16px;min-height:80px}
 .pick select:focus-visible,.pick textarea:focus-visible{outline:2px solid var(--brand);outline-offset:1px}
 .pick .bad{border-color:#c0392b;box-shadow:0 0 0 1px #c0392b}
+.pick .fee{font-style:normal;font-weight:400;color:var(--brand)}
+.pick input[type=file]{display:block;width:100%;padding:12px 0;font:inherit}
 .pick .need{color:#c0392b;font-size:13px;margin:4px 0 0}
 .co fieldset{border:0;padding:0;margin:0;display:flex;gap:8px;flex-wrap:wrap}
 .co legend,.co label>span{font-size:13px;font-weight:600;color:var(--soft);margin-bottom:4px;display:block}
@@ -627,6 +629,8 @@ const QTX = {"en": {"resultsFor": "Results for “{q}”", "results": "Results"}
 for (const l in QTX) Object.assign(T[l], QTX[l]);
 const RTX = {"en": {"bought": "Purchased: ", "moreRevs": "Show more reviews", "customReq": "Request a custom order", "revLoading": "Loading reviews…"}, "tr": {"bought": "Satın alınan: ", "moreRevs": "Daha fazla yorum göster", "customReq": "Özel sipariş iste", "revLoading": "Yorumlar yükleniyor…"}, "de": {"bought": "Gekauft: ", "moreRevs": "Weitere Bewertungen", "customReq": "Individuelle Bestellung anfragen", "revLoading": "Bewertungen werden geladen…"}, "fr": {"bought": "Acheté : ", "moreRevs": "Voir plus d’avis", "customReq": "Demander une commande personnalisée", "revLoading": "Chargement des avis…"}, "es": {"bought": "Comprado: ", "moreRevs": "Ver más reseñas", "customReq": "Solicitar un pedido personalizado", "revLoading": "Cargando reseñas…"}, "it": {"bought": "Acquistato: ", "moreRevs": "Mostra altre recensioni", "customReq": "Richiedi un ordine personalizzato", "revLoading": "Caricamento recensioni…"}, "pt": {"bought": "Comprado: ", "moreRevs": "Ver mais avaliações", "customReq": "Pedir uma encomenda personalizada", "revLoading": "Carregando avaliações…"}, "nl": {"bought": "Gekocht: ", "moreRevs": "Meer reviews", "customReq": "Maatwerk aanvragen", "revLoading": "Reviews laden…"}, "pl": {"bought": "Kupiono: ", "moreRevs": "Pokaż więcej opinii", "customReq": "Poproś o zamówienie na zamówienie", "revLoading": "Ładowanie opinii…"}, "ja": {"bought": "購入した商品：", "moreRevs": "レビューをもっと見る", "customReq": "オーダーメイドを依頼", "revLoading": "レビューを読み込み中…"}};
 for (const l in RTX) Object.assign(T[l], RTX[l]);
+const OTX = {"en": {"fHelp": "Photo or PDF, up to 3 MB. Only the seller can open it.", "fPick": "Choose a file", "fBig": "The file must be at most 3 MB.", "fUp": "Sending…", "fErr": "The file could not be sent. Try again.", "comboNo": "This combination isn't available. Pick another one.", "txtLong": "The personalization text is too long. Please shorten it.", "itemNew": "The seller changed this item. Remove it and add it again."}, "tr": {"fHelp": "Fotoğraf ya da PDF, en çok 3 MB. Sadece satıcı açabilir.", "fPick": "Dosya seç", "fBig": "Dosya en çok 3 MB olabilir.", "fUp": "Gönderiliyor…", "fErr": "Dosya gönderilemedi. Tekrar dene.", "comboNo": "Bu seçim satışta değil. Başka bir seçim yap.", "txtLong": "Kişiselleştirme yazısı çok uzun. Lütfen kısalt.", "itemNew": "Satıcı bu üründe değişiklik yaptı. Sepetten çıkarıp yeniden ekle."}, "de": {"fHelp": "Foto oder PDF, bis 3 MB. Nur der Verkäufer kann es öffnen.", "fPick": "Datei auswählen", "fBig": "Die Datei darf höchstens 3 MB groß sein.", "fUp": "Wird gesendet…", "fErr": "Die Datei konnte nicht gesendet werden. Bitte erneut versuchen.", "comboNo": "Diese Kombination ist nicht verfügbar. Bitte wähle eine andere.", "txtLong": "Der Personalisierungstext ist zu lang. Bitte kürzen.", "itemNew": "Der Verkäufer hat diesen Artikel geändert. Bitte entfernen und neu hinzufügen."}, "fr": {"fHelp": "Photo ou PDF, 3 Mo maximum. Seul le vendeur peut l'ouvrir.", "fPick": "Choisir un fichier", "fBig": "Le fichier doit faire 3 Mo maximum.", "fUp": "Envoi…", "fErr": "Le fichier n'a pas pu être envoyé. Réessayez.", "comboNo": "Cette combinaison n'est pas disponible. Choisissez-en une autre.", "txtLong": "Le texte de personnalisation est trop long. Merci de le raccourcir.", "itemNew": "Le vendeur a modifié cet article. Retirez-le puis ajoutez-le à nouveau."}, "es": {"fHelp": "Foto o PDF, hasta 3 MB. Solo el vendedor puede abrirlo.", "fPick": "Elegir un archivo", "fBig": "El archivo debe pesar como máximo 3 MB.", "fUp": "Enviando…", "fErr": "No se pudo enviar el archivo. Inténtalo de nuevo.", "comboNo": "Esta combinación no está disponible. Elige otra.", "txtLong": "El texto de personalización es demasiado largo. Acórtalo.", "itemNew": "El vendedor cambió este artículo. Quítalo y añádelo de nuevo."}, "it": {"fHelp": "Foto o PDF, fino a 3 MB. Solo il venditore può aprirlo.", "fPick": "Scegli un file", "fBig": "Il file può pesare al massimo 3 MB.", "fUp": "Invio…", "fErr": "Impossibile inviare il file. Riprova.", "comboNo": "Questa combinazione non è disponibile. Scegline un'altra.", "txtLong": "Il testo di personalizzazione è troppo lungo. Accorcialo.", "itemNew": "Il venditore ha modificato questo articolo. Rimuovilo e aggiungilo di nuovo."}, "pt": {"fHelp": "Foto ou PDF, até 3 MB. Só o vendedor consegue abrir.", "fPick": "Escolher ficheiro", "fBig": "O ficheiro pode ter no máximo 3 MB.", "fUp": "A enviar…", "fErr": "Não foi possível enviar o ficheiro. Tente novamente.", "comboNo": "Esta combinação não está disponível. Escolha outra.", "txtLong": "O texto de personalização é demasiado longo. Encurte-o.", "itemNew": "O vendedor alterou este artigo. Remova-o e adicione-o novamente."}, "nl": {"fHelp": "Foto of PDF, tot 3 MB. Alleen de verkoper kan het openen.", "fPick": "Kies een bestand", "fBig": "Het bestand mag maximaal 3 MB zijn.", "fUp": "Verzenden…", "fErr": "Het bestand kon niet worden verzonden. Probeer het opnieuw.", "comboNo": "Deze combinatie is niet beschikbaar. Kies een andere.", "txtLong": "De personalisatietekst is te lang. Maak hem korter.", "itemNew": "De verkoper heeft dit artikel gewijzigd. Verwijder het en voeg het opnieuw toe."}, "pl": {"fHelp": "Zdjęcie lub PDF, do 3 MB. Otworzy je tylko sprzedawca.", "fPick": "Wybierz plik", "fBig": "Plik może mieć najwyżej 3 MB.", "fUp": "Wysyłanie…", "fErr": "Nie udało się wysłać pliku. Spróbuj ponownie.", "comboNo": "Ta kombinacja jest niedostępna. Wybierz inną.", "txtLong": "Tekst personalizacji jest za długi. Skróć go.", "itemNew": "Sprzedawca zmienił ten produkt. Usuń go i dodaj ponownie."}, "ja": {"fHelp": "写真またはPDF（3MBまで）。開けるのは出品者だけです。", "fPick": "ファイルを選択", "fBig": "ファイルは3MBまでです。", "fUp": "送信中…", "fErr": "ファイルを送信できませんでした。もう一度お試しください。", "comboNo": "この組み合わせは販売していません。別の組み合わせを選んでください。", "txtLong": "パーソナライズの文章が長すぎます。短くしてください。", "itemNew": "出品者がこの商品を変更しました。削除してもう一度追加してください。"}};
+for (const l in OTX) Object.assign(T[l], OTX[l]);
 const KTX = {"en": {"klarna": "Pay in instalments with Klarna (choose it on the card payment page)"}, "tr": {"klarna": "Klarna ile taksitle öde (kart ödeme sayfasında seç)"}, "de": {"klarna": "In Raten zahlen mit Klarna (auf der Kartenzahlungsseite wählen)"}, "fr": {"klarna": "Payez en plusieurs fois avec Klarna (à choisir sur la page de paiement par carte)"}, "es": {"klarna": "Paga a plazos con Klarna (elígelo en la página de pago con tarjeta)"}, "it": {"klarna": "Paga a rate con Klarna (sceglilo nella pagina di pagamento con carta)"}, "pt": {"klarna": "Pague em parcelas com Klarna (escolha na página de pagamento com cartão)"}, "nl": {"klarna": "Betaal in termijnen met Klarna (kies het op de kaartbetaalpagina)"}, "pl": {"klarna": "Płać w ratach z Klarna (wybierz na stronie płatności kartą)"}, "ja": {"klarna": "Klarnaで分割払い（カード支払いページで選択）"}};
 for (const l in KTX) Object.assign(T[l], KTX[l]);
 const ATX = {"en": {"enterAmt": "On the payment page, type this amount:", "copyAmt": "Copy", "copiedAmt": "Copied"}, "tr": {"enterAmt": "Ödeme sayfasına bu tutarı yaz:", "copyAmt": "Kopyala", "copiedAmt": "Kopyalandı"}, "de": {"enterAmt": "Gib auf der Zahlungsseite diesen Betrag ein:", "copyAmt": "Kopieren", "copiedAmt": "Kopiert"}, "fr": {"enterAmt": "Sur la page de paiement, saisissez ce montant :", "copyAmt": "Copier", "copiedAmt": "Copié"}, "es": {"enterAmt": "En la página de pago, escribe este importe:", "copyAmt": "Copiar", "copiedAmt": "Copiado"}, "it": {"enterAmt": "Nella pagina di pagamento, inserisci questo importo:", "copyAmt": "Copia", "copiedAmt": "Copiato"}, "pt": {"enterAmt": "Na página de pagamento, digite este valor:", "copyAmt": "Copiar", "copiedAmt": "Copiado"}, "nl": {"enterAmt": "Vul op de betaalpagina dit bedrag in:", "copyAmt": "Kopiëren", "copiedAmt": "Gekopieerd"}, "pl": {"enterAmt": "Na stronie płatności wpisz tę kwotę:", "copyAmt": "Kopiuj", "copiedAmt": "Skopiowano"}, "ja": {"enterAmt": "支払いページでこの金額を入力してください：", "copyAmt": "コピー", "copiedAmt": "コピーしました"}};
@@ -831,6 +835,7 @@ async function call(fn, payload) {
   // _lang is not sent to the node: it tells the site which language the order e-mail uses.
   let extra = '';
   if (payload && payload._lang) { extra = '&pclang=' + encodeURIComponent(payload._lang); payload = {...payload}; delete payload._lang; }
+  if (fn === 'web_place_order' && b64url(payload).length > MAX_ORDER) throw new Error('long');
   const url = API + fn + (payload === undefined ? '' : '?payload=' + encodeURIComponent(b64url(payload)) + extra);
   const res = await fetch(url, {headers: {accept: 'application/json'}});
   if (!res.ok) throw new Error(fn + ' ' + res.status);
@@ -893,16 +898,34 @@ const itemSaleOf = p => {
   const o = p.option_prices || [], n = x.no || [];
   return o.length === n.length && o.every((v, i) => c(v) === c(n[i])) ? x : null;
 };
-const lowPrice = p => (p.option_prices && p.option_prices.length) ? Math.min(...p.option_prices.map(Number)).toFixed(2) : p.price_fiat;
-const unitPrice = (p, choice) => { const i = ((p.options || [])[0] || {values: []}).values.indexOf(choice); return i >= 0 && p.option_prices && p.option_prices.length ? p.option_prices[i] : p.price_fiat; };
-const varies = p => p.option_prices && p.option_prices.length && new Set(p.option_prices.map(Number)).size > 1;
-function price(p, choice) {
-  const cur = p.store.currency || '';
+const lowPrice = p => (p.option_prices && p.option_prices.some(Boolean)) ? Math.min(...p.option_prices.filter(Boolean).map(Number)).toFixed(2) : p.price_fiat;
+// Prices and stock are lists over every combination of the options they follow (price_on /
+// stock_on, the first option when empty), the last option changing fastest. -1 = not all picked.
+function comboAt(p, on, choices) {
+  let at = 0;
+  for (const i of on && on.length ? on : [0]) {
+    const v = ((p.options || [])[i] || {values: []}).values, j = v.indexOf(choices[i]);
+    if (j < 0) return -1;
+    at = at * v.length + j;
+  }
+  return at;
+}
+const priceAt = (p, choices) => p.option_prices && p.option_prices.length ? comboAt(p, p.price_on, choices || []) : -1;
+// Personalization boxes (first one included); filled-in boxes with a price add to the item.
+const boxesOf = p => p.personalization ? [{prompt: p.personalization, required: p.personalization_required, price: p.personalization_price}, ...(p.extra_personalization || [])] : [];
+const persCents = (p, answered) => boxesOf(p).reduce((a, x, i) => a + (answered && answered[i] ? Math.round(Number(x.price || 0) * 100) : 0), 0);
+// "" = this combination is not sold.
+const choicePrice = (p, choices) => { const i = priceAt(p, choices); return i >= 0 ? p.option_prices[i] || '' : p.price_fiat; };
+const unitPrice = (p, choices, answered) => { const base = choicePrice(p, choices), x = persCents(p, answered); return x && Number(base) ? ((Math.round(Number(base) * 100) + x) / 100).toFixed(2) : base; };
+const comboGone = (p, choices) => { if (p.price_fiat && !choicePrice(p, choices)) return true; const s = p.option_stock && p.option_stock.length ? comboAt(p, p.stock_on, choices) : -1; return s >= 0 && p.option_stock[s] === 0; };
+const varies = p => p.option_prices && new Set(p.option_prices.filter(Boolean).map(Number)).size > 1;
+function price(p, choices, answered) {
+  const cur = p.store.currency || '', choice = priceAt(p, choices) >= 0 && !!choicePrice(p, choices), extra = v => ((Math.round(Number(v) * 100) + persCents(p, answered)) / 100).toFixed(2);
   if (p.price_fiat && cur) {
-    let base = choice ? unitPrice(p, choice) : lowPrice(p), sale = saleOf(p.store);
+    let base = extra(choice ? choicePrice(p, choices) : lowPrice(p)), sale = saleOf(p.store);
     const now = fiatTotal(base, 1, '', 0, sale), is = itemSaleOf(p);
     if (is) {
-      base = !is.wo ? is.was : choice ? unitPrice({...p, option_prices: is.wo, price_fiat: is.was}, choice) : Math.min(...is.wo.map(Number)).toFixed(2);
+      base = extra(!is.wo ? is.was : choice ? choicePrice({...p, option_prices: is.wo, price_fiat: is.was}, choices) : lowPrice({option_prices: is.wo}));
       sale = Math.round(100 - (100 * Number(now)) / Number(base));
     }
     const fmt = v => show(v, cur);
@@ -1043,7 +1066,11 @@ function renderShop(note) {
   state.storeInfo = state.storeInfo || {};
   if (!all.length && !state.demo && !(state.store in state.storeInfo) && !state.store.startsWith('sample-')) {
     state.storeInfo[state.store] = null;
-    call('web_get_store', state.store).then(x => { state.storeInfo[state.store] = x; }).catch(() => {}).finally(() => { if (state.store) renderShop(note); });
+    call('web_get_store', state.store).then(async x => {
+      state.storeInfo[state.store] = x;
+      const to = x ? '' : ((await (await fetch('/api/shop/moved')).json()).moved || {})[state.store];
+      if (to) location.replace('#/s/' + encodeURIComponent(to));
+    }).catch(() => {}).finally(() => { if (state.store) renderShop(note); });
   }
   state.looks = state.looks || {};
   if (!state.store.startsWith('sample-') && !(state.store in state.looks)) {
@@ -1136,18 +1163,43 @@ document.addEventListener('submit', async e => {
 });
 document.addEventListener('change', e => { if (e.target.id === 'shopSort') { state.shopSort = e.target.value; state.shopPage = 0; renderShop(''); } });
 document.addEventListener('input', e => { if (e.target.id === 'shopQ') { state.shopQ = e.target.value; state.shopPage = 0; const pos = e.target.selectionStart; renderShop(''); const q = $('#shopQ'); q.focus(); q.setSelectionRange(pos, pos); } });
-// A personalization question can end with [A-Z], [MONTH] or [Red|Blue]: the buyer then picks from
-// a drop-down (same markers as ui/src/lib/pers.ts in the app).
+// Files for the seller (a photo to print…): locked in this browser with a fresh key, then kept
+// locked on the site (web/src/orderfile.js). The key goes to the seller inside the order.
+async function sendFile(box, f) {
+  const raw = crypto.getRandomValues(new Uint8Array(32)), iv = crypto.getRandomValues(new Uint8Array(12));
+  const key = await crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['encrypt']);
+  const locked = new Uint8Array(await crypto.subtle.encrypt({name: 'AES-GCM', iv}, key, await f.arrayBuffer()));
+  const body = new Uint8Array(12 + locked.length); body.set(iv); body.set(locked, 12);
+  const r = await fetch('/api/orderfile', {method: 'POST', headers: {'content-type': 'application/octet-stream'}, body});
+  const j = await r.json(); if (!r.ok || !j.id) throw new Error('file');
+  return {b: box, n: f.name.slice(0, 100), m: f.type.slice(0, 60), w: j.id, k: btoa(String.fromCharCode(...raw))};
+}
+// What the buyer answered, one entry per box, in the form the order wants it (see
+// ui/src/lib/orderdetails.ts): marks which boxes are filled in, and one text for the seller.
+function sealable(p, answers, files) {
+  const a = boxesOf(p).map((_, i) => (answers[i] || '').trim()), f = (files || []).filter(x => x.b < a.length);
+  const answered = a.map((x, i) => !!x || f.some(y => y.b === i));
+  return {answered, details: answered.some(Boolean) ? JSON.stringify({a, f}) : ''};
+}
+const lineOf = l => sealable(l.p, [l.pers, ...(l.extra || [])], l.files);
+// The shop's server takes orders up to this size.
+const MAX_ORDER = 14000;
+// A personalization question can end with [A-Z], [MONTH], [Red|Blue] or [PHOTO]: the buyer then
+// picks from a drop-down or sends a file (same markers as ui/src/lib/pers.ts in the app).
 function persOf(prompt) {
   const m = String(prompt || '').trim().match(/^([\s\S]*?)\s*\[([^[\]]+)\]$/);
   if (m && m[2] === 'A-Z') return {text: m[1], list: [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'].map(x => [x, x])};
   if (m && m[2] === 'MONTH') return {text: m[1], list: Array.from({length: 12}, (_, i) => { const n = new Intl.DateTimeFormat(lang, {month: 'long', timeZone: 'UTC'}).format(new Date(Date.UTC(2024, i, 15))); return [`${n} (${i + 1})`, n]; })};
   if (m && m[2].includes('|')) return {text: m[1], list: [...new Set(m[2].split('|').map(x => x.trim()).filter(Boolean))].map(x => [x, x])};
+  if (m && m[2] === 'PHOTO') return {text: m[1], list: null, file: true};
   return {text: String(prompt || ''), list: null};
 }
+// The question with its extra price, and the field to answer it.
+const persLabel = (p, x) => `<span>${esc(persOf(x.prompt).text || t().pers)}${x.required ? '' : ` (${esc(t().optional)})`}${Number(x.price) ? ` <i class="fee">+${show(x.price, p.store.currency)}</i>` : ''}</span>`;
 function persField(name, prompt, required) {
-  const {list} = persOf(prompt), T_ = t();
-  if (!list) return `<textarea name="${name}" form="co" rows="2" maxlength="500" ${required ? 'required' : ''}></textarea>`;
+  const {list, file} = persOf(prompt), T_ = t();
+  if (file) return `<small class="shop">${esc(T_.fHelp)}</small><input type="file" data-pers="${name}" accept="image/*,application/pdf" aria-label="${esc(T_.fPick)}"><input type="hidden" name="${name}" form="co" ${required ? 'data-need="1"' : ''}><p class="fstat shop" aria-live="polite"></p><p class="need" hidden>${esc(T_.fPick)}</p>`;
+  if (!list) return `<textarea name="${name}" form="co" rows="2" maxlength="1024" ${required ? 'required' : ''}></textarea>`;
   return `<select name="${name}" form="co" ${required ? 'required' : ''}><option value="">${esc(T_.selOpt)}</option>${list.map(([v, l]) => `<option value="${esc(v)}">${esc(l)}</option>`).join('')}</select><p class="need" hidden>${esc(T_.selOpt)}</p>`;
 }
 async function renderProduct(id) {
@@ -1159,6 +1211,9 @@ async function renderProduct(id) {
     store: {...sample.store, location: '', methods: [], policies: ''}}, cover_image: '', reviews: []};
   else { try { page = await call('web_get_product', id); } catch (e) { page = null; } }
   if (!page) {
+    // An old link: the listing may have a new address since a big update.
+    const to = state.demo ? '' : await fetch('/api/shop/carried/' + encodeURIComponent(id)).then(r => r.json()).then(j => j.to).catch(() => '');
+    if (to && to !== id) { location.replace('#/p/' + encodeURIComponent(to)); return; }
     main.innerHTML = `<a class="back" href="#/">${t().back}</a><div class="empty" style="margin-bottom:40px">${t().notFound}</div>`;
     return;
   }
@@ -1167,7 +1222,7 @@ async function renderProduct(id) {
   const phys = p.kind === 'physical';
   const nPh = Math.max(1, p.photos || 1);
   const photo0 = sample ? sample._img : (page.cover_image && page.cover_image.startsWith('data:image/') ? page.cover_image : '');
-  const vthumb = page.has_video ? `<button class="vt" id="vidBtn" aria-label="${esc(t().video)}">▶</button>` : '';
+  const vthumb = Array.from({length: p.videos || 0}, (_, i) => `<button class="vt" data-vid="${i}" aria-label="${esc(t().video)}">▶</button>`).join('');
   const thumbs = nPh > 1 || vthumb ? `<div class="thumbs">${Array.from({length: nPh}, (_, i) => `<button data-ph="${i}" aria-label="${i + 1} / ${nPh}" ${i ? '' : 'class="on"'}><img alt="" ${i === 0 && photo0 ? `src="${esc(photo0)}"` : ''}></button>`).join('')}${vthumb}</div>` : '';
   const arrows = nPh > 1;
   const rated = (state.products || []).filter(x => x.store.id === st.id && x.rating_count);
@@ -1231,19 +1286,20 @@ async function renderProduct(id) {
     const src = await loadPh(cur);
     const im = $('#mainPh'); const v = im.querySelector('video'); if (v) v.remove();
     const img = im.querySelector('img') || im.insertBefore(document.createElement('img'), im.firstChild); img.hidden = false;
-    const vb = $('#vidBtn'); if (vb) vb.classList.remove('on');
+    main.querySelectorAll('.vt').forEach(b => b.classList.remove('on'));
     if (src) { img.src = src; img.alt = p.title; }
     main.querySelectorAll('.thumbs button[data-ph]').forEach((b, i) => b.classList.toggle('on', i === cur));
   };
-  let vsrc = null;
-  const vb = $('#vidBtn');
-  if (vb) vb.onclick = async () => {
-    if (vsrc === null) vsrc = await call('web_product_video', p.id).catch(() => '');
-    if (!vsrc) return;
+  const vsrc = [];
+  main.querySelectorAll('.vt').forEach(vb => vb.onclick = async () => {
+    const n = Number(vb.dataset.vid);
+    if (!vsrc[n]) vsrc[n] = await call('web_product_video', {id: p.id, n}).catch(() => '');
+    if (!vsrc[n]) return;
     const im = $('#mainPh'); const img = im.querySelector('img'); if (img) img.hidden = true;
-    if (!im.querySelector('video')) { const v = document.createElement('video'); Object.assign(v, {src: vsrc, controls: true, autoplay: true, muted: true, loop: true, playsInline: true}); v.className = 'pvid'; im.insertBefore(v, im.firstChild); }
+    const old = im.querySelector('video'); if (old && old.src !== vsrc[n]) old.remove();
+    if (!im.querySelector('video')) { const v = document.createElement('video'); Object.assign(v, {src: vsrc[n], controls: true, autoplay: true, muted: true, loop: true, playsInline: true}); v.className = 'pvid'; im.insertBefore(v, im.firstChild); }
     main.querySelectorAll('.thumbs button').forEach(b => b.classList.toggle('on', b === vb));
-  };
+  });
   main.querySelectorAll('.thumbs button[data-ph]').forEach(async (b, i) => { b.onclick = () => showPh(i); if (i) { const src = await loadPh(i); if (src) b.querySelector('img').src = src; } });
   main.querySelectorAll('.arrow').forEach(b => b.onclick = () => showPh(cur + Number(b.dataset.step)));
   // The seller linked photos to choices (attrs "optph"): picking one shows its photo.
@@ -1279,8 +1335,8 @@ function buyArea(p) {
   // Choices, personalization and quantity are shown right away (before "Buy now"); they belong to the form via form="co".
   const pick = `<div class="pick" id="pick">
     ${(p.options || []).map((o, i) => !(o.values || []).length ? '' : `<label><span>${esc(o.name)}</span><select name="opt${i}" form="co" required><option value="">${esc(t().selOpt)}</option>${o.values.map(v => `<option>${esc(v)}</option>`).join('')}</select><p class="need" hidden>${esc(t().selOpt)}</p></label>`).join('')}
-    ${p.personalization ? `<label><span>${esc(t().pers)}${p.personalization_required ? '' : ` (${esc(t().optional)})`}</span><small class="shop">${esc(persOf(p.personalization).text)}</small>${persField('pers', p.personalization, p.personalization_required)}</label>` : ''}
-    ${p.personalization ? (p.extra_personalization || []).map((x, i) => `<label><span>${esc(persOf(x.prompt).text || t().pers)}${x.required ? '' : ` (${esc(t().optional)})`}</span>${persField('pers' + (i + 1), x.prompt, x.required)}</label>`).join('') : ''}
+    <p class="need" id="comboMsg" role="status" hidden>${esc(t().comboNo)}</p>
+    ${boxesOf(p).map((x, i) => `<label>${persLabel(p, x)}${persField('pers' + (i || ''), x.prompt, x.required)}</label>`).join('')}
     ${phys ? `<label><span>${t().qty}</span><select name="qty" form="co">${Array.from({length: 10}, (_, i) => `<option value="${i + 1}">${i + 1}</option>`).join('')}</select></label>` : ''}
   </div>`;
   const st = p.store;
@@ -1367,6 +1423,12 @@ function wireCheckout(p) {
   const f = $('#co'); if (!f) return;
   if (webMethods(p).includes('card')) klarnaNote(p.store.id, $('#pick'));
   const cur = p.store.currency, phys = p.kind === 'physical';
+  // Files the buyer picked for the personalization boxes, already sent (see sendFile).
+  let files = [], sending = 0, gone = false;
+  const picked = () => (p.options || []).map((_, i) => f['opt' + i] ? f['opt' + i].value : '');
+  const boxEl = i => f['pers' + (i || '')];
+  const texts = () => boxesOf(p).map((x, i) => boxEl(i) && !persOf(x.prompt).file ? boxEl(i).value.trim() : '');
+  const sent = () => sealable(p, texts(), files);
   let pct = 0, checked = '', bundle = 0, below = false, belowMsg = '', basket = {items: 1, total: '0'};
   const checkCode = async () => {
     if (!f.dcode) return;
@@ -1381,13 +1443,15 @@ function wireCheckout(p) {
     const qty = phys ? Math.min(99, Math.max(1, parseInt(f.qty.value) || 1)) : 1;
     const m = f.m.value || (f.querySelector('[name=m]:checked') || {}).value;
     const pickup = m === 'cash';
-    const choice = f.opt0 ? f.opt0.value : '';
+    const choices = picked(), {answered} = sent();
+    gone = choices.every((c, i) => c || !p.options[i].values.length) && comboGone(p, choices);
+    $('#comboMsg').hidden = !gone; $('#buyNow').disabled = $('#addCart').disabled = gone;
     const country = f.country ? f.country.value : '';
     const ship = phys && !pickup ? shipFor(p, country, qty) : '';
-    const items = fiatTotal(unitPrice(p, choice), qty, '', 0, saleOf(p.store));
+    const items = fiatTotal(unitPrice(p, choices, answered), qty, '', 0, saleOf(p.store));
     bundle = bundleOf(p.store, qty, items);
     const usePct = Math.max(pct, bundle);
-    const total = fiatTotal(unitPrice(p, choice), qty, ship, usePct, saleOf(p.store));
+    const total = fiatTotal(unitPrice(p, choices, answered), qty, ship, usePct, saleOf(p.store));
     basket = {items: qty, total: items};
     const bm = $('#bundleMsg'); if (bm) { bm.hidden = !(bundle && bundle > pct); bm.textContent = '✓ ' + t().bundleOk.replace('{n}', bundle); }
     const mm = $('#minMsg'); below = !!p.store.min_order && Number(items) < Number(p.store.min_order);
@@ -1396,7 +1460,7 @@ function wireCheckout(p) {
     if (mm) { mm.hidden = !below; mm.textContent = belowMsg; }
     if ($('#shipNote')) $('#shipNote').textContent = phys && Number(ship) ? ` (${t().shipping} ${money(ship, cur)})` : '';
     const cb = $('#ctyBox'); if (cb) { cb.hidden = pickup; f.country.required = !pickup; }
-    if ($('#ppPrice')) $('#ppPrice').innerHTML = price(p, choice);
+    if ($('#ppPrice')) $('#ppPrice').innerHTML = price(p, choices, answered);
     $('#coTotal').textContent = money(total, cur) + (approx(total, cur) ? '  (' + approx(total, cur) + ')' : '');
     $('#payStep').hidden = pickup; $('#pickStep').hidden = !pickup;
     if ($('#shipNote')) $('#shipNote').hidden = pickup;
@@ -1418,9 +1482,24 @@ function wireCheckout(p) {
   f.addEventListener('input', update);
   const pk = $('#pick');
   if (pk) pk.addEventListener('change', e => { const el = e.target; el.classList.remove('bad'); const n = el.parentElement.querySelector('.need'); if (n) n.hidden = true; update(); });
+  if (pk) pk.querySelectorAll('input[type=file]').forEach(inp => inp.onchange = async () => {
+    const box = Number(inp.dataset.pers.slice(4)) || 0, hid = boxEl(box), stat = inp.parentElement.querySelector('.fstat'), file = inp.files[0];
+    files = files.filter(x => x.b !== box); hid.value = ''; stat.textContent = '';
+    if (file && (file.size > 3000000 || !file.size)) { stat.textContent = t().fBig; inp.value = ''; }
+    else if (file) {
+      sending++; inp.disabled = true; stat.textContent = t().fUp;
+      try { files.push(await sendFile(box, file)); hid.value = '1'; stat.textContent = '✓ ' + file.name; }
+      catch { stat.textContent = t().fErr; inp.value = ''; }
+      sending--; inp.disabled = false;
+    }
+    update();
+  });
   // A choice still empty: mark it and stop (like a shop counter asking "which size?").
   const missingChoice = () => {
-    const sel = [...(pk ? pk.querySelectorAll('select[required]') : [])].find(el => !el.value);
+    if (gone) { $('#comboMsg').scrollIntoView({block: 'center'}); return true; }
+    if (sending) return true;
+    const hid = [...(pk ? pk.querySelectorAll('[data-need]') : [])].find(el => !el.value);
+    const sel = [...(pk ? pk.querySelectorAll('select[required]') : [])].find(el => !el.value) || (hid && hid.parentElement.querySelector('input[type=file]'));
     if (!sel) return false;
     sel.classList.add('bad'); const n = sel.parentElement.querySelector('.need'); if (n) n.hidden = false; sel.focus({preventScroll: true}); sel.parentElement.scrollIntoView({block: 'center'});
     return true;
@@ -1428,11 +1507,10 @@ function wireCheckout(p) {
   if (f.dcode) { f.dcode.addEventListener('change', checkCode); f.dcode.addEventListener('blur', checkCode); }
   $('#addCart').addEventListener('click', () => {
     if (missingChoice()) return;
-    const needP = [f.pers, ...(p.extra_personalization || []).map((_, i) => f['pers' + (i + 1)])].find(el => el && el.required && !el.value.trim());
+    const needP = boxesOf(p).map((_, i) => boxEl(i)).find(el => el && el.required && !el.value.trim());
     if (needP) { needP.focus(); needP.classList.add('bad'); return; }
     cartAdd({id: p.id, qty: phys ? Math.min(99, Math.max(1, parseInt(f.qty.value) || 1)) : 1,
-      choices: (p.options || []).map((_, i) => f['opt' + i] ? f['opt' + i].value : ''), pers: f.pers ? f.pers.value.trim() : '',
-      extra: p.personalization ? (p.extra_personalization || []).map((_, i) => f['pers' + (i + 1)] ? f['pers' + (i + 1)].value.trim() : '') : []});
+      choices: picked(), pers: texts()[0] || '', extra: texts().slice(1), files});
     const m = $('#acMsg'); m.innerHTML = `✓ ${esc(t().added)} <a href="#/cart">${esc(t().viewCart)} →</a>`; m.hidden = false;
   });
   $('#buyNow').addEventListener('click', () => { if (missingChoice()) return; f.hidden = false; $('#buyNow').hidden = true; f.querySelector('input').focus(); });
@@ -1454,10 +1532,8 @@ function wireCheckout(p) {
     try {
       await call('web_place_order', {_lang: lang,product_id: p.id, method: f.querySelector('[name=m]:checked').value, quantity: qty,
         pay_note: f.note.closest('label').hidden ? 'Stripe' : f.note.value.trim(), address: phys && f.querySelector('[name=m]:checked').value !== 'cash' ? f.address.value.trim() : '', email: f.email.value.trim(), code,
-        choices: (p.options || []).map((_, i) => f['opt' + i] ? f['opt' + i].value : ''),
+        choices: picked(), ...sent(),
         discount_code: f.dcode && pct && pct >= bundle ? f.dcode.value.trim().toUpperCase() : '',
-        personalization: f.pers ? f.pers.value.trim() : '',
-        extra_personalization: p.personalization ? (p.extra_personalization || []).map((_, i) => f['pers' + (i + 1)] ? f['pers' + (i + 1)].value.trim() : '') : [],
         country: phys && f.querySelector('[name=m]:checked').value !== 'cash' ? country : '',
         basket: 'w' + code.slice(0, 16), basket_items: basket.items, basket_total: basket.total});
       const method = f.querySelector('[name=m]:checked').value;
@@ -1465,7 +1541,7 @@ function wireCheckout(p) {
       if (method === 'card' && state.sconn && state.sconn[p.store.id]) { btn.textContent = t().toPay; if (await goPay([code])) return; }
       location.hash = '#/order/' + code;
     } catch (err) {
-      msg.textContent = t().err; msg.hidden = false; btn.disabled = false; update();
+      msg.textContent = err.message === 'long' ? t().txtLong : t().err; msg.hidden = false; btn.disabled = false; update();
     }
   });
 }
@@ -1476,7 +1552,7 @@ const cartLoad = () => { try { return JSON.parse(localStorage.getItem('pc-cart')
 let cart = cartLoad();
 function cartSave() { try { localStorage.setItem('pc-cart', JSON.stringify(cart)); } catch {} cartBadge(); }
 function cartBadge() { const d = $('#cartN'); if (!d) return; const n = cart.reduce((a, l) => a + (l.qty || 1), 0); d.textContent = n; d.hidden = !n; }
-const sameLine = (a, b) => a.id === b.id && a.choices.join('\u0001') === b.choices.join('\u0001') && (a.pers || '') === (b.pers || '') && (a.extra || []).join('\u0001') === (b.extra || []).join('\u0001');
+const sameLine = (a, b) => a.id === b.id && a.choices.join('\u0001') === b.choices.join('\u0001') && (a.pers || '') === (b.pers || '') && (a.extra || []).join('\u0001') === (b.extra || []).join('\u0001') && (a.files || []).map(x => x.w).join() === (b.files || []).map(x => x.w).join();
 function cartAdd(line) {
   const i = cart.findIndex(x => sameLine(x, line));
   if (i < 0) cart.push({...line, at: Date.now()}); else cart[i].qty = Math.min(99, cart[i].qty + line.qty);
@@ -1489,12 +1565,14 @@ function cartGroups() {
   cart.forEach((l, i) => { const p = all.find(x => x.id === l.id); if (!p) { gone.push(i); return; } const k = p.store.id; if (!g.has(k)) g.set(k, {store: p.store, lines: []}); g.get(k).lines.push({...l, i, p}); });
   return {groups: [...g.values()], gone};
 }
+// The options or questions changed since the item was put in the basket.
+const lineStale = l => { const o = l.p.options || []; return o.length !== l.choices.length || o.some((x, i) => x.values.length && !x.values.includes(l.choices[i])) || comboGone(l.p, l.choices) || boxesOf(l.p).some((x, i) => x.required && !lineOf(l).answered[i]); };
 const commonMethods = ls => ['card', 'paypal', 'cash'].filter(m => ls.every(l => webMethods(l.p).includes(m)));
 const commonCountries = ls => { const ph = ls.filter(l => physOf(l.p)); return COUNTRIES.filter(c => ph.every(l => !(l.p.ships_to || []).length || l.p.ships_to.includes(c))); };
-const itemsOf = (ls, sale) => (ls.reduce((a, l) => a + cents(fiatTotal(unitPrice(l.p, l.choices[0] || ''), lineUnits(l, l.p), '', 0, sale)), 0) / 100).toFixed(2);
+const itemsOf = (ls, sale) => (ls.reduce((a, l) => a + cents(fiatTotal(unitPrice(l.p, l.choices, lineOf(l).answered), lineUnits(l, l.p), '', 0, sale)), 0) / 100).toFixed(2);
 const unitsOf = ls => ls.reduce((a, l) => a + lineUnits(l, l.p), 0);
 const lineShip = (l, country, pickup) => physOf(l.p) && !pickup ? shipFor(l.p, country, l.qty) : '';
-const groupTotal = (ls, country, pct, pickup, sale) => (ls.reduce((a, l) => a + cents(fiatTotal(unitPrice(l.p, l.choices[0] || ''), lineUnits(l, l.p), lineShip(l, country, pickup), pct, sale)), 0) / 100).toFixed(2);
+const groupTotal = (ls, country, pct, pickup, sale) => (ls.reduce((a, l) => a + cents(fiatTotal(unitPrice(l.p, l.choices, lineOf(l).answered), lineUnits(l, l.p), lineShip(l, country, pickup), pct, sale)), 0) / 100).toFixed(2);
 const shipTotal = (ls, country, pickup) => (ls.reduce((a, l) => a + cents(lineShip(l, country, pickup)), 0) / 100).toFixed(2);
 
 function renderCart() {
@@ -1515,12 +1593,12 @@ function cartGroupHtml(g, gi) {
   const cc = commonCountries(g.lines), mc = myCountry();
   const lines = g.lines.map(l => {
     const opts = (l.p.options || []).map((o, i) => l.choices[i] ? `${esc(o.name)}: ${esc(l.choices[i])}` : '').filter(Boolean);
-    if (l.pers || (l.extra || []).some(Boolean)) opts.push(`${esc(T_.pers)}: ${esc([l.pers, ...(l.extra || [])].filter(Boolean).join(' · '))}`);
+    if (lineOf(l).answered.some(Boolean)) opts.push(`${esc(T_.pers)}: ${esc([l.pers, ...(l.extra || []), ...(l.files || []).map(x => x.n)].filter(Boolean).join(' · '))}`);
     return `<div class="cline"><a class="cim" href="#/p/${encodeURIComponent(l.p.id)}"><img alt="" data-img="${esc(l.p.id)}" hidden></a>
-      <div class="cinfo"><a href="#/p/${encodeURIComponent(l.p.id)}">${esc(l.p.title)}</a>${opts.length ? `<div class="shop">${opts.join(' · ')}</div>` : ''}
+      <div class="cinfo"><a href="#/p/${encodeURIComponent(l.p.id)}">${esc(l.p.title)}</a>${opts.length ? `<div class="shop">${opts.join(' · ')}</div>` : ''}${lineStale(l) ? `<div class="msg">${esc(T_.itemNew)}</div>` : ''}
         <div class="crow">${physOf(l.p) ? `<label><span class="sr">${esc(T_.qty)}</span><select data-cqty="${l.i}" aria-label="${esc(T_.qty)}">${Array.from({length: 10}, (_, i) => `<option ${i + 1 === l.qty ? 'selected' : ''}>${i + 1}</option>`).join('')}${l.qty > 10 ? `<option selected>${l.qty}</option>` : ''}</select></label>` : ''}
           <button class="linkbtn" data-cdel="${l.i}">${esc(T_.remove)}</button></div></div>
-      <div class="cprice">${money(fiatTotal(unitPrice(l.p, l.choices[0] || ''), lineUnits(l, l.p), '', 0, saleOf(l.p.store)), l.p.store.currency)}${lineUnits(l, l.p) > 1 ? `<small class="shop">${money(fiatTotal(unitPrice(l.p, l.choices[0] || ''), 1, '', 0, saleOf(l.p.store)), l.p.store.currency)} × ${l.qty}</small>` : ''}</div></div>`;
+      <div class="cprice">${money(fiatTotal(unitPrice(l.p, l.choices, lineOf(l).answered), lineUnits(l, l.p), '', 0, saleOf(l.p.store)), l.p.store.currency)}${lineUnits(l, l.p) > 1 ? `<small class="shop">${money(fiatTotal(unitPrice(l.p, l.choices, lineOf(l).answered), 1, '', 0, saleOf(l.p.store)), l.p.store.currency)} × ${l.qty}</small>` : ''}</div></div>`;
   }).join('');
   let pay;
   if (!ms.length) pay = `<p class="shop">${esc(T_.appOnly)}</p><a class="buy" href="${DOWNLOAD_URL}">${esc(T_.getApp || 'PeerCraft')}</a>`;
@@ -1605,6 +1683,7 @@ function wireCartGroup(g, gi) {
     if (f.dcode && f.dcode.value.trim() && !pct) { msg.textContent = t().codeBad; msg.hidden = false; f.dcode.focus(); return; }
     const {pickup, country, items} = update();
     if (below) { msg.textContent = belowMsg; msg.hidden = false; return; }
+    if (g.lines.some(lineStale)) { msg.textContent = t().itemNew; msg.hidden = false; return; }
     if (country) { try { localStorage.setItem('pc-country', country); } catch {} }
     const method = f.querySelector('[name=m]:checked').value;
     const useCode = f.dcode && pct && pct >= bundle ? f.dcode.value.trim().toUpperCase() : '';
@@ -1618,13 +1697,13 @@ function wireCartGroup(g, gi) {
         await call('web_place_order', {_lang: lang, product_id: l.p.id, method, quantity: ph ? l.qty : 1,
           pay_note: f.note.closest('label').hidden ? 'Stripe' : f.note.value.trim(), address: ph && !pickup ? f.address.value.trim() : '', email: f.email.value.trim(), code,
           choices: (l.p.options || []).map((_, i) => l.choices[i] || ''), discount_code: useCode,
-          personalization: l.pers || '', extra_personalization: l.p.personalization ? (l.p.extra_personalization || []).map((_, i) => (l.extra || [])[i] || '') : [],
+          ...lineOf(l),
           country: ph && !pickup ? country : '', basket, basket_items: unitsOf(g.lines), basket_total: items});
         saveOrder({code, title: l.p.title, at: Date.now(), store: st.id, basket});
         done.push({code, title: l.p.title, l});
       }
     } catch (err) {
-      msg.textContent = t().err; msg.hidden = false; btn.disabled = false; update();
+      msg.textContent = err.message === 'long' ? t().txtLong : t().err; msg.hidden = false; btn.disabled = false; update();
     }
     if (!done.length) return;
     cart = cart.filter(x => !done.some(d => sameLine(d.l, x))); cartSave();

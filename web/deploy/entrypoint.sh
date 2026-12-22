@@ -5,7 +5,7 @@ set -euo pipefail
 
 : "${BOOTSTRAP_URL:=https://node.peer-craft.com}"
 : "${RELAY_URL:=$BOOTSTRAP_URL}"
-: "${NETWORK_SEED:=PeerCraft-0.7.x}"
+: "${NETWORK_SEED:=PeerCraft-0.8.x}"
 : "${HAPP_PATH:=/happ/peercraft.happ}"
 # The apps' own hApp from the latest release: the node must run the very same file
 # to be on the same network (a hApp compiled elsewhere has a different DNA hash).
@@ -74,6 +74,9 @@ export HC_GW_ADDRESS="${HC_GW_ADDRESS:-0.0.0.0}"
 export HC_GW_PORT="${HC_GW_PORT:-8090}"
 # The full shop list can take longer than the 10 s default (fetches from peers).
 export HC_GW_ZOME_CALL_TIMEOUT_MS="${HC_GW_ZOME_CALL_TIMEOUT_MS:-60000}"
+# Orders travel in the address: up to 5 answers of 1024 characters and the keys of the buyer's
+# files (default limit 10 KB; Cloudflare allows addresses up to 16 KB).
+export HC_GW_PAYLOAD_LIMIT_BYTES="${HC_GW_PAYLOAD_LIMIT_BYTES:-16384}"
 # Warnings only: request logs would include the buyer details carried in order URLs.
 RUST_LOG="${GW_LOG:-warn}" hc-http-gw &
 GATEWAY=$!

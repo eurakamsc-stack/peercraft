@@ -27,13 +27,14 @@ export function freshStore(storeHash: ActionHash, s: Store) {
 
 export function freshProduct(original: ActionHash, p: Product) {
   const ostock = p.option_stock ?? [];
-  const inStock = (p.stock == null || p.stock > 0) && (!ostock.length || ostock.some(n => n > 0));
+  const inStock = ostock.length ? ostock.some(n => n > 0) : p.stock == null || p.stock > 0;
   send({ store: b64(p.store_hash), product: b64(original), fields: {
     title: p.title, description: p.description, price_hot: p.price_hot ?? "", price_fiat: p.price_fiat ?? "", category: p.category,
     section: p.section ?? "", featured: !!p.featured, tags: p.tags ?? [], ships_to: p.ships_to ?? [], in_stock: inStock,
     shipping_fiat: p.shipping_fiat ?? "", shipping_extra_fiat: p.shipping_extra_fiat ?? "", ship_rates: p.ship_rates ?? [],
     personalization: p.personalization ?? "", personalization_required: !!p.personalization_required,
-    option_prices: p.option_prices ?? [], option_stock: ostock,
+    option_prices: p.option_prices ?? [], option_stock: ostock, price_on: p.price_on ?? [], stock_on: p.stock_on ?? [],
+    personalization_price: p.personalization_price ?? "",
   } });
 }
 

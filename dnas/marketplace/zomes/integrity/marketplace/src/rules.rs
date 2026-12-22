@@ -17,18 +17,26 @@ pub const MAX_ADDRESS_BYTES: usize = 4_000;
 
 pub const MAX_FILE_BYTES: usize = 3_000_000;
 pub const MAX_IMAGE_CHARS: usize = 400_000;
-/// Extra photos besides the cover (each at most MAX_IMAGE_CHARS).
+/// Extra photos kept inside the product besides the cover (each at most MAX_IMAGE_CHARS).
+/// Further photos are separate `Media` entries, so a product stays under the entry size limit.
 pub const MAX_EXTRA_IMAGES: usize = 4;
-/// Product options such as "Size" or "Colour": at most 2, each with up to 30 choices.
-pub const MAX_OPTIONS: usize = 2;
-pub const MAX_OPTION_VALUES: usize = 30;
+/// Photos 6 to 20.
+pub const MAX_MORE_PHOTOS: usize = 15;
+pub const MAX_VIDEOS: usize = 2;
+/// Product options such as "Size" or "Colour": at most 3, each with up to 70 choices.
+pub const MAX_OPTIONS: usize = 3;
+pub const MAX_OPTION_VALUES: usize = 70;
+/// Most combinations (size x colour x fabric) that can have their own price or stock.
+pub const MAX_COMBINATIONS: usize = 1_500;
 pub const MAX_OPTION_CHARS: usize = 40;
 /// Search tags per product, like on most marketplaces.
 pub const MAX_TAGS: usize = 13;
 pub const MAX_TAG_CHARS: usize = 20;
 /// Longest personalization request and buyer answer.
-pub const MAX_PERSONALIZATION_PROMPT: usize = 200;
-pub const MAX_PERSONALIZATION_CHARS: usize = 500;
+pub const MAX_PERSONALIZATION_PROMPT: usize = 500;
+pub const MAX_PERSONALIZATION_CHARS: usize = 1_024;
+/// The buyer's answers and file list, sealed for the seller (see `Order::details`).
+pub const MAX_DETAILS_BYTES: usize = 40_000;
 /// Shop-wide sale: at most 90 percent off.
 pub const MAX_SALE_PERCENT: u8 = 90;
 /// Seller reply to a review (kept in the link tag, so it stays small).

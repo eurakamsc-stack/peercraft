@@ -14,10 +14,10 @@ const cors = { "access-control-allow-origin": "*", "access-control-allow-methods
 const json = (v, status = 200) => new Response(JSON.stringify(v), { status, headers: { "content-type": "application/json", "cache-control": "no-store", ...cors } });
 export const attrsPreflight = () => new Response(null, { headers: cors });
 
-// Photo per choice: {o: which option (0 or 1), m: {value: photo number}}.
+// Photo per choice: {o: which option (0 to 2), m: {value: photo number}}.
 function photoMap(v) {
-  if (!v || (v.o !== 0 && v.o !== 1) || !v.m || typeof v.m !== "object" || Array.isArray(v.m)) return null;
-  const m = Object.fromEntries(Object.entries(v.m).filter(([k, n]) => k && k.length <= 40 && Number.isInteger(n) && n >= 0 && n < 20).slice(0, 30));
+  if (!v || ![0, 1, 2].includes(v.o) || !v.m || typeof v.m !== "object" || Array.isArray(v.m)) return null;
+  const m = Object.fromEntries(Object.entries(v.m).filter(([k, n]) => k && k.length <= 40 && Number.isInteger(n) && n >= 0 && n < 20).slice(0, 70));
   return Object.keys(m).length ? { o: v.o, m } : null;
 }
 

@@ -2,6 +2,8 @@
   // Download data: listings and orders as CSV files (open with Excel, Numbers, Google Sheets).
   import type { Api, Item, Order, Product } from "../lib/api";
   import { b64, isHotOrder, isPhysical, item, orderFiat, sameHash } from "../lib/api";
+  import { photoCount } from "../lib/media";
+  import { detailsLine, orderDetails } from "../lib/orderdetails";
   import { t } from "../lib/i18n";
 
   let { api }: { api: Api } = $props();
@@ -25,7 +27,7 @@
     busy = "l";
     const ps = await myProducts();
     const lines = [["title", "description", "price", "currency", "quantity", "tags", "section", "type", "photos", "id"].join(",")];
-    for (const p of ps) { const v = p.value; lines.push([v.title, v.description, v.price_fiat ?? v.price_hot, v.price_fiat ? "" : "HOT", isPhysical(v) ? v.stock ?? "" : "", (v.tags ?? []).join(", "), v.section ?? "", isPhysical(v) ? "physical" : "digital", (v.cover_image ? 1 : 0) + (v.images?.length ?? 0), b64(p.hash)].map(q).join(",")); }
+    for (const p of ps) { const v = p.value; lines.push([v.title, v.description, v.price_fiat ?? v.price_hot, v.price_fiat ? "" : "HOT", isPhysical(v) ? v.stock ?? "" : "", (v.tags ?? []).join(", "), v.section ?? "", isPhysical(v) ? "physical" : "digital", photoCount(v), b64(p.hash)].map(q).join(",")); }
     save("peercraft-listings.csv", lines); busy = "";
   }
   async function orders() {
@@ -37,7 +39,7 @@
       const v = o.value, date = new Date(o.time).toISOString().slice(0, 10), id = o.key.slice(-10);
       if (kind === "items") {
         const rec = await api.latestProduct(v.product_hash).catch(() => null);
-        lines.push([date, id, rec ? item<Product>(rec).value.title : "", v.quantity || 1, (v.choices ?? []).join(" / "), v.personalization ?? "", isHotOrder(v) ? v.price_hot : v.price_fiat, isHotOrder(v) ? "HOT" : v.currency, v.discount_code ?? "", v.ship_to ? $t("dYesBoxed") : ""].map(q).join(","));
+        lines.push([date, id, rec ? item<Product>(rec).value.title : "", v.quantity || 1, (v.choices ?? []).join(" / "), detailsLine(await orderDetails(api, o)), isHotOrder(v) ? v.price_hot : v.price_fiat, isHotOrder(v) ? "HOT" : v.currency, v.discount_code ?? "", v.ship_to ? $t("dYesBoxed") : ""].map(q).join(","));
       } else {
         lines.push([date, id, isHotOrder(v) ? "HOT" : v.method, isHotOrder(v) ? "HOT" : v.currency, isHotOrder(v) ? v.price_hot : orderFiat(v), v.discount_code ?? "", v.discount_percent ?? "", v.sale_percent ?? "", isHotOrder(v) ? v.shipping_hot ?? "" : v.shipping_fiat ?? "", v.buyer_wallet].map(q).join(","));
       }

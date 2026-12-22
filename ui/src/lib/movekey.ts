@@ -34,6 +34,19 @@ export async function requestMove(oldId: string, newId: string, secret: string):
     return r.ok;
   } catch { return false; }
 }
+/** After a big update put the shop back with new ids: plan, look, card payments, listing details
+ *  and old links follow it at once (shopCarry in web/src/shopmove.js). "wait" = ask again later. */
+export async function carryShop(oldId: string, newId: string, secret: string, products: [string, string][]): Promise<"ok" | "wait" | "no"> {
+  try {
+    for (let i = 0; i === 0 || i < products.length; i += 100) {
+      const r = await fetch(`${SITE}/api/shop/carry`, { method: "POST", headers: { "content-type": "application/json" },
+        body: JSON.stringify({ old: oldId, new: newId, secret, products: Object.fromEntries(products.slice(i, i + 100)) }) });
+      if (r.status === 403 || r.status === 409) return "no";
+      if (!r.ok) return "wait";
+    }
+    return "ok";
+  } catch { return "wait"; }
+}
 /** Shops that moved to a new computer (hidden in lists): { old id: new id }. */
 let moved: Record<string, string> = {};
 export async function loadMoved() {

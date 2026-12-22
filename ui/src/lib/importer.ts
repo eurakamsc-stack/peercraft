@@ -118,13 +118,13 @@ export type Draft = {
   currency: string;
   quantity: number | null; // items in stock, when the export has them
   image: string; // URL
-  /** More photo URLs after the cover (Etsy: IMAGE2…IMAGE10). */
+  /** More photo URLs after the cover (Etsy: IMAGE2, IMAGE3…). */
   images: string[];
   tags: string[];
   category: string;
   /** Etsy "MATERIALS" cell (kept as the listing's "Materials" detail). */
   materials: string;
-  /** Etsy "VARIATION 1/2 NAME + VALUES": the listing's choices (max 2, 30 values each). */
+  /** Etsy "VARIATION 1/2 NAME + VALUES": the listing's choices (max 70 values each). */
   options: { name: string; values: string[] }[];
   /** Looks personalisable (title/description/tags talk about names, initials, engraving…). */
   pers: boolean;
@@ -139,18 +139,18 @@ const cut = (s: string, n: number) => [...s.trim()].slice(0, n).join("").trim();
 function optionsOf(header: string[], r: string[]) {
   const h = header.map(norm);
   const out: { name: string; values: string[] }[] = [];
-  for (const n of [1, 2]) {
+  for (const n of [1, 2, 3]) {
     const vi = h.indexOf(`variation ${n} values`);
     if (vi < 0) continue;
     const ni = h.indexOf(`variation ${n} name`), ti = h.indexOf(`variation ${n} type`);
     const name = cut((ni >= 0 ? r[ni] : "") || (ti >= 0 ? r[ti] : "") || "", 40);
-    const values = [...new Set((r[vi] ?? "").split(/[,|;]/).map(v => cut(v, 40)).filter(Boolean))].slice(0, 30);
+    const values = [...new Set((r[vi] ?? "").split(/[,|;]/).map(v => cut(v, 40)).filter(Boolean))].slice(0, 70);
     if (name && values.length) out.push({ name, values });
   }
   return out;
 }
 
-const EXTRA_IMAGE = /^(image|bild|imagen|immagine|imagem|afbeelding) ?([2-9]|10)$/;
+const EXTRA_IMAGE = /^(image|bild|imagen|immagine|imagem|afbeelding) ?([2-9]|1\d|20)$/;
 /** Search words from a tags cell: comma separated, at most 13, each up to 20 letters. */
 export function splitTags(cell: string): string[] {
   const out: string[] = [];
@@ -170,7 +170,7 @@ export function toDrafts(rows: string[][], cols: Record<Field, number>, kind: "d
   const extraCols = (rows[0] ?? []).map((h, i) => [norm(h), i] as const).filter(([h]) => EXTRA_IMAGE.test(h)).map(([, i]) => i);
   const matCol = (rows[0] ?? []).map(norm).findIndex(h => ["materials", "materiaux", "materialien", "materiales", "materiali", "materiais", "materialen", "material"].includes(h));
   for (const r of rows.slice(1)) {
-    const title = plainText(get(r, "title")).slice(0, 120);
+    const title = plainText(get(r, "title")).slice(0, 140);
     if (!title || seen.has(title)) continue; // Shopify repeats rows per variant/image
     seen.add(title);
     const description = plainText(get(r, "description")).slice(0, 5000);
@@ -183,7 +183,7 @@ export function toDrafts(rows: string[][], cols: Record<Field, number>, kind: "d
       currency: get(r, "currency").toUpperCase() || "USD",
       quantity: /^\d+$/.test(get(r, "quantity")) ? Number(get(r, "quantity")) : null,
       image,
-      images: extraCols.map(i => (r[i] ?? "").trim()).filter(u => /^https?:\/\//.test(u)).slice(0, 4),
+      images: extraCols.map(i => (r[i] ?? "").trim()).filter(u => /^https?:\/\//.test(u)).slice(0, 19),
       tags: cols.tags >= 0 && !/^(categor|type|product type)/.test(norm(rows[0]?.[cols.tags] ?? "")) ? splitTags(get(r, "tags")) : [],
       category: guessCategory(title + " " + get(r, "tags") + " " + description.slice(0, 300), "templates", kind),
       materials: matCol >= 0 ? cut((r[matCol] ?? "").replace(/_/g, " ").split(/[,;|]/).map(x => x.trim()).filter(Boolean).join(", "), 200) : "",

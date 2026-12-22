@@ -10,9 +10,13 @@
 //   POST /api/shop/move  { old, new, secret }     -> a move request; the owner approves it
 //                                                    (owner page), seeing whether the secret matches
 //   GET  /api/shop/moved                          -> { moved: { old: new } } (apps hide old shops)
+//   POST /api/shop/carry  { old, new, secret, products: { old: new } } -> a big app update started a
+//                                                    fresh network and the app put the shop back there:
+//                                                    done at once when the secret matches (see shopCarry)
+//   GET  /api/shop/carried/<product>              -> { to } (old listing links keep working)
 //   GET/POST /api/owner/moves                     -> requests; POST { old, new, ok } (Bearer OWNER_KEY)
 // The owner approves each move, so nobody can hide someone else's shop by registering first.
-// KV (binding MEMBERS): shopkey:<store>, "moved" = { old: new }, "moverequests" = [{ old, new, match, at, oldName, newName, status }].
+// KV (binding MEMBERS): "carried" = { old product: new product }, "pub:before" = { old product: its shop }, shopkey:<store>, "moved" = { old: new }, "moverequests" = [{ old, new, match, at, oldName, newName, status }].
 import { loadMembers } from "./members.js";
 import { send } from "./mail.js";
 
@@ -77,7 +81,7 @@ async function requests(env) {
   return Array.isArray(v) ? v : [];
 }
 
-async function doMove(env, oldId, newId) {
+async function doMove(env, oldId, newId, keepLinks = false) {
   const moved = await movedMap(env);
   moved[oldId] = newId;
   // A shop moved before points to the newest one too.
@@ -101,12 +105,81 @@ async function doMove(env, oldId, newId) {
     for (const im of look.banner?.images || []) {
       const { value, metadata } = await env.MEMBERS.getWithMetadata("lookimg:" + oldId + ":" + im.id, { type: "arrayBuffer" });
       if (value) await env.MEMBERS.put("lookimg:" + newId + ":" + im.id, value, { metadata });
-      if (im.link && im.link.startsWith("p:")) im.link = "";
+      if (!keepLinks && im.link && im.link.startsWith("p:")) im.link = "";
     }
-    if (look.featured) look.featured.items = (look.featured.items || []).filter(x => !x.startsWith("p:"));
+    if (!keepLinks && look.featured) look.featured.items = (look.featured.items || []).filter(x => !x.startsWith("p:"));
     await env.MEMBERS.put("look:" + newId, JSON.stringify(look));
   }
 }
+
+// A big app update starts a fresh network; the seller's app then puts the shop and its listings
+// back by itself, with new ids. Nobody has to approve this one: the old shop registered its
+// secret while it was online, the same secret signs the request, and the old shop is no longer
+// on the network. Everything the site keeps for the shop follows it: plan, look, card payments,
+// order e-mails, listing details, sales, waiting lists and old links. The app sends up to
+// CARRY_MAX listings a time and repeats a call that failed, so every step can run twice.
+export const CARRY_MAX = 100;
+export async function shopCarry(env, request, storeExists) {
+  if (!env.MEMBERS) return json({ error: "off" }, 503);
+  const b = await body(request);
+  const pairs = b && b.products && typeof b.products === "object" && !Array.isArray(b.products) ? Object.entries(b.products) : null;
+  if (!b || !ID.test(b.old || "") || !ID.test(b.new || "") || b.old === b.new || typeof b.secret !== "string" || b.secret.length < 20
+    || !pairs || pairs.length > CARRY_MAX || pairs.some(([o, n]) => !ID.test(o) || typeof n !== "string" || !ID.test(n) || o === n))
+    return json({ error: "bad request" }, 400);
+  const KV = env.MEMBERS, hash = await sha(b.secret);
+  if ((await KV.get("shopkey:" + b.old)) !== hash) return json({ error: "not your shop" }, 403);
+  const moved = await movedMap(env);
+  if (moved[b.old] !== b.new) {
+    if (moved[b.old]) return json({ error: "already moved" }, 409);
+    if (!(await storeExists(b.new))) return json({ error: "unknown shop" }, 404); // not seen yet: the app asks again
+    if (await storeExists(b.old)) return json({ error: "still open" }, 409);
+    const have = await KV.get("shopkey:" + b.new);
+    if (have && have !== hash) return json({ error: "not your shop" }, 403);
+    if (!have) await KV.put("shopkey:" + b.new, hash);
+    for (const k of ["stripeacct:", "notify:"]) {
+      const v = await KV.get(k + b.old);
+      if (v && !(await KV.get(k + b.new))) await KV.put(k + b.new, v);
+    }
+    await doMove(env, b.old, b.new, true); // last: marks the shop as moved
+  }
+  if (pairs.length) await carryListings(env, b.old, b.new, pairs);
+  return json({ ok: true });
+}
+async function carryListings(env, oldStore, newStore, pairs) {
+  const KV = env.MEMBERS, map = Object.fromEntries(pairs);
+  const [sales, index, carried, before] = await Promise.all(["itemsales", "attrs:index", "carried", "pub:before"].map(async k => (await KV.get(k, { type: "json" })) || {}));
+  let s = false, i = false;
+  for (const [o, n] of pairs) {
+    // Only what belongs to this shop: ids come from the app.
+    if (sales[o] && sales[o].s === oldStore) { sales[n] = { ...sales[o], s: newStore }; delete sales[o]; s = true; }
+    if (index[o] && index[o].s === oldStore) { index[n] = { ...index[o], s: newStore }; delete index[o]; i = true; }
+    const a = await KV.get("attr:" + o, { type: "json" });
+    if (a && a.store === oldStore && !(await KV.get("attr:" + n))) await KV.put("attr:" + n, JSON.stringify({ ...a, store: newStore }));
+    if (before[o] !== oldStore) continue; // "pub:before": the shop each listing was in (worker.js)
+    const wait = await KV.get("restock:" + o);
+    if (wait) { await KV.put("restock:" + n, wait, { expirationTtl: 180 * 86400 }); await KV.delete("restock:" + o); }
+    if (!carried[o]) carried[o] = n;
+  }
+  if (s) await KV.put("itemsales", JSON.stringify(sales));
+  if (i) await KV.put("attrs:index", JSON.stringify(index));
+  await KV.put("carried", JSON.stringify(carried));
+  const look = await KV.get("look:" + newStore, { type: "json" });
+  if (look) {
+    const link = l => (typeof l === "string" && l.startsWith("p:") && map[l.slice(2)] ? "p:" + map[l.slice(2)] : l), before = JSON.stringify(look);
+    for (const im of look.banner?.images || []) im.link = link(im.link);
+    if (look.featured) look.featured.items = (look.featured.items || []).map(link);
+    if (JSON.stringify(look) !== before) await KV.put("look:" + newStore, JSON.stringify(look));
+  }
+}
+/** Where a listing went, following more than one big update; "" when it was never carried. */
+export async function carriedTo(env, id) {
+  if (!env.MEMBERS || !ID.test(id || "")) return "";
+  const m = (await env.MEMBERS.get("carried", { type: "json" })) || {};
+  let to = "";
+  for (let at = id, n = 0; m[at] && n < 20; n++) to = at = m[at];
+  return to;
+}
+export const shopCarried = async (env, id) => json({ to: await carriedTo(env, id) });
 
 export async function ownerMoves(env, request, checkOwner) {
   const bad = await checkOwner(request);

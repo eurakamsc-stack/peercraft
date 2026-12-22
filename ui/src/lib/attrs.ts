@@ -37,12 +37,12 @@ export function cleanAttrs(a: Attrs, category: string, sub: string): Attrs {
   return out;
 }
 
-/** Photo per choice: option number o (0 or 1), and for each value the photo's place (0 = cover).
+/** Photo per choice: option number o (0 to 2), and for each value the photo's place (0 = cover).
  *  Kept with the details under the key "optph"; not a field, so it never shows as a detail row. */
 export type OptPhotos = { o: number; m: Record<string, number> };
 export function optPhotos(a: Attrs): OptPhotos | null {
   const x = a.optph as unknown as OptPhotos | undefined;
-  return x && typeof x === "object" && (x.o === 0 || x.o === 1) && x.m && typeof x.m === "object" ? x : null;
+  return x && typeof x === "object" && [0, 1, 2].includes(x.o) && x.m && typeof x.m === "object" ? x : null;
 }
 /** From the form: value -> photo (data URL). Values or photos that are gone are left out. */
 export function packOptPhotos(o: number, pics: Record<string, string>, values: string[], photos: string[]): Attrs {

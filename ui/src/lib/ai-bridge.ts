@@ -3,6 +3,7 @@
 // Only shop + listing tools: no orders, messages, money or deleting.
 import { b64, CATEGORIES, plain, sameHash, type Api, type Item, type Product, type Store } from "./api";
 import { imageToDataUrl } from "./files";
+import { MAX_PHOTOS, photoCount, placePhotos } from "./media";
 
 type Req = { id: string; tool: string; args: any };
 export type AiBridge = {
@@ -47,7 +48,7 @@ function summary(p: Item<Product>) {
   const v = p.value;
   return {
     id: b64(p.hash), title: v.title, price: v.price_fiat || "", kind: v.kind || "digital", category: v.category,
-    quantity: v.stock ?? null, tags: v.tags ?? [], section: v.section ?? "", photos: (v.cover_image ? 1 : 0) + (v.images?.length ?? 0),
+    quantity: v.stock ?? null, tags: v.tags ?? [], section: v.section ?? "", photos: photoCount(v),
     description: v.description.length > 300 ? v.description.slice(0, 300) + "…" : v.description,
   };
 }
@@ -80,11 +81,11 @@ async function run(api: Api, tool: string, a: any): Promise<unknown> {
     const kind = a?.kind === "digital" ? "digital" : "physical";
     const category = (CATEGORIES as readonly string[]).includes(a?.category) ? a.category : kind === "physical" ? "other" : "art";
     const pics: string[] = [];
-    for (const x of (Array.isArray(a?.photos) ? a.photos : []).slice(0, 5)) pics.push(await photo(x));
+    for (const x of (Array.isArray(a?.photos) ? a.photos : []).slice(0, MAX_PHOTOS)) pics.push(await photo(x));
     const sections = shop.value.sections ?? [];
     const p: Product = {
       store_hash: shop.hash, title, description: str(a?.description), price_hot: "", price_fiat: money(a?.price), category,
-      cover_image: pics[0] ?? "", images: pics.slice(1), tags: tagsOf(a?.tags), section: sections.includes(a?.section) ? a.section : "",
+      ...(await placePhotos(api, pics)), tags: tagsOf(a?.tags), section: sections.includes(a?.section) ? a.section : "",
       ...(kind === "physical"
         ? { kind, stock: a?.quantity == null ? 1 : Math.max(0, Math.floor(Number(a.quantity) || 0)), ships_to: Array.isArray(a?.ships_to) ? a.ships_to.map(String).slice(0, 50) : [],
             processing_days: Math.min(90, Math.max(0, Math.floor(Number(a?.processing_days) || 3))), shipping_fiat: a?.shipping_price != null ? money(a.shipping_price) : "0", shipping_hot: "" }
@@ -107,8 +108,8 @@ async function run(api: Api, tool: string, a: any): Promise<unknown> {
     if (a?.processing_days != null && v.kind === "physical") v.processing_days = Math.min(90, Math.max(0, Math.floor(Number(a.processing_days) || 0)));
     if (Array.isArray(a?.photos) && a.photos.length) {
       const pics: string[] = [];
-      for (const x of a.photos.slice(0, 5)) pics.push(await photo(x));
-      v.cover_image = pics[0]; v.images = pics.slice(1);
+      for (const x of a.photos.slice(0, MAX_PHOTOS)) pics.push(await photo(x));
+      Object.assign(v, await placePhotos(api, pics));
     }
     const latest = await api.latestProduct(p.hash);
     await api.updateProduct(p.hash, latest?.signed_action.hashed.hash ?? p.hash, v);

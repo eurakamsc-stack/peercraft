@@ -96,6 +96,23 @@ pub struct PlaceOrderInput {
     /// Delivery address for physical products, as plain text. It is boxed here
     /// so that only the buyer and the seller can ever read it.
     pub address: Option<String>,
+    /// What the buyer wrote in the personalization boxes and the files they sent (JSON text
+    /// made by the app). Sealed here for the seller; `order.answered` says which boxes.
+    #[serde(default)]
+    pub details: Option<String>,
+}
+
+/// Seals the buyer's personalization for the seller.
+pub(crate) fn seal_details(seller: &AgentPubKey, answered: &[bool], details: Option<String>) -> ExternResult<Option<Sealed>> {
+    match details {
+        Some(d) if answered.contains(&true) => {
+            if d.len() > rules::MAX_DETAILS_BYTES {
+                return Err(wasm_error!(WasmErrorInner::Guest("Personalization is too long".to_string())));
+            }
+            Ok(Some(crate::sales::seal(seller, d.as_bytes())?))
+        }
+        _ => Ok(None),
+    }
 }
 
 /// Buyer: place an order. For physical products the address is encrypted for the seller.
@@ -119,5 +136,6 @@ pub fn place_order(input: PlaceOrderInput) -> ExternResult<Record> {
         }
         None => None,
     };
+    order.details = seal_details(&order.seller, &order.answered, input.details)?;
     create_order(order)
 }

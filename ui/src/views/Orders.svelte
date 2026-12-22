@@ -3,6 +3,7 @@
   import { b64, fiatTotal, isHotOrder, item, isPhysical, methodKey, offerOf, REPORT_REASONS } from "../lib/api";
   import { orderTotal } from "../lib/eth";
   import { imageToDataUrl, saveBytes } from "../lib/files";
+  import { detailsLine, orderDetails } from "../lib/orderdetails";
   import { fill, t } from "../lib/i18n";
   import Cover from "./Cover.svelte";
 
@@ -22,7 +23,7 @@
 
   type Row = {
     order: Item<Order>; product: Product | null; delivered: boolean; reviewed: boolean;
-    physical: boolean; shipment: Shipment | null; address: string; reported: boolean; thanks: Offer | null;
+    physical: boolean; shipment: Shipment | null; address: string; wrote: string; reported: boolean; thanks: Offer | null;
   };
   const storeCache: Record<string, Promise<Item<Store> | null>> = {};
   let reason: Record<string, string> = $state({});
@@ -43,6 +44,7 @@
       const physical = isPhysical(product) || !!order.value.ship_to;
       const shipment = physical && delivered ? await api.shipment(order.hash).catch(() => null) : null;
       const address = physical ? (await api.readShipTo(order.hash).catch(() => null)) ?? "" : "";
+      const wrote = detailsLine(await orderDetails(api, order));
       const reported = (await api.reportsForOrder(order.hash).catch(() => [])).length > 0;
       let thanks: Offer | null = null;
       if (product) {
@@ -50,7 +52,7 @@
         storeCache[k] ??= api.getStore(product.store_hash).catch(() => null);
         thanks = offerOf((await storeCache[k])?.value, "thanks");
       }
-      return { order, product, delivered, reviewed, physical, shipment, address, reported, thanks };
+      return { order, product, delivered, reviewed, physical, shipment, address, wrote, reported, thanks };
     }));
     loaded = true;
   }
@@ -114,7 +116,7 @@
         <div class="trow"><b>{r.product?.title ?? "…"}</b>
           {#if r.product}<button class="ghost sm" onclick={() => buyAgain(r)}>{$t("buyAgain")}</button>{/if}</div>
         {#if r.thanks}<span class="offer">🎁 {fill($t("offerThanks"), r.thanks.percent)} <code>{r.thanks.code}</code></span>{/if}
-        {#if r.order.value.personalization || r.order.value.extra_personalization?.some(Boolean)}<span class="muted small">✎ {[r.order.value.personalization, ...(r.order.value.extra_personalization ?? [])].filter(Boolean).join(" · ")}</span>{/if}
+        {#if r.wrote}<span class="muted small">✎ {r.wrote}</span>{/if}
         {#if againMsg === r.order.key}<span class="muted small">{$t("noLongerSold")}</span>{/if}
         <span>{#if !isHotOrder(r.order.value)}{fiatTotal(r.order.value.price_fiat ?? "", r.order.value.quantity || 1, r.order.value.shipping_fiat ?? "", r.order.value.discount_percent || r.order.value.bundle_percent || 0, r.order.value.sale_percent ?? 0)} {r.order.value.currency} · {$t(methodKey(r.order.value.method) as any)}{#if r.order.value.sale_percent} · {$t("saleTag")} −{r.order.value.sale_percent}%{/if}{#if r.order.value.discount_percent || r.order.value.bundle_percent} · −{r.order.value.discount_percent || r.order.value.bundle_percent}%{/if}{:else}{r.physical ? orderTotal(r.order.value.price_hot, r.order.value.quantity ?? 1, r.order.value.shipping_hot ?? "") : r.order.value.price_hot} HOT{/if}{#if r.physical} · × {r.order.value.quantity ?? 1}{/if}{#if r.order.value.choices?.length} · <b>{r.order.value.choices.join(" · ")}</b>{/if} · <span class="muted small">{new Date(r.order.time).toLocaleString()}</span></span>
         {#if r.physical && r.address}

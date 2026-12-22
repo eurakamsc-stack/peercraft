@@ -4,15 +4,18 @@
 
 <script lang="ts">
   import AttrFields from "./AttrFields.svelte";
+  import ChoiceTable from "./ChoiceTable.svelte";
+  import { comboKey, emptyChoices, following, howMany, readChoices, type Choices } from "../lib/choices";
   import PersEdit from "./PersEdit.svelte";
   import OptLists from "./OptLists.svelte";
   import { emptyOwn, readOwn, writeOwn } from "../lib/ownnotes";
-  import { parsePers } from "../lib/pers";
+  import { parsePers, PERS_MAX } from "../lib/pers";
   import { itemSale, keepSales, makeSale, ownSales, restoreOwnSales, untouched, withoutSale, withSale, type ItemSale } from "../lib/itemsale";
   import { cleanAttrs, loadAttrs, optPhotos, packOptPhotos, saveAttrs, type Attrs } from "../lib/attrs";
   import PolicyTabs from "./PolicyTabs.svelte";
-  import { CURRENCIES, DIGITAL_CATEGORIES, PHYSICAL_CATEGORIES, b64, isPhysical, item, saleNow, sameHash, type Api, type FileInfo, type Item, type Product, type Store } from "../lib/api";
+  import { CURRENCIES, DIGITAL_CATEGORIES, PHYSICAL_CATEGORIES, b64, combinations, isPhysical, item, MAX_COMBINATIONS, saleNow, sameHash, type Api, type FileInfo, type Item, type Product, type Store } from "../lib/api";
   import { connectWallet, injected, isAddress } from "../lib/eth";
+  import { MAX_PHOTOS, photoCount, placePhotos, placeVideos } from "../lib/media";
   import { fmtSize, imageToDataUrl, readFile } from "../lib/files";
   import { fill, lang, t } from "../lib/i18n";
   import { guessSub, subName, subOfTags, subsOf } from "../lib/subcats";
@@ -105,10 +108,7 @@
   function copyListing(pr: Item<Product>) {
     editProduct(pr);
     editingProduct = null;
-    // The details (and photo per choice) come from the site a moment later: put them in the copy too.
-    const turn = formTurn;
-    loadAttrs(b64(pr.hash), b64(store!.hash)).then(a => { if (formTurn === turn && !editingProduct) takeAttrs(a); });
-    p.title = (p.title + " " + $t("copySuffix")).slice(0, 120);
+    p.title = (p.title + " " + $t("copySuffix")).slice(0, 140);
   }
   const togglePick = (k: string) => { picked = picked.includes(k) ? picked.filter(x => x !== k) : [...picked, k]; };
   let files: Record<string, FileInfo | null> = $state({});
@@ -155,9 +155,10 @@
     images: [] as string[], section: "", featured: false });
   let p = $state(emptyProduct());
   /** Options as typed: name + comma-separated choices. */
-  let opts = $state([{ name: "", values: "" }, { name: "", values: "" }]);
+  const emptyOpts = () => Array.from({ length: 3 }, () => ({ name: "", values: "" }));
+  let opts = $state(emptyOpts());
   /** Tags, personalization and per-choice prices/stock, as typed. */
-  const emptyMore = () => ({ tags: "", pers: "", persReq: false, persExtra: [] as { prompt: string; required: boolean }[], varyPrice: false, varyStock: false, prices: {} as Record<string, string>, stocks: {} as Record<string, string> });
+  const emptyMore = () => ({ tags: "", pers: "", persReq: false, persPrice: "", persExtra: [] as { prompt: string; required: boolean; price: string }[], prices: emptyChoices(), stocks: emptyChoices() });
   let more = $state(emptyMore());
   let sub = $state("");
   let attrs = $state<Attrs>({});
@@ -171,13 +172,13 @@
   function askAgain(q: string) {
     if (!q) return;
     if (!more.pers.trim()) more.pers = q;
-    else if (more.persExtra.length < 4) more.persExtra = [...more.persExtra, { prompt: q, required: false }];
+    else if (more.persExtra.length < 4) more.persExtra = [...more.persExtra, { prompt: q, required: false, price: "" }];
   }
   // Photo per choice: null = off; o = which option, m = value -> photo (data URL).
   let optPics = $state<{ o: number; m: Record<string, string> } | null>(null);
   let picValues = $derived(optPics ? valuesOf(optPics.o) : []);
   let listingPhotos = $derived([p.cover_image, ...p.images].filter(x => x?.startsWith("data:image/")));
-  function valuesOf(i: number) { return [...new Set((opts[i]?.values ?? "").split(",").map(v => v.trim().slice(0, 40)).filter(Boolean))].slice(0, 30); }
+  function valuesOf(i: number) { return [...new Set((opts[i]?.values ?? "").split(",").map(v => v.trim().slice(0, 40)).filter(Boolean))].slice(0, 70); }
   function takeAttrs(a: Attrs) {
     attrs = a;
     const x = optPhotos(a);
@@ -187,11 +188,20 @@
     ...cleanAttrs($state.snapshot(attrs) as Attrs, category, sub),
     ...(optPics ? packOptPhotos(optionPlace(optPics.o), $state.snapshot(optPics.m), picValues, listingPhotos) : {}),
   });
-  // An empty first option is dropped when saving, so the second one becomes the first.
-  const optionPlace = (i: number) => (i === 1 && !(opts[0].name.trim() && valuesOf(0).length) ? 0 : i);
+  // Empty options are dropped when saving, so the ones after them move up.
+  const usable = (i: number) => !!opts[i].name.trim() && valuesOf(i).length > 0;
+  const optionPlace = (i: number) => opts.slice(0, i).filter((_, j) => usable(j)).length;
+  /** The options as typed, all three places kept (an unfinished one has no name or no choices). */
+  let formOptions = $derived(opts.map((o, i) => ({ name: o.name.trim(), values: valuesOf(i) })));
+  /** The filled table in the order the network keeps it. */
+  function packChoices(c: Choices, value: (typed: string, off: boolean) => string): { on: number[]; list: string[] } {
+    const on = following(c, formOptions);
+    return on.length ? { on: on.map(optionPlace), list: combinations(formOptions, on).map(r => value((c.v[comboKey(r)] ?? "").trim(), !!c.off[comboKey(r)])) } : { on: [], list: [] };
+  }
+  let tooMany = $derived([more.prices, more.stocks].some(c => howMany(formOptions, following(c, formOptions)) > MAX_COMBINATIONS));
   // A subcategory belongs to one category: picking another category clears it.
   $effect(() => { if (sub && sub !== "other" && !subsOf(p.category).some(x => x.k === sub)) sub = ""; });
-  let firstChoices = $derived([...new Set(opts[0].values.split(",").map(v => v.trim().slice(0, 40)).filter(Boolean))].slice(0, 30));
+  let firstChoices = $derived(valuesOf(0));
   // "Write it for me from the photos": fill every field the AI could take from the seller's notes;
   // empty answers leave what the seller already typed.
   function applyAi(r: AiResult) {
@@ -205,7 +215,7 @@
     if (r.stock) ship.stock = r.stock;
     if (r.processing_days) ship.processing_days = r.processing_days;
     if (r.ships_to.length) ship.ships_to = r.ships_to.join(", ");
-    if (r.options.length) opts = [0, 1].map(i => r.options[i] ? { name: r.options[i].name, values: r.options[i].values.join(", ") } : { name: "", values: "" });
+    if (r.options.length) opts = [0, 1, 2].map(i => r.options[i] ? { name: r.options[i].name, values: r.options[i].values.join(", ") } : { name: "", values: "" });
     if (r.personalization) more.pers = r.personalization;
   }
   const cleanTags = (t: string) => [...new Set(t.split(",").map(x => x.trim().toLowerCase().slice(0, 20)).filter(Boolean))].slice(0, 13);
@@ -213,15 +223,18 @@
   let editingProduct = $state<Item<Product> | null>(null);
   let kind = $state<"digital" | "physical">("physical");
   let ship = $state({ shipping_hot: "0", shipping_fiat: "0", stock: "", ships_to: "", processing_days: "3", shipping_extra_fiat: "0", rates: [] as { country: string; price: string; extra: string }[] });
-  // Listing video: null = unchanged, "" = remove, data URL = new video.
-  let video = $state<string | null>(null);
-  let hasVideo = $state(false);
+  // Up to two listing videos (data URLs). They and photos 6 to 20 are kept apart from the
+  // listing, so they arrive a moment after the form opens; saving waits for them.
+  let videos = $state<string[]>([]);
+  let loadingMedia = $state(false);
+  const EXTRA_PHOTOS = MAX_PHOTOS - 1;
   async function onVideo(e: Event) {
     const f = (e.target as HTMLInputElement).files?.[0];
     (e.target as HTMLInputElement).value = "";
     if (!f) return;
     if (!/^video\/(mp4|webm)$/.test(f.type) || f.size > 2_200_000) { msg = $t("videoTooBig"); return; }
-    video = await new Promise<string>((ok, bad) => { const r = new FileReader(); r.onload = () => ok(String(r.result)); r.onerror = bad; r.readAsDataURL(f); });
+    const data = await new Promise<string>((ok, bad) => { const r = new FileReader(); r.onload = () => ok(String(r.result)); r.onerror = bad; r.readAsDataURL(f); });
+    if (videos.length < 2 && !videos.includes(data)) videos = [...videos, data];
   }
   let cats = $derived(kind === "physical" ? PHYSICAL_CATEGORIES : DIGITAL_CATEGORIES);
   $effect(() => { if (!(cats as readonly string[]).includes(p.category)) p.category = cats[0]; });
@@ -257,9 +270,7 @@
   }
 
   function cleanOptions() {
-    return opts
-      .map(o => ({ name: o.name.trim().slice(0, 40), values: [...new Set(o.values.split(",").map(v => v.trim().slice(0, 40)).filter(Boolean))].slice(0, 30) }))
-      .filter(o => o.name && o.values.length);
+    return $state.snapshot(formOptions).filter(o => o.name && o.values.length);
   }
 
   // Drafts and shipping profiles live on this computer only (no network change needed).
@@ -290,9 +301,15 @@
     draftMsg = $t("draftSaved");
     setTimeout(() => (draftMsg = ""), 2500);
   }
+  /** Drafts saved before 0.8 had one price list and one stock list, both by the first option. */
+  function draftMore(m: any): ReturnType<typeof emptyMore> {
+    const { varyPrice, varyStock, ...rest } = m ?? {};
+    const old = (yes: unknown, v: any) => (v?.on ? v : { ...emptyChoices(), on: yes ? [0] : [], v: v ?? {} });
+    return { ...emptyMore(), ...rest, prices: old(varyPrice, rest.prices), stocks: old(varyStock, rest.stocks), persExtra: (rest.persExtra ?? []).map((f: any) => ({ price: "", ...f })) };
+  }
   function openDraft(d: Draft) {
     cancelEdit(); pFile = null;
-    kind = d.kind; p = { ...emptyProduct(), ...d.p }; ship = Object.assign({ shipping_extra_fiat: "0", rates: [] }, d.ship); opts = d.opts.map(o => ({ ...o })); more = { ...emptyMore(), ...(d.more ?? {}) };
+    kind = d.kind; p = { ...emptyProduct(), ...d.p }; ship = Object.assign({ shipping_extra_fiat: "0", rates: [] }, d.ship); opts = emptyOpts().map((o, i) => ({ ...o, ...d.opts[i] })); more = draftMore(d.more);
     sub = d.sub ?? ""; takeAttrs({ ...(d.attrs ?? {}) }); own = { ...emptyOwn(), ...(d.own ?? {}) };
     draftId = d.id; formOpen = true; window.scrollTo({ top: 0 });
   }
@@ -321,13 +338,20 @@
 
   function newListing() { draftId = null; cancelEdit(); pFile = null; formOpen = true; window.scrollTo({ top: 0 }); }
   function closeForm() { cancelEdit(); pFile = null; formOpen = false; previewing = false; draftId = null; }
+  /** One place to the left; the first extra photo becomes the cover. */
+  function movePhoto(i: number) {
+    const all = [p.cover_image, ...p.images], at = i + 1;
+    [all[at - 1], all[at]] = [all[at], all[at - 1]];
+    p.cover_image = all[0]; p.images = all.slice(1);
+  }
+  const persFee = (prompt: string, price: string) => (prompt.trim() && p.price_fiat.trim() && Number(price) > 0 ? price.trim() : "");
   async function onAnyPhotos(e: Event) {
     const list = [...((e.target as HTMLInputElement).files ?? [])];
     for (const f of list) {
       const d = await imageToDataUrl(f).catch(err => { msg = err.message; return ""; });
       if (!d) continue;
       if (!p.cover_image) p.cover_image = d;
-      else if (p.images.length < 4) p.images = [...p.images, d];
+      else if (p.images.length < EXTRA_PHOTOS) p.images = [...p.images, d];
     }
     (e.target as HTMLInputElement).value = "";
   }
@@ -415,7 +439,8 @@
         const v = pr.value;
         let value: Product | null = null;
         if (bulkAct === "tags" && tags.length) value = { ...v, tags: [...new Set([...(v.tags ?? []), ...tags])].slice(0, 13) };
-        else if (bulkAct === "price" && pct && pct > -100) value = { ...v, price_fiat: scale(v.price_fiat, pct), option_prices: v.option_prices?.map(x => scale(x, pct) ?? x) };
+        else if (bulkAct === "price" && pct && pct > -100) value = { ...v, price_fiat: scale(v.price_fiat, pct), option_prices: v.option_prices?.map(x => scale(x, pct) ?? x),
+          personalization_price: scale(v.personalization_price, pct), extra_personalization: v.extra_personalization?.map(f => ({ ...f, price: scale(f.price, pct) })) };
         else if (bulkAct === "sale") {
           const x = store ? makeSale(v, store.key, salePct, saleEnd, $ownSales[pr.key]) : null;
           if (!x) continue;
@@ -432,8 +457,8 @@
           shipping_fiat: v.price_fiat ? (prof.shipping_fiat.trim() || "0") : v.shipping_fiat,
         };
         else if (bulkAct === "pers") value = bulkPersMode === "off"
-          ? { ...v, personalization: "", personalization_required: false, extra_personalization: [] }
-          : { ...v, personalization: (bulkPersText.trim() || $t("impPersPh")).slice(0, 200), personalization_required: bulkPersReq };
+          ? { ...v, personalization: "", personalization_required: false, personalization_price: "", extra_personalization: [] }
+          : { ...v, personalization: (bulkPersText.trim() || $t("impPersPh")).slice(0, PERS_MAX), personalization_required: bulkPersReq };
         if (!value) continue;
         await saveProductValue(pr, value);
         if (bulkAct === "ship" && prof) profileOf[pr.key] = prof.name;
@@ -456,7 +481,7 @@
   }
   // Earlier Etsy imports could add the same listing more than once: offer to keep one copy of each.
   const titleKey = (x: string) => x.normalize("NFC").trim().toLowerCase();
-  const richness = (v: Product) => (v.cover_image ? 100 : 0) + 10 * (v.images?.length ?? 0) + (v.tags?.length ?? 0) + (v.featured ? 1000 : 0);
+  const richness = (v: Product) => (v.cover_image ? 100 : 0) + 10 * photoCount(v) + (v.tags?.length ?? 0) + (v.featured ? 1000 : 0);
   let extraCopies = $derived.by(() => {
     const groups = new Map<string, Item<Product>[]>();
     for (const pr of products) groups.set(titleKey(pr.value.title), [...(groups.get(titleKey(pr.value.title)) ?? []), pr]);
@@ -491,6 +516,19 @@
     busy = false;
   }
 
+  /** Photos 6 to 20, the videos, then the details (the photo per choice needs all photos). */
+  async function loadRest(pr: Item<Product>, turn: number) {
+    videos = []; loadingMedia = !!(pr.value.more_photos?.length || pr.value.videos?.length);
+    const details = loadAttrs(b64(pr.hash), b64(store!.hash));
+    try {
+      const get = async (list?: Uint8Array[]) => Promise.all((list ?? []).map(async h => { const m = await api.media(h); if (!m) throw new Error($t("mediaLate")); return m; }));
+      const [photos, vids] = await Promise.all([get(pr.value.more_photos), get(pr.value.videos)]);
+      if (formTurn !== turn) return;
+      p.images = [...p.images, ...photos]; videos = vids; loadingMedia = false;
+    } catch (e: any) { if (formTurn === turn) msg = e?.message ?? String(e); }
+    const a = await details;
+    if (formTurn === turn) takeAttrs(a);
+  }
   function editProduct(pr: Item<Product>) {
     formOpen = true;
     const v = pr.value;
@@ -501,28 +539,23 @@
     ship = { shipping_hot: v.shipping_hot || "0", shipping_fiat: v.shipping_fiat || "0", stock: v.stock == null ? "" : String(v.stock),
       ships_to: (v.ships_to ?? []).join(", "), processing_days: String(v.processing_days ?? 3),
       shipping_extra_fiat: v.shipping_extra_fiat || "0", rates: (v.ship_rates ?? []).map(r => ({ ...r })) };
-    video = null; hasVideo = false;
-    api.getVideo(pr.hash).then(x => { if (editingProduct === pr) hasVideo = !!x; }).catch(() => {});
     profilePick = readLS<Record<string, string>>("peercraft.shipProfileOf", {})[b64(pr.hash)] ?? "";
-    opts = [0, 1].map(i => ({ name: v.options?.[i]?.name ?? "", values: (v.options?.[i]?.values ?? []).join(", ") }));
-    const vals = v.options?.[0]?.values ?? [];
+    opts = [0, 1, 2].map(i => ({ name: v.options?.[i]?.name ?? "", values: (v.options?.[i]?.values ?? []).join(", ") }));
     sub = subOfTags(v.tags) || guessSub(v.category, v.title, v.tags);
-    attrs = {}; optPics = null; formTurn++; own = readOwn(b64(pr.hash));
-    loadAttrs(b64(pr.hash), b64(store!.hash)).then(a => { if (editingProduct === pr) takeAttrs(a); });
-    more = { tags: (v.tags ?? []).filter(x => !x.startsWith("sub:")).join(", "), pers: v.personalization ?? "", persReq: !!v.personalization_required,
-      persExtra: (v.extra_personalization ?? []).map(f => ({ ...f })),
-      varyPrice: !!v.option_prices?.length, varyStock: !!v.option_stock?.length,
-      prices: Object.fromEntries(vals.map((x, i) => [x, v.option_prices?.[i] ?? ""])),
-      stocks: Object.fromEntries(vals.map((x, i) => [x, v.option_stock?.[i] == null ? "" : String(v.option_stock[i])])) };
+    attrs = {}; optPics = null; own = readOwn(b64(pr.hash));
+    loadRest(pr, ++formTurn);
+    more = { tags: (v.tags ?? []).filter(x => !x.startsWith("sub:")).join(", "), pers: v.personalization ?? "", persReq: !!v.personalization_required, persPrice: v.personalization_price ?? "",
+      persExtra: (v.extra_personalization ?? []).map(f => ({ ...f, price: f.price ?? "" })),
+      prices: readChoices(v.options ?? [], v.price_on, v.option_prices), stocks: readChoices(v.options ?? [], v.stock_on, v.option_stock?.map(String)) };
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
   function cancelEdit() {
     editingProduct = null;
     p = { ...emptyProduct(), category: p.category };
-    opts = [{ name: "", values: "" }, { name: "", values: "" }];
+    opts = emptyOpts();
     more = emptyMore(); sub = ""; attrs = {}; optPics = null; own = emptyOwn(); formTurn++;
-    video = null; hasVideo = false;
+    videos = []; loadingMedia = false;
   }
 
 
@@ -612,14 +645,16 @@
         ...p, section: sections.includes(p.section) ? p.section : "", options: cleanOptions(),
         price_hot: p.price_hot.trim(), price_fiat: takesFiat ? p.price_fiat.trim() : "", ...extra, store_hash: store!.hash,
         tags: [...(sub === "other" || subsOf(p.category).some(x => x.k === sub) ? ["sub:" + sub] : []), ...cleanTags(more.tags).filter(x => !x.startsWith("sub:"))].slice(0, 13),
-        personalization: more.pers.trim().slice(0, 200),
+        personalization: more.pers.trim().slice(0, PERS_MAX), personalization_price: persFee(more.pers, more.persPrice),
         personalization_required: !!more.pers.trim() && more.persReq,
-        extra_personalization: more.pers.trim() ? more.persExtra.map(f => ({ prompt: f.prompt.trim().slice(0, 200), required: f.required })).filter(f => f.prompt).slice(0, 4) : [],
-        option_prices: [], option_stock: [],
+        extra_personalization: more.pers.trim() ? more.persExtra.map(f => ({ prompt: f.prompt.trim().slice(0, PERS_MAX), required: f.required, price: persFee(f.prompt, f.price) })).filter(f => f.prompt).slice(0, 4) : [],
+        option_prices: [], option_stock: [], price_on: [], stock_on: [],
       };
+      Object.assign(value, await placePhotos(api, [p.cover_image, ...$state.snapshot(p.images)].filter(Boolean)));
+      value.videos = await placeVideos(api, $state.snapshot(videos));
       const ch = value.options?.[0]?.values ?? [];
-      if (ch.length && more.varyPrice && value.price_fiat) value.option_prices = ch.map(c => (more.prices[c] ?? "").trim() || value.price_fiat!);
-      if (ch.length && more.varyStock && kind === "physical") value.option_stock = ch.map(c => Math.max(0, Math.round(Number(more.stocks[c]) || 0)));
+      if (value.price_fiat) { const c = packChoices(more.prices, (v, off) => (off ? "" : v || value.price_fiat!)); value.price_on = c.on; value.option_prices = c.list; }
+      if (kind === "physical") { const c = packChoices(more.stocks, v => v); value.stock_on = c.on; value.option_stock = c.list.map(v => Math.max(0, Math.round(Number(v) || 0))); }
       // Remember which shipping profile this listing uses (Settings > Shipping profiles updates them together).
       const prof = profiles.find(x => x.name === profilePick);
       const sameAsProfile = !!prof && kind === "physical" && prof.shipping_fiat === ship.shipping_fiat && prof.ships_to === ship.ships_to && prof.processing_days === ship.processing_days;
@@ -635,14 +670,12 @@
         const latest = await api.latestProduct(editingProduct.hash);
         await api.updateProduct(editingProduct.hash, latest?.signed_action.hashed.hash ?? editingProduct.hash, value);
         if (kind === "digital" && pFile) await api.setFile(editingProduct.hash, await readFile(pFile));
-        if (video !== null) await api.setVideo(editingProduct.hash, video);
         await saveAttrs(b64(store!.hash), b64(editingProduct.hash), attrsToSave(value.category));
       } else {
         const created = await api.createProduct(value);
         rememberProfile(created.hash);
         writeOwn(b64(created.hash), ownNote, ch);
         if (kind === "digital" && pFile) await api.setFile(created.hash, await readFile(pFile));
-        if (video) await api.setVideo(created.hash, video);
         const a = attrsToSave(value.category);
         if (Object.keys(a).length) await saveAttrs(b64(store!.hash), b64(created.hash), a);
       }
@@ -692,6 +725,7 @@
     (p.price_hot.trim() === "" || (amountOk(p.price_hot) && Number(p.price_hot) > 0)) &&
     (p.price_fiat.trim() === "" || fiatOk(p.price_fiat)) &&
     ((takesHot && p.price_hot.trim() !== "") || (takesFiat && p.price_fiat.trim() !== "")) &&
+    !tooMany && !loadingMedia &&
     (kind === "digital" ? !!pFile || !!editingProduct : shipValid),
   );
 </script>
@@ -1056,28 +1090,26 @@
       <div class="photos">
         {#if p.cover_image}<div class="ph main"><img src={p.cover_image} alt="" /><span class="badge">{$t("coverBadge")}</span><button class="x" aria-label={$t("delete")} onclick={() => (p.cover_image = "")}>×</button></div>{/if}
         {#each p.images as img, i}
-          <div class="ph"><img src={img} alt="" /><button class="x" aria-label={$t("delete")} onclick={() => (p.images = p.images.filter((_, j) => j !== i))}>×</button></div>
+          <div class="ph"><img src={img} alt="" /><button class="mv" title={$t("photoFirst")} aria-label={$t("photoFirst")} onclick={() => movePhoto(i)}>◀</button><button class="x" aria-label={$t("delete")} onclick={() => (p.images = p.images.filter((_, j) => j !== i))}>×</button></div>
         {/each}
-        {#if !p.cover_image || p.images.length < 4}
+        {#if !p.cover_image || p.images.length < EXTRA_PHOTOS}
           <label class="drop">+ {$t("addPhotos")}<input type="file" accept="image/*" multiple onchange={onAnyPhotos} /></label>
         {/if}
       </div>
       <h3>{$t("videoTitle")}</h3>
       <p class="muted small">{$t("videoHelp")}</p>
-      {#if video}
-        <div class="vid"><!-- svelte-ignore a11y_media_has_caption --><video src={video} controls muted playsinline></video><button class="link danger" onclick={() => (video = hasVideo ? "" : null)}>{$t("delete")}</button></div>
-      {:else if hasVideo && video === null}
-        <p class="small">✓ {$t("videoHas")} <button class="link danger" onclick={() => (video = "")}>{$t("delete")}</button></p>
-      {:else}
-        <label class="drop vdrop">+ {$t("videoAdd")}<input type="file" accept="video/mp4,video/webm" onchange={onVideo} /></label>
-      {/if}
+      {#each videos as v, i}
+        <div class="vid"><!-- svelte-ignore a11y_media_has_caption --><video src={v} controls muted playsinline></video><button class="link danger" onclick={() => (videos = videos.filter((_, j) => j !== i))}>{$t("delete")}</button></div>
+      {/each}
+      {#if loadingMedia}<p class="muted small">{$t("mediaLoading")}</p>
+      {:else if videos.length < 2}<label class="drop vdrop">+ {$t("videoAdd")}<input type="file" accept="video/mp4,video/webm" onchange={onVideo} /></label>{/if}
     </section>
     <section class="fcard" id="f-about">
       <h2>{$t("tabAbout")}</h2>
       {#if store}
         <AiFill storeId={b64(store.hash)} currency={store.value.currency} photos={[p.cover_image, ...p.images].filter(Boolean)} apply={applyAi} />
       {/if}
-      <label>{$t("title")}<input bind:value={p.title} maxlength="120" /></label>
+      <label>{$t("title")}<input bind:value={p.title} maxlength="140" /></label>
       <label>{$t("description")}<textarea bind:value={p.description} rows="6" maxlength="5000"></textarea></label>
       <label>{$t("category")}<select bind:value={p.category}>{#each cats as c}<option value={c}>{$t(c)}</option>{/each}</select></label>
       {#if subsOf(p.category).length}
@@ -1095,38 +1127,23 @@
       <p class="muted small">{$t("optionsHelp")}</p>
       {#each opts as o, i}
         <div class="two">
-          <input bind:value={o.name} maxlength="40" placeholder={i === 0 ? $t("optNamePh1") : $t("optNamePh2")} aria-label={$t("optName")} />
-          <input bind:value={o.values} placeholder={i === 0 ? "40 cm, 45 cm, 50 cm" : $t("optValsPh2")} aria-label={$t("optValues")} />
+          <input bind:value={o.name} maxlength="40" placeholder={$t(i === 0 ? "optNamePh1" : i === 1 ? "optNamePh2" : "optNamePh3")} aria-label={$t("optName")} />
+          <input bind:value={o.values} placeholder={i === 0 ? "40 cm, 45 cm, 50 cm" : $t(i === 1 ? "optValsPh2" : "optValsPh3")} aria-label={$t("optValues")} />
         </div>
         <OptLists category={p.category} use={(name, values) => { o.name = name; o.values = values.join(", "); }} />
       {/each}
-      {#if firstChoices.length && opts[0].name.trim()}
-        <div class="checks">
-          {#if takesFiat}<label class="check"><input type="checkbox" bind:checked={more.varyPrice} /> {fill($t("varyPrice"), opts[0].name.trim())}</label>{/if}
-          {#if kind === "physical"}<label class="check"><input type="checkbox" bind:checked={more.varyStock} /> {fill($t("varyStock"), opts[0].name.trim())}</label>{/if}
-        </div>
-        {#if (more.varyPrice && takesFiat) || (more.varyStock && kind === "physical")}
-          <table class="vary">
-            <thead><tr><th>{opts[0].name.trim()}</th>{#if more.varyPrice && takesFiat}<th>{$t("priceFiat")} ({store.value.currency})</th>{/if}{#if more.varyStock && kind === "physical"}<th>{$t("stockShort")}</th>{/if}</tr></thead>
-            <tbody>
-              {#each firstChoices as c}
-                <tr><td>{c}</td>
-                  {#if more.varyPrice && takesFiat}<td><input bind:value={more.prices[c]} inputmode="decimal" placeholder={p.price_fiat || "25.00"} aria-label={`${c} ${$t("priceFiat")}`} /></td>{/if}
-                  {#if more.varyStock && kind === "physical"}<td><input bind:value={more.stocks[c]} inputmode="numeric" placeholder="0" aria-label={`${c} ${$t("stockShort")}`} /></td>{/if}
-                </tr>
-              {/each}
-            </tbody>
-          </table>
-        {/if}
+      {#if formOptions.some(o => o.name && o.values.length)}
+        {#if takesFiat}<ChoiceTable options={formOptions} bind:value={more.prices} kind="price" head={`${$t("priceFiat")} (${store.value.currency})`} placeholder={p.price_fiat || "25.00"} />{/if}
+        {#if kind === "physical"}<ChoiceTable options={formOptions} bind:value={more.stocks} kind="stock" head={$t("stockShort")} placeholder="0" />{/if}
       {/if}
-      {#if listingPhotos.length > 1 && opts.some((o, i) => o.name.trim() && valuesOf(i).length)}
+      {#if listingPhotos.length > 1 && opts.some((_, i) => usable(i))}
         <div class="optph">
-          <label class="check"><input type="checkbox" checked={!!optPics} onchange={e => (optPics = e.currentTarget.checked ? { o: opts[0].name.trim() && valuesOf(0).length ? 0 : 1, m: {} } : null)} /> {$t("optPhOn")}</label>
+          <label class="check"><input type="checkbox" checked={!!optPics} onchange={e => (optPics = e.currentTarget.checked ? { o: opts.findIndex((_, i) => usable(i)), m: {} } : null)} /> {$t("optPhOn")}</label>
           <p class="muted small">{$t("optPhHelp")}</p>
           {#if optPics}
-            {#if opts.every((o, i) => o.name.trim() && valuesOf(i).length)}
+            {#if opts.filter((_, i) => usable(i)).length > 1}
               <select aria-label={$t("optName")} value={optPics.o} onchange={e => (optPics = { o: Number(e.currentTarget.value), m: {} })}>
-                {#each opts as o, i}<option value={i}>{o.name.trim()}</option>{/each}
+                {#each opts as o, i}{#if usable(i)}<option value={i}>{o.name.trim()}</option>{/if}{/each}
               </select>
             {/if}
             {#each picValues as v (v)}
@@ -1146,16 +1163,16 @@
         <label class="half">{$t("persAgain")}<select value="" onchange={e => { askAgain(e.currentTarget.value); e.currentTarget.value = ""; }}>
           <option value="">{$t("attrPick")}</option>{#each askedBefore as q (q)}<option value={q}>{parsePers(q).text || q}</option>{/each}</select></label>
       {/if}
-      <PersEdit bind:value={more.pers} label={$t("persLabel")} placeholder={$t("persPh")} />
+      <PersEdit bind:value={more.pers} bind:price={more.persPrice} cur={takesFiat ? store.value.currency || "USD" : ""} label={$t("persLabel")} placeholder={$t("persPh")} />
       {#if more.pers.trim()}<label class="check"><input type="checkbox" bind:checked={more.persReq} /> {$t("persReq")}</label>
         {#each more.persExtra as f, i}
           <div class="persx">
-            <PersEdit bind:value={f.prompt} label={fill($t("persN"), i + 2)} placeholder={$t("persPh2")} />
+            <PersEdit bind:value={f.prompt} bind:price={f.price} cur={takesFiat ? store.value.currency || "USD" : ""} label={fill($t("persN"), i + 2)} placeholder={$t("persPh2")} />
             <label class="check"><input type="checkbox" bind:checked={f.required} /> {$t("persReq")}</label>
             <button class="link danger" onclick={() => (more.persExtra = more.persExtra.filter((_, j) => j !== i))}>{$t("delete")}</button>
           </div>
         {/each}
-        {#if more.persExtra.length < 4}<button class="link" onclick={() => (more.persExtra = [...more.persExtra, { prompt: "", required: false }])}>＋ {$t("persAdd")}</button>{/if}
+        {#if more.persExtra.length < 4}<button class="link" onclick={() => (more.persExtra = [...more.persExtra, { prompt: "", required: false, price: "" }])}>＋ {$t("persAdd")}</button>{/if}
       {/if}
     </section>
     <section class="fcard" id="f-price">
@@ -1315,7 +1332,6 @@
   .ph img { width: 72px; height: 72px; object-fit: cover; border-radius: 10px; display: block; }
   .ph .x { position: absolute; top: -6px; right: -6px; width: 22px; height: 22px; border-radius: 50%; border: 0; background: var(--ink); color: var(--bg); cursor: pointer; line-height: 1; }
   .check { display: flex; gap: 8px; align-items: center; font-weight: 600; }
-  .checks { display: grid; gap: 8px; margin: 10px 0; }
   table.vary { border-collapse: collapse; width: 100%; max-width: 520px; margin: 6px 0 14px; }
   table.vary th, table.vary td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); }
   table.vary input { width: 100%; min-width: 80px; }
@@ -1381,6 +1397,7 @@
   .menu .newsec button.btn:disabled { opacity: .45; }
   .bulk select { width: auto; min-width: 170px; }
   .vid { display: flex; gap: 12px; align-items: flex-end; }
+  .ph .mv { position: absolute; left: 6px; bottom: 6px; border: 0; border-radius: 999px; width: 28px; height: 28px; background: rgba(0,0,0,.6); color: #fff; cursor: pointer; }
   .vid video { width: 220px; max-height: 260px; border-radius: 10px; background: #000; }
   .vdrop { width: 220px; height: 80px; }
   .persx { display: grid; grid-template-columns: 1fr auto auto; gap: 10px; align-items: end; }

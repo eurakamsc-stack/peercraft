@@ -1,8 +1,10 @@
 <script lang="ts">
   import type { Api, Item, Order, Product, Report, Store } from "../lib/api";
-  import { b64, fiatTotal, isHotOrder, item, methodKey, sameHash, isPhysical, shipByDate, markShippedAt } from "../lib/api";
+  import { b64, boxesOf, fiatTotal, isHotOrder, item, methodKey, sameHash, isPhysical, shipByDate, markShippedAt } from "../lib/api";
   import { checkPayment, orderTotal } from "../lib/eth";
-  import { short } from "../lib/files";
+  import { saveBytes, short } from "../lib/files";
+  import { detailsLine, openOrderFile, orderDetails, type Details } from "../lib/orderdetails";
+  import { parsePers } from "../lib/pers";
   import { fill, t } from "../lib/i18n";
   import { stripePaid } from "../lib/stripeconnect";
   import { packText, readOwn, skuFor } from "../lib/ownnotes";
@@ -12,7 +14,7 @@
 
   type Row = {
     order: Item<Order>; title: string; delivered: boolean; status: string; busy: boolean;
-    physical: boolean; paid: boolean; stripe: boolean; shipBy: number; address: string; contact: string; reports: Report[]; carrier: string; tracking: string; note: string;
+    physical: boolean; paid: boolean; stripe: boolean; shipBy: number; address: string; contact: string; details: Details | null; asks: string[]; reports: Report[]; carrier: string; tracking: string; note: string;
   };
   let rows: Row[] = $state([]);
   // The seller's private notes on the listing (stock code, packed weight and size, where it is kept).
@@ -61,6 +63,8 @@
         reports: reports.filter(x => sameHash(x.value.order_hash, order.hash)).map(x => x.value),
         address: old?.address || (paid && physical ? (await api.readShipTo(order.hash).catch(() => null)) ?? "" : ""),
         contact: old?.contact ?? (order.value.contact ? (await api.readContact(order.hash).catch(() => null)) ?? "" : ""),
+        details: await orderDetails(api, order),
+        asks: product ? boxesOf(product).map(f => parsePers(f.prompt).text) : [],
         carrier: old?.carrier ?? "",
         tracking: old?.tracking ?? "",
         note: old?.note ?? "",
@@ -120,6 +124,12 @@
     r.busy = false;
   }
 
+  let fileMsg: Record<string, string> = $state({});
+  async function getFile(r: Row, f: Details["files"][number]) {
+    fileMsg[r.order.key] = "";
+    const data = await openOrderFile(api, f).catch(() => null);
+    if (data) saveBytes(f.n, f.m || "application/octet-stream", data); else fileMsg[r.order.key] = $t("orderFileLate");
+  }
   function markByHand(r: Row) { if (!viaStripe(r.order.value) || confirm($t("sureByHand"))) confirmPaid(r); }
   function undoPaid(r: Row) { delete handPaid[r.order.key]; saveHand(); r.paid = false; }
 
@@ -193,7 +203,7 @@
     (when === "all" || (r.physical && open(r) && (when === "week" ? ["late", "today", "tomorrow", "week"].includes(whenOf(r)) : whenOf(r) === when))) &&
     (how === "all" || (how === "hot" ? isHotOrder(r.order.value) : r.order.value.method === how)) &&
     (stage === "all" || (stage === "none" ? !stageOf[r.order.key] : stageOf[r.order.key] === stage)) &&
-    (!q.trim() || [r.title, r.order.value.pay_note ?? "", r.contact, r.order.value.discount_code ?? "", (r.order.value.choices ?? []).join(" "), r.order.value.personalization ?? ""].join(" ").toLowerCase().includes(q.trim().toLowerCase())))
+    (!q.trim() || [r.title, r.order.value.pay_note ?? "", r.contact, r.order.value.discount_code ?? "", (r.order.value.choices ?? []).join(" "), detailsLine(r.details)].join(" ").toLowerCase().includes(q.trim().toLowerCase())))
     .sort((a, b) => tab === "new" ? a.shipBy - b.shipBy : b.order.time - a.order.time));
   /** Group open orders by ship-by day, like a to-do list. */
   let groups = $derived.by(() => {
@@ -271,7 +281,11 @@
           <td>{amount(r.order.value)}
             {#if r.physical}<div class="muted small">× {r.order.value.quantity ?? 1}</div>{/if}
             {#if r.order.value.choices?.length}<div class="choice">{r.order.value.choices.join(" · ")}</div>{/if}
-            {#if r.order.value.personalization || r.order.value.extra_personalization?.some(Boolean)}<div class="choice pers">✎ {[r.order.value.personalization, ...(r.order.value.extra_personalization ?? [])].filter(Boolean).join(" · ")}</div>{/if}
+            {#if r.details}
+              {#each r.order.value.answered ?? [] as yes, i}{#if yes}<div class="choice pers">✎ {#if r.asks[i]}<span class="muted small">{r.asks[i]}:</span> {/if}{r.details.answers[i]}
+                {#each r.details.files.filter(f => f.b === i) as f}<button class="link" onclick={() => getFile(r, f)}>⬇ {f.n}</button>{/each}</div>{/if}{/each}
+              {#if fileMsg[r.order.key]}<div class="small err">{fileMsg[r.order.key]}</div>{/if}
+            {:else if r.order.value.answered?.some(Boolean)}<div class="choice pers">✎ {$t("persLate")}</div>{/if}
             {#if r.order.value.ship_country}<div class="muted small">→ {r.order.value.ship_country}</div>{/if}</td>
           {#if isHotOrder(r.order.value)}
             <td><code>{short(r.order.value.buyer_wallet)}</code></td>
