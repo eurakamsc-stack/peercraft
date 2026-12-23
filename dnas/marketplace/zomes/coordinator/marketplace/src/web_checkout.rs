@@ -59,6 +59,21 @@ pub struct WebOrderInput {
     pub basket_items: u32,
     #[serde(default)]
     pub basket_total: String,
+    /// Product ids in the basket (for "buy these together" sets).
+    #[serde(default)]
+    pub basket_products: Vec<String>,
+    /// This order's part of an amount-off code, faster shipping and what it adds.
+    #[serde(default)]
+    pub discount_amount: String,
+    #[serde(default)]
+    pub ship_upgrade: String,
+    #[serde(default)]
+    pub ship_upgrade_fiat: String,
+    #[serde(default)]
+    pub gift_wrap: bool,
+    /// Room for later features.
+    #[serde(default)]
+    pub more: String,
 }
 
 #[derive(Serialize, Deserialize, Debug)]
@@ -98,6 +113,50 @@ pub struct WebOrderStatus {
     pub shipment: String,
     /// The buyer has reported a problem with this order.
     pub reported: bool,
+    /// Everything the buyer pays for this order, and the parts not named above.
+    #[serde(default)]
+    pub total_fiat: String,
+    #[serde(default)]
+    pub discount_amount: String,
+    #[serde(default)]
+    pub ship_upgrade: String,
+    #[serde(default)]
+    pub ship_upgrade_fiat: String,
+    #[serde(default)]
+    pub gift_wrap: bool,
+    #[serde(default)]
+    pub gift_wrap_fiat: String,
+    #[serde(default)]
+    pub more: String,
+    /// What the browser said the whole basket was (the payment page checks it).
+    #[serde(default)]
+    pub basket: String,
+    #[serde(default)]
+    pub basket_items: u32,
+    #[serde(default)]
+    pub basket_total: String,
+    #[serde(default)]
+    pub basket_products: Vec<String>,
+    /// Parcels after the first one, like `shipment`.
+    #[serde(default)]
+    pub more_shipments: Vec<String>,
+    /// Files ready to download, and how many the seller sends in all.
+    #[serde(default)]
+    pub files: Vec<WebFileInfo>,
+    #[serde(default)]
+    pub files_of: u8,
+    #[serde(default)]
+    pub cancelled: bool,
+    /// Money paid back so far ("" = none).
+    #[serde(default)]
+    pub refunded: String,
+}
+
+#[derive(Serialize, Deserialize, Debug, Clone)]
+pub struct WebFileInfo {
+    pub place: u8,
+    pub file_name: String,
+    pub size: u32,
 }
 
 #[derive(Serialize, Deserialize, Debug)]
@@ -194,11 +253,6 @@ pub fn web_place_order(input: WebOrderInput) -> ExternResult<WebOrderPlaced> {
         return Err(guest("Pickup is only for handmade items"));
     }
     let discount_code = input.discount_code.trim().to_uppercase();
-    let discount_percent = if discount_code.is_empty() {
-        0
-    } else {
-        store.code_percent(&discount_code).ok_or(guest("This discount code is not valid"))?
-    };
     let ship_to = if physical && !pickup {
         let address = input.address.trim().to_string();
         if address.is_empty() || address.len() > rules::MAX_ADDRESS_BYTES {
@@ -227,7 +281,7 @@ pub fn web_place_order(input: WebOrderInput) -> ExternResult<WebOrderPlaced> {
         choices: input.choices,
         store_rev: Some(store_record.action_address().clone()),
         discount_code,
-        discount_percent,
+        discount_percent: 0, // set by create_order from the shop's codes
         sale_percent: 0, // set by create_order from the shop's current sale
         details: crate::order::seal_details(&seller, &input.answered, Some(input.details).filter(|d| !d.is_empty()))?,
         answered: input.answered,
@@ -236,6 +290,14 @@ pub fn web_place_order(input: WebOrderInput) -> ExternResult<WebOrderPlaced> {
         basket_items: input.basket_items,
         basket_total: input.basket_total.trim().to_string(),
         bundle_percent: 0, // set by create_order from the shop's buy-more offers
+        discount_amount: input.discount_amount.trim().to_string(),
+        basket_products: input.basket_products.into_iter().take(rules::MAX_BASKET_ITEMS)
+            .filter_map(|p| ActionHash::try_from(p).ok()).collect(),
+        ship_upgrade: if physical && !pickup { input.ship_upgrade.trim().to_string() } else { String::new() },
+        ship_upgrade_fiat: if physical && !pickup { input.ship_upgrade_fiat.trim().to_string() } else { String::new() },
+        gift_wrap: physical && input.gift_wrap,
+        gift_wrap_fiat: String::new(), // set by create_order from the shop's price
+        more: input.more,
     };
     let record = crate::order::create_order(order)?;
     Ok(WebOrderPlaced {
@@ -286,30 +348,75 @@ pub fn web_order_status(code: String) -> ExternResult<Option<WebOrderStatus>> {
         status: "placed".into(),
         shipment: String::new(),
         reported: !crate::report::get_reports_for_order(order_hash.clone())?.is_empty(),
+        total_fiat: rules::format_cents(order.total_cents()),
+        discount_amount: order.discount_amount.clone(),
+        ship_upgrade: order.ship_upgrade.clone(),
+        ship_upgrade_fiat: order.ship_upgrade_fiat.clone(),
+        gift_wrap: order.gift_wrap,
+        gift_wrap_fiat: order.gift_wrap_fiat.clone(),
+        more: order.more.clone(),
+        basket: order.basket.clone(),
+        basket_items: order.basket_items,
+        basket_total: order.basket_total.clone(),
+        basket_products: order.basket_products.iter().map(|p| p.to_string()).collect(),
+        ..Default::default()
     };
-    if let Some(file) = crate::sales::open_delivery(order_hash)? {
-        if file.mime == crate::sales::SHIPMENT_MIME {
-            status.status = "shipped".into();
-            status.shipment = String::from_utf8(file.data).unwrap_or_default();
+    for d in crate::sales::list_deliveries(order_hash.clone())? {
+        if d.mime == crate::sales::SHIPMENT_MIME {
+            let text = String::from_utf8(crate::sales::open_one_delivery(d.hash)?.data).unwrap_or_default();
+            if status.shipment.is_empty() {
+                status.status = "shipped".into();
+                status.shipment = text;
+            } else {
+                status.more_shipments.push(text);
+            }
         } else {
             status.status = "delivered".into();
+            status.files_of = d.of.max(1);
+            status.files.push(WebFileInfo { place: d.place, file_name: d.file_name, size: d.size });
         }
+    }
+    let mut refunded = 0;
+    for (_, e) in crate::order::events_of(&order_hash)? {
+        if e.kind == EVENT_CANCELLED {
+            status.cancelled = true;
+        } else {
+            refunded += rules::cents(&e.amount).unwrap_or(0);
+        }
+    }
+    if refunded > 0 {
+        status.refunded = rules::format_cents(refunded);
     }
     Ok(Some(status))
 }
 
-/// The delivered file of a digital web order, for the buyer who has its code.
+#[derive(Serialize, Deserialize, Debug)]
+pub struct WebDownloadInput {
+    pub code: String,
+    /// `place` of the file in the order status.
+    #[serde(default)]
+    pub place: u8,
+}
+
+/// The first delivered file of a digital web order, for the buyer who has its code.
 #[hdk_extern]
 pub fn web_download(code: String) -> ExternResult<Option<WebFile>> {
-    let Some((record, _)) = find(&code)? else {
+    web_download_file(WebDownloadInput { code, place: 0 })
+}
+
+/// One delivered file of a digital web order, for the buyer who has its code.
+#[hdk_extern]
+pub fn web_download_file(input: WebDownloadInput) -> ExternResult<Option<WebFile>> {
+    let Some((record, _)) = find(&input.code)? else {
         return Ok(None);
     };
-    let Some(file) = crate::sales::open_delivery(record.action_address().clone())? else {
+    let Some(info) = crate::sales::list_deliveries(record.action_address().clone())?
+        .into_iter()
+        .find(|d| d.place == input.place && d.mime != crate::sales::SHIPMENT_MIME)
+    else {
         return Ok(None);
     };
-    if file.mime == crate::sales::SHIPMENT_MIME {
-        return Ok(None);
-    }
+    let file = crate::sales::open_one_delivery(info.hash)?;
     Ok(Some(WebFile {
         file_name: file.file_name,
         mime: file.mime,

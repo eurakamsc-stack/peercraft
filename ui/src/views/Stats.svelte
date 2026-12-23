@@ -1,7 +1,7 @@
 <script lang="ts">
   // Statistics: orders over time, each listing's results, and how well the shop serves buyers.
   import type { Api, ChatMessage, Item, Order, Product, Review, Store } from "../lib/api";
-  import { b64, fiatTotal, isHotOrder, isPhysical, item, sameHash, shipByDate, shippedAt } from "../lib/api";
+  import { b64, isHotOrder, isPhysical, item, keptCents, NO_MARKS, sameHash, type OrderMarks, shipByDate, shippedAt } from "../lib/api";
   import { orderTotal } from "../lib/eth";
   import { fill, t } from "../lib/i18n";
   import { loadShopStats, siteDay, type ShopStats } from "../lib/shopstats";
@@ -9,7 +9,7 @@
 
   let { api, part = "traffic" }: { api: Api; part?: "traffic" | "service" } = $props();
 
-  type Sale = { order: Item<Order>; pkey: string; product: Product | null; done: boolean };
+  type Sale = { order: Item<Order>; pkey: string; product: Product | null; done: boolean; marks: OrderMarks };
   let store: Item<Store> | null = $state(null);
   let products: Item<Product>[] = $state([]);
   let sales: Sale[] = $state([]);
@@ -26,11 +26,12 @@
     if (store) products = await api.productsForStore(store.hash);
     const raw = await api.mySales();
     const cache: Record<string, Product | null> = {};
-    sales = await Promise.all(raw.map(async order => {
+    const all = await Promise.all(raw.map(async order => {
       const pkey = b64(order.value.product_hash);
       if (!(pkey in cache)) { const rec = await api.latestProduct(order.value.product_hash).catch(() => null); cache[pkey] = rec ? item<Product>(rec).value : null; }
-      return { order, pkey, product: cache[pkey], done: await api.isDelivered(order.hash).catch(() => false) };
+      return { order, pkey, product: cache[pkey], done: await api.isDelivered(order.hash).catch(() => false), marks: await api.orderMarks(order.hash).catch(() => NO_MARKS) };
     }));
+    sales = all.filter(s => !s.marks.cancelled);
     loaded = true;
     // Slower extras: reviews and messages.
     const rs: Item<Review>[] = [];
@@ -64,8 +65,8 @@
   const unit = (s: Sale) => (isHotOrder(s.order.value) ? "HOT" : s.order.value.currency ?? "");
   function total(s: Sale) {
     const o = s.order.value;
-    if (!isHotOrder(o)) return Number(fiatTotal(o.price_fiat ?? "", units(s), o.shipping_fiat ?? "", o.discount_percent ?? 0, o.sale_percent ?? 0));
-    return Number(o.ship_to ? orderTotal(o.price_hot, units(s), o.shipping_hot ?? "") : o.price_hot);
+    if (!isHotOrder(o)) return keptCents(o, s.marks) / 100;
+    return Math.max(0, Number(o.ship_to ? orderTotal(o.price_hot, units(s), o.shipping_hot ?? "") : o.price_hot) - s.marks.refunded / 100);
   }
   const fmt = (n: number) => n.toLocaleString(undefined, { maximumFractionDigits: 2 });
   const money = (by: Record<string, number>) =>

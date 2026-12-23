@@ -6,6 +6,7 @@
   // banner, shop header, tabs, the seller's own sections and featured items.
   import type { Api, Item, Product, Review, Store } from "../lib/api";
   import { b64, isPhysical, saleNow, sameHash } from "../lib/api";
+  import { countryName } from "../lib/countries";
   import { fill, t } from "../lib/i18n";
   import Cover from "./Cover.svelte";
   import Heart from "./Heart.svelte";
@@ -149,7 +150,7 @@
   {#if sent}<p class="ok">{$t("msgSent")}</p>{/if}
   {#if msg}<p class="err">{msg}</p>{/if}
   {#if store.value.vacation}<div class="announce vac"><b>{$t("vacationBadge")}</b>{#if store.value.vacation_note}<br />{store.value.vacation_note}{/if}</div>{/if}
-  {#if saleNow(store.value)}<div class="announce salebar">{fill($t("salePct"), saleNow(store.value))}{#if store.value.sale_until} · {fill($t("saleEnds"), new Date(store.value.sale_until).toLocaleDateString(undefined, { day: "numeric", month: "long" }))}{/if}</div>{/if}
+  {#if saleNow(store.value)}<div class="announce salebar">{fill($t("salePct"), saleNow(store.value))}{#if store.value.sale_until} · {fill($t("saleEnds"), new Date(store.value.sale_until).toLocaleDateString(undefined, { day: "numeric", month: "long" }))}{/if}{#if store.value.sale_countries?.length} · {store.value.sale_countries.map(countryName).join(", ")}{/if}</div>{/if}
   {#if store.value.announcement}<div class="announce">{store.value.announcement}{#if ed} <button class="pen inl" onclick={() => onedit?.("announce")}>✎ {$t("edit")}</button>{/if}</div>
   {:else if ed}<button class="announce addann" onclick={() => onedit?.("announce")}>+ {$t("announcement")}</button>{/if}
 

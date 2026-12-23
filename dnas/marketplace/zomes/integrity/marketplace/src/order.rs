@@ -77,6 +77,25 @@ pub struct Order {
     /// "Buy more, save more" percent off the item price (instead of a code).
     #[serde(default)]
     pub bundle_percent: u8,
+    /// This order's part of an amount-off code ("" = none). A basket's parts add up to the amount.
+    #[serde(default)]
+    pub discount_amount: String,
+    /// First versions of the products in the basket, for "buy these together" sets.
+    #[serde(default)]
+    pub basket_products: Vec<ActionHash>,
+    /// Name of the faster shipping the buyer chose ("" = standard) and what it adds.
+    #[serde(default)]
+    pub ship_upgrade: String,
+    #[serde(default)]
+    pub ship_upgrade_fiat: String,
+    /// The buyer asked for gift wrapping (once per basket), at the shop's price.
+    #[serde(default)]
+    pub gift_wrap: bool,
+    #[serde(default)]
+    pub gift_wrap_fiat: String,
+    /// Room for later features (JSON text the app and website agree on); no price rule reads it.
+    #[serde(default)]
+    pub more: String,
 }
 
 /// Text encrypted in the zome with a one-use key that is boxed for the other person.
@@ -94,12 +113,36 @@ impl Order {
     pub fn units(&self) -> u32 {
         self.quantity.max(1)
     }
+    /// Card, PayPal and pickup: price of the items before any discount, in cents.
+    pub fn items_cents(&self) -> u64 {
+        cents(&self.price_fiat).unwrap_or(0).saturating_mul(self.units() as u64)
+    }
+    /// Card, PayPal and pickup: everything the buyer pays for this order, in cents.
+    pub fn total_cents(&self) -> u64 {
+        let c = |s: &str| cents(s).unwrap_or(0);
+        let sale = percent_off(self.items_cents(), self.sale_percent);
+        percent_off(sale, self.discount_percent.max(self.bundle_percent))
+            .saturating_sub(c(&self.discount_amount))
+            + c(&self.shipping_fiat) + c(&self.ship_upgrade_fiat) + c(&self.gift_wrap_fiat)
+    }
     pub fn is_hot(&self) -> bool {
         self.method.is_empty() || self.method == METHOD_HOT
     }
     pub fn is_pickup(&self) -> bool {
         self.method == METHOD_CASH
     }
+}
+
+/// The first version of a product, given any of its revisions.
+fn first_version(hash: ActionHash) -> ExternResult<ActionHash> {
+    let mut hash = hash;
+    for _ in 0..200 {
+        match &must_get_action(hash.clone())?.action().data {
+            ActionData::Update(u) => hash = u.original_action_address.clone(),
+            _ => break,
+        }
+    }
+    Ok(hash)
 }
 
 /// The shop revision an order names: the shop the product belongs to, or one
@@ -142,6 +185,9 @@ pub fn validate_create_order(
         Ok(store) => store,
         Err(e) => return invalid(&e),
     };
+    if order.more.len() > MAX_MORE_BYTES {
+        return invalid("The order holds too much extra information");
+    }
     if store.vacation {
         return invalid("This shop is on vacation and takes no orders right now");
     }
@@ -163,7 +209,15 @@ pub fn validate_create_order(
     if char_len(&order.basket) > 64 || order.basket_items > 10_000 || cents(&order.basket_total).is_none() {
         return invalid("Basket details are not valid");
     }
+    if order.basket_products.len() > MAX_BASKET_ITEMS {
+        return invalid("Basket details are not valid");
+    }
     if order.is_hot() {
+        if !order.discount_amount.is_empty() || !order.ship_upgrade.is_empty() || !order.ship_upgrade_fiat.is_empty()
+            || order.gift_wrap || !order.gift_wrap_fiat.is_empty()
+        {
+            return invalid("Discounts, faster shipping and gift wrap work with card, PayPal and pickup payments");
+        }
         if !is_price(&product.price_hot) || order.price_hot != product.price_hot {
             return invalid("Order price must match the product price");
         }
@@ -204,29 +258,80 @@ pub fn validate_create_order(
         if char_len(&order.pay_note) > 300 {
             return invalid("Payment note is too long");
         }
-        if order.discount_code.is_empty() {
-            if order.discount_percent != 0 {
-                return invalid("A discount needs a code");
-            }
-        } else if store.code_percent(&order.discount_code) != Some(order.discount_percent) {
-            return invalid("This discount code is not valid for this shop");
-        }
+        let now = action.timestamp().as_micros();
         // The basket covers at least this order's items.
         let units = if product.is_physical() { order.units() } else { 1 };
-        let own = cents(&order.price_fiat).unwrap_or(0) * units as u64;
+        let own = order.items_cents();
         let (items, total) = (order.basket_items.max(units), cents(&order.basket_total).unwrap_or(0).max(own));
         if order.bundle_percent != 0 {
             if !order.discount_code.is_empty() {
                 return invalid("Use either a discount code or a buy-more offer");
             }
-            if store.bundle_for(items, total) != order.bundle_percent {
+            let set = if store.sets.is_empty() { 0 } else { store.set_for(&first_version(order.product_hash.clone())?, &order.basket_products) };
+            if store.bundle_for(items, total).max(set) != order.bundle_percent {
                 return invalid("This buy-more offer does not apply to this basket");
             }
+        }
+        let mut free_shipping = store.ships_free(total, &order.ship_country);
+        let off = cents(&order.discount_amount);
+        if order.discount_code.is_empty() {
+            if order.discount_percent != 0 || off != Some(0) {
+                return invalid("A discount needs a code");
+            }
+        } else {
+            let Some(code) = store.code(&order.discount_code).filter(|d| d.percent == order.discount_percent) else {
+                return invalid("This discount code is not valid for this shop");
+            };
+            if !code.is_on(now) {
+                return invalid("This discount code does not work today");
+            }
+            if cents(&code.min_total).map_or(true, |m| total < m) {
+                return invalid("The basket is too small for this discount code");
+            }
+            let (low, high) = code.share(own, total);
+            if !off.map_or(false, |c| c >= low && c <= high) {
+                return invalid("The amount off does not match the discount code");
+            }
+            free_shipping |= code.free_shipping;
+        }
+        if order.gift_wrap {
+            if store.gift_wrap_price.is_empty() || !product.is_physical() {
+                return invalid("This item can't be gift wrapped");
+            }
+            if order.gift_wrap_fiat.is_empty() || cents(&order.gift_wrap_fiat) != cents(&store.gift_wrap_price) {
+                return invalid("The gift wrap price must match the shop's price");
+            }
+        } else if !order.gift_wrap_fiat.is_empty() {
+            return invalid("The gift wrap price must match the shop's price");
+        }
+        if product.is_physical() && !order.is_pickup() {
+            let expected = if free_shipping { Some(0) } else { product.shipping_cents(&order.ship_country, order.units()) };
+            if expected.is_none() || cents(&order.shipping_fiat) != expected {
+                return invalid("Order shipping must match the product shipping price");
+            }
+            if order.ship_upgrade.is_empty() {
+                if !order.ship_upgrade_fiat.is_empty() {
+                    return invalid("Choose a faster shipping");
+                }
+            } else {
+                let Some(up) = store.upgrade(&order.ship_upgrade, &order.ship_country) else {
+                    return invalid("This shop doesn't offer that shipping");
+                };
+                let (first, extra) = (cents(&up.price).unwrap_or(0), cents(&up.extra).unwrap_or(0));
+                // The first item pays the full price once per basket; the others pay the extra price.
+                let paid = cents(&order.ship_upgrade_fiat);
+                let rest = extra * (units as u64 - 1);
+                if paid != Some(first + rest) && (order.basket.is_empty() || paid != Some(extra + rest)) {
+                    return invalid("The faster shipping price must match the shop's price");
+                }
+            }
+        } else if !order.ship_upgrade.is_empty() || !order.ship_upgrade_fiat.is_empty() {
+            return invalid("Only shipped items have faster shipping");
         }
         if !store.min_order.is_empty() && cents(&store.min_order).map_or(false, |m| total < m) {
             return invalid("This shop has a minimum order amount");
         }
-        if order.sale_percent != store.sale_at(action.timestamp().as_micros()) {
+        if order.sale_percent != store.sale_at(now, &order.ship_country) {
             return invalid("The sale percent does not match the shop's sale");
         }
     }
@@ -255,15 +360,13 @@ pub fn validate_create_order(
             }
             if !order.is_hot() {
                 // The country may be left out only when the item has one price for everywhere.
-                let needs_country = !product.ship_rates.is_empty() || !product.ships_to.is_empty();
+                let needs_country = !product.ship_rates.is_empty() || !product.ships_to.is_empty()
+                    || !store.sale_countries.is_empty() || !store.free_ship_countries.is_empty();
                 if (needs_country || !order.ship_country.is_empty()) && !is_country(&order.ship_country) {
                     return invalid("Choose the country the item is shipped to");
                 }
                 if !product.ships_to.is_empty() && !product.ships_to.contains(&order.ship_country) {
                     return invalid("This item doesn't ship to that country");
-                }
-                if cents(&order.shipping_fiat).is_none() || cents(&order.shipping_fiat) != product.shipping_cents(&order.ship_country, order.units()) {
-                    return invalid("Order shipping must match the product shipping price");
                 }
             }
             if order.ship_to.is_none() {

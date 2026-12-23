@@ -85,6 +85,9 @@ pub struct Product {
     /// Up to two listing videos: `Media` entries, in order.
     #[serde(default)]
     pub videos: Vec<ActionHash>,
+    /// Room for later features (JSON text the app and website agree on); no price rule reads it.
+    #[serde(default)]
+    pub more: String,
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
@@ -213,7 +216,7 @@ fn validate_product_fields(product: &Product) -> ExternResult<ValidateCallbackRe
     if let r @ ValidateCallbackResult::Invalid(_) = validate_product_price(product)? {
         return Ok(r);
     }
-    if !CATEGORIES.contains(&product.category.as_str()) {
+    if !is_category(&product.category) {
         return invalid("Unknown product category");
     }
     if product.cover_image.len() > MAX_IMAGE_CHARS {
@@ -221,6 +224,9 @@ fn validate_product_fields(product: &Product) -> ExternResult<ValidateCallbackRe
     }
     if char_len(&product.section) > 40 {
         return invalid("Section names must be 1 to 40 characters");
+    }
+    if product.more.len() > MAX_MORE_BYTES {
+        return invalid("The listing holds too much extra information");
     }
     if product.images.len() > MAX_EXTRA_IMAGES {
         return invalid("A product can have at most 5 photos inside the listing");

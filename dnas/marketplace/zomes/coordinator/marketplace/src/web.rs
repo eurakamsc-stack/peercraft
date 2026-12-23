@@ -47,7 +47,7 @@ pub struct WebStore {
     /// True when the shop has discount codes (check one with web_discount).
     #[serde(default)]
     pub has_discounts: bool,
-    /// Shop-wide sale percent in force now (0 = no sale) and when it ends (ms, 0 = open).
+    /// Shop-wide sale percent (0 = no sale, or it is over) and when it ends (ms, 0 = open).
     #[serde(default)]
     pub sale_percent: u8,
     #[serde(default)]
@@ -68,6 +68,32 @@ pub struct WebStore {
     /// Automatic offers ("cart", "favorite", "thanks") with their codes.
     #[serde(default)]
     pub offers: Vec<Offer>,
+    /// When the sale starts (ms, 0 = started) and where it counts (empty = everywhere).
+    #[serde(default)]
+    pub sale_from: i64,
+    #[serde(default)]
+    pub sale_countries: Vec<String>,
+    /// "Buy these together" sets; the product ids are the ones used in links.
+    #[serde(default)]
+    pub sets: Vec<WebSet>,
+    #[serde(default)]
+    pub free_ship_over: String,
+    #[serde(default)]
+    pub free_ship_countries: Vec<String>,
+    #[serde(default)]
+    pub ship_upgrades: Vec<ShipUpgrade>,
+    #[serde(default)]
+    pub gift_wrap_price: String,
+    /// Room for later features, as written by the seller's app.
+    #[serde(default)]
+    pub more: String,
+}
+
+#[derive(Serialize, Deserialize, Debug, Clone)]
+pub struct WebSet {
+    pub name: String,
+    pub products: Vec<String>,
+    pub percent: u8,
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone)]
@@ -137,6 +163,9 @@ pub struct WebProduct {
     /// Number of videos; fetch video n with web_product_video.
     #[serde(default)]
     pub videos: u32,
+    /// Room for later features, as written by the seller's app.
+    #[serde(default)]
+    pub more: String,
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone)]
@@ -169,7 +198,8 @@ fn web_store(store_hash: &ActionHash) -> ExternResult<Option<WebStore>> {
         return Ok(None);
     };
     let methods: Vec<String> = ["hot", "card", "paypal", "cash"].iter().filter(|m| store.accepts(m)).map(|m| m.to_string()).collect();
-    let sale_percent = store.sale_at(sys_time()?.as_micros());
+    let over = store.sale_until > 0 && sys_time()?.as_micros() / 1000 > store.sale_until;
+    let sale_percent = if over { 0 } else { store.sale_percent };
     Ok(Some(WebStore {
         id: store_hash.to_string(),
         name: store.name,
@@ -195,6 +225,14 @@ fn web_store(store_hash: &ActionHash) -> ExternResult<Option<WebStore>> {
         min_order: store.min_order,
         bundles: store.bundles,
         offers: store.offers,
+        sale_from: store.sale_from,
+        sale_countries: store.sale_countries,
+        sets: store.sets.into_iter().map(|s| WebSet { name: s.name, percent: s.percent, products: s.products.iter().map(|p| p.to_string()).collect() }).collect(),
+        free_ship_over: store.free_ship_over,
+        free_ship_countries: store.free_ship_countries,
+        ship_upgrades: store.ship_upgrades,
+        gift_wrap_price: store.gift_wrap_price,
+        more: store.more,
     }))
 }
 
@@ -289,6 +327,7 @@ fn web_product(original: &ActionHash) -> ExternResult<Option<(WebProduct, String
             price_on: product.price_on,
             stock_on: product.stock_on,
             personalization_price: product.personalization_price,
+            more: product.more,
         },
         product.cover_image,
         reviews,
@@ -435,20 +474,52 @@ pub struct WebDiscountInput {
     pub code: String,
 }
 
+/// What a discount code gives: percent off, an amount off the basket, or free shipping.
+#[derive(Serialize, Deserialize, Debug, Clone)]
+pub struct WebCode {
+    pub code: String,
+    pub percent: u8,
+    pub amount: String,
+    pub free_shipping: bool,
+    /// Smallest basket total (items before discounts), "" = none.
+    pub min_total: String,
+    /// Why it can't be used now: "" (it can), "early", "ended" or "used" (used up).
+    pub problem: String,
+    /// When it starts (ms), for "early".
+    pub starts: i64,
+}
+
 /// Percent off a discount code gives on this product's shop (0 when unknown).
 #[hdk_extern]
 pub fn web_discount(input: WebDiscountInput) -> ExternResult<u8> {
+    Ok(web_code(input)?.filter(|c| c.problem.is_empty()).map_or(0, |c| c.percent))
+}
+
+/// Look up a discount code on this product's shop. None when there is no such code.
+#[hdk_extern]
+pub fn web_code(input: WebDiscountInput) -> ExternResult<Option<WebCode>> {
     let Some(latest) = get_latest_product(parse_hash(&input.product_id)?)? else {
-        return Ok(0);
+        return Ok(None);
     };
     let Some(product) = latest.entry().to_app_option::<Product>().ok().flatten() else {
-        return Ok(0);
+        return Ok(None);
     };
     let Some(store) = get_latest_store(product.store_hash)?
         .and_then(|r| r.entry().to_app_option::<Store>().ok().flatten())
     else {
-        return Ok(0);
+        return Ok(None);
     };
-    let code = input.code.trim().to_uppercase();
-    Ok(store.discounts.iter().find(|d| d.code == code).map_or(0, |d| d.percent))
+    let Some(d) = store.code(&input.code.trim().to_uppercase()) else {
+        return Ok(None);
+    };
+    let problem = crate::order::code_problem(&d, latest.action().author(), "", None)?;
+    Ok(Some(WebCode {
+        code: d.code,
+        percent: d.percent,
+        amount: d.amount,
+        free_shipping: d.free_shipping,
+        min_total: d.min_total,
+        problem: problem.into(),
+        starts: d.starts,
+    }))
 }

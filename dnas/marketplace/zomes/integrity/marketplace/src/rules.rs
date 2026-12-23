@@ -2,11 +2,11 @@ use hdi::prelude::*;
 
 /// Product categories the marketplace understands.
 /// The first six are digital; the rest are for handmade, physical goods.
-pub const CATEGORIES: [&str; 27] = [
-    "templates", "ebooks", "music", "fonts", "art", "courses",
-    "jewelry", "ceramics", "candles", "textiles", "accessories", "home", "handmade_art",
-    "clothing", "shoes", "bags", "bath", "books", "craft", "paper", "wedding", "kids", "toys", "pets", "electronics", "vintage", "other",
-];
+/// A category name like "handmade_art". The app and website know the list; the rule only
+/// checks the form, so that new categories don't need a new network.
+pub fn is_category(s: &str) -> bool {
+    (1..=40).contains(&s.len()) && s.bytes().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'_')
+}
 
 /// What a product is: a file delivered in the app, or an item shipped by post.
 pub const KIND_DIGITAL: &str = "digital";
@@ -32,6 +32,8 @@ pub const MAX_OPTION_CHARS: usize = 40;
 /// Search tags per product, like on most marketplaces.
 pub const MAX_TAGS: usize = 13;
 pub const MAX_TAG_CHARS: usize = 20;
+/// Files a digital product can deliver (each at most MAX_FILE_BYTES).
+pub const MAX_PRODUCT_FILES: usize = 5;
 /// Longest personalization request and buyer answer.
 pub const MAX_PERSONALIZATION_PROMPT: usize = 500;
 pub const MAX_PERSONALIZATION_CHARS: usize = 1_024;
@@ -143,6 +145,16 @@ pub const MAX_SHIP_RATES: usize = 60;
 pub const MAX_EXTRA_PERSONALIZATION: usize = 4;
 /// "Buy more, save more" offers per shop.
 pub const MAX_BUNDLES: usize = 5;
+/// "Buy these together" sets per shop, and items in one set.
+pub const MAX_SETS: usize = 10;
+pub const MAX_SET_ITEMS: usize = 5;
+/// Faster shipping choices the buyer can pay for.
+pub const MAX_UPGRADES: usize = 5;
+/// Items of a basket that an order can name (for "buy these together" sets).
+pub const MAX_BASKET_ITEMS: usize = 50;
+/// Largest `more` text of a shop, listing or order, and largest note, in bytes.
+pub const MAX_MORE_BYTES: usize = 20_000;
+pub const MAX_NOTE_BYTES: usize = 100_000;
 /// Listing video: a data URL of at most this many characters (about 2.2 MB of video).
 pub const MAX_VIDEO_CHARS: usize = 3_000_000;
 /// Automatic offers: sent to buyers who left items in their basket, favourited
@@ -160,6 +172,16 @@ pub fn cents(s: &str) -> Option<u64> {
     let frac = parts.next().unwrap_or("");
     let frac: u64 = format!("{:0<2}", frac).parse().ok()?;
     whole.checked_mul(100)?.checked_add(frac)
+}
+
+/// `percent` off an amount, rounded to the nearest cent (halves up, like the web shop).
+pub fn percent_off(c: u64, percent: u8) -> u64 {
+    (c * (100 - percent.min(100) as u64) + 50) / 100
+}
+
+/// Two-letter codes, no repeats.
+pub fn are_countries(list: &[String]) -> bool {
+    list.len() <= 250 && list.iter().enumerate().all(|(i, c)| is_country(c) && !list[..i].contains(c))
 }
 
 /// Cents as a money amount: "0", "12.50".
@@ -236,6 +258,10 @@ mod tests {
         assert_eq!(cents("3"), Some(300));
         assert_eq!(cents("1.05"), Some(105));
         assert_eq!(cents("1.005"), None);
+        assert_eq!(percent_off(1050, 10), 945);
+        assert_eq!(percent_off(1005, 50), 503);
+        assert!(are_countries(&["CA".into(), "US".into()]));
+        assert!(!are_countries(&["CA".into(), "CA".into()]));
     }
     #[test]
     fn addresses() {

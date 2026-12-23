@@ -20,7 +20,8 @@ export async function productFeed(env, name) {
   const mine = items.filter(p => p.store.id === id && p.price_fiat && p.photos);
   const st = (mine[0] || items.find(p => p.store.id === id) || {}).store;
   if (!st) return new Response("Not found", { status: 404 });
-  const pct = st.sale_percent && !(st.sale_until && Date.now() > st.sale_until) ? st.sale_percent : 0;
+  // One feed for every country: a sale for some countries only is left out.
+  const pct = st.sale_percent && !(st.sale_from > Date.now()) && !(st.sale_until && Date.now() > st.sale_until) && !(st.sale_countries || []).length ? st.sale_percent : 0;
   const cur = st.currency || "USD";
   const rows = mine.map(p => `<item>${tag("id", p.id.slice(-50))}${tag("title", String(p.title).slice(0, 150))}${tag("description", String(p.description || p.title).slice(0, 5000))}
 ${tag("link", `${SITE}/shop/p/${p.id}/${slug(p.title)}`)}${tag("image_link", `${SITE}/shop/img/${p.id}.jpg`)}${tag("price", `${Number(p.price_fiat).toFixed(2)} ${cur}`)}${pct ? tag("sale_price", `${(Math.round(Number(p.price_fiat) * (100 - pct)) / 100).toFixed(2)} ${cur}`) : ""}

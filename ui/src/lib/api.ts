@@ -5,6 +5,8 @@ import { freshProduct, freshStore } from "./fresh";
 import type { ActionHash, AgentPubKey, AppClient, Link, Record } from "@holochain/client";
 import { decodeHashFromBase64, encodeHashToBase64 } from "@holochain/client";
 import { decode } from "@msgpack/msgpack";
+import "../../../web/public/shop/price.js";
+import { myCountry } from "./countries";
 import { detailsText, type Sent } from "./orderdetails";
 
 export type Store = {
@@ -21,6 +23,9 @@ export type Store = {
   sale_percent?: number;
   /** When the sale ends, milliseconds since 1970 (0 = until stopped). */
   sale_until?: number;
+  /** When it starts (0 = at once), and the countries it is for (empty = everyone). */
+  sale_from?: number;
+  sale_countries?: string[];
   /** Vacation mode: shop visible, no orders. */
   vacation?: boolean;
   vacation_note?: string;
@@ -30,13 +35,33 @@ export type Store = {
   min_order?: string;
   bundles?: Bundle[];
   offers?: Offer[];
+  /** "Buy these together" (first versions of the listings). */
+  sets?: ItemSet[];
+  /** Standard shipping is free from this items total ("" = never), in these countries (empty = all). */
+  free_ship_over?: string;
+  free_ship_countries?: string[];
+  /** Faster shipping buyers can pay extra for. */
+  ship_upgrades?: ShipUpgrade[];
+  /** "" = no gift wrap, "0" = free. */
+  gift_wrap_price?: string;
+  /** Room for later features (JSON text); kept as it is when a screen doesn't know it. */
+  more?: string;
 };
+export type ItemSet = { name: string; products: ActionHash[]; percent: number };
+export type ShipUpgrade = { name: string; price: string; extra: string; countries: string[] };
 export type Bundle = { min_items: number; min_amount: string; percent: number };
 export type OfferKind = "cart" | "favorite" | "thanks";
 export type Offer = { kind: OfferKind; code: string; percent: number };
 export type ShipRate = { country: string; price: string; extra: string };
 export type PersonalizationField = { prompt: string; required: boolean; /** Added to the item price when filled in ("" = free). */ price?: string };
-export type Discount = { code: string; percent: number };
+/** A code gives one of: percent off, an amount off the basket, or free shipping. */
+export type Discount = {
+  code: string; percent: number; amount?: string; free_shipping?: boolean;
+  /** First and last moment it works, milliseconds since 1970 (0 = no limit). */
+  starts?: number; ends?: number;
+  /** Smallest items total ("" = none) and how many orders may use it (0 = no limit). */
+  min_total?: string; max_uses?: number;
+};
 export type ProductOption = { name: string; values: string[] };
 export type ChatMessage = { hash: ActionHash; from: AgentPubKey; to: AgentPubKey; about: ActionHash | null; text: string; time: number };
 export type Product = {
@@ -78,6 +103,8 @@ export type Product = {
   /** Photos 6 to 20 and up to two videos, kept apart from the listing (see api.media). */
   more_photos?: ActionHash[];
   videos?: ActionHash[];
+  /** Room for later features (JSON text); kept as it is when a screen doesn't know it. */
+  more?: string;
   /** Shipping for each additional item (default rate). */
   shipping_extra_fiat?: string;
   /** Per-country shipping (first item + each additional). */
@@ -119,8 +146,17 @@ export type Order = {
   basket?: string;
   basket_items?: number;
   basket_total?: string;
-  /** Buy-more percent (filled in by the zome). */
+  /** Buy-more or buy-together percent (filled in by the zome). */
   bundle_percent?: number;
+  /** This order's part of an amount-off code. */
+  discount_amount?: string;
+  /** Listings (first versions) in the basket. */
+  basket_products?: ActionHash[];
+  /** Faster shipping the buyer chose, and what it adds. */
+  ship_upgrade?: string;
+  ship_upgrade_fiat?: string;
+  gift_wrap?: boolean;
+  gift_wrap_fiat?: string;
 };
 export type Method = "hot" | "card" | "paypal" | "cash";
 export const isHotOrder = (o: Order) => !o.method || o.method === "hot";
@@ -142,9 +178,15 @@ export function fiatTotal(price: string, qty = 1, shipping = "", percent = 0, sa
   const items = Math.round((afterSale * (100 - (percent || 0))) / 100);
   return ((items + c(shipping)) / 100).toFixed(2);
 }
-/** Card/PayPal total of an order. */
-export const orderFiat = (o: Order) =>
-  fiatTotal(o.price_fiat ?? "", o.quantity || 1, o.shipping_fiat ?? "", o.discount_percent || o.bundle_percent || 0, o.sale_percent ?? 0);
+/** Card/PayPal total of an order, in cents: what the buyer pays (same as total_cents in the zome). */
+export function orderCents(o: Order): number {
+  const sale = PcPrice.off(toCents(o.price_fiat) * (o.quantity || 1), o.sale_percent ?? 0);
+  const items = PcPrice.off(sale, Math.max(o.discount_percent ?? 0, o.bundle_percent ?? 0));
+  return Math.max(0, items - toCents(o.discount_amount)) + toCents(o.shipping_fiat) + toCents(o.ship_upgrade_fiat) + toCents(o.gift_wrap_fiat);
+}
+export const orderFiat = (o: Order) => (orderCents(o) / 100).toFixed(2);
+/** What the seller keeps of an order after refunds, in cents (nothing when it was cancelled). */
+export const keptCents = (o: Order, m: OrderMarks) => (m.cancelled ? 0 : Math.max(0, orderCents(o) - m.refunded));
 const toCents = (v?: string) => Math.round(Number(v || "0") * 100);
 /** Card/PayPal shipping for this many items to this country ("" country = default rate). */
 export function shippingFor(p: Product, country = "", qty = 1): string {
@@ -153,21 +195,12 @@ export function shippingFor(p: Product, country = "", qty = 1): string {
   const c = first + extra * Math.max(0, qty - 1);
   return c ? (c / 100).toFixed(2) : "0";
 }
-/** Best buy-more percent for a basket from one shop. */
-export function bundleFor(s: Store | undefined | null, items: number, total: string): number {
-  let best = 0;
-  for (const b of s?.bundles ?? []) {
-    if ((b.min_items > 0 && items >= b.min_items) || (b.min_amount && toCents(total) >= toCents(b.min_amount))) best = Math.max(best, b.percent);
-  }
-  return best;
-}
 /** The shop's automatic offer of a kind, if it has one. */
 export const offerOf = (s: Store | undefined | null, kind: OfferKind) => s?.offers?.find(o => o.kind === kind) ?? null;
-/** Shop sale in force now (0 = none). */
-export function saleNow(s: Store | undefined | null): number {
-  if (!s?.sale_percent) return 0;
-  return s.sale_until && Date.now() > s.sale_until ? 0 : s.sale_percent;
-}
+/** Shop sale running now, whichever countries it is for (0 = none). */
+export const saleNow = (s: Store | undefined | null) => PcPrice.saleAt(s && { ...s, sale_countries: [] }, "");
+/** Sale on one listing for the person looking at it: a sale for some countries needs an address there. */
+export const saleFor = (s: Store | undefined | null, p: Product, country = myCountry()) => PcPrice.saleAt(s, isPhysical(p) ? country : "");
 /** Most price or stock combinations one listing can have. */
 export const MAX_COMBINATIONS = 1500;
 const following = (on?: number[]) => (on?.length ? on : [0]);
@@ -216,11 +249,6 @@ export function priceRange(p: Product): [string, string] | null {
   const lo = Math.min(...n), hi = Math.max(...n);
   return lo === hi ? null : [lo.toFixed(2), hi.toFixed(2)];
 }
-/** The discount a code gives at a shop (0 when it is not one of the shop's codes). */
-export function discountFor(s: Store | undefined | null, code: string): number {
-  const c = code.trim().toUpperCase();
-  return (c && (s?.discounts?.find(d => d.code === c)?.percent || s?.offers?.find(d => d.code === c)?.percent)) || 0;
-}
 /** Label key for a payment method. */
 export const methodKey = (m?: string) =>
   m === "card" ? "mCard" : m === "paypal" ? "mPaypal" : m === "cash" ? "mCash" : "mHot";
@@ -231,7 +259,15 @@ export type Shipment = { carrier: string; tracking: string; note: string };
 export const SHIPMENT_MIME = "application/vnd.peercraft.shipment+json";
 export const isPhysical = (p?: Product | null) => p?.kind === "physical";
 export type Review = { product_hash: ActionHash; order_hash: ActionHash; rating: number; comment: string; photos?: string[] };
-export type FileInfo = { file_name: string; mime: string; size: number };
+export type FileInfo = { file_name: string; mime: string; size: number; hash?: ActionHash | null };
+/** Files one digital listing can have. */
+export const MAX_FILES = 5;
+/** One file or parcel the seller sent. `of` is 0 for a parcel. */
+export type DeliveryInfo = { hash: ActionHash; file_name: string; mime: string; size: number; place: number; of: number; sent_at: number };
+export type OrderEvent = { order_hash: ActionHash; kind: "cancelled" | "refunded"; amount: string };
+/** Cancellation and refunds of an order (`refunded` in cents). */
+export type OrderMarks = { cancelled: boolean; refunded: number; events: Item<OrderEvent>[] };
+export const NO_MARKS: OrderMarks = { cancelled: false, refunded: 0, events: [] };
 export type OpenedFile = { file_name: string; mime: string; data: Uint8Array };
 
 export const DIGITAL_CATEGORIES = ["templates", "ebooks", "music", "fonts", "art", "courses"] as const;
@@ -279,6 +315,12 @@ let listings: { key: string; list: Promise<Item<Product>[]> } | undefined;
 export function api(client: AppClient) {
   // The desktop shell (Kangaroo) opens this window a moment before its zome call
   // signer is ready, so the first calls can fail with "signer undefined": retry those.
+  /** A screen that doesn't know the `more` text of a shop or listing must not wipe it. */
+  const keepMore = async <T extends { more?: string }>(latest: string, original: ActionHash, v: T): Promise<T> => {
+    if (v.more !== undefined) return v;
+    const r = await call<Record | null>(latest, original);
+    return { ...v, more: (r ? item<T>(r)?.value.more : "") ?? "" };
+  };
   const call = async <T>(fn_name: string, payload: unknown = null): Promise<T> => {
     payload = plain(payload);
     for (let i = 0; ; i++) {
@@ -320,8 +362,13 @@ export function api(client: AppClient) {
     me: () => client.myPubKey,
     // stores
     createStore: (s: Store) => call<Record>("create_store", s).then(r => item<Store>(r)),
-    updateStore: (original: ActionHash, previous: ActionHash, s: Store) =>
-      call<Record>("update_store", { original_store_hash: original, previous_store_hash: previous, updated_store: s }).then(r => { freshStore(original, s); return r; }),
+    updateStore: async (original: ActionHash, previous: ActionHash, s: Store) => {
+      s = await keepMore("get_latest_store", original, s);
+      const r = await call<Record>("update_store", { original_store_hash: original, previous_store_hash: previous, updated_store: s });
+      freshStore(original, s);
+      window.dispatchEvent(new Event("pc-shop-saved"));
+      return r;
+    },
     latestStoreRecord: (h: ActionHash) => call<Record | null>("get_latest_store", h),
     getStore: (h: ActionHash) => call<Record | null>("get_latest_store", h).then(r => (r ? item<Store>(r, h) : null)),
     // Shops moved to a new computer are left out (see movekey.ts), except the seller's own.
@@ -329,8 +376,12 @@ export function api(client: AppClient) {
       .filter(x => sameHash(x.author, client.myPubKey) || !isMoved(b64(x.hash))),
     // products
     createProduct: (p: Product) => call<Record>("create_product", p).then(r => item<Product>(r)),
-    updateProduct: (original: ActionHash, previous: ActionHash, p: Product) =>
-      call<Record>("update_product", { original_product_hash: original, previous_product_hash: previous, updated_product: p }).then(r => { freshProduct(original, p); return r; }),
+    updateProduct: async (original: ActionHash, previous: ActionHash, p: Product) => {
+      p = await keepMore("get_latest_product", original, p);
+      const r = await call<Record>("update_product", { original_product_hash: original, previous_product_hash: previous, updated_product: p });
+      freshProduct(original, p);
+      return r;
+    },
     deleteProduct: (h: ActionHash) => call("delete_product", h),
     originalProduct: (h: ActionHash) => call<ActionHash>("get_original_product_hash", h),
     latestProduct: (h: ActionHash) => call<Record | null>("get_latest_product", h),
@@ -360,6 +411,11 @@ export function api(client: AppClient) {
     setFile: (product_hash: ActionHash, f: OpenedFile) =>
       call<FileInfo>("set_product_file", { product_hash, file_name: f.file_name, mime: f.mime, data: f.data }),
     fileInfo: (h: ActionHash) => call<FileInfo | null>("get_my_product_file_info", h),
+    addFile: (product_hash: ActionHash, f: OpenedFile) =>
+      call<FileInfo>("add_product_file", { product_hash, file_name: f.file_name, mime: f.mime, data: f.data }),
+    removeFile: (file_hash: ActionHash) => call<null>("remove_product_file", file_hash),
+    openFile: (file_hash: ActionHash) => call<OpenedFile | null>("get_my_product_file", file_hash),
+    fileList: (h: ActionHash) => call<FileInfo[]>("get_my_product_files", h),
     // orders
     /** Physical orders give the address; `sent` is what the buyer wrote and the files they
      *  chose for the personalization boxes. Both are sealed for the seller. */
@@ -381,16 +437,29 @@ export function api(client: AppClient) {
     reportProblem: (order_hash: ActionHash, reason: string, message: string) => call<Record>("report_problem", { order_hash, reason, message }),
     reportsForOrder: async (h: ActionHash) => (await call<Record[]>("get_reports_for_order", h)).map(r => item<Report>(r)),
     reportsAboutMe: async () => (await call<Record[]>("get_reports_about_me", null)).map(r => item<Report>(r)),
-    shipment: async (h: ActionHash): Promise<Shipment | null> => {
-      const f = await call<OpenedFile | null>("open_delivery", h);
-      if (!f || f.mime !== SHIPMENT_MIME) return null;
-      return JSON.parse(new TextDecoder().decode(f.data));
+    /** Everything sent for an order: files in order, or parcels (oldest first). */
+    deliveries: (h: ActionHash) => call<DeliveryInfo[]>("list_deliveries", h),
+    openOne: (delivery: ActionHash) => call<OpenedFile>("open_one_delivery", delivery),
+    parcels: async (h: ActionHash): Promise<Shipment[]> => {
+      const list = (await call<DeliveryInfo[]>("list_deliveries", h)).filter(d => d.mime === SHIPMENT_MIME);
+      return Promise.all(list.map(async d => JSON.parse(new TextDecoder().decode((await call<OpenedFile>("open_one_delivery", d.hash)).data))));
     },
+    addParcel: (order_hash: ActionHash, shipment: Shipment) => call<Record>("add_parcel", { order_hash, shipment }),
+    /** Note a cancellation or a refund on an order; the buyer sees it. */
+    markOrder: (order_hash: ActionHash, kind: OrderEvent["kind"], amount = "") => call<Record>("mark_order", { order_hash, kind, amount }),
+    unmarkOrder: (event: ActionHash) => call<null>("unmark_order", event),
+    orderMarks: async (h: ActionHash): Promise<OrderMarks> => {
+      const events = (await call<Record[]>("get_order_events", h).catch(() => [])).map(r => item<OrderEvent>(r));
+      return { events, cancelled: events.some(e => e.value.kind === "cancelled"),
+        refunded: events.reduce((a, e) => a + (e.value.kind === "refunded" ? toCents(e.value.amount) : 0), 0) };
+    },
+    /** Why a code can't be used any more ("used" = its limit is reached), as far as this computer knows. */
+    codeProblem: async (product: ActionHash, code: string) =>
+      (await call<{ problem: string } | null>("web_code", { product_id: b64(product), code }).catch(() => null))?.problem ?? "",
     myOrders: async () => many<Order>(targets(await call<Link[]>("get_my_orders", client.myPubKey)), "get_order"),
     mySales: async () => many<Order>(targets(await call<Link[]>("get_my_sales")), "get_order"),
     deliver: (h: ActionHash) => call<Record>("deliver_order", h),
     isDelivered: (h: ActionHash) => call<boolean>("is_order_delivered", h),
-    openDelivery: (h: ActionHash) => call<OpenedFile | null>("open_delivery", h),
     // reviews
     createReview: (r: Review) => call<Record>("create_review", r),
     reviewsForProduct: async (p: ActionHash) =>

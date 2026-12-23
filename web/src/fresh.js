@@ -13,8 +13,9 @@ const cors = { "access-control-allow-origin": "*", "access-control-allow-methods
 const json = (v, status = 200) => new Response(JSON.stringify(v), { status, headers: { "content-type": "application/json", "cache-control": "no-store", ...cors } });
 export const freshPreflight = () => new Response(null, { headers: cors });
 
-const STORE_KEYS = { name: 200, description: 5000, logo: 400000, tagline: 200, location: 200, announcement: 5000, policies: 10000, pickup: 300, vacation_note: 400, currency: 10 };
-const PRODUCT_KEYS = { title: 300, description: 20000, price_hot: 40, price_fiat: 40, category: 60, section: 80, shipping_fiat: 40, shipping_extra_fiat: 40, personalization: 1000, personalization_price: 40 };
+const STORE_KEYS = { name: 200, description: 5000, logo: 400000, tagline: 200, location: 200, announcement: 5000, policies: 10000, pickup: 300, vacation_note: 400, currency: 10, free_ship_over: 40, gift_wrap_price: 40, more: 20000 };
+const PRODUCT_KEYS = { title: 300, description: 20000, price_hot: 40, price_fiat: 40, category: 60, section: 80, shipping_fiat: 40, shipping_extra_fiat: 40, personalization: 1000, personalization_price: 40, more: 20000 };
+const codes = v => (Array.isArray(v) ? v : []).filter(x => typeof x === "string" && /^[A-Z]{2}$/.test(x)).slice(0, 250);
 function pick(f, texts, extra) {
   const out = {};
   if (!f || typeof f !== "object") return out;
@@ -25,11 +26,14 @@ function pick(f, texts, extra) {
     if (kind === "num" && typeof v === "number" && isFinite(v)) out[k] = v;
     if (kind === "strs" && Array.isArray(v)) out[k] = v.filter(x => typeof x === "string").slice(0, k === "option_prices" ? 1500 : 60).map(x => x.slice(0, 80));
     if (kind === "rates" && Array.isArray(v)) out[k] = v.filter(r => r && typeof r.country === "string").slice(0, 250).map(r => ({ country: r.country.slice(0, 2), price: String(r.price ?? "").slice(0, 40), extra: String(r.extra ?? "").slice(0, 40) }));
+    if (kind === "speeds" && Array.isArray(v)) out[k] = v.filter(r => r && typeof r.name === "string").slice(0, 20).map(r => ({ name: r.name.slice(0, 80), price: String(r.price ?? "").slice(0, 40), extra: String(r.extra ?? "").slice(0, 40), countries: codes(r.countries) }));
+    if (kind === "sets" && Array.isArray(v)) out[k] = v.filter(r => r && Array.isArray(r.products)).slice(0, 50).map(r => ({ name: String(r.name ?? "").slice(0, 80), percent: Number(r.percent) || 0, products: r.products.filter(x => typeof x === "string" && ID.test(x)).slice(0, 20) }));
+    if (kind === "countries" && Array.isArray(v)) out[k] = codes(v);
     if (kind === "nums" && Array.isArray(v)) out[k] = v.filter(x => typeof x === "number" && isFinite(x)).slice(0, 1500);
   }
   return out;
 }
-const storeFields = f => pick(f, STORE_KEYS, { sections: "strs", vacation: "bool", sale_percent: "num", sale_until: "num", has_banner: "bool" });
+const storeFields = f => pick(f, STORE_KEYS, { sections: "strs", vacation: "bool", sale_percent: "num", sale_until: "num", has_banner: "bool", sale_from: "num", sale_countries: "countries", free_ship_countries: "countries", ship_upgrades: "speeds", sets: "sets" });
 const productFields = f => pick(f, PRODUCT_KEYS, { featured: "bool", tags: "strs", ships_to: "strs", in_stock: "bool", personalization_required: "bool", option_prices: "strs", option_stock: "nums", price_on: "nums", stock_on: "nums", ship_rates: "rates" });
 
 const enc = id => btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(id)))).replace(/\+/g, "-").replace(/\//g, "_");

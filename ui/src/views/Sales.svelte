@@ -1,6 +1,6 @@
 <script lang="ts">
-  import type { Api, Item, Order, Product, Report, Store } from "../lib/api";
-  import { b64, boxesOf, fiatTotal, isHotOrder, item, methodKey, sameHash, isPhysical, shipByDate, markShippedAt } from "../lib/api";
+  import type { Api, Item, Order, OrderMarks, Product, Report, Shipment, Store } from "../lib/api";
+  import { b64, boxesOf, isHotOrder, item, methodKey, NO_MARKS, orderCents, orderFiat, sameHash, isPhysical, shipByDate, markShippedAt } from "../lib/api";
   import { checkPayment, orderTotal } from "../lib/eth";
   import { saveBytes, short } from "../lib/files";
   import { detailsLine, openOrderFile, orderDetails, type Details } from "../lib/orderdetails";
@@ -18,7 +18,7 @@
 
   type Row = {
     order: Item<Order>; title: string; delivered: boolean; status: string; busy: boolean;
-    physical: boolean; paid: boolean; stripe: boolean; shipBy: number; address: string; contact: string; details: Details | null; asks: string[]; reports: Report[]; carrier: string; tracking: string; note: string;
+    physical: boolean; paid: boolean; stripe: boolean; shipBy: number; address: string; contact: string; details: Details | null; asks: string[]; reports: Report[]; marks: OrderMarks; parcels: Shipment[]; carrier: string; tracking: string; note: string;
   };
   let rows: Row[] = $state([]);
   // The seller's private notes on the listing (stock code, packed weight and size, where it is kept).
@@ -57,10 +57,13 @@
       const stripe = !!order.value.web_ref && confirmed.has(order.value.web_ref);
       const paid = old?.paid || stripe || !!handPaid[order.key];
       const physical = isPhysical(product) || !!order.value.ship_to;
+      const delivered = await api.isDelivered(order.hash).catch(() => false);
       return {
-        order,
+        order, marks: await api.orderMarks(order.hash).catch(() => NO_MARKS),
+        // A parcel never changes: only the number of them can.
+        parcels: delivered && physical ? await api.parcels(order.hash).catch(() => old?.parcels ?? []) : [],
         title: product?.title ?? "…",
-        delivered: await api.isDelivered(order.hash).catch(() => false),
+        delivered,
         status: old?.status ?? "",
         busy: false,
         physical,
@@ -77,9 +80,9 @@
       };
     }));
     loaded = true;
-    if (auto) for (const r of rows) if (!r.delivered && !r.paid && isHotOrder(r.order.value)) await verify(r);
+    if (auto) for (const r of rows) if (open(r) && !r.paid && isHotOrder(r.order.value)) await verify(r);
     // Digital files paid on Stripe go out by themselves.
-    if (auto) for (const r of rows) if (!r.delivered && !r.physical && r.stripe) await confirmPaid(r);
+    if (auto) for (const r of rows) if (open(r) && !r.physical && r.stripe) await confirmPaid(r);
   }
 
   /** The same transaction may only pay for one order. */
@@ -140,7 +143,7 @@
   function undoPaid(r: Row) { delete handPaid[r.order.key]; saveHand(); r.paid = false; }
 
   function amount(o: Order) {
-    if (!isHotOrder(o)) return `${fiatTotal(o.price_fiat ?? "", o.quantity || 1, o.shipping_fiat ?? "", o.discount_percent || o.bundle_percent || 0, o.sale_percent ?? 0)} ${o.currency ?? ""}`;
+    if (!isHotOrder(o)) return `${orderFiat(o)} ${o.currency ?? ""}`;
     return (o.ship_to ? orderTotal(o.price_hot, o.quantity ?? 1, o.shipping_hot ?? "") : o.price_hot) + " HOT";
   }
 
@@ -159,7 +162,7 @@
 
   async function ship(r: Row) {
     if (r.busy) return;
-    if (!r.carrier.trim() && !r.tracking.trim()) { r.status = $t("carrier"); return; }
+    if (!r.carrier.trim() && !r.tracking.trim()) { r.status = $t("needCarrier"); return; }
     r.busy = true;
     try {
       await api.shipOrder(r.order.hash, { carrier: r.carrier.trim(), tracking: r.tracking.trim(), note: r.note.trim() });
@@ -168,6 +171,32 @@
       r.status = "";
     } catch (e: any) { r.status = e?.message ?? String(e); }
     r.busy = false;
+  }
+
+  // Cancel, refund and further parcels: which order's small form is open, and what is typed in it.
+  let form = $state<{ key: string; kind: "cancel" | "refund" | "parcel"; amount: string; carrier: string; tracking: string; note: string } | null>(null);
+  function openForm(r: Row, kind: "cancel" | "refund" | "parcel") {
+    const left = Math.max(0, orderCents(r.order.value) - r.marks.refunded);
+    form = { key: r.order.key, kind, amount: isHotOrder(r.order.value) ? "" : (left / 100).toFixed(2), carrier: "", tracking: "", note: "" };
+    r.status = "";
+  }
+  async function sendForm(r: Row) {
+    if (!form || r.busy) return;
+    const f = $state.snapshot(form);
+    if (f.kind === "refund" && !(/^\d+([.,]\d{1,2})?$/.test(f.amount.trim()) && Number(f.amount.replace(",", ".")) > 0)) { r.status = $t("cdBadAmount"); return; }
+    if (f.kind === "parcel" && !f.carrier.trim() && !f.tracking.trim()) { r.status = $t("needCarrier"); return; }
+    r.busy = true;
+    try {
+      if (f.kind === "parcel") { await api.addParcel(r.order.hash, { carrier: f.carrier.trim(), tracking: f.tracking.trim(), note: f.note.trim() }); r.parcels = await api.parcels(r.order.hash); }
+      else await api.markOrder(r.order.hash, f.kind === "cancel" ? "cancelled" : "refunded", f.kind === "cancel" ? "" : f.amount.trim().replace(",", "."));
+      r.marks = await api.orderMarks(r.order.hash);
+      form = null; r.status = "";
+    } catch (e: any) { r.status = e?.message ?? String(e); }
+    r.busy = false;
+  }
+  async function takeBack(r: Row, event: Uint8Array) {
+    if (!confirm($t("evUndoAsk"))) return;
+    try { await api.unmarkOrder(event); r.marks = await api.orderMarks(r.order.hash); } catch (e: any) { r.status = e?.message ?? String(e); }
   }
 
   const dayStart = (t: number) => { const d = new Date(t); d.setHours(0, 0, 0, 0); return d.getTime(); };
@@ -195,10 +224,12 @@
       to: address, toLabel: $t("shipTo"),
       items: all.map(x => ({ name: x.title, qty: `${x.order.value.quantity ?? 1} ×`, price: gift === null ? amount(x.order.value) : "",
         more: [x.order.value.choices?.filter(Boolean).join(" · ") ?? "", detailsLine(x.details)].filter(Boolean) })),
-      gift: gift ?? "", giftLabel: "🎁", thanks: look?.thanks ?? "", site: "peer-craft.com",
+      gift: gift ?? "", giftLabel: "🎁", extra: all.flatMap(x => extras(x.order.value)), thanks: look?.thanks ?? "", site: "peer-craft.com",
     });
   }
-  const open = (r: Row) => !r.delivered;
+  /** What the buyer chose besides the item: faster shipping, gift wrap. */
+  const extras = (o: Order) => [o.ship_upgrade ? `🚀 ${o.ship_upgrade}` : "", o.gift_wrap ? `🎀 ${$t("gwT")}` : ""].filter(Boolean);
+  const open = (r: Row) => !r.delivered && !r.marks.cancelled;
 
   // The seller's own steps between "new" and "shipped", like "Packing". Kept on this computer.
   const keep = <T,>(k: string, d: T): T => { try { return JSON.parse(localStorage.getItem(k) ?? "") ?? d; } catch { return d; } };
@@ -322,6 +353,7 @@
                 {#each r.details.files.filter(f => f.b === i) as f}<button class="link" onclick={() => getFile(r, f)}>⬇ {f.n}</button>{/each}</div>{/if}{/each}
               {#if fileMsg[r.order.key]}<div class="small err">{fileMsg[r.order.key]}</div>{/if}
             {:else if r.order.value.answered?.some(Boolean)}<div class="choice pers">✎ {$t("persLate")}</div>{/if}
+            {#each extras(r.order.value) as x}<div class="choice">{x}</div>{/each}
             {#if r.order.value.ship_country}<div class="muted small">→ {r.order.value.ship_country}</div>{/if}</td>
           {#if isHotOrder(r.order.value)}
             <td><code>{short(r.order.value.buyer_wallet)}</code></td>
@@ -331,12 +363,14 @@
               {#if r.contact}<div><a href={"mailto:" + r.contact}>{r.contact}</a></div>{/if}
               {#if r.order.value.web_ref}<div class="muted">{$t("webOrder")}</div>{/if}</td>
             <td>{$t(methodKey(r.order.value.method) as any)}
-              {#if r.order.value.discount_code}<div class="muted small">{r.order.value.discount_code} −{r.order.value.discount_percent}%</div>{/if}
+              {#if r.order.value.discount_code}<div class="muted small">{r.order.value.discount_code} {r.order.value.discount_percent ? `−${r.order.value.discount_percent}%` : r.order.value.discount_amount ? `−${r.order.value.discount_amount} ${r.order.value.currency}` : $t("freeShipping")}</div>{/if}
               {#if r.order.value.bundle_percent}<div class="muted small">{$t("pBundleT")} −{r.order.value.bundle_percent}%</div>{/if}
               {#if (r.order.value.basket_items ?? 0) > 1}<div class="muted small">{fill($t("basketOf"), r.order.value.basket_items ?? 0, `${r.order.value.basket_total} ${r.order.value.currency ?? ""}`)}</div>{/if}</td>
           {/if}
           <td>
-            {#if r.delivered}<span class="ok">✓ {r.order.value.method === "cash" ? $t("handedOver") : r.physical ? $t("shipped") : $t("delivered")}</span>
+            {#if r.marks.cancelled}<b class="unpaid">✕ {$t("evCancelled")}</b>
+            {:else if r.delivered}<span class="ok">✓ {r.order.value.method === "cash" ? $t("handedOver") : r.physical ? $t("shipped") : $t("delivered")}</span>
+              {#if r.order.value.method !== "cash"}{#each r.parcels as p}<div class="small">📦 {p.carrier} {p.tracking}</div>{/each}{/if}
             {:else if r.order.value.method === "cash"}
               <div class="muted small">{$t("pickupOrder")}</div>
               <button class="btn" disabled={r.busy} onclick={() => handedOver(r)}>{$t("markHandedOver")}</button>
@@ -362,6 +396,32 @@
               {#if r.status}<div class="small err">{r.status}</div>{/if}
             {:else}<button class="ghost" disabled={r.busy} onclick={() => verify(r)}>{$t("check")}</button>
               {#if r.status}<div class="small err">{r.status}</div>{/if}{/if}
+            {#each r.marks.events as e}
+              <div class="small"><span class="muted">{new Date(e.time).toLocaleDateString()}</span> {e.value.kind === "cancelled" ? $t("evCancelled") : fill($t("evRefunded"), `${e.value.amount} ${isHotOrder(r.order.value) ? "HOT" : r.order.value.currency}`)}
+                <button class="link" onclick={() => takeBack(r, e.hash)}>{$t("undoPaid")}</button></div>
+            {/each}
+            <div class="acts2 small">
+              {#if open(r)}<button class="link" onclick={() => openForm(r, "cancel")}>{$t("evCancel")}</button>{/if}
+              {#if !open(r)}<button class="link" onclick={() => openForm(r, "refund")}>{$t("evRefund")}</button>{/if}
+              {#if r.delivered && r.physical && r.order.value.method !== "cash" && r.parcels.length < 10}<button class="link" onclick={() => openForm(r, "parcel")}>{$t("evParcel")}</button>{/if}
+            </div>
+            {#if form?.key === r.order.key}
+              <div class="ship formbox">
+                {#if form.kind === "parcel"}
+                  <b>{$t("evParcel")}</b>
+                  <input placeholder={$t("carrier")} bind:value={form.carrier} maxlength="100" />
+                  <input placeholder={$t("tracking")} bind:value={form.tracking} maxlength="200" />
+                  <input placeholder={$t("note")} bind:value={form.note} maxlength="1000" />
+                {:else}
+                  <b>{$t(form.kind === "cancel" ? "evCancel" : "evRefund")}</b>
+                  <p class="small muted">{$t(form.kind === "cancel" ? "evCancelHow" : "evRefundHow")}</p>
+                  {#if form.kind === "refund"}<label>{$t("evAmount")} ({isHotOrder(r.order.value) ? "HOT" : r.order.value.currency})<input bind:value={form.amount} inputmode="decimal" maxlength="12" /></label>{/if}
+                {/if}
+                <button class="btn" disabled={r.busy} onclick={() => sendForm(r)}>{$t(form.kind === "cancel" ? "evCancelYes" : "save")}</button>
+                <button class="link" onclick={() => (form = null)}>{$t("back")}</button>
+                {#if r.status}<div class="small err">{r.status}</div>{/if}
+              </div>
+            {/if}
           </td>
         </tr>
       {/each}
@@ -372,6 +432,7 @@
 
 <style>
   .giftm { border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; }
+  .formbox { border: 1px solid var(--line); border-radius: 12px; padding: 12px; margin-top: 8px; }
   .acts2 { display: flex; gap: 14px; flex-wrap: wrap; }
   .unpaid { color: var(--bad); }
   .pers { white-space: pre-wrap; }

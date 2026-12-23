@@ -1,6 +1,162 @@
 use hdk::prelude::*;
 use marketplace_integrity::*;
 
+fn guest(msg: &str) -> WasmError {
+    wasm_error!(WasmErrorInner::Guest(msg.to_string()))
+}
+
+/// How many checkouts of this seller already used a code. Orders of one basket count once.
+fn code_uses(seller: &AgentPubKey, code: &str, basket: &str) -> ExternResult<u32> {
+    let links = get_links(LinkQuery::try_new(seller.clone(), LinkTypes::AgentToOrders)?, GetStrategy::default())?;
+    let mut baskets: HashSet<String> = HashSet::new();
+    let mut n = 0;
+    for hash in links.into_iter().filter_map(|l| l.target.into_action_hash()) {
+        let Some(o) = get(hash, GetOptions::default())?.and_then(|r| r.entry().to_app_option::<Order>().ok().flatten()) else { continue };
+        if o.discount_code != code || (!basket.is_empty() && o.basket == basket) {
+            continue;
+        }
+        if o.basket.is_empty() || baskets.insert(o.basket) {
+            n += 1;
+        }
+    }
+    Ok(n)
+}
+
+/// Why a code can't be used now, for a basket total in cents ("" = it can).
+pub(crate) fn code_problem(code: &Discount, seller: &AgentPubKey, basket: &str, total: Option<u64>) -> ExternResult<&'static str> {
+    let now = sys_time()?.as_micros();
+    if !code.is_on(now) {
+        return Ok(if now / 1000 < code.starts { "early" } else { "ended" });
+    }
+    if let Some(total) = total {
+        if rules::cents(&code.min_total).map_or(true, |m| total < m) {
+            return Ok("small");
+        }
+    }
+    if code.max_uses > 0 && code_uses(seller, &code.code, basket)? >= code.max_uses {
+        return Ok("used");
+    }
+    Ok("")
+}
+
+/// Fills in what follows from the shop as it is now: sale, discounts, shipping and gift wrap.
+fn fit_order(order: &mut Order, product: &Product, store: &Store) -> ExternResult<()> {
+    if order.is_hot() {
+        order.sale_percent = 0;
+        return Ok(());
+    }
+    let shipped = product.is_physical() && !order.is_pickup();
+    order.sale_percent = store.sale_at(sys_time()?.as_micros(), &order.ship_country);
+    let own = order.items_cents();
+    if rules::cents(&order.basket_total).unwrap_or(0) < own {
+        order.basket_total = rules::format_cents(own);
+    }
+    order.basket_items = order.basket_items.max(order.units());
+    let total = rules::cents(&order.basket_total).unwrap_or(0);
+    let mut free_shipping = store.ships_free(total, &order.ship_country);
+    if order.discount_code.is_empty() {
+        order.discount_percent = 0;
+        order.discount_amount = String::new();
+        let set = if store.sets.is_empty() {
+            0
+        } else {
+            store.set_for(&crate::sales::get_original_product_hash(order.product_hash.clone())?, &order.basket_products)
+        };
+        order.bundle_percent = store.bundle_for(order.basket_items, total).max(set);
+    } else {
+        order.bundle_percent = 0;
+        let code = store.code(&order.discount_code).ok_or(guest("This discount code is not valid"))?;
+        match code_problem(&code, &order.seller, &order.basket, Some(total))? {
+            "" => {}
+            "small" => return Err(guest("The basket is too small for this discount code")),
+            "used" => return Err(guest("This discount code has been used up")),
+            _ => return Err(guest("This discount code does not work today")),
+        }
+        order.discount_percent = code.percent;
+        // The shop page splits an amount over the basket's orders; accept its split when it is right.
+        let (low, high) = code.share(own, total);
+        if high == 0 {
+            order.discount_amount = String::new();
+        } else if !rules::cents(&order.discount_amount).map_or(false, |c| c >= low && c <= high) {
+            order.discount_amount = rules::format_cents(low);
+        }
+        free_shipping |= code.free_shipping;
+    }
+    if shipped {
+        order.shipping_fiat = if free_shipping {
+            "0".into()
+        } else {
+            product.shipping_cents(&order.ship_country, order.units()).map(rules::format_cents).unwrap_or_default()
+        };
+        if order.ship_upgrade.is_empty() {
+            order.ship_upgrade_fiat = String::new();
+        } else if order.ship_upgrade_fiat.is_empty() {
+            let up = store.upgrade(&order.ship_upgrade, &order.ship_country).ok_or(guest("This shop doesn't offer that shipping"))?;
+            let c = |s: &str| rules::cents(s).unwrap_or(0);
+            order.ship_upgrade_fiat = rules::format_cents(c(&up.price) + c(&up.extra) * (order.units() as u64 - 1));
+        }
+    }
+    order.gift_wrap_fiat = if order.gift_wrap { rules::normalize_amount(&store.gift_wrap_price).to_string() } else { String::new() };
+    Ok(())
+}
+
+#[derive(Serialize, Deserialize, Debug)]
+pub struct MarkOrderInput {
+    pub order_hash: ActionHash,
+    /// "cancelled" or "refunded".
+    pub kind: String,
+    /// Refunds: the amount paid back.
+    #[serde(default)]
+    pub amount: String,
+}
+
+/// Seller: note that an order was cancelled or money was paid back. The buyer sees it.
+#[hdk_extern]
+pub fn mark_order(input: MarkOrderInput) -> ExternResult<Record> {
+    if input.kind == EVENT_CANCELLED {
+        if let Some(e) = events_of(&input.order_hash)?.into_iter().find(|(_, e)| e.kind == EVENT_CANCELLED) {
+            return Ok(e.0);
+        }
+        if crate::sales::delivery_for_order(&input.order_hash)?.is_some() {
+            return Err(guest("This order was already sent. Note a refund instead."));
+        }
+    }
+    let hash = create_entry(&EntryTypes::OrderEvent(OrderEvent {
+        order_hash: input.order_hash.clone(),
+        kind: input.kind,
+        amount: input.amount,
+    }))?;
+    create_link(input.order_hash, hash.clone(), LinkTypes::OrderToEvents, ())?;
+    get(hash, GetOptions::default())?.ok_or(guest("Could not read the new note"))
+}
+
+/// Seller: take back a cancellation or refund noted by mistake.
+#[hdk_extern]
+pub fn unmark_order(event_hash: ActionHash) -> ExternResult<()> {
+    delete_entry(event_hash)?;
+    Ok(())
+}
+
+/// Cancellations and refunds of an order, oldest first.
+pub(crate) fn events_of(order_hash: &ActionHash) -> ExternResult<Vec<(Record, OrderEvent)>> {
+    let links = get_links(LinkQuery::try_new(order_hash.clone(), LinkTypes::OrderToEvents)?, GetStrategy::default())?;
+    let mut out = vec![];
+    for hash in links.into_iter().filter_map(|l| l.target.into_action_hash()) {
+        if let Some(r) = get(hash, GetOptions::default())? {
+            if let Some(e) = r.entry().to_app_option::<OrderEvent>().ok().flatten() {
+                out.push((r, e));
+            }
+        }
+    }
+    out.sort_by_key(|(r, _)| r.action().timestamp());
+    Ok(out)
+}
+
+#[hdk_extern]
+pub fn get_order_events(order_hash: ActionHash) -> ExternResult<Vec<Record>> {
+    Ok(events_of(&order_hash)?.into_iter().map(|(r, _)| r).collect())
+}
+
 #[hdk_extern]
 pub fn create_order(mut order: Order) -> ExternResult<Record> {
     // Check the order against the shop as it is now (payment ways, discount codes, sale).
@@ -18,27 +174,7 @@ pub fn create_order(mut order: Order) -> ExternResult<Record> {
                         "This shop is on vacation and takes no orders right now".to_string()
                     )));
                 }
-                let hot = order.method.is_empty() || order.method == rules::METHOD_HOT;
-                order.sale_percent = if hot { 0 } else { store.sale_at(sys_time()?.as_micros()) };
-                if !hot {
-                    // Shipping for the buyer's country and quantity, and the best buy-more offer.
-                    if product.is_physical() && order.method != rules::METHOD_CASH {
-                        if let Some(c) = product.shipping_cents(&order.ship_country, order.units()) {
-                            order.shipping_fiat = rules::format_cents(c);
-                        }
-                    }
-                    let units = if product.is_physical() { order.units() } else { 1 };
-                    let own = rules::cents(&order.price_fiat).unwrap_or(0) * units as u64;
-                    if rules::cents(&order.basket_total).unwrap_or(0) < own {
-                        order.basket_total = rules::format_cents(own);
-                    }
-                    order.basket_items = order.basket_items.max(units);
-                    order.bundle_percent = if order.discount_code.is_empty() {
-                        store.bundle_for(order.basket_items, rules::cents(&order.basket_total).unwrap_or(0))
-                    } else {
-                        0
-                    };
-                }
+                fit_order(&mut order, &product, &store)?;
             }
         }
     }
