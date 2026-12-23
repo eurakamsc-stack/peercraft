@@ -104,7 +104,7 @@
   mark.append(el('i', ''), el('i', ''));
   app.prepend(mark);
   const name = el('div', 'pc-name', 'peer');
-  name.append(el('span', '', 'craft'));
+  name.append(el('span', '', 'craft'), ' ', el('i', '', 'Beta'));
   document.getElementById('productName').before(name);
   const activity = document.getElementById('activity');
   const hint = el('div', 'pc-hint', T['~hint']);

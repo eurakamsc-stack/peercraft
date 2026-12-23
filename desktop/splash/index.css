@@ -97,6 +97,17 @@ button,
 .pc-name span {
   color: #ff5b1f;
 }
+.pc-name i {
+  display: inline-block;
+  vertical-align: middle;
+  margin-left: 6px;
+  border: 1.5px solid #fff;
+  border-radius: 99px;
+  padding: 5px 11px;
+  font-size: 16px;
+  font-style: normal;
+  letter-spacing: 0;
+}
 .splash-product-name {
   display: none;
 }
