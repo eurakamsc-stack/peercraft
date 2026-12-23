@@ -60,12 +60,12 @@
         (minP === "" || num(v) >= Number(minP)) && (maxP === "" || num(v) <= Number(maxP));
     }).sort((a, b) => sort === "low" ? num(a.value) - num(b.value) : sort === "high" ? num(b.value) - num(a.value) : b.time - a.time),
   );
-  import { b64, isPhysical, priceFor, priceRange, saleNow, fiatTotal } from "../lib/api";
+  import { b64, isPhysical, priceFor, priceRange, saleFor, fiatTotal } from "../lib/api";
   function price(p: Product) {
     const cur = storeInfo[b64(p.store_hash)]?.currency;
     const st = storeInfo[b64(p.store_hash)];
     const base = priceRange(p)?.[0] ?? priceFor(p);
-    const v = p.price_fiat ? fiatTotal(base, 1, "", 0, saleNow(st)) : "";
+    const v = p.price_fiat ? fiatTotal(base, 1, "", 0, saleFor(st, p)) : "";
     if (v && cur) { const f = $showPrice(v, cur); return priceRange(p) ? `${$t("from")} ${f}` : f; }
     return `${p.price_hot} HOT`;
   }
@@ -111,7 +111,7 @@
         <div class="im"><Cover src={p.value.cover_image} category={p.value.category} title={p.value.title} /></div>
         <span class="title">{p.value.title}</span>
         <span class="muted small">{stores[b64(p.value.store_hash)] ?? ""}</span>
-        <span class="price">{price(p.value)}{#if saleNow(storeInfo[b64(p.value.store_hash)]) && p.value.price_fiat} <span class="sale">−{saleNow(storeInfo[b64(p.value.store_hash)])}%</span>{:else if $itemSale(p.key, p.value)} <span class="sale">−{$itemSale(p.key, p.value)!.pct}%</span>{/if}</span>
+        <span class="price">{price(p.value)}{#if saleFor(storeInfo[b64(p.value.store_hash)], p.value) && p.value.price_fiat} <span class="sale">−{saleFor(storeInfo[b64(p.value.store_hash)], p.value)}%</span>{:else if $itemSale(p.key, p.value)} <span class="sale">−{$itemSale(p.key, p.value)!.pct}%</span>{/if}</span>
         {#if !isPhysical(p.value)}<span class="tag">{$t("instant")}</span>{/if}
       </button></div>
     {/each}

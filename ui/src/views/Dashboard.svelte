@@ -1,7 +1,7 @@
 <script lang="ts">
   import { loadShopStats, siteDay } from "../lib/shopstats";
   import type { Api, Item, Order, Product, Store } from "../lib/api";
-  import { b64, fiatTotal, isHotOrder, item, isPhysical, sameHash, shipByDate } from "../lib/api";
+  import { b64, isHotOrder, item, isPhysical, keptCents, NO_MARKS, orderFiat, sameHash, shipByDate, type OrderMarks } from "../lib/api";
   import { orderTotal } from "../lib/eth";
   import { fill, t } from "../lib/i18n";
   import { b64 as b64h } from "../lib/api";
@@ -10,7 +10,7 @@
   type Go = "shop" | "editshop" | "fin-pay" | "sales" | "settings" | "import" | "msgs" | "stats" | "marketing" | "reports" | "visibility" | "set-options";
   let { api, go, only = "" }: { api: Api; go: (v: Go) => void; only?: string } = $props();
 
-  type Sale = { order: Item<Order>; product: Product | null; done: boolean };
+  type Sale = { order: Item<Order>; product: Product | null; done: boolean; marks: OrderMarks };
   let store = $state<Item<Store> | null>(null);
   let products: Item<Product>[] = $state([]);
   let sales: Sale[] = $state([]);
@@ -41,7 +41,7 @@
     const raw = (await api.mySales()).sort((a, b) => b.time - a.time);
     sales = await Promise.all(raw.map(async order => {
       const rec = await api.latestProduct(order.value.product_hash).catch(() => null);
-      return { order, product: rec ? item<Product>(rec).value : null, done: await api.isDelivered(order.hash).catch(() => false) };
+      return { order, product: rec ? item<Product>(rec).value : null, done: await api.isDelivered(order.hash).catch(() => false), marks: await api.orderMarks(order.hash).catch(() => NO_MARKS) };
     }));
     loaded = true;
     try {
@@ -64,11 +64,13 @@
   const units = (s: Sale) => (physical(s) ? s.order.value.quantity || 1 : 1);
   const hot = (s: Sale) => isHotOrder(s.order.value);
   const total = (s: Sale) =>
-    !hot(s) ? fiatTotal(s.order.value.price_fiat ?? "", units(s), s.order.value.shipping_fiat ?? "", s.order.value.discount_percent ?? 0, s.order.value.sale_percent ?? 0)
+    !hot(s) ? orderFiat(s.order.value)
     : physical(s) ? orderTotal(s.order.value.price_hot, units(s), s.order.value.shipping_hot ?? "") : s.order.value.price_hot;
+  /** Money kept: nothing for a cancelled order, less what was paid back. */
+  const kept = (s: Sale) => (s.marks.cancelled ? 0 : hot(s) ? Math.max(0, Number(total(s)) - s.marks.refunded / 100) : keptCents(s.order.value, s.marks) / 100);
   const unit = (s: Sale) => (hot(s) ? "HOT" : s.order.value.currency ?? "");
 
-  let open = $derived(sales.filter(s => !s.done));
+  let open = $derived(sales.filter(s => !s.done && !s.marks.cancelled));
   let toCheck = $derived(open.filter(s => !physical(s) || (!hot(s) && !s.done)).length - open.filter(s => physical(s) && !hot(s)).length);
   let toShip = $derived(open.filter(physical).length);
   let soldOut = $derived(products.filter(p => isPhysical(p.value) && p.value.stock === 0).length);
@@ -86,10 +88,10 @@
     return a.filter(x => actFilter === "all" || x.kind === actFilter).sort((x, y) => y.time - x.time).slice(0, 8);
   });
 
-  let inPeriod = $derived(sales.filter(s => s.order.time >= Date.now() - days * 864e5));
+  let inPeriod = $derived(sales.filter(s => !s.marks.cancelled && s.order.time >= Date.now() - days * 864e5));
   let revenue = $derived.by(() => {
     const by: Record<string, number> = {};
-    for (const s of inPeriod) by[unit(s)] = (by[unit(s)] ?? 0) + Number(total(s));
+    for (const s of inPeriod) by[unit(s)] = (by[unit(s)] ?? 0) + kept(s);
     return Object.entries(by);
   });
   let itemsSold = $derived(inPeriod.reduce((a, s) => a + units(s), 0));

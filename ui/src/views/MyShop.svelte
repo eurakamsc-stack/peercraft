@@ -13,10 +13,12 @@
   import { itemSale, keepSales, makeSale, ownSales, restoreOwnSales, untouched, withoutSale, withSale, type ItemSale } from "../lib/itemsale";
   import { cleanAttrs, loadAttrs, optPhotos, packOptPhotos, saveAttrs, type Attrs } from "../lib/attrs";
   import PolicyTabs from "./PolicyTabs.svelte";
-  import { CURRENCIES, DIGITAL_CATEGORIES, PHYSICAL_CATEGORIES, b64, combinations, isPhysical, item, MAX_COMBINATIONS, saleNow, sameHash, type Api, type FileInfo, type Item, type Product, type Store } from "../lib/api";
+  import { CURRENCIES, DIGITAL_CATEGORIES, PHYSICAL_CATEGORIES, b64, combinations, isPhysical, item, MAX_COMBINATIONS, MAX_FILES, saleNow, sameHash, type Api, type Discount, type FileInfo, type Item, type Product, type Store } from "../lib/api";
   import { connectWallet, injected, isAddress } from "../lib/eth";
   import { MAX_PHOTOS, photoCount, placePhotos, placeVideos } from "../lib/media";
-  import { fmtSize, imageToDataUrl, readFile } from "../lib/files";
+  import { fmtSize, imageToDataUrl, MAX_FILE, readFile } from "../lib/files";
+  import { dayEnd, dayStart, dayText } from "../lib/dates";
+  import { countryName, readCountries } from "../lib/countries";
   import { fill, lang, t } from "../lib/i18n";
   import { guessSub, subName, subOfTags, subsOf } from "../lib/subcats";
   import Cover from "./Cover.svelte";
@@ -122,13 +124,14 @@
     p.title = (p.title + " " + $t("copySuffix")).slice(0, 140);
   }
   const togglePick = (k: string) => { picked = picked.includes(k) ? picked.filter(x => x !== k) : [...picked, k]; };
-  let files: Record<string, FileInfo | null> = $state({});
+  /** The files of each digital listing. */
+  let files: Record<string, FileInfo[]> = $state({});
   let editing = $state(false);
   const emptyStore = { name: "", description: "", wallet_address: "", logo: "", currency: "USD", card_link: "", paypal_me: "",
     banner: "", tagline: "", location: "", announcement: "", policies: "", sections: [] as string[],
-    pickup: "", discounts: [] as { code: string; percent: number }[], sale_percent: 0, sale_until: 0, vacation: false, vacation_note: "" };
+    pickup: "", discounts: [] as Discount[], sale_percent: 0, sale_until: 0, sale_from: 0, sale_countries: [] as string[], vacation: false, vacation_note: "" };
   /** Sale as typed: percent and end date (yyyy-mm-dd, "" = open-ended). */
-  let sale = $state({ on: false, percent: "15", until: "" });
+  let sale = $state({ on: false, percent: "15", from: "", until: "", countries: "" });
   let s = $state({ ...emptyStore });
   let showImport = $state(false);
   // A shop that isn't created yet is kept on this computer while it is typed, so nothing is lost.
@@ -154,14 +157,24 @@
   // What the shop page would look like with the changes typed so far (preview).
   let liveStore = $derived({ ...$state.snapshot(s), sections: [...new Set(sectionsText.split("\n").map(x => x.trim()).filter(Boolean))].slice(0, 20) } as Store);
   /** Discount codes as typed. */
-  let discs = $state<{ code: string; percent: string }[]>([]);
-  const cleanDiscounts = () => {
-    const seen = new Set<string>();
-    return discs
-      .map(d => ({ code: d.code.trim().toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 20), percent: Math.round(Number(d.percent)) }))
-      .filter(d => d.code.length >= 3 && d.percent >= 1 && d.percent <= 90 && !seen.has(d.code) && seen.add(d.code))
-      .slice(0, 10);
-  };
+  type CodeForm = { code: string; gives: "percent" | "amount" | "ship"; percent: string; amount: string; from: string; to: string; min: string; uses: string };
+  let discs = $state<CodeForm[]>([]);
+  const newCode = (): CodeForm => ({ code: "", gives: "percent", percent: "10", amount: "5", from: "", to: "", min: "", uses: "" });
+  /** What is wrong with a code as typed ("" = fine; a line without a code is left out). */
+  function codeError(d: CodeForm) {
+    const code = d.code.trim();
+    if (!code) return "";
+    if (!/^[A-Za-z0-9]{3,20}$/.test(code) || discs.some(x => x !== d && x.code.trim().toUpperCase() === code.toUpperCase())) return "cdBadCode";
+    if (d.gives === "percent" && !(Number(d.percent) >= 1 && Number(d.percent) <= 90)) return "cdBadPercent";
+    if ((d.gives === "amount" && !(fiatOk(d.amount.trim()) && Number(d.amount) > 0)) || (d.min.trim() && !fiatOk(d.min.trim()))) return "cdBadAmount";
+    if (d.uses.trim() && !(/^\d{1,6}$/.test(d.uses.trim()) && Number(d.uses) > 0)) return "cdBadUses";
+    return d.from && d.to && d.from > d.to ? "cdBadDates" : "";
+  }
+  const cleanDiscounts = (): Discount[] => $state.snapshot(discs).filter(d => d.code.trim()).slice(0, 10).map(d => ({
+    code: d.code.trim().toUpperCase(), percent: d.gives === "percent" ? Math.round(Number(d.percent)) : 0,
+    amount: d.gives === "amount" ? d.amount.trim() : "", free_shipping: d.gives === "ship",
+    starts: dayStart(d.from), ends: dayEnd(d.to), min_total: d.min.trim(), max_uses: Number(d.uses.trim() || 0),
+  }));
   const emptyProduct = () => ({ title: "", description: "", price_hot: "", price_fiat: "", category: "templates", cover_image: "",
     images: [] as string[], section: "", featured: false });
   let p = $state(emptyProduct());
@@ -249,7 +262,19 @@
   }
   let cats = $derived(kind === "physical" ? PHYSICAL_CATEGORIES : DIGITAL_CATEGORIES);
   $effect(() => { if (!(cats as readonly string[]).includes(p.category)) p.category = cats[0]; });
-  let pFile: File | null = $state(null);
+  /** Files picked in the form, not saved yet. */
+  let pFiles: File[] = $state([]);
+  const roomForFiles = $derived(MAX_FILES - pFiles.length - (editingProduct ? files[editingProduct.key]?.length ?? 0 : 0));
+  function pickFiles(e: Event) {
+    const el = e.target as HTMLInputElement, list = [...(el.files ?? [])];
+    msg = list.some(f => f.size > MAX_FILE) ? $t("fileTooBig") : list.length > roomForFiles ? fill($t("fileMax"), MAX_FILES) : "";
+    pFiles.push(...list.filter(f => f.size <= MAX_FILE).slice(0, Math.max(0, roomForFiles)));
+    el.value = "";
+  }
+  async function dropFile(pr: Item<Product>, f: FileInfo) {
+    if (!f.hash || !confirm(fill($t("fileDrop"), f.file_name))) return;
+    try { await api.removeFile(f.hash); files[pr.key] = await api.fileList(pr.hash); } catch (e: any) { msg = e?.message ?? String(e); }
+  }
   let busy = $state(false);
   let msg = $state("");
   let okMsg = $state("");
@@ -265,7 +290,7 @@
       if (part === "info" && !lookReady) { const key = store.key; loadLook(key, true).then(l => { shopLook = l ?? emptyLook(); lookReady = true; }); }
       if (part === "all") { const key = store.key; restoreOwnSales(key).then(endOldSales); }
       // File info only matters for digital items; fetch in the background so the page shows at once.
-      for (const pr of products) if (pr.value.kind !== "physical") api.fileInfo(pr.hash).then(f => (files[pr.key] = f)).catch(() => {});
+      for (const pr of products) if (pr.value.kind !== "physical") api.fileList(pr.hash).then(f => (files[pr.key] = f)).catch(() => {});
     }
     loaded = true;
   }
@@ -275,8 +300,9 @@
     s = { ...emptyStore, ...store!.value } as typeof s;
     if (!s.currency) s.currency = "USD";
     sectionsText = (s.sections ?? []).join("\n");
-    discs = (s.discounts ?? []).map(d => ({ code: d.code, percent: String(d.percent) }));
-    sale = { on: !!s.sale_percent, percent: String(s.sale_percent || 15), until: s.sale_until ? new Date(s.sale_until).toISOString().slice(0, 10) : "" };
+    discs = (s.discounts ?? []).map(d => ({ code: d.code, gives: d.free_shipping ? "ship" : d.amount ? "amount" : "percent", percent: String(d.percent || 10), amount: d.amount || "5",
+      from: dayText(d.starts), to: dayText(d.ends), min: d.min_total ?? "", uses: d.max_uses ? String(d.max_uses) : "" }));
+    sale = { on: !!s.sale_percent, percent: String(s.sale_percent || 15), from: dayText(s.sale_from), until: dayText(s.sale_until), countries: (s.sale_countries ?? []).join(", ") };
     editing = true;
   }
 
@@ -319,7 +345,7 @@
     return { ...emptyMore(), ...rest, prices: old(varyPrice, rest.prices), stocks: old(varyStock, rest.stocks), persExtra: (rest.persExtra ?? []).map((f: any) => ({ price: "", ...f })) };
   }
   function openDraft(d: Draft) {
-    cancelEdit(); pFile = null;
+    cancelEdit(); pFiles = [];
     kind = d.kind; p = { ...emptyProduct(), ...d.p }; ship = Object.assign({ shipping_extra_fiat: "0", rates: [] }, d.ship); opts = emptyOpts().map((o, i) => ({ ...o, ...d.opts[i] })); more = draftMore(d.more);
     sub = d.sub ?? ""; takeAttrs({ ...(d.attrs ?? {}) }); own = { ...emptyOwn(), ...(d.own ?? {}) };
     draftId = d.id; formOpen = true; window.scrollTo({ top: 0 });
@@ -347,8 +373,8 @@
     profilePick = "";
   }
 
-  function newListing() { draftId = null; cancelEdit(); pFile = null; formOpen = true; window.scrollTo({ top: 0 }); }
-  function closeForm() { cancelEdit(); pFile = null; formOpen = false; previewing = false; draftId = null; }
+  function newListing() { draftId = null; cancelEdit(); pFiles = []; formOpen = true; window.scrollTo({ top: 0 }); }
+  function closeForm() { cancelEdit(); pFiles = []; formOpen = false; previewing = false; draftId = null; }
   /** One place to the left; the first extra photo becomes the cover. */
   function movePhoto(i: number) {
     const all = [p.cover_image, ...p.images], at = i + 1;
@@ -597,6 +623,8 @@
 
   async function saveStore() {
     msg = ""; okMsg = "";
+    const wrong = discs.map(codeError).find(Boolean) || (sale.on && sale.from && sale.until && sale.from > sale.until ? "cdBadDates" : "");
+    if (wrong) { msg = $t(wrong as any); return; }
     if (store && part === "pay") { const tp = taxProblem(taxInfo); if (tp) { msg = $t(tp as any); return; } }
     busy = true;
     try {
@@ -608,16 +636,19 @@
         pickup: s.pickup.trim().slice(0, 200),
         discounts: cleanDiscounts(),
         sale_percent: sale.on ? Math.min(90, Math.max(1, Math.round(Number(sale.percent) || 0))) : 0,
-        sale_until: sale.on && sale.until ? new Date(sale.until + "T23:59:59").getTime() : 0,
+        sale_from: sale.on ? dayStart(sale.from) : 0,
+        sale_until: sale.on ? dayEnd(sale.until) : 0,
+        sale_countries: sale.on ? readCountries(sale.countries) : [],
         vacation: !!s.vacation,
         vacation_note: s.vacation ? (s.vacation_note ?? "").trim().slice(0, 300) : "",
       };
       if (!v.currency) v.currency = "USD";
       if (store) {
         const latest = await api.latestStoreRecord(store.hash);
-        // Offers, bundles, minimum order and custom orders are edited on other pages: keep the latest ones.
+        // Offers, sets, shipping offers, minimum order and custom orders are edited on other pages: keep the latest ones.
         const lv = (latest ? item<Store>(latest)?.value : null) as Partial<Store> | null;
-        if (lv) Object.assign(v, { custom_orders: lv.custom_orders ?? false, min_order: lv.min_order ?? "", bundles: lv.bundles ?? [], offers: lv.offers ?? [] });
+        if (lv) Object.assign(v, { custom_orders: lv.custom_orders ?? false, min_order: lv.min_order ?? "", bundles: lv.bundles ?? [], offers: lv.offers ?? [], sets: lv.sets ?? [],
+          free_ship_over: lv.free_ship_over ?? "", free_ship_countries: lv.free_ship_countries ?? [], ship_upgrades: lv.ship_upgrades ?? [], gift_wrap_price: lv.gift_wrap_price ?? "" });
         await api.updateStore(store.hash, latest?.signed_action.hashed.hash ?? store.hash, v);
       } else {
         await api.createStore(v);
@@ -689,20 +720,20 @@
         writeOwn(b64(editingProduct.hash), ownNote, ch);
         const latest = await api.latestProduct(editingProduct.hash);
         await api.updateProduct(editingProduct.hash, latest?.signed_action.hashed.hash ?? editingProduct.hash, value);
-        if (kind === "digital" && pFile) await api.setFile(editingProduct.hash, await readFile(pFile));
+        if (kind === "digital") for (const f of pFiles) await api.addFile(editingProduct.hash, await readFile(f));
         await saveAttrs(b64(store!.hash), b64(editingProduct.hash), attrsToSave(value.category));
       } else {
         const created = await api.createProduct(value);
         rememberProfile(created.hash);
         writeOwn(b64(created.hash), ownNote, ch);
-        if (kind === "digital" && pFile) await api.setFile(created.hash, await readFile(pFile));
+        if (kind === "digital") for (const f of pFiles) await api.addFile(created.hash, await readFile(f));
         const a = attrsToSave(value.category);
         if (Object.keys(a).length) await saveAttrs(b64(store!.hash), b64(created.hash), a);
       }
       if (draftId) dropDraft(draftId);
       draftId = null;
       cancelEdit();
-      pFile = null;
+      pFiles = [];
       formOpen = false;
       await load();
     } catch (e: any) { msg = e?.message ?? String(e); }
@@ -712,7 +743,7 @@
   async function replaceFile(pr: Item<Product>, e: Event) {
     const f = (e.target as HTMLInputElement).files?.[0];
     if (!f) return;
-    try { files[pr.key] = await api.setFile(pr.hash, await readFile(f)); } catch (err: any) { msg = err.message; }
+    try { await api.setFile(pr.hash, await readFile(f)); files[pr.key] = await api.fileList(pr.hash); } catch (err: any) { msg = err.message; }
   }
 
   async function remove(pr: Item<Product>) {
@@ -746,7 +777,7 @@
     (p.price_fiat.trim() === "" || fiatOk(p.price_fiat)) &&
     ((takesHot && p.price_hot.trim() !== "") || (takesFiat && p.price_fiat.trim() !== "")) &&
     !tooMany && !loadingMedia &&
-    (kind === "digital" ? !!pFile || !!editingProduct : shipValid),
+    (kind === "digital" ? pFiles.length > 0 || !!editingProduct : shipValid),
   );
 </script>
 
@@ -869,20 +900,35 @@
     <h2 class="sub" id="pc-codes">{$t("discountCodes")}</h2>
     <p class="muted small">{$t("discountHelp")}</p>
     {#each discs as d, i}
-      <div class="row disc">
-        <input aria-label={$t("discountCode")} bind:value={d.code} maxlength="20" placeholder="WELCOME10" spellcheck="false" style="text-transform:uppercase" />
-        <input aria-label={$t("percentOff")} bind:value={d.percent} inputmode="numeric" maxlength="2" placeholder="10" /><span>% {$t("off")}</span>
-        <button class="link danger" onclick={() => discs.splice(i, 1)}>{$t("remove")}</button>
+      <div class="codebox">
+        <div class="row disc">
+          <input aria-label={$t("discountCode")} bind:value={d.code} maxlength="20" placeholder="WELCOME10" spellcheck="false" style="text-transform:uppercase" />
+          <select aria-label={$t("cdGives")} bind:value={d.gives}><option value="percent">{$t("cdPercent")}</option><option value="amount">{$t("cdFixed")} ({s.currency})</option><option value="ship">{$t("freeShipping")}</option></select>
+          {#if d.gives === "percent"}<input aria-label={$t("percentOff")} bind:value={d.percent} inputmode="numeric" maxlength="2" placeholder="10" /><span>% {$t("off")}</span>
+          {:else if d.gives === "amount"}<input aria-label={$t("cdFixed")} bind:value={d.amount} inputmode="decimal" maxlength="9" placeholder="5" /><span>{s.currency} {$t("off")}</span>{/if}
+          <button class="link danger" onclick={() => discs.splice(i, 1)}>{$t("remove")}</button>
+        </div>
+        <details open={!!(d.from || d.to || d.min || d.uses)}><summary class="small">{$t("cdLimits")}</summary>
+          <div class="limits">
+            <label>{$t("cdFrom")}<input type="date" bind:value={d.from} /></label>
+            <label>{$t("cdTo")}<input type="date" bind:value={d.to} /></label>
+            <label>{$t("xMinimum")} ({s.currency})<input bind:value={d.min} inputmode="decimal" maxlength="9" placeholder={$t("xNone")} /></label>
+            <label>{$t("cdUses")}<input bind:value={d.uses} inputmode="numeric" maxlength="6" placeholder={$t("cdNoLimit")} /></label>
+          </div></details>
+        {#if codeError(d)}<p class="small err">{$t(codeError(d) as any)}</p>{/if}
       </div>
     {/each}
-    {#if discs.length < 10}<button class="ghost" onclick={() => discs.push({ code: "", percent: "10" })}>+ {$t("addCode")}</button>{/if}
+    {#if discs.length < 10}<button class="ghost" onclick={() => discs.push(newCode())}>+ {$t("addCode")}</button>{/if}
     <h2 id="pc-sale">{$t("saleTitle")}</h2>
     <label class="check"><input type="checkbox" bind:checked={sale.on} /> {$t("saleOn")}</label>
     {#if sale.on}
       <div class="row disc">
         <input aria-label={$t("percentOff")} bind:value={sale.percent} inputmode="numeric" maxlength="2" /><span>% {$t("off")}</span>
+        <label class="inl">{$t("cdFrom")}<input type="date" bind:value={sale.from} /></label>
         <label class="inl">{$t("saleUntil")}<input type="date" bind:value={sale.until} /></label>
       </div>
+      <label>{$t("saleWhere")}<input bind:value={sale.countries} placeholder={$t("saleWherePh")} spellcheck="false" /></label>
+      {#if sale.countries.trim()}<p class="small" class:err={!readCountries(sale.countries).length}>{readCountries(sale.countries).map(countryName).join(", ") || $t("saleWhereBad")}</p>{/if}
       <p class="muted small">{$t("saleHelp")}</p>
     {/if}
     {/if}
@@ -1211,8 +1257,12 @@
     <section class="fcard" id="f-ship">
       {#if kind === "digital"}
         <h2>{$t("file")}</h2>
-        {#if editingProduct && files[editingProduct.key]}<p class="small ok">{$t("fileAttached")}: {files[editingProduct.key]!.file_name}</p>{/if}
-        <input type="file" onchange={e => (pFile = (e.target as HTMLInputElement).files?.[0] ?? null)} aria-label={$t("file")} />
+        <p class="muted small">{fill($t("fileHelp"), MAX_FILES)}</p>
+        <ul class="flist">
+          {#if editingProduct}{@const pr = editingProduct}{#each files[pr.key] ?? [] as f}<li><span class="ok">✓</span> {f.file_name} <span class="muted small">{fmtSize(f.size)}</span> <button class="link danger" onclick={() => dropFile(pr, f)}>{$t("remove")}</button></li>{/each}{/if}
+          {#each pFiles as f, i}<li>{f.name} <span class="muted small">{fmtSize(f.size)}</span> <button class="link danger" onclick={() => pFiles.splice(i, 1)}>{$t("remove")}</button></li>{/each}
+        </ul>
+        {#if roomForFiles > 0}<input type="file" multiple onchange={pickFiles} aria-label={$t("file")} />{/if}
       {:else}
         <h2>{$t("tabShipping")}</h2>
         <div class="profrow">
@@ -1317,6 +1367,10 @@
 {/if}
 
 <style>
+  .codebox { border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; display: grid; gap: 8px; margin-bottom: 10px; }
+  .codebox select { width: auto; }
+  .limits { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; margin-top: 8px; }
+  .flist { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
   .dupbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; background: var(--warnbg); border-radius: 12px; padding: 12px 16px; margin-bottom: 14px; font-weight: 600; }
   .impb { min-height: 46px; }
   .imptop { margin: 0 0 20px; }
@@ -1341,7 +1395,7 @@
   .drawer { position: fixed; top: 0; right: 0; bottom: 0; width: min(440px, 100vw); z-index: 901; background: var(--bg); box-shadow: -8px 0 30px #0003; padding: 18px 20px; overflow: auto; display: grid; gap: 12px; align-content: start; }
   .dtop { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 18px; }
   @media (max-width: 960px) { .editcols { grid-template-columns: 1fr; } }
-  .disc { align-items: center; gap: 8px; } .disc input:first-child { flex: 1; } .disc input:nth-child(2) { width: 64px; }
+  .disc { align-items: center; gap: 8px; } .disc input:first-child { flex: 1; } .disc input:not(:first-child) { width: 72px; flex: none; } .disc input[type="date"] { width: 150px; } .codebox .disc input:first-child { min-width: 160px; } .codebox .disc select { width: auto; flex: none; }
   .logo { width: 84px; height: 84px; border-radius: 50%; object-fit: cover; }
   .bannerprev { width: 100%; aspect-ratio: 4 / 1; object-fit: cover; border-radius: 12px; }
   .optph { margin: 14px 0; }

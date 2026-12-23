@@ -14,3 +14,5 @@ export function myCountry(): string {
   return m ? m[1] : "";
 }
 export function rememberCountry(c: string) { try { localStorage.setItem("peercraft.country", c); } catch {} }
+/** Countries typed by a seller, like "CA, US" (unknown codes and repeats are left out). */
+export const readCountries = (text: string) => [...new Set(text.toUpperCase().split(/[^A-Z]+/))].filter(c => ALL.includes(c));

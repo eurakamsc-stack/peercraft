@@ -2,6 +2,7 @@
 // Used by Settings > Back up your shop, and by the automatic carry-over between big versions.
 // A FULL backup also keeps past sales (with the buyers' addresses), messages and this
 // computer's settings, and the shop's move secret; it is always locked with a password (lock.ts).
+import { decodeHashFromBase64 } from "@holochain/client";
 import { b64, item, sameHash, type Api, type Item, type Product, type Store } from "./api";
 import { moveSecret } from "./movekey";
 import { placePhotos, placeVideos } from "./media";
@@ -13,10 +14,16 @@ export type PastSale = {
   contact: string; address: string; delivered: boolean;
 };
 export type PastMessage = { time: number; mine: boolean; with: string; text: string };
+/** A file of a digital listing, base64. */
+export type SavedFile = { name: string; mime: string; data: string };
 export type ShopBackup = {
-  kind: "peercraft-shop-backup"; version: 1 | 2; saved: number; store: Store;
+  kind: "peercraft-shop-backup"; version: 1 | 2; saved: number;
+  /** The products of a set are written as listing ids. */
+  store: Omit<Store, "sets"> & { sets?: { name: string; percent: number; products: string[] }[] };
   /** `photos` are photos 6 to 20 and `clips` the videos (data URLs). Before 0.8 there was one `video`. */
-  products: (Omit<Product, "store_hash" | "more_photos" | "videos"> & { id?: string; photos?: string[]; clips?: string[]; video?: string })[];
+  products: (Omit<Product, "store_hash" | "more_photos" | "videos"> & { id?: string; photos?: string[]; clips?: string[]; video?: string;
+    /** Files buyers get: in full backups and in the carry-over copy only. */
+    files?: SavedFile[] })[];
   /** Full backups only. */
   store_id?: string; move_secret?: string; sales?: PastSale[]; messages?: PastMessage[]; local?: Record<string, string>;
 };
@@ -49,6 +56,18 @@ export function renameIds(ids: [string, string][]) {
 /** Settings from a backup: those this computer doesn't have yet, or (`all`) in place of its own. */
 export function restoreSettings(b: ShopBackup, all = false) {
   for (const [k, v] of Object.entries(b.local ?? {})) if (k.startsWith("peercraft.") && (all || localStorage.getItem(k) === null)) localStorage.setItem(k, v);
+}
+
+const toText = (d: Uint8Array) => { let s = ""; for (let i = 0; i < d.length; i += 0x8000) s += String.fromCharCode(...d.subarray(i, i + 0x8000)); return btoa(s); };
+const toBytes = (s: string) => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+async function savedFiles(api: Api, p: Item<Product>): Promise<SavedFile[]> {
+  if (p.value.kind !== "digital") return [];
+  const out: SavedFile[] = [];
+  for (const f of await api.fileList(p.hash)) {
+    const o = f.hash && (await api.openFile(f.hash));
+    if (o) out.push({ name: o.file_name, mime: o.mime, data: toText(o.data) });
+  }
+  return out;
 }
 
 async function pastSales(api: Api): Promise<PastSale[]> {
@@ -89,23 +108,25 @@ export async function myShop(api: Api): Promise<Item<Store> | null> {
 
 /** The copy for the automatic carry-over: shop, listings, settings and the shop's move secret. */
 export async function makeCarry(api: Api, media: "all" | "photos" | "none"): Promise<ShopBackup | null> {
-  const b = await makeBackup(api, media === "all", false, media !== "none");
+  const b = await makeBackup(api, media === "all", false, media !== "none", media !== "none");
   const store = b && (await myShop(api));
   if (!b || !store) return null;
   return { ...b, store_id: b64(store.hash), move_secret: moveSecret(),
     local: Object.fromEntries(Object.entries(localSettings()).filter(([k]) => !CARRY_SKIP.test(k))) };
 }
 
-export async function makeBackup(api: Api, withVideos = false, full = false, morePhotos = true): Promise<ShopBackup | null> {
+export async function makeBackup(api: Api, withVideos = false, full = false, morePhotos = true, withFiles = full): Promise<ShopBackup | null> {
   const store = await myShop(api);
   if (!store) return null;
   const products = await Promise.all((await api.productsForStore(store.hash)).map(async p => {
     const { store_hash, more_photos, videos, ...rest } = p.value; void store_hash;
     const media = async (list: Uint8Array[] = []) => (await Promise.all(list.map(h => api.media(h).catch(() => null)))).filter((x): x is string => !!x);
     const photos = morePhotos ? await media(more_photos) : [], clips = withVideos ? await media(videos) : [];
-    return { ...rest, id: p.key, ...(photos.length ? { photos } : {}), ...(clips.length ? { clips } : {}) };
+    const files = withFiles ? await savedFiles(api, p) : [];
+    return { ...rest, id: p.key, ...(files.length ? { files } : {}), ...(photos.length ? { photos } : {}), ...(clips.length ? { clips } : {}) };
   }));
-  const b: ShopBackup = { kind: "peercraft-shop-backup", version: full ? 2 : 1, saved: Date.now(), store: store.value, products };
+  const b: ShopBackup = { kind: "peercraft-shop-backup", version: full ? 2 : 1, saved: Date.now(), products,
+    store: { ...store.value, sets: (store.value.sets ?? []).map(s => ({ ...s, products: s.products.map(b64) })) } };
   if (full) {
     b.store_id = b64(store.hash);
     b.move_secret = moveSecret();
@@ -129,27 +150,52 @@ export function restoreExtras(b: ShopBackup, newShop: boolean): number {
   return merged.sales.length;
 }
 
+/** "Buy together" sets name listings, so they come back last, with the listings' new ids. */
+async function restoreSets(api: Api, b: ShopBackup, ids: [string, string][]) {
+  const now = await myShop(api), map = new Map(ids);
+  if (!now || !b.store.sets?.length || now.value.sets?.length) return;
+  const here = new Set((await api.productsForStore(now.hash)).map(p => p.key));
+  const sets = b.store.sets.map(s => ({ ...s, products: s.products.map(id => map.get(id) ?? id) }))
+    .filter(s => s.products.every(id => here.has(id)))
+    .map(s => ({ ...s, products: s.products.map(id => decodeHashFromBase64(id)) }));
+  if (!sets.length) return;
+  const latest = await api.latestStoreRecord(now.hash);
+  await api.updateStore(now.hash, latest?.signed_action.hashed.hash ?? now.hash, { ...now.value, sets });
+}
+
 /** Puts a backup into this app: makes the shop if there is none, adds listings not there yet (by title).
  *  `ids`: the listings' ids in the backup and the ones they have now. */
 export async function restoreBackup(api: Api, b: ShopBackup): Promise<{ added: number; failed: number; storeId: string; created: boolean; ids: [string, string][] }> {
   let store = await myShop(api);
   const created = !store;
-  if (!store) store = await api.createStore({ ...b.store });
+  if (!store) store = await api.createStore({ ...b.store, sets: [] });
   const secs = store.value.sections ?? [];
   const have = new Map((await api.productsForStore(store.hash)).map(p => [p.value.title, p.key]));
   const ids: [string, string][] = [];
   let added = 0, failed = 0;
+  const giveFiles = async (id: string, files: SavedFile[]) => {
+    if (!files.length) return;
+    const h = decodeHashFromBase64(id), there = new Set((await api.fileList(h)).map(f => f.file_name));
+    for (const f of files) if (!there.has(f.name)) await api.addFile(h, { file_name: f.name, mime: f.mime, data: toBytes(f.data) });
+  };
   for (const p of b.products ?? []) {
-    const { id, photos = [], clips = [], video, ...rest } = p;
+    const { id, photos = [], clips = [], files = [], video, ...rest } = p;
     const there = have.get(p.title);
-    if (there) { if (id && id !== there) ids.push([id, there]); continue; }
+    if (there) {
+      if (id && id !== there) ids.push([id, there]);
+      // The app was closed halfway: the listing is there, some of its files may not be.
+      await giveFiles(there, files).catch(() => { failed++; });
+      continue;
+    }
     try {
       const media = { ...(await placePhotos(api, [rest.cover_image, ...(rest.images ?? []), ...photos].filter(Boolean))), videos: await placeVideos(api, video ? [video, ...clips] : clips) };
       const made = await api.createProduct({ ...rest, ...media, section: secs.includes(rest.section ?? "") ? rest.section : "", store_hash: store.hash } as Product);
       if (id) ids.push([id, made.key]);
+      await giveFiles(made.key, files);
       added++;
     } catch { failed++; }
   }
+  await restoreSets(api, b, ids).catch(e => { failed++; console.error("[peercraft] sets", e); });
   return { added, failed, storeId: b64(store.hash), created, ids };
 }
 

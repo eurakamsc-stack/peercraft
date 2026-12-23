@@ -3,12 +3,12 @@
 export type Slip = {
   shop: string; logo: string; title: string; date: string; to: string; toLabel: string;
   items: { name: string; qty: string; more: string[]; price: string }[];
-  gift: string; giftLabel: string; thanks: string; site: string;
+  /** Faster shipping, gift wrap. */ extra: string[]; gift: string; giftLabel: string; thanks: string; site: string;
 };
 const CSS = `body{font:14px/1.5 system-ui,sans-serif;color:#111;margin:32px}header{display:flex;gap:16px;align-items:center;border-bottom:2px solid #111;padding-bottom:14px}
 header img{width:64px;height:64px;object-fit:cover;border-radius:10px}h1{font-size:22px;margin:0}h2{font-size:13px;margin:22px 0 4px}p{margin:0;white-space:pre-wrap}
 .it{display:flex;justify-content:space-between;gap:20px;border-bottom:1px solid #ccc;padding:10px 0;break-inside:avoid}.it small{display:block;color:#444}
-.gift{border:1px solid #111;border-radius:10px;padding:12px 16px;margin-top:22px}footer{margin-top:28px;color:#444;font-size:12px}`;
+.extra{font-weight:700;margin-top:10px}.gift{border:1px solid #111;border-radius:10px;padding:12px 16px;margin-top:22px}footer{margin-top:28px;color:#444;font-size:12px}`;
 
 export function printSlip(s: Slip) {
   const f = document.createElement("iframe");
@@ -31,6 +31,7 @@ export function printSlip(s: Slip) {
     row.append(what, el("span", x.price));
     d.body.append(row);
   }
+  for (const x of s.extra) d.body.append(el("p", x, "extra"));
   if (s.gift) { const g = el("div", "", "gift"); g.append(el("b", s.giftLabel), el("p", s.gift)); d.body.append(g); }
   if (s.thanks) d.body.append(el("h2", s.shop), el("p", s.thanks));
   d.body.append(el("footer", s.site));

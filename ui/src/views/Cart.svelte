@@ -4,7 +4,9 @@
   // Basket: items grouped by shop. Each shop is paid once (card or PayPal),
   // then one order per item goes to that shop.
   import type { Api, Item, Method, Product, Store } from "../lib/api";
-  import { b64, bundleFor, discountFor, fiatTotal, boxesOf, isPhysical, methodKey, methodsFor, offerOf, orderPrice, saleNow, shippingFor, stockFor } from "../lib/api";
+  import { b64, boxesOf, isPhysical, methodKey, methodsFor, offerOf, orderPrice, stockFor } from "../lib/api";
+  import { priceFields, quoteFor } from "../lib/quote";
+  import PriceBox from "./PriceBox.svelte";
   import { takeFiles, type Waiting } from "../lib/filebox";
   import { ANSWER_MAX } from "../lib/orderdetails";
   import { basketId, cart, dropLater, later, moveToCart, removeLine, removeLines, saveForLater, setQty, waitingSince } from "../lib/cart";
@@ -47,19 +49,12 @@
 
   const physical = (p: Product) => isPhysical(p);
   let country = $state(myCountry());
-  const lineShip = (l: Line, pickup = false) => (physical(l.p.value) && !pickup ? shippingFor(l.p.value, country, l.qty) : "");
-  const lineTotal = (l: Line, pct = 0, pickup = false, sale = 0) =>
-    fiatTotal(unit(l) || "0", physical(l.p.value) ? l.qty : 1, lineShip(l, pickup), pct, sale);
-  const units = (ls: Line[]) => ls.reduce((a, l) => a + (physical(l.p.value) ? l.qty : 1), 0);
-  /** Items total after the shop sale (no shipping, no code): for buy-more offers and the minimum order. */
-  const itemsTotal = (ls: Line[], sale = 0) => (ls.reduce((a, l) => a + Math.round(Number(fiatTotal(unit(l) || "0", physical(l.p.value) ? l.qty : 1, "", 0, sale)) * 100), 0) / 100).toFixed(2);
   /** Countries every physical item in the group ships to. */
   const groupCountries = (ls: Line[]) => {
     const phys = ls.filter(l => physical(l.p.value));
     const sets = phys.map(l => new Set(shipCountries(l.p.value.ships_to).map(c => c.code)));
     return shipCountries().filter(c => sets.every(s => s.has(c.code)));
   };
-  const sum = (ls: Line[], pct = 0, pickup = false, sale = 0) => (ls.reduce((a, l) => a + Math.round(Number(lineTotal(l, pct, pickup, sale)) * 100), 0) / 100).toFixed(2);
   function common(store: Item<Store> | null, ls: Line[]): Method[] {
     if (!store) return [];
     return (["card", "paypal", "cash"] as Method[]).filter(m => ls.every(l => methodsFor(store.value, l.p.value).includes(m)));
@@ -75,36 +70,32 @@
   let address = $state("");
   let gift = $state(false), giftText = $state("");
   let note = $state("");
-  let code = $state("");
+  let code = $state(""), upgrade = $state(""), wrap = $state(false);
   let busy = $state(false);
   let msg = $state("");
-  function start(k: string, ms: Method[]) { active = k; method = ms[0] ?? ""; msg = ""; code = ""; }
+  function start(k: string, ms: Method[]) { active = k; method = ms[0] ?? ""; msg = ""; code = ""; upgrade = ""; wrap = false; }
 
   async function placeAll(g: { k: string; store: Item<Store> | null; lines: Line[] }) {
     msg = "";
     const pickup = method === "cash";
-    const sale = saleNow(g.store?.value);
-    const codePct = discountFor(g.store?.value, code);
-    const items = itemsTotal(g.lines, sale);
-    const bundle = bundleFor(g.store?.value, units(g.lines), items);
-    const useCode = codePct > 0 && codePct >= bundle;
     const needsAddress = !pickup && g.lines.some(l => physical(l.p.value));
     if (!g.store || !method || (needsAddress && (address.trim().length < 6 || !country)) || (!pickup && !note.trim())) { msg = $t("errors"); return; }
-    if (g.store.value.min_order && Number(items) < Number(g.store.value.min_order)) { msg = fill($t("minOrderNeed"), `${g.store.value.min_order} ${g.store.value.currency ?? ""}`); return; }
+    const q = quoteFor(g.store.value, g.lines, { country, pickup, code, upgrade, wrap });
+    if (q.belowMin) { msg = fill($t("minOrderNeed"), `${g.store.value.min_order} ${g.store.value.currency ?? ""}`); return; }
     if (g.lines.some(stale)) { msg = $t("cartStale"); return; }
     busy = true;
+    if (q.code && (await api.codeProblem(g.lines[0].p.hash, q.code)) === "used") { msg = $t("cdUsed"); busy = false; return; }
     const basket = basketId();
     if (needsAddress) rememberCountry(country);
     try {
-      for (const l of g.lines) {
+      for (const [i, l] of g.lines.entries()) {
         const latest = await api.latestProduct(l.p.hash);
         const o = {
           product_hash: latest!.signed_action.hashed.hash, seller: l.p.author, price_hot: "", buyer_wallet: "", tx_hash: "",
           method, price_fiat: unit(l), currency: g.store.value.currency ?? "", pay_note: note.trim().slice(0, 300),
           answered: l.answered,
-          shipping_fiat: lineShip(l, pickup), ship_country: physical(l.p.value) && !pickup ? country : "", choices: l.choices,
-          discount_code: useCode ? code.trim().toUpperCase() : "", discount_percent: useCode ? codePct : 0,
-          basket, basket_items: units(g.lines), basket_total: items,
+          ship_country: physical(l.p.value) && !pickup ? country : "", choices: l.choices,
+          basket, ...priceFields(q, i, g.lines),
         };
         const phys = physical(l.p.value);
         await api.placeOrder(phys ? { ...o, quantity: l.qty } : o, phys && !pickup ? withGift(address, gift, giftText) : null, { answers: l.answers, files: await takeFiles(l.files) });
@@ -127,15 +118,11 @@
     {@const ms = common(g.store, g.lines)}
     {@const cur = g.store?.value.currency}
     {@const here = active === g.k}
-    {@const sale = saleNow(g.store?.value)}
-    {@const codePct = here ? discountFor(g.store?.value, code) : 0}
-    {@const items = itemsTotal(g.lines, sale)}
-    {@const bundle = bundleFor(g.store?.value, units(g.lines), items)}
-    {@const pct = Math.max(codePct, bundle)}
     {@const pickup = here && method === "cash"}
     {@const cartOffer = g.lines.some(l => l.old) ? offerOf(g.store?.value, "cart") : null}
-    {@const belowMin = !!g.store?.value.min_order && Number(items) < Number(g.store.value.min_order)}
-    {@const total = sum(g.lines, pct, pickup, sale)}
+    {@const q = g.store ? quoteFor(g.store.value, g.lines, here ? { country, pickup, code, upgrade, wrap } : { country }) : null}
+    {@const total = q?.total ?? "0"}
+    {@const sets = (g.store?.value.sets ?? []).filter(s => s.products.some(x => q?.products.includes(b64(x))) && !s.products.every(x => q?.products.includes(b64(x))))}
     <section class="shop">
       <h2>{g.store?.value.name ?? "…"}</h2>
       <div class="cols">
@@ -159,17 +146,18 @@
                   <button class="link" onclick={() => removeLine(l.i)}>{$t("remove")}</button>
                 </div>
               </div>
-              <b class="amt">{money(lineTotal(l, pct, pickup, sale), cur)}</b>
+              <b class="amt">{money(q?.lines[g.lines.indexOf(l)].itemsNow ?? "0", cur)}</b>
             </div>
           {/each}
         </div>
         <aside class="pay">
           <div class="sum"><span>{$t("total")}</span><b>{money(total, cur)}</b></div>
           <p class="muted small">{$t("cartShipNote")}</p>
-          {#if sale}<p class="small ok">{fill($t("salePct"), sale)}</p>{/if}
-          {#if bundle && codePct < bundle}<p class="small ok">✓ {fill($t("bundleApplied"), bundle)}</p>{/if}
+          {#if q?.sale}<p class="small ok">{fill($t("salePct"), q.sale)}</p>{/if}
+          {#if q?.bundle && !here}<p class="small ok">✓ {fill($t("bundleApplied"), q.bundle)}</p>{/if}
+          {#each sets as s}<p class="small muted">🧺 {fill($t("setHint"), s.products.filter(x => !q?.products.includes(b64(x))).map(x => products[b64(x)]?.value.title).filter(Boolean).join(" + ") || s.name, s.percent)}</p>{/each}
           {#if cartOffer && !here}<p class="offer">🎁 {fill($t("offerCart"), cartOffer.percent)} <code>{cartOffer.code}</code></p>{/if}
-          {#if belowMin}<p class="small err">{fill($t("minOrderNeed"), `${g.store?.value.min_order} ${cur ?? ""}`)}</p>{/if}
+          {#if q?.belowMin && !here}<p class="small err">{fill($t("minOrderNeed"), `${g.store?.value.min_order} ${cur ?? ""}`)}</p>{/if}
           {#if g.store?.value.vacation}
             <p class="note"><b>{$t("vacationBadge")}</b>{#if g.store.value.vacation_note}<br />{g.store.value.vacation_note}{/if}</p>
           {:else if !ms.length}
@@ -182,11 +170,11 @@
                 {#each ms as m}<button role="radio" aria-checked={method === m} class:on={method === m} onclick={() => (method = m)}>{$t(methodKey(m) as any)}</button>{/each}
               </div>
             {/if}
-            {#if g.store?.value.discounts?.length || g.store?.value.offers?.length}
-              <label>{$t("discountCode")}<input bind:value={code} maxlength="20" spellcheck="false" style="text-transform:uppercase" /></label>
-              {#if cartOffer && !code.trim()}<button class="link" onclick={() => (code = cartOffer.code)}>🎁 {fill($t("offerCart"), cartOffer.percent)}</button>{/if}
-              {#if code.trim()}<p class="small" class:ok={codePct > 0} class:err={!codePct}>{codePct ? fill($t("codeApplied"), codePct) : $t("codeUnknown")}</p>{/if}
+            {#if !pickup && g.lines.some(l => physical(l.p.value))}
+              <label>{$t("shipCountryQ")}<select bind:value={country}><option value="">{$t("choose")}</option>{#each groupCountries(g.lines) as c}<option value={c.code}>{c.name}</option>{/each}</select></label>
             {/if}
+            {#if cartOffer && !code.trim()}<button class="link" onclick={() => (code = cartOffer.code)}>🎁 {fill($t("offerCart"), cartOffer.percent)}</button>{/if}
+            {#if q && g.store}<PriceBox store={g.store.value} {q} {country} physical={g.lines.some(l => physical(l.p.value))} shipped={!pickup && g.lines.some(l => physical(l.p.value))} bind:code bind:upgrade bind:wrap />{/if}
             {#if pickup}
               <p>{fill($t("pickupStep"), g.store?.value.pickup ?? "")}</p>
               <p class="small warn">🤝 {$t("protCash")}</p>
@@ -194,7 +182,6 @@
               <button class="btn wide" onclick={() => placeAll(g)} disabled={busy}>{busy ? $t("saving") : $t("placeOrder")}</button>
             {:else}
               {#if g.lines.some(l => physical(l.p.value))}
-                <label>{$t("shipCountryQ")}<select bind:value={country}><option value="">{$t("choose")}</option>{#each groupCountries(g.lines) as c}<option value={c.code}>{c.name}</option>{/each}</select></label>
                 <label>{$t("address")}<textarea rows="4" bind:value={address} maxlength="1500"></textarea></label>
                 <p class="muted small">🔒 {$t("addressNote")}</p>
                 <GiftAsk bind:gift bind:message={giftText} />

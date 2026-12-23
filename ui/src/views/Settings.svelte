@@ -6,6 +6,7 @@
   import Backup from "./Backup.svelte";
   import Schedule from "./Schedule.svelte";
   import ShipProfiles from "./ShipProfiles.svelte";
+  import StoreExtras from "./StoreExtras.svelte";
   import OrderMail from "./OrderMail.svelte";
   import type { Api } from "../lib/api";
   import { theme, type Theme } from "../lib/theme";
@@ -46,7 +47,7 @@
   <button role="tab" aria-selected={stab === "profiles"} class:on={stab === "profiles"} onclick={() => (stab = "profiles")}>{$t("spTitle")}</button>
   <button role="tab" aria-selected={stab === "schedule"} class:on={stab === "schedule"} onclick={() => (stab = "schedule")}>{$t("schedTitle")}</button>
 </div>
-{#if stab === "profiles"}{#if api}<ShipProfiles {api} />{/if}{:else}<Schedule />{/if}
+{#if stab === "profiles"}{#if api}<ShipProfiles {api} /><StoreExtras {api} part="ship" />{/if}{:else}<Schedule />{/if}
 {/if}
 {#if has("options")}
 {#if api}<OrderMail {api} />{/if}

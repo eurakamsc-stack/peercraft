@@ -74,12 +74,17 @@ export async function connectStop(env, request, owns) {
   return json({ ok: true });
 }
 
-// Same total as the order page: items after sale and discount/buy-more, plus shipping.
-function orderCents(o) {
-  const c = v => Math.round(Number(v || "0") * 100);
-  const qty = o.kind === "physical" ? Math.max(1, o.quantity || 1) : 1;
-  const a = Math.round(c(o.price_fiat) * qty * (100 - (o.sale_percent || 0)) / 100);
-  return Math.round(a * (100 - (o.discount_percent || o.bundle_percent || 0)) / 100) + c(o.shipping_fiat);
+const toCents = v => Math.round(Number(v || "0") * 100);
+const units = o => (o.kind === "physical" ? Math.max(1, o.quantity || 1) : 1);
+// Buy-more offers, sets, codes and free shipping count the whole basket, and each order only says
+// what that basket was. So before anything is paid: do the orders really add up to it?
+export function basketWhole(orders) {
+  const items = orders.reduce((a, o) => a + units(o), 0), total = orders.reduce((a, o) => a + toCents(o.price_fiat) * units(o), 0);
+  const ids = orders.map(o => o.product_id);
+  return orders.every(o => {
+    const gain = o.bundle_percent || o.discount_percent || o.discount_amount || o.ships_free;
+    return !gain || ((o.basket_items || 0) <= items && toCents(o.basket_total) <= total && (o.basket_products || []).every(id => ids.includes(id)));
+  });
 }
 
 // POST /api/stripe/checkout {codes:[order codes of one basket]} -> {url}. Amounts come from the
@@ -90,15 +95,18 @@ export async function checkout(env, request, node, origin) {
   const codes = Array.isArray(b && b.codes) ? [...new Set(b.codes)].slice(0, 8) : [];
   if (!codes.length || !codes.every(c => typeof c === "string" && CODE.test(c))) return json({ error: "bad request" }, 400);
   let store = "", cur = "", cents = 0;
-  const titles = [];
+  const titles = [], orders = [];
   for (const code of codes) {
     const o = await node("web_order_status", code);
-    if (!o || o.method !== "card") return json({ error: "order not found" }, 404);
+    if (!o || o.method !== "card" || o.cancelled || !o.total_fiat) return json({ error: "order not found" }, 404);
     const p = await node("web_get_product", o.product_id);
     const sid = p && p.product && p.product.store && p.product.store.id;
     if (!sid || (store && sid !== store) || (cur && o.currency !== cur)) return json({ error: "one shop per payment" }, 400);
-    store = sid; cur = o.currency; cents += orderCents(o); titles.push(o.title);
+    store = sid; cur = o.currency; cents += toCents(o.total_fiat); titles.push(o.title);
+    const usual = [p.product.shipping_fiat, ...(p.product.ship_rates || []).map(r => r.price)].some(toCents);
+    orders.push({ ...o, ships_free: o.kind === "physical" && usual && !toCents(o.shipping_fiat) });
   }
+  if (!basketWhole(orders)) return json({ error: "basket incomplete" }, 409);
   const a = await env.MEMBERS.get("stripeacct:" + store, { type: "json" });
   if (!a || !a.acct) return json({ error: "shop not connected" }, 409);
   if (cents < (ZERO.includes(cur.toUpperCase()) ? 5000 : 50)) return json({ error: "amount too small" }, 400);

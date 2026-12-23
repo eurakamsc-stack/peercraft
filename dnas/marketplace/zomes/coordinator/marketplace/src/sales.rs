@@ -32,6 +32,8 @@ pub struct FileInfo {
     pub file_name: String,
     pub mime: String,
     pub size: u32,
+    #[serde(default)]
+    pub hash: Option<ActionHash>,
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
@@ -85,26 +87,55 @@ fn assert_my_product(product_hash: &ActionHash) -> ExternResult<()> {
     Ok(())
 }
 
-/// Attach (or replace) the file a product sells. Kept private on the seller's chain.
+/// Attach the file a product sells, in place of any it had. Kept private on the seller's chain.
 #[hdk_extern]
 pub fn set_product_file(input: SetProductFileInput) -> ExternResult<FileInfo> {
     assert_my_product(&input.product_hash)?;
     for (hash, _) in my_product_files(&input.product_hash)? {
         delete_entry(hash)?;
     }
+    add_product_file(input)
+}
+
+/// Add one more file to a digital product (at most 5).
+#[hdk_extern]
+pub fn add_product_file(input: SetProductFileInput) -> ExternResult<FileInfo> {
+    assert_my_product(&input.product_hash)?;
+    if my_product_files(&input.product_hash)?.len() >= rules::MAX_PRODUCT_FILES {
+        return Err(guest("A product can have at most 5 files"));
+    }
     let size = input.data.len() as u32;
     list_in_catalogue(&input.product_hash)?;
-    create_entry(&EntryTypes::ProductFile(ProductFile {
+    let hash = create_entry(&EntryTypes::ProductFile(ProductFile {
         product_hash: input.product_hash,
         file_name: input.file_name.clone(),
         mime: input.mime.clone(),
         data: input.data,
     }))?;
     Ok(FileInfo {
+        hash: Some(hash),
         file_name: input.file_name,
         mime: input.mime,
         size,
     })
+}
+
+/// One of my own product files with its contents (for the seller's shop backup).
+#[hdk_extern]
+pub fn get_my_product_file(file_hash: ActionHash) -> ExternResult<Option<OpenedFile>> {
+    let me = agent_info()?.agent_initial_pubkey;
+    let Some(record) = get(file_hash, GetOptions::local())?.filter(|r| r.action().author() == &me) else {
+        return Ok(None);
+    };
+    let file = record.entry().to_app_option::<ProductFile>().map_err(|e| wasm_error!(e))?;
+    Ok(file.map(|f| OpenedFile { file_name: f.file_name, mime: f.mime, data: f.data }))
+}
+
+/// Take one file off a product.
+#[hdk_extern]
+pub fn remove_product_file(file_hash: ActionHash) -> ExternResult<()> {
+    delete_entry(file_hash)?;
+    Ok(())
 }
 
 pub(crate) fn list_in_catalogue(product_hash: &ActionHash) -> ExternResult<()> {
@@ -126,17 +157,25 @@ pub(crate) fn list_in_catalogue(product_hash: &ActionHash) -> ExternResult<()> {
     Ok(())
 }
 
-/// What file (if any) I have attached to one of my products.
+/// What file (if any) I have attached to one of my products: the first one.
 #[hdk_extern]
 pub fn get_my_product_file_info(product_hash: ActionHash) -> ExternResult<Option<FileInfo>> {
+    Ok(get_my_product_files(product_hash)?.into_iter().next())
+}
+
+/// The files I have attached to one of my products, in the order I added them.
+#[hdk_extern]
+pub fn get_my_product_files(product_hash: ActionHash) -> ExternResult<Vec<FileInfo>> {
     Ok(my_product_files(&product_hash)?
         .into_iter()
-        .next()
-        .map(|(_, f)| FileInfo {
+        .rev()
+        .map(|(hash, f)| FileInfo {
             size: f.data.len() as u32,
             file_name: f.file_name,
             mime: f.mime,
-        }))
+            hash: Some(hash),
+        })
+        .collect())
 }
 
 /// Orders where I am the seller.
@@ -149,18 +188,25 @@ pub fn get_my_sales() -> ExternResult<Vec<Link>> {
 }
 
 pub(crate) fn delivery_for_order(order_hash: &ActionHash) -> ExternResult<Option<Record>> {
-    let links = get_links(
+    Ok(deliveries_for(order_hash)?.into_iter().next())
+}
+
+/// Everything the seller sent for an order (files or parcels), oldest first.
+fn deliveries_for(order_hash: &ActionHash) -> ExternResult<Vec<Record>> {
+    let mut links = get_links(
         LinkQuery::try_new(order_hash.clone(), LinkTypes::OrderToDeliveries)?,
         GetStrategy::default(),
     )?;
+    links.sort_by_key(|l| l.timestamp);
+    let mut out = vec![];
     for link in links {
         if let Some(hash) = link.target.into_action_hash() {
             if let Some(record) = get(hash, GetOptions::default())? {
-                return Ok(Some(record));
+                out.push(record);
             }
         }
     }
-    Ok(None)
+    Ok(out)
 }
 
 fn read_order(order_hash: &ActionHash) -> ExternResult<(Record, Order)> {
@@ -215,6 +261,7 @@ fn publish_delivery(
     file_name: String,
     mime: String,
     data: &[u8],
+    (place, of): (u8, u8),
 ) -> ExternResult<Record> {
     let Sealed { wrapped_key, nonce, ciphertext } = seal(&buyer, data)?;
     let delivery_hash = create_entry(&EntryTypes::Delivery(Delivery {
@@ -225,6 +272,8 @@ fn publish_delivery(
         wrapped_key,
         nonce,
         ciphertext,
+        place,
+        of,
     }))?;
     create_link(
         order_hash,
@@ -235,29 +284,41 @@ fn publish_delivery(
     get(delivery_hash, GetOptions::default())?.ok_or(guest("Could not read the new delivery"))
 }
 
-/// Seller: encrypt the product's file for the buyer and publish the delivery.
+/// Seller: encrypt the product's files for the buyer and publish them, one delivery each.
 /// Call this only after the payment has been checked on Ethereum.
-/// Delivering twice returns the existing delivery.
+/// Delivering twice sends only what is still missing. Returns the first delivery.
 #[hdk_extern]
 pub fn deliver_order(order_hash: ActionHash) -> ExternResult<Record> {
     let (order_record, order) = read_order(&order_hash)?;
     if order.seller != me()? {
         return Err(guest("Only the seller can deliver this order"));
     }
-    if let Some(existing) = delivery_for_order(&order_hash)? {
-        return Ok(existing);
+    let sent = deliveries_for(&order_hash)?;
+    let done: Vec<(u8, u8)> = sent.iter()
+        .filter_map(|r| r.entry().to_app_option::<Delivery>().ok().flatten())
+        .map(|d| (d.place, d.of)).collect();
+    if let (Some(first), Some((_, of))) = (sent.first(), done.first()) {
+        if done.len() >= *of as usize {
+            return Ok(first.clone());
+        }
     }
     if read_product(&order.product_hash)?.is_physical() {
         return Err(guest("This is a physical product: mark it as shipped instead"));
     }
     // The order may point at an older revision of the product: files hang off the original.
     let original = original_product_hash(&order.product_hash)?;
-    let (_, file) = my_product_files(&original)?
-        .into_iter()
-        .next()
-        .ok_or(guest("Attach a file to this product before delivering"))?;
+    let files: Vec<ProductFile> = my_product_files(&original)?.into_iter().rev().map(|(_, f)| f).collect();
+    let of = files.len() as u8;
     let buyer = order_record.action().author().clone();
-    publish_delivery(order_hash, buyer, file.file_name, file.mime, &file.data)
+    let mut first = sent.into_iter().next();
+    for (i, file) in files.into_iter().enumerate() {
+        if done.iter().any(|(place, _)| *place as usize == i) {
+            continue;
+        }
+        let record = publish_delivery(order_hash.clone(), buyer.clone(), file.file_name, file.mime, &file.data, (i as u8, of))?;
+        first.get_or_insert(record);
+    }
+    first.ok_or(guest("Attach a file to this product before delivering"))
 }
 
 /// The mime type of a shipping notice, so the buyer's app shows tracking instead of a file.
@@ -291,21 +352,38 @@ pub fn ship_order(input: ShipOrderInput) -> ExternResult<Record> {
     if !read_product(&order.product_hash)?.is_physical() {
         return Err(guest("This is a digital product: deliver the file instead"));
     }
+    let record = publish_parcel(input, order_record.action().author().clone())?;
+    reduce_stock(&order.product_hash, order.units(), &order.choices)?;
+    Ok(record)
+}
+
+fn publish_parcel(input: ShipOrderInput, buyer: AgentPubKey) -> ExternResult<Record> {
     let s = &input.shipment;
     if s.carrier.chars().count() > 80 || s.tracking.chars().count() > 120 || s.note.chars().count() > 1000 {
         return Err(guest("Carrier, tracking number or note is too long"));
     }
     let data = serde_json_bytes(s)?;
-    let buyer = order_record.action().author().clone();
-    let record = publish_delivery(
-        input.order_hash,
-        buyer,
-        "shipment.json".into(),
-        SHIPMENT_MIME.into(),
-        &data,
-    )?;
-    reduce_stock(&order.product_hash, order.units(), &order.choices)?;
-    Ok(record)
+    publish_delivery(input.order_hash, buyer, "shipment.json".into(), SHIPMENT_MIME.into(), &data, (0, 0))
+}
+
+/// Seller: one more parcel for an order that was already shipped (at most 10).
+#[hdk_extern]
+pub fn add_parcel(input: ShipOrderInput) -> ExternResult<Record> {
+    let (order_record, order) = read_order(&input.order_hash)?;
+    if order.seller != me()? {
+        return Err(guest("Only the seller can ship this order"));
+    }
+    if !read_product(&order.product_hash)?.is_physical() {
+        return Err(guest("This is a digital product: deliver the file instead"));
+    }
+    let n = deliveries_for(&input.order_hash)?.len();
+    if n == 0 {
+        return Err(guest("Mark the order as shipped first"));
+    }
+    if n >= 10 {
+        return Err(guest("An order can have at most 10 parcels"));
+    }
+    publish_parcel(input, order_record.action().author().clone())
 }
 
 fn serde_json_bytes(s: &Shipment) -> ExternResult<Vec<u8>> {
@@ -414,9 +492,52 @@ pub fn is_order_delivered(order_hash: ActionHash) -> ExternResult<bool> {
 /// Buyer: decrypt the delivered file. `None` until the seller has delivered.
 #[hdk_extern]
 pub fn open_delivery(order_hash: ActionHash) -> ExternResult<Option<OpenedFile>> {
-    let Some(record) = delivery_for_order(&order_hash)? else {
-        return Ok(None);
-    };
+    delivery_for_order(&order_hash)?.map(open_record).transpose()
+}
+
+#[derive(Serialize, Deserialize, Debug, Clone)]
+pub struct DeliveryInfo {
+    pub hash: ActionHash,
+    pub file_name: String,
+    pub mime: String,
+    pub size: u32,
+    /// Which file this is (from 0) and how many the seller sends; 0 of 0 for a parcel.
+    pub place: u8,
+    pub of: u8,
+    /// Microseconds since 1970.
+    pub sent_at: i64,
+}
+
+/// Buyer or seller: what was sent for an order, without opening it.
+#[hdk_extern]
+pub fn list_deliveries(order_hash: ActionHash) -> ExternResult<Vec<DeliveryInfo>> {
+    let mut out: Vec<DeliveryInfo> = deliveries_for(&order_hash)?
+        .into_iter()
+        .filter_map(|r| {
+            let d = r.entry().to_app_option::<Delivery>().ok().flatten()?;
+            Some(DeliveryInfo {
+                hash: r.action_address().clone(),
+                size: d.ciphertext.len().saturating_sub(16) as u32,
+                file_name: d.file_name,
+                mime: d.mime,
+                place: d.place,
+                of: d.of,
+                sent_at: r.action().timestamp().as_micros(),
+            })
+        })
+        .collect();
+    out.sort_by_key(|d| (d.place, d.sent_at));
+    out.dedup_by_key(|d| if d.of > 0 { (d.place as i64, 0) } else { (-1, d.sent_at) });
+    Ok(out)
+}
+
+/// Buyer: open one of the deliveries named by `list_deliveries`.
+#[hdk_extern]
+pub fn open_one_delivery(delivery_hash: ActionHash) -> ExternResult<OpenedFile> {
+    open_record(get(delivery_hash, GetOptions::default())?.ok_or(guest("Delivery not found"))?)
+}
+
+fn open_record(record: Record) -> ExternResult<OpenedFile> {
     let delivery: Delivery = record
         .entry()
         .to_app_option()
@@ -429,11 +550,11 @@ pub fn open_delivery(order_hash: ActionHash) -> ExternResult<Option<OpenedFile>>
     let seller = record.action().author().clone();
     let key = ed_25519_x_salsa20_poly1305_decrypt(buyer, seller, delivery.wrapped_key)?;
     let data = decrypt(key.as_ref(), &delivery.nonce, &delivery.ciphertext)?;
-    Ok(Some(OpenedFile {
+    Ok(OpenedFile {
         file_name: delivery.file_name,
         mime: delivery.mime,
         data,
-    }))
+    })
 }
 
 /// Buyer or seller: what the buyer wrote in the personalization boxes and which files

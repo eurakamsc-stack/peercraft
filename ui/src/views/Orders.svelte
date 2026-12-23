@@ -1,6 +1,6 @@
 <script lang="ts">
-  import type { Api, Item, Offer, Order, Product, Shipment, Store } from "../lib/api";
-  import { b64, fiatTotal, isHotOrder, item, isPhysical, methodKey, offerOf, REPORT_REASONS } from "../lib/api";
+  import type { Api, DeliveryInfo, Item, Offer, Order, OrderMarks, Product, Shipment, Store } from "../lib/api";
+  import { b64, isHotOrder, item, isPhysical, methodKey, NO_MARKS, offerOf, orderFiat, REPORT_REASONS } from "../lib/api";
   import { orderTotal } from "../lib/eth";
   import { imageToDataUrl, saveBytes } from "../lib/files";
   import { detailsLine, orderDetails } from "../lib/orderdetails";
@@ -23,7 +23,7 @@
 
   type Row = {
     order: Item<Order>; product: Product | null; delivered: boolean; reviewed: boolean;
-    physical: boolean; shipment: Shipment | null; address: string; wrote: string; reported: boolean; thanks: Offer | null;
+    physical: boolean; parcels: Shipment[]; files: DeliveryInfo[]; marks: OrderMarks; address: string; wrote: string; reported: boolean; thanks: Offer | null;
   };
   const storeCache: Record<string, Promise<Item<Store> | null>> = {};
   let reason: Record<string, string> = $state({});
@@ -42,7 +42,9 @@
       const delivered = await api.isDelivered(order.hash).catch(() => false);
       const reviewed = (await api.reviewsForOrder(order.hash).catch(() => [])).length > 0;
       const physical = isPhysical(product) || !!order.value.ship_to;
-      const shipment = physical && delivered ? await api.shipment(order.hash).catch(() => null) : null;
+      const parcels = physical && delivered ? await api.parcels(order.hash).catch(() => []) : [];
+      const files = !physical && delivered ? await api.deliveries(order.hash).catch(() => []) : [];
+      const marks = await api.orderMarks(order.hash).catch(() => NO_MARKS);
       const address = physical ? (await api.readShipTo(order.hash).catch(() => null)) ?? "" : "";
       const wrote = detailsLine(await orderDetails(api, order));
       const reported = (await api.reportsForOrder(order.hash).catch(() => [])).length > 0;
@@ -52,7 +54,7 @@
         storeCache[k] ??= api.getStore(product.store_hash).catch(() => null);
         thanks = offerOf((await storeCache[k])?.value, "thanks");
       }
-      return { order, product, delivered, reviewed, physical, shipment, address, wrote, reported, thanks };
+      return { order, product, delivered, reviewed, physical, parcels, files, marks, address, wrote, reported, thanks };
     }));
     loaded = true;
   }
@@ -60,11 +62,11 @@
   const timer = setInterval(load, 20000);
   $effect(() => () => clearInterval(timer));
 
-  async function download(r: Row) {
+  async function download(d: DeliveryInfo) {
     msg = "";
     try {
-      const f = await api.openDelivery(r.order.hash);
-      if (f) saveBytes(f.file_name, f.mime, f.data);
+      const f = await api.openOne(d.hash);
+      saveBytes(f.file_name, f.mime, f.data);
     } catch (e: any) { msg = e?.message ?? String(e); }
   }
 
@@ -118,20 +120,23 @@
         {#if r.thanks}<span class="offer">🎁 {fill($t("offerThanks"), r.thanks.percent)} <code>{r.thanks.code}</code></span>{/if}
         {#if r.wrote}<span class="muted small">✎ {r.wrote}</span>{/if}
         {#if againMsg === r.order.key}<span class="muted small">{$t("noLongerSold")}</span>{/if}
-        <span>{#if !isHotOrder(r.order.value)}{fiatTotal(r.order.value.price_fiat ?? "", r.order.value.quantity || 1, r.order.value.shipping_fiat ?? "", r.order.value.discount_percent || r.order.value.bundle_percent || 0, r.order.value.sale_percent ?? 0)} {r.order.value.currency} · {$t(methodKey(r.order.value.method) as any)}{#if r.order.value.sale_percent} · {$t("saleTag")} −{r.order.value.sale_percent}%{/if}{#if r.order.value.discount_percent || r.order.value.bundle_percent} · −{r.order.value.discount_percent || r.order.value.bundle_percent}%{/if}{:else}{r.physical ? orderTotal(r.order.value.price_hot, r.order.value.quantity ?? 1, r.order.value.shipping_hot ?? "") : r.order.value.price_hot} HOT{/if}{#if r.physical} · × {r.order.value.quantity ?? 1}{/if}{#if r.order.value.choices?.length} · <b>{r.order.value.choices.join(" · ")}</b>{/if} · <span class="muted small">{new Date(r.order.time).toLocaleString()}</span></span>
+        <span>{#if !isHotOrder(r.order.value)}{orderFiat(r.order.value)} {r.order.value.currency} · {$t(methodKey(r.order.value.method) as any)}{#if r.order.value.sale_percent} · {$t("saleTag")} −{r.order.value.sale_percent}%{/if}{#if r.order.value.discount_percent || r.order.value.bundle_percent} · −{r.order.value.discount_percent || r.order.value.bundle_percent}%{/if}{#if r.order.value.discount_amount} · {r.order.value.discount_code} −{r.order.value.discount_amount}{/if}{#if r.order.value.ship_upgrade} · 🚀 {r.order.value.ship_upgrade}{/if}{#if r.order.value.gift_wrap} · 🎀 {$t("gwT")}{/if}{:else}{r.physical ? orderTotal(r.order.value.price_hot, r.order.value.quantity ?? 1, r.order.value.shipping_hot ?? "") : r.order.value.price_hot} HOT{/if}{#if r.physical} · × {r.order.value.quantity ?? 1}{/if}{#if r.order.value.choices?.length} · <b>{r.order.value.choices.join(" · ")}</b>{/if} · <span class="muted small">{new Date(r.order.time).toLocaleString()}</span></span>
         {#if r.physical && r.address}
           <details><summary class="small">{$t("shipTo")}</summary><pre class="small">{r.address}</pre></details>
         {/if}
+        {#if r.marks.cancelled}<b class="err">✕ {$t("evCancelledBuyer")}</b>{/if}
+        {#if r.marks.refunded}<span class="ok">↩ {fill($t("evRefunded"), `${(r.marks.refunded / 100).toFixed(2)} ${isHotOrder(r.order.value) ? "HOT" : r.order.value.currency}`)}</span>{/if}
         {#if r.delivered}
           {#if r.physical}
             <span class="ok">✓ {r.order.value.method === "cash" ? $t("handedOver") : $t("shipped")}</span>
-            {#if r.shipment && r.order.value.method !== "cash"}
-              <div class="small">{$t("trackingInfo")}: <b>{r.shipment.carrier}</b> {r.shipment.tracking}
-                {#if r.shipment.note}<div class="muted">{r.shipment.note}</div>{/if}</div>
-            {/if}
+            {#if r.order.value.method !== "cash"}{#each r.parcels as p}
+              <div class="small">📦 {$t("trackingInfo")}: <b>{p.carrier}</b> {p.tracking}
+                {#if p.note}<div class="muted">{p.note}</div>{/if}</div>
+            {/each}{/if}
           {:else}
             <span class="ok">{$t("ready")}</span>
-            <div><button class="btn" onclick={() => download(r)}>{$t("download")}</button></div>
+            <div class="dls">{#each r.files as f}<button class="btn" onclick={() => download(f)}>{$t("download")}{r.files.length > 1 || f.of > 1 ? `: ${f.file_name}` : ""}</button>{/each}</div>
+            {#if r.files.length && r.files.length < r.files[0].of}<span class="muted small">{fill($t("filesComing"), r.files[0].of - r.files.length)}</span>{/if}
           {/if}
           {#if r.reviewed}
             <span class="muted small">{$t("thanks")}</span>
@@ -157,7 +162,7 @@
               </div>
             </details>
           {/if}
-        {:else}
+        {:else if !r.marks.cancelled}
           <span class="muted">{r.order.value.method === "cash" ? $t("waitingPickup") : r.physical ? $t("waitingShip") : $t("waiting")}</span>
         {/if}
         {#if r.reported}
@@ -179,6 +184,7 @@
 {/if}
 
 <style>
+  .dls { display: flex; gap: 8px; flex-wrap: wrap; }
   .trow { display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
   .sm { padding: 6px 12px; font-size: 14px; min-height: 0; }
   .pics { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; } .pic { position: relative; } .pic img { width: 64px; height: 64px; object-fit: cover; border-radius: 10px; display: block; } .pic button { position: absolute; top: -6px; right: -6px; background: #fff; border-radius: 50%; width: 22px; height: 22px; line-height: 1; } .addpic { cursor: pointer; padding: 8px 12px; border: 1px dashed var(--line); border-radius: 10px; }

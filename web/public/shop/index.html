@@ -86,7 +86,7 @@ header{position:sticky}.top{position:relative}
 .cgroup{border:1px solid var(--line);border-radius:16px;padding:18px 22px;margin-top:22px}.cgroup h2 a{color:inherit}.ccols{display:grid;grid-template-columns:1.4fr 1fr;gap:28px}@media(max-width:800px){.ccols{grid-template-columns:1fr}}
 .cline{display:grid;grid-template-columns:96px 1fr auto;gap:14px;padding:12px 0;border-bottom:1px solid var(--line)}.cline:last-child{border-bottom:0}.cim{width:96px;height:96px;border-radius:12px;overflow:hidden;background:var(--card);display:block}.cim img{width:100%;height:100%;object-fit:cover}
 .cinfo{display:grid;gap:6px;align-content:start}.cinfo>a{color:var(--ink);text-decoration:none;font-weight:600}.crow{display:flex;gap:14px;align-items:center}.crow select{border:1px solid var(--line);border-radius:999px;padding:6px 12px;font:inherit}.linkbtn{background:none;border:0;padding:0;font:inherit;text-decoration:underline;cursor:pointer;color:var(--soft)}.cprice{font-weight:700;text-align:right}
-.cprice small{display:block;font-weight:400;margin-top:4px}.cside select{width:100%;font:inherit;border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:#fff}.csum{display:grid;gap:6px;font-size:15px}.csum>div{display:flex;justify-content:space-between}.csum [hidden]{display:none!important}
+.cprice small{display:block;font-weight:400;margin-top:4px}.cside select{width:100%;font:inherit;border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:#fff}.csum{display:grid;gap:6px;font-size:15px}.csum>div{display:flex;justify-content:space-between}.csum [hidden]{display:none!important}.xship[hidden]{display:none!important}.xwrap{justify-self:start}.dlone{display:block;margin:0 0 8px;overflow-wrap:anywhere}.setbox{border:1px solid var(--line);border-radius:12px;padding:12px;margin:8px 0;font-size:14px}.setrow{display:flex;gap:10px;flex-wrap:wrap;margin-top:8px}.setrow a{display:flex;gap:10px;align-items:center;color:inherit;text-decoration:none;flex:1 1 200px;min-width:0}.setrow img{width:56px;height:56px;object-fit:cover;border-radius:8px}.setrow small{display:block}
 .qhead{margin:22px 0 6px}.qhead h1{margin:0 0 10px}.qchips{display:flex;gap:8px;flex-wrap:wrap}.qchip{border:1px solid var(--line);background:#fff;border-radius:999px;padding:8px 14px;font:inherit;font-weight:600;cursor:pointer}.qchip[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
 .revhead{display:flex;align-items:baseline;gap:12px;margin-bottom:10px}.revhead .big{font-size:28px}.revp{display:block;margin-top:6px;font-size:13px;color:var(--soft)}.revmore{max-width:260px;margin-top:16px;background:none;cursor:pointer;font:inherit;font-weight:700}
 .klarna{margin:6px 0 0;font-size:14px;background:#ffeef5;color:#5a1a35;border-radius:10px;padding:8px 12px;width:100%}
@@ -251,6 +251,7 @@ footer.big{background:#1f3b33;color:#f3efe6;margin-top:56px}.fin{display:grid;gr
 </footer>
 
 <script src="/nav.js"></script>
+<script src="/shop/price.js"></script>
 <script>
 // Where the "Get the app" buttons point. The promo site's download section.
 const DOWNLOAD_URL = '/#sellers';
@@ -437,7 +438,7 @@ const fmtCur = (v, cur) => { try { return Number(v).toLocaleString(lang, {style:
 const show = (v, cur) => { const c = conv(v, cur); return c == null ? fmtCur(v, cur) : fmtCur(c, viewCur()); };
 // "≈ €41.20" next to a total that is charged in the shop's currency.
 const approx = (v, cur) => { const c = conv(v, cur); return c == null ? '' : '≈ ' + fmtCur(c, viewCur()); };
-fetch('/api/fx').then(r => r.json()).then(d => { if (d && d.rates && d.rates.USD) { FX = {rates: d.rates, cur: d.cur || ''}; if (d.c) state.cc = d.c; fillCurSel(); if (viewCur()) applyLang(); } }).catch(() => {});
+fetch('/api/fx').then(r => r.json()).then(d => { if (d && d.rates && d.rates.USD) { FX = {rates: d.rates, cur: d.cur || ''}; if (d.c) state.cc = d.c; fillCurSel(); if (viewCur() || (state.products || []).some(p => (p.store.sale_countries || []).length)) applyLang(); } }).catch(() => {});
 function fillCurSel() {
   const sel = $('#curSel'); if (!sel) return;
   const list = [...new Set([FX.cur, ...CURS].filter(Boolean))].filter(c => !FX.rates || FX.rates[c]);
@@ -457,6 +458,19 @@ const T7 = {
     video: 'Video', customNote: 'Bu dükkân özel sipariş alıyor: PeerCraft uygulamasından mesaj gönder.', bundleItems: '{n} ürün al, %{m} kazan', bundleAmount: '{n} harca, %{m} kazan'},
 };
 for (const l in T7) Object.assign(T[l], T7[l]);
+// Offers, faster shipping, gift wrap and order marks (big update 0.9).
+const T9 = {keys: ["upT", "upStd", "wrapQ", "cAmt", "cFree", "cEarly", "cEnded", "cUsed", "cSmall", "cLess", "freeOver", "freeMore", "setT", "cancelledT", "refundedT", "parcelN", "filesN", "payWhole"],
+  en: ["Shipping speed", "Standard", "Gift wrap", "Code applied: {n} off", "Code applied: free shipping", "This code starts on {d}.", "This code has ended.", "This code has been used up.", "This code needs items for at least {n}.", "The shop's own offer saves you more, so we used that one instead of the code.", "Free shipping when you buy for {n} or more", "Add {n} more to get free shipping.", "Buy these together and save {n}%", "Cancelled", "Refunded", "Parcel {n}", "{n} of {m} files are ready.", "This order is part of a basket. Please pay on the device where you ordered."],
+  tr: ["Kargo hızı", "Standart", "Hediye paketi", "Kod uygulandı: {n} indirim", "Kod uygulandı: kargo ücretsiz", "Bu kod {d} tarihinde başlıyor.", "Bu kodun süresi bitti.", "Bu kodun kullanım hakkı doldu.", "Bu kod için en az {n} tutarında ürün gerekiyor.", "Dükkânın kendi indirimi daha kazançlı, bu yüzden kod yerine onu uyguladık.", "{n} ve üzeri alışverişte kargo ücretsiz", "{n} daha ekle, kargo ücretsiz olsun.", "Birlikte al, %{n} kazan", "İptal edildi", "İade edildi", "{n}. paket", "{m} dosyadan {n} tanesi hazır.", "Bu sipariş bir sepetin parçası. Lütfen siparişi verdiğin cihazdan öde."],
+  de: ["Versandart", "Standard", "Geschenkverpackung", "Code angewendet: {n} Rabatt", "Code angewendet: kostenloser Versand", "Dieser Code gilt ab dem {d}.", "Dieser Code ist abgelaufen.", "Dieser Code wurde bereits aufgebraucht.", "Für diesen Code brauchst du Artikel für mindestens {n}.", "Das Angebot des Shops spart dir mehr, deshalb haben wir es statt des Codes verwendet.", "Kostenloser Versand ab {n}", "Noch {n} bis zum kostenlosen Versand.", "Zusammen kaufen und {n} % sparen", "Storniert", "Erstattet", "Paket {n}", "{n} von {m} Dateien sind bereit.", "Diese Bestellung gehört zu einem Warenkorb. Bitte bezahle auf dem Gerät, auf dem du bestellt hast."],
+  fr: ["Vitesse de livraison", "Standard", "Emballage cadeau", "Code appliqué : {n} de réduction", "Code appliqué : livraison gratuite", "Ce code commence le {d}.", "Ce code est terminé.", "Ce code a déjà été entièrement utilisé.", "Ce code demande au moins {n} d'articles.", "L'offre de la boutique est plus avantageuse : nous l'avons utilisée à la place du code.", "Livraison gratuite dès {n} d'achat", "Ajoutez {n} pour obtenir la livraison gratuite.", "Achetez ensemble et économisez {n} %", "Annulée", "Remboursé", "Colis {n}", "{n} fichiers sur {m} sont prêts.", "Cette commande fait partie d'un panier. Payez depuis l'appareil utilisé pour commander."],
+  es: ["Velocidad de envío", "Estándar", "Envoltorio de regalo", "Código aplicado: {n} de descuento", "Código aplicado: envío gratis", "Este código empieza el {d}.", "Este código ha terminado.", "Este código ya se ha agotado.", "Este código necesita artículos por al menos {n}.", "La oferta de la tienda te ahorra más, así que la usamos en lugar del código.", "Envío gratis a partir de {n}", "Añade {n} más para tener envío gratis.", "Cómpralos juntos y ahorra un {n} %", "Cancelado", "Reembolsado", "Paquete {n}", "{n} de {m} archivos están listos.", "Este pedido es parte de una cesta. Paga desde el dispositivo en el que hiciste el pedido."],
+  it: ["Velocità di spedizione", "Standard", "Confezione regalo", "Codice applicato: {n} di sconto", "Codice applicato: spedizione gratuita", "Questo codice inizia il {d}.", "Questo codice è scaduto.", "Questo codice è esaurito.", "Questo codice richiede articoli per almeno {n}.", "L'offerta del negozio ti fa risparmiare di più, quindi l'abbiamo usata al posto del codice.", "Spedizione gratuita da {n}", "Aggiungi {n} per avere la spedizione gratuita.", "Comprali insieme e risparmia il {n}%", "Annullato", "Rimborsato", "Pacco {n}", "{n} file su {m} sono pronti.", "Questo ordine fa parte di un carrello. Paga dal dispositivo con cui hai ordinato."],
+  pt: ["Velocidade de envio", "Normal", "Embrulho para presente", "Código aplicado: {n} de desconto", "Código aplicado: envio grátis", "Este código começa em {d}.", "Este código terminou.", "Este código já foi todo usado.", "Este código precisa de artigos de pelo menos {n}.", "A oferta da loja poupa mais, por isso usámos essa em vez do código.", "Envio grátis a partir de {n}", "Adicione mais {n} para ter envio grátis.", "Compre em conjunto e poupe {n}%", "Cancelado", "Reembolsado", "Encomenda {n}", "{n} de {m} ficheiros estão prontos.", "Este pedido faz parte de um cesto. Pague no dispositivo onde fez o pedido."],
+  nl: ["Verzendsnelheid", "Standaard", "Cadeauverpakking", "Code toegepast: {n} korting", "Code toegepast: gratis verzending", "Deze code begint op {d}.", "Deze code is verlopen.", "Deze code is opgebruikt.", "Voor deze code heb je artikelen van minstens {n} nodig.", "De aanbieding van de winkel levert meer op, dus die hebben we gebruikt in plaats van de code.", "Gratis verzending vanaf {n}", "Nog {n} erbij voor gratis verzending.", "Koop samen en bespaar {n}%", "Geannuleerd", "Terugbetaald", "Pakket {n}", "{n} van {m} bestanden zijn klaar.", "Deze bestelling hoort bij een winkelmand. Betaal op het apparaat waarop je hebt besteld."],
+  pl: ["Szybkość wysyłki", "Standardowa", "Pakowanie na prezent", "Kod zastosowany: {n} zniżki", "Kod zastosowany: darmowa wysyłka", "Ten kod zaczyna działać {d}.", "Ten kod już wygasł.", "Ten kod został już wykorzystany.", "Ten kod wymaga produktów za co najmniej {n}.", "Oferta sklepu daje większą zniżkę, więc użyliśmy jej zamiast kodu.", "Darmowa wysyłka od {n}", "Dodaj jeszcze {n}, aby mieć darmową wysyłkę.", "Kup razem i oszczędź {n}%", "Anulowane", "Zwrócono", "Paczka {n}", "Gotowe pliki: {n} z {m}.", "To zamówienie jest częścią koszyka. Zapłać na urządzeniu, na którym je złożono."],
+  ja: ["配送スピード", "通常", "ギフト包装", "コード適用：{n}引き", "コード適用：送料無料", "このコードは{d}から使えます。", "このコードは終了しました。", "このコードは使用上限に達しました。", "このコードは{n}以上の商品で使えます。", "ショップの割引のほうがお得なので、コードの代わりに適用しました。", "{n}以上のお買い上げで送料無料", "あと{n}で送料無料になります。", "一緒に買うと{n}%オフ", "キャンセル済み", "返金済み", "荷物{n}", "{m}件中{n}件のファイルが準備できました。", "この注文はカートの一部です。注文した端末でお支払いください。"]};
+for (const l in T9) if (l !== 'keys') T9.keys.forEach((k, i) => { T[l][k] = T9[l][i]; });
 // "Translate" on listings: done by the visitor's own browser (Chrome's built-in translator), free for everyone.
 const TR = {
   en: {trTo: 'Translate to {l}', trOrig: 'Show original', trWait: 'Translating…', trNote: 'Translated by your browser'},
@@ -680,7 +694,7 @@ function loadFilterData() {
 }
 const FKEYS = ['recipient', 'color', 'occasion', 'holiday', 'style', 'metal', 'scent', 'sizes', 'medium', 'pet', 'age', 'files'];
 const attrOf = p => { const x = AIDX && AIDX[p.id]; return x && x.s === p.store.id ? x.a : null; };
-const fPrice = p => { const v = Number(lowPrice(p)) * (1 - (saleOf(p.store) || 0) / 100); const c = conv(v, p.store.currency); return c == null ? v : c; };
+const fPrice = p => { const v = Number(lowPrice(p)) * (1 - saleFor(p) / 100); const c = conv(v, p.store.currency); return c == null ? v : c; };
 const fCur = () => viewCur() || ((state.products || [])[0] || {store: {}}).store.currency || 'USD';
 const PRICES = [['u25', 0, 25], ['25', 25, 50], ['50', 50, 100], ['o100', 100, Infinity]];
 const countryName = (cc, l) => { try { return new Intl.DisplayNames([l], {type: 'region'}).of(cc); } catch { return cc; } };
@@ -692,7 +706,7 @@ function applyF(list) {
   const f = state.f;
   return list.filter(p => {
     if (f.free && !(p.kind === 'physical' && p.price_fiat && Number(p.shipping_fiat || 0) === 0)) return false;
-    if (f.sale && !saleOf(p.store) && !itemSaleOf(p)) return false;
+    if (f.sale && !saleFor(p) && !itemSaleOf(p)) return false;
     if (f.pers && !p.personalization) return false;
     if (f.loc === 'mine' && !inCountry(p, state.cc)) return false;
     if (f.fmt && p.kind !== f.fmt) return false;
@@ -926,7 +940,9 @@ document.addEventListener('change', e => { if (e.target.name === 'gift') e.targe
 const PLACE_NAMES = {instagram: 'Instagram', facebook: 'Facebook', pinterest: 'Pinterest', tiktok: 'TikTok', youtube: 'YouTube'};
 const shopLinks = look => { const l = Object.entries((look && look.links) || {}).filter(([, v]) => /^https:\/\//.test(v)); return l.length ? `<p class="slinks"><span>${esc(t().shopLinks)}</span> ${l.map(([k, v]) => `<a href="${esc(v)}" target="_blank" rel="noopener noreferrer nofollow">${esc(PLACE_NAMES[k] || t().website)}</a>`).join(' · ')}</p>` : ''; };
 function favBtn(p) { const on = favs.has(p.id); return `<button class="fav" data-fav="${esc(p.id)}" aria-pressed="${on}" aria-label="${esc(t().favAdd)}"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-4.4-7.5-10.1A4.4 4.4 0 0 1 12 7.6a4.4 4.4 0 0 1 7.5 2.8c0 5.7-7.5 10.1-7.5 10.1z" fill="${on ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2"/></svg></button>`; }
-const saleOf = st => (st && st.sale_percent && !(st.sale_until && Date.now() > st.sale_until)) ? st.sale_percent : 0;
+// Shop sale for a visitor from `country` (default: theirs; '' = nothing is shipped).
+const saleOf = (st, country) => PcPrice.saleAt(st, country === undefined ? myCountry() : country);
+const saleFor = (p, country) => saleOf(p.store, p.kind === 'physical' ? country : '');
 // Sales on single listings (web/src/itemsale.js): the listing already has the lowered price,
 // this only knows the price before. Shown while the listing still costs what the sale set.
 let ISALE = {}, curProduct = null;
@@ -963,10 +979,10 @@ const choicePrice = (p, choices) => { const i = priceAt(p, choices); return i >=
 const unitPrice = (p, choices, answered) => { const base = choicePrice(p, choices), x = persCents(p, answered); return x && Number(base) ? ((Math.round(Number(base) * 100) + x) / 100).toFixed(2) : base; };
 const comboGone = (p, choices) => { if (p.price_fiat && !choicePrice(p, choices)) return true; const s = p.option_stock && p.option_stock.length ? comboAt(p, p.stock_on, choices) : -1; return s >= 0 && p.option_stock[s] === 0; };
 const varies = p => p.option_prices && new Set(p.option_prices.filter(Boolean).map(Number)).size > 1;
-function price(p, choices, answered) {
+function price(p, choices, answered, country) {
   const cur = p.store.currency || '', choice = priceAt(p, choices) >= 0 && !!choicePrice(p, choices), extra = v => ((Math.round(Number(v) * 100) + persCents(p, answered)) / 100).toFixed(2);
   if (p.price_fiat && cur) {
-    let base = extra(choice ? choicePrice(p, choices) : lowPrice(p)), sale = saleOf(p.store);
+    let base = extra(choice ? choicePrice(p, choices) : lowPrice(p)), sale = saleFor(p, country);
     const now = fiatTotal(base, 1, '', 0, sale), is = itemSaleOf(p);
     if (is) {
       base = extra(!is.wo ? is.was : choice ? choicePrice({...p, option_prices: is.wo, price_fiat: is.was}, choices) : lowPrice({option_prices: is.wo}));
@@ -1363,7 +1379,54 @@ const money = (v, cur) => { try { return Number(v).toLocaleString(lang, {style: 
 const cents = v => Math.round(Number(v || '0') * 100);
 // Shipping for this many items to this country: the country's own price, or the default one.
 const shipFor = (p, country, qty) => { const r = (p.ship_rates || []).find(x => x.country === country); const c = cents(r ? r.price : p.shipping_fiat) + cents(r ? r.extra : p.shipping_extra_fiat) * Math.max(0, qty - 1); return c ? (c / 100).toFixed(2) : '0'; };
-const bundleOf = (st, items, total) => Math.max(0, ...(st.bundles || []).filter(b => (b.min_items > 0 && items >= b.min_items) || (b.min_amount && cents(total) >= cents(b.min_amount))).map(b => b.percent));
+// What a code gives, or null when the shop has no such code (see web_code in the zome).
+async function askCode(p, code) { try { return await call('web_code', {product_id: p.id, code}); } catch { return null; } }
+// The line under the code box; returns true when the code can't be used.
+function codeSays(el, code, typed, q, cur) {
+  const T_ = t(), why = !typed ? '' : !code ? T_.codeBad : {early: T_.cEarly.replace('{d}', new Date(code.starts).toLocaleString(lang, {dateStyle: 'medium', timeStyle: 'short'})), ended: T_.cEnded, used: T_.cUsed, small: T_.cSmall.replace('{n}', money(code.min_total, cur))}[q.problem] || '';
+  if (el) el.textContent = why || (!code ? '' : q.offerWins ? T_.cLess : code.free_shipping ? T_.cFree : code.amount ? T_.cAmt.replace('{n}', money(code.amount, cur)) : T_.codeOk.replace('{n}', code.percent));
+  return why;
+}
+// Sums of a basket from one shop, the same way every computer checks them (price.js).
+const sumHtml = T_ => `<div class="csum"><div><span>${esc(T_.itemsT)}</span><span class="cItems"></span></div><div class="cDiscRow" hidden><span>${esc(T_.discT)}</span><span class="cDisc"></span></div><div class="cShipRow"><span>${esc(T_.shipping)}</span><span class="cShip"></span></div><div class="cUpRow" hidden><span class="cUpN"></span><span class="cUp"></span></div><div class="cWrapRow" hidden><span>${esc(T_.wrapQ)}</span><span class="cWrap"></span></div><div class="sum"><span>${T_.total}</span><b class="cTotal"></b></div></div><p class="shop cMore" style="margin:0" hidden></p>`;
+function showSums(f, q, cur, ships) {
+  const el = s => f.querySelector(s), c = PcPrice.cents, row = (r, v, on, txt) => { el(r).hidden = !on; el(v).textContent = txt; };
+  const items = q.lines.reduce((a, l) => a + PcPrice.off(c(l.items), l.sale), 0), disc = items - c(q.itemsNow), pct = q.lines[0].percent;
+  el('.cItems').textContent = money(PcPrice.text(items), cur);
+  row('.cDiscRow', '.cDisc', disc > 0, '−' + money(PcPrice.text(disc), cur) + (pct ? ` (${pct}%)` : ''));
+  row('.cShipRow', '.cShip', ships, Number(q.shipping) ? money(q.shipping, cur) : t().freeShip);
+  const up = (q.lines.find(l => l.upgrade) || {}).upgrade || '';
+  row('.cUpRow', '.cUp', !!up, money(q.upgrade, cur)); el('.cUpN').textContent = up;
+  row('.cWrapRow', '.cWrap', q.wrapped, Number(q.wrap) ? money(q.wrap, cur) : '✓');
+  el('.cTotal').textContent = money(q.total, cur) + (approx(q.total, cur) ? '  (' + approx(q.total, cur) + ')' : '');
+  const more = ships && Number(q.toFreeShipping) > 0 && Number(q.shipping) > 0;
+  el('.cMore').hidden = !more; el('.cMore').textContent = more ? t().freeMore.replace('{n}', money(q.toFreeShipping, cur)) : '';
+}
+// Faster shipping (depends on the country) and gift wrap.
+const extrasHtml = st => `<fieldset class="xship" hidden></fieldset>${st.gift_wrap_price ? `<label class="opt xwrap"><input type="checkbox" name="wrap"> 🎀 ${esc(t().wrapQ)} ${Number(st.gift_wrap_price) ? '(+' + money(st.gift_wrap_price, st.currency) + ')' : ''}</label>` : ''}`;
+function speedOf(f, st, country, units) {
+  const box = f.querySelector('.xship'); if (!box) return '';
+  const list = units ? PcPrice.upgradesFor(st, country) : [], key = JSON.stringify([list, units]);
+  if (box.dataset.key !== key) {
+    const was = (f.querySelector('[name=speed]:checked') || {}).value || '';
+    box.dataset.key = key; box.hidden = !list.length;
+    box.innerHTML = !list.length ? '' : `<legend>${esc(t().upT)}</legend>` + [{name: ''}, ...list].map(u => `<label class="opt"><input type="radio" name="speed" value="${esc(u.name)}" ${u.name === was ? 'checked' : ''}> ${u.name ? `${esc(u.name)} (+${money(PcPrice.text(PcPrice.cents(u.price) + PcPrice.cents(u.extra) * (units - 1)), st.currency)})` : esc(t().upStd)}</label>`).join('');
+    if (list.length && !box.querySelector(':checked')) box.querySelector('input').checked = true;
+  }
+  return (f.querySelector('[name=speed]:checked') || {}).value || '';
+}
+// The parts of an order that come from the basket sums (l = its line in the quote).
+const orderParts = (q, l) => ({discount_code: q.code, discount_amount: l.amount, basket_items: q.units, basket_total: q.items, basket_products: q.products, ship_upgrade: l.upgrade, ship_upgrade_fiat: l.upgradePrice, gift_wrap: l.wrap});
+// Offers of the shop shown on a listing: free shipping from an amount, and sets with this item.
+const freeOver = (st, country) => st.free_ship_over && (!(st.free_ship_countries || []).length || st.free_ship_countries.includes(country)) ? t().freeOver.replace('{n}', money(st.free_ship_over, st.currency)) : '';
+function setsHtml(p) {
+  const all = state.products || [];
+  return (p.store.sets || []).filter(s => s.products.includes(p.id)).map(s => {
+    const others = s.products.filter(x => x !== p.id).map(x => all.find(y => y.id === x));
+    if (!others.length || others.some(x => !x || !x.in_stock)) return '';
+    return `<div class="setbox"><b>${esc(t().setT.replace('{n}', s.percent))}</b><div class="setrow">${others.map(x => `<a href="#/p/${encodeURIComponent(x.id)}"><img alt="" data-img="${esc(x.id)}" hidden><span>${esc(x.title)}<small>${price(x)}</small></span></a>`).join('')}</div></div>`;
+  }).join('');
+}
 const COUNTRIES = 'AD AE AF AG AI AL AM AO AR AT AU AW AZ BA BB BD BE BF BG BH BI BJ BM BN BO BR BS BT BW BY BZ CA CD CF CG CH CI CL CM CN CO CR CU CV CY CZ DE DJ DK DM DO DZ EC EE EG ER ES ET FI FJ FO FR GA GB GD GE GH GI GL GM GN GQ GR GT GW GY HK HN HR HT HU ID IE IL IN IQ IR IS IT JM JO JP KE KG KH KM KN KR KW KY KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MG MK ML MM MN MO MR MT MU MV MW MX MY MZ NA NC NE NG NI NL NO NP NZ OM PA PE PF PG PH PK PL PR PS PT PY QA RE RO RS RU RW SA SB SC SD SE SG SI SK SL SM SN SO SR SS ST SV SY SZ TD TG TH TJ TL TM TN TO TR TT TW TZ UA UG US UY UZ VA VC VE VN VU WS XK YE ZA ZM ZW'.split(' ');
 const cname = c => { try { return new Intl.DisplayNames([lang], {type: 'region'}).of(c) || c; } catch { return c; } };
 const myCountry = () => { try { return localStorage.getItem('pc-country') || state.cc || ''; } catch { return state.cc || ''; } };
@@ -1392,6 +1455,7 @@ function buyArea(p) {
   const fav = favs.has(p.id) && (st.offers || []).find(o => o.kind === 'favorite');
   const offers = `${fav ? `<p class="offer">♥ ${esc(t().favOffer.replace('{n}', fav.percent))} <code>${esc(fav.code)}</code></p>` : ''}
     ${(st.bundles || []).length ? `<p class="shop" style="margin:0">${st.bundles.map(b => esc(b.min_items ? t().bundleItems.replace('{n}', b.min_items).replace('{m}', b.percent) : t().bundleAmount.replace('{n}', money(b.min_amount, st.currency)).replace('{m}', b.percent))).join(' · ')}</p>` : ''}
+    ${phys && freeOver(st, myCountry()) ? `<p class="shop" style="margin:0">🚚 ${esc(freeOver(st, myCountry()))}</p>` : ''}${setsHtml(p)}
     ${st.custom_orders ? `<p class="shop" style="margin:0">✎ ${esc(t().customNote)}</p>` : ''}`;
   const allowed = p.ships_to.length ? p.ships_to : COUNTRIES;
   const mc = myCountry();
@@ -1402,8 +1466,9 @@ function buyArea(p) {
     <fieldset><legend>${t().payBy}</legend>${ms.map((m, i) => `<label class="opt"><input type="radio" name="m" value="${m}" ${i ? '' : 'checked'}> ${t()[m]}</label>`).join('')}</fieldset>
     ${countrySel}
     ${p.store.has_discounts || (p.store.offers || []).length ? `<label><span>${t().code}</span><input type="text" name="dcode" maxlength="20" autocomplete="off" spellcheck="false" style="text-transform:uppercase;max-width:220px"></label><p class="shop" id="codeMsg" style="margin:0" aria-live="polite"></p>` : ''}
+    ${phys ? extrasHtml(st) : ''}
     <p class="shop" id="bundleMsg" style="margin:0" hidden></p><p class="msg" id="minMsg" hidden></p>
-    <div class="sum"><span>${t().total}<span id="shipNote">${phys && Number(p.shipping_fiat) ? ` (${t().shipping} ${money(p.shipping_fiat, p.store.currency)})` : ''}</span></span><b id="coTotal"></b></div>
+    ${sumHtml(t())}
     <div class="step" id="payStep"><h3>${t().step1}</h3><div class="payamt"><span>${esc(t().enterAmt)}</span><b class="amt"></b><button type="button" class="copyamt" data-copyamt="">${esc(t().copyAmt)}</button></div><a class="paylink" id="payLink" target="_blank" rel="noopener noreferrer"></a><p class="step1n">${t().step1note}</p><p class="prot" id="payProt"></p></div>
     <div class="step" id="pickStep" hidden><p>${esc(t().pickupAt.replace('{p}', p.store.pickup || ''))}</p><p class="prot">${t().protCash}</p></div>
     <div class="step"><h3>${t().step2}</h3>
@@ -1433,7 +1498,7 @@ async function goPay(codes) {
   try {
     const r = await fetch('/api/stripe/checkout', {method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify({codes})});
     const j = await r.json();
-    state.payFail = j.error === 'amount too small' ? 'small' : 'other';
+    state.payFail = j.error === 'amount too small' ? 'small' : j.error === 'basket incomplete' ? 'whole' : 'other';
     if (r.ok && j.url && /^https:\/\/checkout\.stripe\.com\//.test(j.url)) { location.href = j.url; return true; }
   } catch {}
   return false;
@@ -1478,13 +1543,12 @@ function wireCheckout(p) {
   const boxEl = i => f['pers' + (i || '')];
   const texts = () => boxesOf(p).map((x, i) => boxEl(i) && !persOf(x.prompt).file ? boxEl(i).value.trim() : '');
   const sent = () => sealable(p, texts(), files);
-  let pct = 0, checked = '', bundle = 0, below = false, belowMsg = '', basket = {items: 1, total: '0'};
+  let found = null, checked = '', codeWhy = '', below = false, belowMsg = '', q = null;
   const checkCode = async () => {
     if (!f.dcode) return;
     const c = f.dcode.value.trim().toUpperCase(); if (c === checked) return; checked = c;
-    pct = 0; const el = $('#codeMsg'); el.textContent = '';
-    if (c) { try { pct = Number(await call('web_discount', {product_id: p.id, code: c})) || 0; } catch { pct = 0; }
-      if (checked !== c) return; el.textContent = pct ? t().codeOk.replace('{n}', pct) : t().codeBad; }
+    found = null; $('#codeMsg').textContent = '';
+    if (c) { const d = await askCode(p, c); if (checked !== c) return; found = d; }
     update();
   };
   const update = () => {
@@ -1496,24 +1560,20 @@ function wireCheckout(p) {
     gone = choices.every((c, i) => c || !p.options[i].values.length) && comboGone(p, choices);
     $('#comboMsg').hidden = !gone; $('#buyNow').disabled = $('#addCart').disabled = gone;
     const country = f.country ? f.country.value : '';
-    const ship = phys && !pickup ? shipFor(p, country, qty) : '';
-    const items = fiatTotal(unitPrice(p, choices, answered), qty, '', 0, saleOf(p.store));
-    bundle = bundleOf(p.store, qty, items);
-    const usePct = Math.max(pct, bundle);
-    const total = fiatTotal(unitPrice(p, choices, answered), qty, ship, usePct, saleOf(p.store));
-    basket = {items: qty, total: items};
-    const bm = $('#bundleMsg'); if (bm) { bm.hidden = !(bundle && bundle > pct); bm.textContent = '✓ ' + t().bundleOk.replace('{n}', bundle); }
-    const mm = $('#minMsg'); below = !!p.store.min_order && Number(items) < Number(p.store.min_order);
+    q = PcPrice.quote(p.store, [{id: p.id, unit: unitPrice(p, choices, answered), qty, physical: phys, shipping: shipFor(p, country, qty)}],
+      {country, pickup, code: found, upgrade: speedOf(f, p.store, country, phys && !pickup ? qty : 0), wrap: !!(f.wrap && f.wrap.checked)});
+    const total = q.total, one = phys && !pickup ? country || undefined : '';
+    showSums(f, q, cur, phys && !pickup);
+    if (checked) codeWhy = codeSays($('#codeMsg'), found, checked, q, cur); else codeWhy = '';
+    const bm = $('#bundleMsg'); if (bm) { bm.hidden = !q.bundle; bm.textContent = '✓ ' + t().bundleOk.replace('{n}', q.bundle); }
+    const mm = $('#minMsg'); below = q.belowMin;
     belowMsg = below ? t().minNeed.replace('{n}', money(p.store.min_order, cur)) : '';
     if (!below && m === 'card' && state.sconn && state.sconn[p.store.id] === true && Number(total) < cardMin(cur)) { below = true; belowMsg = t().cardMin.replace('{n}', money(cardMin(cur), cur)); }
     if (!below && m === 'card' && stripeGone(p.store)) { below = true; belowMsg = t().cardGone; }
     if (mm) { mm.hidden = !below; mm.textContent = belowMsg; }
-    if ($('#shipNote')) $('#shipNote').textContent = phys && Number(ship) ? ` (${t().shipping} ${money(ship, cur)})` : '';
     const cb = $('#ctyBox'); if (cb) { cb.hidden = pickup; f.country.required = !pickup; }
-    if ($('#ppPrice')) $('#ppPrice').innerHTML = price(p, choices, answered);
-    $('#coTotal').textContent = money(total, cur) + (approx(total, cur) ? '  (' + approx(total, cur) + ')' : '');
+    if ($('#ppPrice')) $('#ppPrice').innerHTML = price(p, choices, answered, one);
     $('#payStep').hidden = pickup; $('#pickStep').hidden = !pickup;
-    if ($('#shipNote')) $('#shipNote').hidden = pickup;
     const ab = $('#addrBox'); if (ab) { ab.hidden = $('#giftWrap').hidden = pickup; f.address.required = !pickup; }
     f.note.required = !pickup; $('#noteLbl').textContent = pickup ? t().whenCome : t().payNote;
     const pb = $('#coPlace'); if (pb && !pb.disabled) pb.textContent = pickup ? t().placePickup : t().place;
@@ -1572,8 +1632,8 @@ function wireCheckout(p) {
     const bad = [...f.elements].filter(el => el.required).find(el => !el.value.trim() || !el.checkValidity());
     if (bad) { msg.textContent = t().err; msg.hidden = false; bad.focus(); return; }
     await checkCode();
-    if (f.dcode && f.dcode.value.trim() && !pct) { msg.textContent = t().codeBad; msg.hidden = false; f.dcode.focus(); return; }
     const qty = update();
+    if (codeWhy) { msg.textContent = codeWhy; msg.hidden = false; f.dcode.focus(); return; }
     if (below) { msg.textContent = belowMsg; msg.hidden = false; return; }
     const country = f.country && f.querySelector('[name=m]:checked').value !== 'cash' ? f.country.value : '';
     if (country) { try { localStorage.setItem('pc-country', country); } catch {} }
@@ -1583,9 +1643,9 @@ function wireCheckout(p) {
       await call('web_place_order', {_lang: lang,product_id: p.id, method: f.querySelector('[name=m]:checked').value, quantity: qty,
         pay_note: f.note.closest('label').hidden ? 'Stripe' : f.note.value.trim(), address: phys && f.querySelector('[name=m]:checked').value !== 'cash' ? addressOf(f) : '', email: f.email.value.trim(), code,
         choices: picked(), ...sent(),
-        discount_code: f.dcode && pct && pct >= bundle ? f.dcode.value.trim().toUpperCase() : '',
+        ...orderParts(q, q.lines[0]),
         country: phys && f.querySelector('[name=m]:checked').value !== 'cash' ? country : '',
-        basket: 'w' + code.slice(0, 16), basket_items: basket.items, basket_total: basket.total});
+        basket: 'w' + code.slice(0, 16)});
       const method = f.querySelector('[name=m]:checked').value;
       saveOrder({code, title: p.title, at: Date.now(), store: p.store.id, basket: 'w' + code.slice(0, 16)});
       if (method === 'card' && state.sconn && state.sconn[p.store.id]) { btn.textContent = t().toPay; if (await goPay([code])) return; }
@@ -1619,11 +1679,7 @@ function cartGroups() {
 const lineStale = l => { const o = l.p.options || []; return o.length !== l.choices.length || o.some((x, i) => x.values.length && !x.values.includes(l.choices[i])) || comboGone(l.p, l.choices) || boxesOf(l.p).some((x, i) => x.required && !lineOf(l).answered[i]); };
 const commonMethods = ls => ['card', 'paypal', 'cash'].filter(m => ls.every(l => webMethods(l.p).includes(m)));
 const commonCountries = ls => { const ph = ls.filter(l => physOf(l.p)); return COUNTRIES.filter(c => ph.every(l => !(l.p.ships_to || []).length || l.p.ships_to.includes(c))); };
-const itemsOf = (ls, sale) => (ls.reduce((a, l) => a + cents(fiatTotal(unitPrice(l.p, l.choices, lineOf(l).answered), lineUnits(l, l.p), '', 0, sale)), 0) / 100).toFixed(2);
 const unitsOf = ls => ls.reduce((a, l) => a + lineUnits(l, l.p), 0);
-const lineShip = (l, country, pickup) => physOf(l.p) && !pickup ? shipFor(l.p, country, l.qty) : '';
-const groupTotal = (ls, country, pct, pickup, sale) => (ls.reduce((a, l) => a + cents(fiatTotal(unitPrice(l.p, l.choices, lineOf(l).answered), lineUnits(l, l.p), lineShip(l, country, pickup), pct, sale)), 0) / 100).toFixed(2);
-const shipTotal = (ls, country, pickup) => (ls.reduce((a, l) => a + cents(lineShip(l, country, pickup)), 0) / 100).toFixed(2);
 
 function renderCart() {
   const main = $('#main'), T_ = t();
@@ -1648,7 +1704,7 @@ function cartGroupHtml(g, gi) {
       <div class="cinfo"><a href="#/p/${encodeURIComponent(l.p.id)}">${esc(l.p.title)}</a>${opts.length ? `<div class="shop">${opts.join(' · ')}</div>` : ''}${lineStale(l) ? `<div class="msg">${esc(T_.itemNew)}</div>` : ''}
         <div class="crow">${physOf(l.p) ? `<label><span class="sr">${esc(T_.qty)}</span><select data-cqty="${l.i}" aria-label="${esc(T_.qty)}">${Array.from({length: 10}, (_, i) => `<option ${i + 1 === l.qty ? 'selected' : ''}>${i + 1}</option>`).join('')}${l.qty > 10 ? `<option selected>${l.qty}</option>` : ''}</select></label>` : ''}
           <button class="linkbtn" data-cdel="${l.i}">${esc(T_.remove)}</button></div></div>
-      <div class="cprice">${money(fiatTotal(unitPrice(l.p, l.choices, lineOf(l).answered), lineUnits(l, l.p), '', 0, saleOf(l.p.store)), l.p.store.currency)}${lineUnits(l, l.p) > 1 ? `<small class="shop">${money(fiatTotal(unitPrice(l.p, l.choices, lineOf(l).answered), 1, '', 0, saleOf(l.p.store)), l.p.store.currency)} × ${l.qty}</small>` : ''}</div></div>`;
+      <div class="cprice">${money(fiatTotal(unitPrice(l.p, l.choices, lineOf(l).answered), lineUnits(l, l.p), '', 0, saleFor(l.p)), l.p.store.currency)}${lineUnits(l, l.p) > 1 ? `<small class="shop">${money(fiatTotal(unitPrice(l.p, l.choices, lineOf(l).answered), 1, '', 0, saleFor(l.p)), l.p.store.currency)} × ${l.qty}</small>` : ''}</div></div>`;
   }).join('');
   let pay;
   if (!ms.length) pay = `<p class="shop">${esc(T_.appOnly)}</p><a class="buy" href="${DOWNLOAD_URL}">${esc(T_.getApp || 'PeerCraft')}</a>`;
@@ -1657,7 +1713,8 @@ function cartGroupHtml(g, gi) {
     <fieldset><legend>${T_.payBy}</legend>${ms.map((m, i) => `<label class="opt"><input type="radio" name="m" value="${m}" ${i ? '' : 'checked'}> ${T_[m]}</label>`).join('')}</fieldset>
     ${phys ? `<label class="cty"><span>${T_.shipCountry}</span><select name="country" required><option value="">${esc(T_.chooseCountry)}</option>${cc.map(c => [c, cname(c)]).sort((a, b) => a[1].localeCompare(b[1])).map(([c, n]) => `<option value="${c}" ${c === mc ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></label>` : ''}
     ${st.has_discounts || (st.offers || []).length ? `<label><span>${T_.code}</span><input type="text" name="dcode" maxlength="20" autocomplete="off" spellcheck="false" style="text-transform:uppercase;max-width:220px"></label><p class="shop cmsg" style="margin:0" aria-live="polite"></p>` : ''}
-    <div class="csum"><div><span>${esc(T_.itemsT)}</span><span class="cItems"></span></div><div class="cDiscRow" hidden><span>${esc(T_.discT)}</span><span class="cDisc"></span></div><div class="cShipRow"><span>${esc(T_.shipping)}</span><span class="cShip"></span></div><div class="sum"><span>${T_.total}</span><b class="cTotal"></b></div></div>
+    ${phys ? extrasHtml(st) : ''}
+    ${sumHtml(T_)}
     <p class="msg cmin" hidden></p>
     <div class="step cpay"><h3>${T_.step1}</h3><div class="payamt"><span>${esc(t().enterAmt)}</span><b class="amt"></b><button type="button" class="copyamt" data-copyamt="">${esc(t().copyAmt)}</button></div><a class="paylink" target="_blank" rel="noopener noreferrer"></a><p class="step1n">${T_.step1note}</p><p class="prot"></p></div>
     <div class="step cpick" hidden><p>${esc(T_.pickupAt.replace('{p}', st.pickup || ''))}</p><p class="prot">${T_.protCash}</p></div>
@@ -1677,22 +1734,19 @@ function wireCartGroup(g, gi) {
   main.querySelectorAll('[data-cdel]').forEach(b => b.onclick = () => { cart.splice(Number(b.dataset.cdel), 1); cartSave(); renderCart(); });
   const f = $('#cco' + gi); if (!f) return;
   if (commonMethods(g.lines).includes('card')) klarnaNote(g.store.id, f.querySelector('fieldset'));
-  const st = g.store, cur = st.currency, sale = saleOf(st), first = g.lines[0].p;
-  let pct = 0, checked = '', bundle = 0, below = false, belowMsg = '';
+  const st = g.store, cur = st.currency, first = g.lines[0].p;
+  let found = null, checked = '', codeWhy = '', below = false, belowMsg = '';
   const q = s => f.querySelector(s);
   const update = () => {
     const m = (f.querySelector('[name=m]:checked') || {}).value, pickup = m === 'cash';
     const country = f.country ? f.country.value : '';
-    const items = itemsOf(g.lines, sale);
-    bundle = bundleOf(st, unitsOf(g.lines), items);
-    const use = Math.max(pct, bundle);
-    const ship = shipTotal(g.lines, country, pickup), total = groupTotal(g.lines, country, use, pickup, sale);
-    q('.cItems').textContent = money(items, cur);
-    const disc = (cents(items) + cents(ship) - cents(total)) / 100;
-    q('.cDiscRow').hidden = !(disc > 0); q('.cDisc').textContent = '−' + money(disc.toFixed(2), cur) + ` (${use}%)`;
-    q('.cShipRow').hidden = pickup || !g.lines.some(l => physOf(l.p)); q('.cShip').textContent = Number(ship) ? money(ship, cur) : t().freeShip;
-    q('.cTotal').textContent = money(total, cur) + (approx(total, cur) ? '  (' + approx(total, cur) + ')' : '');
-    below = !!st.min_order && Number(items) < Number(st.min_order);
+    const boxes = g.lines.filter(l => physOf(l.p)), ships = !pickup && boxes.length > 0;
+    const sums = PcPrice.quote(st, g.lines.map(l => ({id: l.p.id, unit: unitPrice(l.p, l.choices, lineOf(l).answered), qty: lineUnits(l, l.p), physical: physOf(l.p), shipping: physOf(l.p) ? shipFor(l.p, country, l.qty) : ''})),
+      {country, pickup, code: found, upgrade: speedOf(f, st, country, ships ? unitsOf(boxes) : 0), wrap: !!(f.wrap && f.wrap.checked)});
+    const total = sums.total;
+    showSums(f, sums, cur, ships);
+    codeWhy = checked ? codeSays(q('.cmsg'), found, checked, sums, cur) : '';
+    below = sums.belowMin;
     belowMsg = below ? t().minNeed.replace('{n}', money(st.min_order, cur)) : '';
     if (!below && m === 'card' && state.sconn && state.sconn[st.id] === true && Number(total) < cardMin(cur)) { below = true; belowMsg = t().cardMin.replace('{n}', money(cardMin(cur), cur)); }
     if (!below && m === 'card' && stripeGone(st)) { below = true; belowMsg = t().cardGone; }
@@ -1709,14 +1763,13 @@ function wireCartGroup(g, gi) {
     setAuto(q('.cpay'), auto || (m === 'card' && sitePay(st.card_link)), q('.cnoteLbl'), f.note);
     const sb = f.querySelector('button[type=submit]'); if (sb && !sb.disabled) sb.textContent = auto ? t().placePay : sb.dataset.lbl || (sb.dataset.lbl = sb.textContent);
     q('.cpay .prot').textContent = m === 'paypal' ? t().protPaypal : t().protCard;
-    return {pickup, country, items, use};
+    return {pickup, country, sums};
   };
   const checkCode = async () => {
     if (!f.dcode) return;
     const c = f.dcode.value.trim().toUpperCase(); if (c === checked) return; checked = c;
-    pct = 0; const el = q('.cmsg'); el.textContent = '';
-    if (c) { try { pct = Number(await call('web_discount', {product_id: first.id, code: c})) || 0; } catch { pct = 0; }
-      if (checked !== c) return; el.textContent = pct ? t().codeOk.replace('{n}', pct) : t().codeBad; }
+    found = null; q('.cmsg').textContent = '';
+    if (c) { const d = await askCode(first, c); if (checked !== c) return; found = d; }
     update();
   };
   const sb0 = f.querySelector('button[type=submit]'); if (sb0) sb0.dataset.lbl = sb0.textContent;
@@ -1731,25 +1784,24 @@ function wireCartGroup(g, gi) {
     const bad = [...f.elements].filter(el => el.required && !el.closest('[hidden]')).find(el => !el.value.trim() || !el.checkValidity());
     if (bad) { msg.textContent = t().err; msg.hidden = false; bad.focus(); return; }
     await checkCode();
-    if (f.dcode && f.dcode.value.trim() && !pct) { msg.textContent = t().codeBad; msg.hidden = false; f.dcode.focus(); return; }
-    const {pickup, country, items} = update();
+    const {pickup, country, sums} = update();
+    if (codeWhy) { msg.textContent = codeWhy; msg.hidden = false; f.dcode.focus(); return; }
     if (below) { msg.textContent = belowMsg; msg.hidden = false; return; }
     if (g.lines.some(lineStale)) { msg.textContent = t().itemNew; msg.hidden = false; return; }
     if (country) { try { localStorage.setItem('pc-country', country); } catch {} }
     const method = f.querySelector('[name=m]:checked').value;
-    const useCode = f.dcode && pct && pct >= bundle ? f.dcode.value.trim().toUpperCase() : '';
     const basket = 'w' + [...crypto.getRandomValues(new Uint8Array(8))].map(b => b.toString(16).padStart(2, '0')).join('');
     const btn = f.querySelector('button[type=submit]'); btn.disabled = true; btn.textContent = t().placing;
     const done = [];
     try {
-      for (const l of g.lines) {
+      for (const [li, l] of g.lines.entries()) {
         const code = [...crypto.getRandomValues(new Uint8Array(24))].map(b => b.toString(16).padStart(2, '0')).join('');
         const ph = physOf(l.p);
         await call('web_place_order', {_lang: lang, product_id: l.p.id, method, quantity: ph ? l.qty : 1,
           pay_note: f.note.closest('label').hidden ? 'Stripe' : f.note.value.trim(), address: ph && !pickup ? addressOf(f) : '', email: f.email.value.trim(), code,
-          choices: (l.p.options || []).map((_, i) => l.choices[i] || ''), discount_code: useCode,
+          choices: (l.p.options || []).map((_, i) => l.choices[i] || ''), ...orderParts(sums, sums.lines[li]),
           ...lineOf(l),
-          country: ph && !pickup ? country : '', basket, basket_items: unitsOf(g.lines), basket_total: items});
+          country: ph && !pickup ? country : '', basket});
         saveOrder({code, title: l.p.title, at: Date.now(), store: st.id, basket});
         done.push({code, title: l.p.title, l});
       }
@@ -1778,19 +1830,23 @@ async function renderOrder(code) {
   try { o = await call('web_order_status', code); } catch { o = null; }
   const box = main.querySelector('.order');
   if (!o) { box.innerHTML = `<div class="empty">${t().orderNotFound}</div>`; return; }
-  const stat = {placed: t().st_placed, shipped: t().st_shipped, delivered: t().st_delivered}[o.status] || o.status;
-  let ship = {}; try { ship = o.shipment ? JSON.parse(o.shipment) : {}; } catch {}
-  const total = fiatTotal(o.price_fiat, o.kind === 'physical' ? o.quantity : 1, o.shipping_fiat, o.discount_percent || o.bundle_percent || 0, o.sale_percent || 0);
+  const stat = o.cancelled ? t().cancelledT : {placed: t().st_placed, shipped: t().st_shipped, delivered: t().st_delivered}[o.status] || o.status;
+  const parcels = [o.shipment, ...(o.more_shipments || [])].filter(Boolean).map(x => { try { return JSON.parse(x); } catch { return {}; } });
+  const total = o.total_fiat, files = o.files || [];
   box.innerHTML = `<h1>${t().orderTitle}</h1>
-    <div class="stat ${o.status === 'placed' ? '' : 'ok'}">${esc(stat)}</div>
+    <div class="stat ${o.status === 'placed' || o.cancelled ? '' : 'ok'}">${esc(stat)}</div>
     <dl><dt></dt><dd><a href="#/p/${encodeURIComponent(o.product_id)}">${esc(o.title)}</a></dd>
       ${o.kind === 'physical' ? `<dt>${t().qty}</dt><dd>${o.quantity}</dd>` : ''}
       <dt>${t().total}</dt><dd>${money(total, o.currency)} · ${t()[o.method] || esc(o.method)}</dd>
+      ${o.refunded ? `<dt>${esc(t().refundedT)}</dt><dd>${money(o.refunded, o.currency)}</dd>` : ''}
+      ${o.ship_upgrade ? `<dt>${esc(t().upT)}</dt><dd>${esc(o.ship_upgrade)}</dd>` : ''}
+      ${o.gift_wrap ? `<dt>${esc(t().wrapQ)}</dt><dd>✓</dd>` : ''}
       <dt>${t().placed}</dt><dd>${new Date(o.placed_at / 1000).toLocaleString(lang)}</dd>
-      ${ship.carrier ? `<dt>${t().carrier}</dt><dd>${esc(ship.carrier)}</dd>` : ''}
+      ${parcels.map((ship, i) => `${parcels.length > 1 ? `<dt></dt><dd><b>📦 ${esc(t().parcelN.replace('{n}', i + 1))}</b></dd>` : ''}${ship.carrier ? `<dt>${t().carrier}</dt><dd>${esc(ship.carrier)}</dd>` : ''}
       ${ship.tracking ? `<dt>${t().tracking}</dt><dd>${esc(ship.tracking)}</dd>` : ''}
-      ${ship.note ? `<dt></dt><dd>${esc(ship.note)}</dd>` : ''}</dl>
-    ${o.status === 'delivered' ? `<button class="buy" id="dl">${t().download}</button>` : ''}
+      ${ship.note ? `<dt></dt><dd>${esc(ship.note)}</dd>` : ''}`).join('')}</dl>
+    ${files.length === 1 && o.files_of < 2 ? `<button class="buy" data-dl="${files[0].place}">${t().download}</button>` : files.map(x => `<button class="buy dlone" data-dl="${x.place}">⬇ ${esc(x.file_name)}</button>`).join('')}
+    ${files.length && files.length < o.files_of ? `<p class="shop">${esc(t().filesN.replace('{n}', files.length).replace('{m}', o.files_of))}</p>` : ''}
     <p class="keep">${t().keepLink}</p>
     <div id="sellerNote"></div>
     ${o.thanks_code ? `<p class="offer">🎁 ${esc(t().thanksOffer.replace('{n}', o.thanks_percent))} <code>${esc(o.thanks_code)}</code></p>` : ''}
@@ -1800,7 +1856,7 @@ async function renderOrder(code) {
       <label><span>${t().repMsg}</span><textarea name="msg" rows="4" maxlength="2000" required></textarea></label>
       <p class="msg" id="repMsgEl" role="alert" hidden></p>
       <button class="buy" type="submit">${t().repSend}</button></form>`}`;
-  if (o.method === 'card' && o.status === 'placed') orderPay(code, o, box);
+  if (o.method === 'card' && o.status === 'placed' && !o.cancelled) orderPay(code, o, box);
   sellerNote(code, o);
   const rb = $('#repBtn'), rf = $('#repForm');
   if (rb) rb.addEventListener('click', () => { rf.hidden = false; rb.hidden = true; rf.querySelector('input').focus(); });
@@ -1812,18 +1868,17 @@ async function renderOrder(code) {
     try { await call('web_report', {code, reason: rf.querySelector('[name=r]:checked').value, message: rf.msg.value.trim()}); renderOrder(code); }
     catch { m.textContent = t().repErr; m.hidden = false; btn.disabled = false; }
   });
-  const dl = $('#dl');
-  if (dl) dl.addEventListener('click', async () => {
+  box.querySelectorAll('[data-dl]').forEach(dl => dl.addEventListener('click', async () => {
     dl.disabled = true;
     try {
-      const f = await call('web_download', code);
+      const f = await call('web_download_file', {code, place: Number(dl.dataset.dl)});
       const bin = atob(f.data_base64), bytes = new Uint8Array(bin.length);
       for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
       const a = document.createElement('a');
       a.href = URL.createObjectURL(new Blob([bytes], {type: f.mime || 'application/octet-stream'}));
       a.download = f.file_name || 'download'; document.body.append(a); a.click(); a.remove();
     } catch {} dl.disabled = false;
-  });
+  }));
 }
 // What the shop wants to tell everyone who buys (set in the app, kept with the shop's look).
 async function sellerNote(code, o) {
@@ -1849,7 +1904,7 @@ async function orderPay(code, o, box) {
   // Just back from Stripe (?paid=1): the payment notice may still be on its way, so keep "waiting".
   if (!/[?&]paid=1/.test(location.search)) stat.textContent = t().unpaid;
   stat.insertAdjacentHTML('afterend', `<button class="buy" id="payNow" type="button">${esc(t().payNow)}</button><p class="msg" id="payNowMsg" role="alert" hidden></p>`);
-  const b = $('#payNow'), failed = () => { const m = $('#payNowMsg'), small = state.payFail === 'small'; b.hidden = small; m.textContent = small ? t().cardMinO.replace('{n}', money(cardMin(o.currency), o.currency)) : t().payErr; m.hidden = false; };
+  const b = $('#payNow'), failed = () => { const m = $('#payNowMsg'), small = state.payFail === 'small'; b.hidden = small; m.textContent = small ? t().cardMinO.replace('{n}', money(cardMin(o.currency), o.currency)) : state.payFail === 'whole' ? t().payWhole : t().payErr; m.hidden = false; };
   // Came here because the card page did not open: say why.
   if (state.payFail) { failed(); state.payFail = ''; }
   b.addEventListener('click', async () => {

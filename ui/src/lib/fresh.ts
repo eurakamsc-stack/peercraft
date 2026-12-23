@@ -21,6 +21,8 @@ export function freshStore(storeHash: ActionHash, s: Store) {
     name: s.name, description: s.description, logo: s.logo ?? "", tagline: s.tagline ?? "", location: s.location ?? "",
     announcement: s.announcement ?? "", policies: s.policies ?? "", sections: s.sections ?? [], pickup: s.pickup ?? "",
     vacation: !!s.vacation, vacation_note: s.vacation_note ?? "", sale_percent: sale, sale_until: sale ? s.sale_until ?? 0 : 0,
+    sale_from: s.sale_from ?? 0, sale_countries: s.sale_countries ?? [], free_ship_over: s.free_ship_over ?? "", free_ship_countries: s.free_ship_countries ?? [],
+    gift_wrap_price: s.gift_wrap_price ?? "", ship_upgrades: s.ship_upgrades ?? [], sets: (s.sets ?? []).map(x => ({ ...x, products: x.products.map(b64) })),
     has_banner: !!s.banner, currency: s.currency ?? "",
   }, banner: s.banner ?? "" });
 }

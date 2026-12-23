@@ -5,7 +5,7 @@ set -euo pipefail
 
 : "${BOOTSTRAP_URL:=https://node.peer-craft.com}"
 : "${RELAY_URL:=$BOOTSTRAP_URL}"
-: "${NETWORK_SEED:=PeerCraft-0.8.x}"
+: "${NETWORK_SEED:=PeerCraft-0.9.x}"
 : "${HAPP_PATH:=/happ/peercraft.happ}"
 # The apps' own hApp from the latest release: the node must run the very same file
 # to be on the same network (a hApp compiled elsewhere has a different DNA hash).
@@ -30,7 +30,7 @@ if [ -n "$HAPP_URL" ] && curl -fsSL --retry 3 -o /data/release.happ.new "$HAPP_U
   echo "[peercraft] using the released hApp from $HAPP_URL"
 fi
 [ -s /data/release.happ ] && HAPP_PATH=/data/release.happ
-# The apps' network is named after the release (0.8.3 -> PeerCraft-0.8.x). Take the name from the
+# The apps' network is named after the release (0.9.3 -> PeerCraft-0.9.x). Take the name from the
 # release itself: this file's setting can be up to an hour older than the hApp, and the node
 # would then sit alone on a network of its own.
 if [ -n "$HAPP_URL" ]; then
@@ -82,7 +82,7 @@ hc client call -p $ADMIN enable-app "$APP_ID" >/dev/null || true
 
 export HC_GW_ADMIN_WS_URL="ws://127.0.0.1:$ADMIN"
 export HC_GW_ALLOWED_APP_IDS="$APP_ID"
-export HC_GW_ALLOWED_FNS_peercraft="marketplace/web_list_products,marketplace/web_get_product,marketplace/web_product_image,marketplace/web_place_order,marketplace/web_order_status,marketplace/web_download,marketplace/web_report,marketplace/web_product_photo,marketplace/web_store_banner,marketplace/web_get_store,marketplace/web_discount,marketplace/web_product_video"
+export HC_GW_ALLOWED_FNS_peercraft="marketplace/web_list_products,marketplace/web_get_product,marketplace/web_product_image,marketplace/web_place_order,marketplace/web_order_status,marketplace/web_download,marketplace/web_report,marketplace/web_product_photo,marketplace/web_store_banner,marketplace/web_get_store,marketplace/web_discount,marketplace/web_code,marketplace/web_download_file,marketplace/web_product_video"
 export HC_GW_ADDRESS="${HC_GW_ADDRESS:-0.0.0.0}"
 export HC_GW_PORT="${HC_GW_PORT:-8090}"
 # The full shop list can take longer than the 10 s default (fetches from peers).

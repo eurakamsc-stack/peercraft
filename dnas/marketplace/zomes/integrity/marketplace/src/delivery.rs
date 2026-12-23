@@ -16,6 +16,11 @@ pub struct Delivery {
     /// The file, encrypted in the zome with the one-use key.
     #[serde(with = "serde_bytes")]
     pub ciphertext: Vec<u8>,
+    /// Which file this is (0, 1, ...) and how many the order gets. 0 of 0 for a parcel.
+    #[serde(default)]
+    pub place: u8,
+    #[serde(default)]
+    pub of: u8,
 }
 
 pub fn validate_create_delivery(
@@ -28,6 +33,9 @@ pub fn validate_create_delivery(
     }
     if order_record.action().author() != &delivery.buyer {
         return invalid("Delivery must go to the buyer of the order");
+    }
+    if delivery.of as usize > MAX_PRODUCT_FILES || (delivery.of > 0 && delivery.place >= delivery.of) {
+        return invalid("An order can get at most 5 files");
     }
     if delivery.nonce.len() != 24 || delivery.ciphertext.len() > MAX_FILE_BYTES + 16 {
         return invalid("Delivery is malformed or too large");

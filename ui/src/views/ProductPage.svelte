@@ -9,8 +9,10 @@
   import { showPrice, approxPrice, viewCur } from "../lib/fx";
   import RestockAsk from "./RestockAsk.svelte";
   import type { Api, Item, Method, Product, Review, Store } from "../lib/api";
-  import { b64, boxesOf, bundleFor, discountFor, fiatTotal, isPhysical, methodKey, methodsFor, offerOf, orderPrice, priceChoice, priceFor, priceRange, saleNow, sameHash, shippingFor, stockFor } from "../lib/api";
-  import { myCountry, rememberCountry, shipCountries } from "../lib/countries";
+  import { b64, boxesOf, fiatTotal, isPhysical, methodKey, methodsFor, offerOf, orderPrice, priceChoice, priceFor, priceRange, saleFor, sameHash, shippingFor, stockFor } from "../lib/api";
+  import { priceFields, quoteFor } from "../lib/quote";
+  import PriceBox from "./PriceBox.svelte";
+  import { countryName, myCountry, rememberCountry, shipCountries } from "../lib/countries";
   import { basketId } from "../lib/cart";
   import { favItems } from "../lib/favs";
   import { checkPayment, connectWallet, injected, isAddress, isTxHash, orderTotal, payWithWallet } from "../lib/eth";
@@ -62,7 +64,8 @@
   let address = $state("");
   let gift = $state(false), giftText = $state("");
   let stockLeft = $derived(stockFor(product.value, choices));
-  let sale = $derived(saleNow(store?.value));
+  let country = $state(myCountry());
+  let sale = $derived(saleFor(store?.value, product.value, country));
   let answers: string[] = $state([]);
   let files: BuyerFile[] = $state([]);
   let boxes = $derived(boxesOf(product.value));
@@ -76,7 +79,6 @@
   loadItemSales();
   let single = $derived($itemSale(product.key, product.value, priced));
   let vacation = $derived(!!store?.value.vacation);
-  let country = $state(myCountry());
   let countries = $derived(shipCountries(product.value.ships_to));
   $effect(() => { if (country && !countries.some(c => c.code === country)) country = ""; });
   let videos: string[] = $state([]);
@@ -102,17 +104,15 @@
   $effect(() => { if (!method || !methods.includes(method as Method)) method = methods[0] ?? ""; });
   let pickup = $derived(method === "cash");
   let shippingFiat = $derived(physical && !pickup ? shippingFor(product.value, country, qty) : "");
-  let code = $state("");
-  let codePct = $derived(method !== "hot" ? discountFor(store?.value, code) : 0);
-  // Items total after the sale: decides buy-more offers and the shop's minimum order.
-  let itemsTotal = $derived(product.value.price_fiat ? fiatTotal(unitFiat, physical ? qty : 1, "", 0, method !== "hot" ? sale : 0) : "0");
-  let bundle = $derived(method !== "hot" ? bundleFor(store?.value, physical ? qty : 1, itemsTotal) : 0);
-  // One discount per order: the code, or the buy-more offer when it is bigger.
-  let pct = $derived(Math.max(codePct, bundle));
-  let usesCode = $derived(codePct > 0 && codePct >= bundle);
-  let belowMin = $derived(method !== "hot" && !!store?.value.min_order && Number(itemsTotal) < Number(store.value.min_order));
+  let code = $state(""), upgrade = $state(""), wrap = $state(false);
+  // Card, PayPal and pickup: the sums with every offer of the shop (see lib/quote.ts).
+  let lines = $derived([{ p: product, qty: physical ? qty : 1, choices, answered }]);
+  let quote = $derived(store && method !== "hot" && product.value.price_fiat ? quoteFor(store.value, lines, { country, pickup, code, upgrade, wrap }) : null);
+  let belowMin = $derived(!!quote?.belowMin);
+  let sets = $derived((store?.value.sets ?? []).filter(s => s.products.some(x => sameHash(x, product.hash))));
+  const titleOf = (h: Uint8Array) => shopItems.find(x => sameHash(x.hash, h));
   let favOffer = $derived(!mine && $favItems.includes(product.key) ? offerOf(store?.value, "favorite") : null);
-  let fiat = $derived(product.value.price_fiat ? fiatTotal(unitFiat, physical ? qty : 1, shippingFiat, pct, method !== "hot" ? sale : 0) : "");
+  let fiat = $derived(quote?.total ?? "");
   let cur = $derived(store?.value.currency ?? "");
   let payNote = $state("");
   let shipOk = $derived(!physical || ((pickup || (address.trim().length > 5 && (method === "hot" || !!country))) && qty >= 1 && qty <= maxQty));
@@ -199,14 +199,14 @@
       const latest = await api.latestProduct(product.hash);
       const revision = latest!.signed_action.hashed.hash;
       const sent = { answers: boxes.map((_, i) => answers[i] ?? ""), files: $state.snapshot(files) as BuyerFile[] };
-      if (method !== "hot") {
+      if (quote) {
+        if (quote.code && (await api.codeProblem(product.hash, quote.code)) === "used") { msg = $t("cdUsed"); busy = false; return; }
         const o = {
           product_hash: revision, seller: product.author, price_hot: "", buyer_wallet: "", tx_hash: "",
           method, price_fiat: unitFiat, currency: cur, answered, pay_note: payNote.trim().slice(0, 300),
-          shipping_fiat: physical && !pickup ? shippingFiat : "", ship_country: physical && !pickup ? country : "",
+          ship_country: physical && !pickup ? country : "",
           choices: options.map((_, i) => choices[i]),
-          discount_code: usesCode ? code.trim().toUpperCase() : "", discount_percent: usesCode ? codePct : 0,
-          basket: basketId(), basket_items: physical ? qty : 1, basket_total: itemsTotal,
+          basket: basketId(), ...priceFields(quote, 0, lines),
         };
         if (physical && !pickup) rememberCountry(country);
         await api.placeOrder(physical ? { ...o, quantity: qty } : o, physical && !pickup ? withGift(address, gift, giftText) : null, sent);
@@ -316,6 +316,11 @@
       {#if choicesOk && notSold}<p class="muted small">{$t("comboNotSold")}</p>{:else if soldOut}<RestockAsk productId={product.key} {mine} />{/if}
       {#if favOffer}<p class="offer">♥ {fill($t("offerFav"), favOffer.percent)} <code>{favOffer.code}</code></p>{/if}
       {#if store?.value.bundles?.length}<p class="small muted">{store.value.bundles.map(b => b.min_items ? fill($t("bundleItems"), b.min_items, b.percent) : fill($t("bundleAmount"), `${b.min_amount} ${cur}`, b.percent)).join(" · ")}</p>{/if}
+      {#if store?.value.free_ship_over && physical && Number(shippingFiat)}<p class="small muted">🚚 {fill($t("fsLine"), money({ ...product.value, price_hot: "", price_fiat: store.value.free_ship_over }))}{store.value.free_ship_countries?.length ? ` (${store.value.free_ship_countries.map(countryName).join(", ")})` : ""}</p>{/if}
+      {#each sets as s}
+        <div class="setbox"><b>🧺 {fill($t("setLine"), s.name || $t("setT"), s.percent)}</b>
+          {#each s.products.filter(x => !sameHash(x, product.hash)).map(titleOf) as other}{#if other}<button class="link" onclick={() => open(other)}>+ {other.value.title}</button>{/if}{/each}</div>
+      {/each}
       {#if options.length && !choicesOk && methods.length}<p class="muted small">{$t("pickOptions")}</p>{/if}
       {#if !persOk && choicesOk}<p class="muted small">{$t("persNeeded")}</p>{/if}
       <button class="ghost wide" onclick={() => (asking = !asking)}>{$t("askSeller")}</button>
@@ -368,14 +373,8 @@
           <label>{$t("yourWallet")}<input bind:value={wallet} placeholder="0x…" spellcheck="false" /></label>
           <label>{$t("txId")}<input bind:value={tx} placeholder="0x…" spellcheck="false" /></label>
         {:else}
-          {#if store.value.discounts?.length || store.value.offers?.length}
-            <label>{$t("discountCode")}<input bind:value={code} maxlength="20" spellcheck="false" style="text-transform:uppercase" /></label>
-            {#if code.trim()}<p class="small" class:ok={codePct > 0} class:err={!codePct}>{codePct ? fill($t("codeApplied"), codePct) : $t("codeUnknown")}</p>{/if}
-          {/if}
-          {#if bundle && !usesCode}<p class="small ok">✓ {fill($t("bundleApplied"), bundle)}</p>{/if}
-          {#if belowMin}<p class="small err">{fill($t("minOrderNeed"), `${store.value.min_order} ${cur}`)}</p>{/if}
-          <div class="row"><span>{$t("amountDue")}:</span><code>{fiat} {cur}</code>
-            {#if physical}<span class="muted small">{qty} × {unitFiat}{sale ? ` − ${sale}%` : ""}{pct ? ` − ${pct}%` : ""}{pickup ? "" : ` + ${shippingFiat || "…"}`}</span>{/if}</div>
+          {#if quote}<PriceBox store={store.value} q={quote} {country} {physical} shipped={physical && !pickup} bind:code bind:upgrade bind:wrap />{/if}
+          <div class="row"><span>{$t("amountDue")}:</span><code>{fiat} {cur}</code></div>
           {#if pickup}
             <p>{fill($t("pickupStep"), store.value.pickup ?? "")}</p>
             <p class="small warn">🤝 {$t("protCash")}</p>
@@ -491,6 +490,7 @@
   .vac { background: var(--warnbg); border-radius: 12px; padding: 12px 14px; margin: 0 0 10px; }
   .vac p { margin: 4px 0 0; }
   .saleline { margin: 0; }
+  .setbox { border: 1px dashed var(--line); border-radius: 12px; padding: 10px 14px; display: grid; gap: 4px; justify-items: start; }
   .salepct { background: var(--okbg); color: var(--oktx); font-weight: 700; border-radius: 999px; padding: 2px 10px; font-size: 14px; }
   .now { color: var(--oktx); }
   .was { color: var(--soft); font-weight: 400; font-size: .7em; }

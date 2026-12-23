@@ -155,7 +155,7 @@
       <p class="muted">{$t("offersHelp")}</p>
       <ul class="offers">
         <li><span>{$t("shopSaleNow")}</span><b>{saleNow(store.value) ? `${saleNow(store.value)}%` + (store.value.sale_until ? ` · ${$t("until")} ${new Date(store.value.sale_until).toLocaleDateString()}` : "") : $t("notRunning")}</b></li>
-        {#each store.value.discounts ?? [] as d}<li><span><code>{d.code}</code></span><b>{d.percent}%</b></li>{/each}
+        {#each store.value.discounts ?? [] as d}<li><span><code>{d.code}</code></span><b>{d.free_shipping ? $t("freeShipping") : d.amount ? `${d.amount} ${store.value.currency ?? ""}` : `${d.percent}%`}</b></li>{/each}
         {#if !(store.value.discounts ?? []).length}<li><span>{$t("discountCodes")}</span><b>{$t("none")}</b></li>{/if}
       </ul>
     </div>

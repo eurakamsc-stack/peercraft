@@ -48,7 +48,8 @@ async function digest(s: string) {
 async function mediaMark(api: Api) {
   const s = await myShop(api);
   const list = s ? await api.productsForStore(s.hash) : [];
-  return list.flatMap(p => [...(p.value.more_photos ?? []), ...(p.value.videos ?? [])]).map(b64).join();
+  const files = await Promise.all(list.filter(p => p.value.kind === "digital").map(p => api.fileList(p.hash)));
+  return [...list.flatMap(p => [...(p.value.more_photos ?? []), ...(p.value.videos ?? [])]), ...files.flat().flatMap(f => f.hash ?? [])].map(b64).join();
 }
 
 async function tellSite() {
