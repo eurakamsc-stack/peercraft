@@ -99,7 +99,7 @@ footer .big{font-weight:800;font-size:clamp(60px,17.5vw,300px);letter-spacing:-.
 <div id="tech" class="panel" role="tabpanel" hidden></div>
 </main>
 <div class="cta"><b id="ctaB"></b><a class="btn" id="ctaA"></a></div>
-<footer><div class="big">PeerCraft</div><div class="foot"><span>Built on Holochain</span><a href="/help/" id="helpA">Help</a><a href="/terms/">Terms</a><a href="/privacy/">Privacy</a><span>© 2026 PeerCraft</span></div></footer>
+<footer><div class="big">PeerCraft</div><div class="foot"><span>Built on Holochain</span><a href="/help/" id="helpA">Help</a><a href="/ideas/">Ideas</a><a href="/terms/">Terms</a><a href="/privacy/">Privacy</a><span>© 2026 PeerCraft</span></div></footer>
 <script src="/nav.js"></script>
 <script>
 const F=__DATA__;

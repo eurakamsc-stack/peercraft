@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>What is missing? · PeerCraft</title>
+<meta name="description" content="Tell us what you would like to see on PeerCraft. What sellers and buyers ask for decides what we build next.">
+<meta property="og:title" content="What is missing on PeerCraft?"><meta property="og:image" content="https://peer-craft.com/img/og.jpg">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="canonical" href="https://peer-craft.com/ideas/">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;800&display=swap">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"Inter Tight",system-ui,sans-serif;background:#111;color:#ececec;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+a{color:inherit}
+:focus-visible{outline:2px solid #ff3d7f;outline-offset:3px}
+[hidden]{display:none!important}
+.head{background:#fff;color:#111;padding-bottom:clamp(48px,6vw,90px)}
+.in{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(30px,5vw,90px);padding:clamp(30px,4.5vw,70px) 3.4vw 0;align-items:start}
+h1{font-weight:600;font-size:clamp(44px,6.4vw,104px);line-height:.96;letter-spacing:-.045em}
+.lead{color:#5f5f5f;font-size:19px;line-height:1.5;margin-top:24px;max-width:36ch}
+form,.done{background:#ff5b1f;color:#111;border-radius:24px;padding:clamp(22px,2.6vw,38px)}
+label,legend{font-weight:600;font-size:18px;display:block;margin-bottom:10px}fieldset{border:0;margin-bottom:24px}
+.who{display:flex;flex-wrap:wrap;gap:8px}.who label{margin:0;font-size:16px;cursor:pointer;position:relative}
+.who input{position:absolute;opacity:0;inset:0;width:100%;height:100%;cursor:pointer}
+.who span{display:block;border:2px solid #111;border-radius:99px;padding:10px 18px}.who input:checked+span{background:#111;color:#fff}
+.who input:focus-visible+span{outline:2px solid #fff;outline-offset:2px}
+textarea,input[type=email]{width:100%;font:inherit;font-size:18px;line-height:1.45;border:0;border-radius:14px;padding:16px 18px;background:#fff;color:#111}
+textarea{min-height:170px;resize:vertical;margin-bottom:24px}
+::placeholder{color:#767676}
+.small{font-size:15px;line-height:1.45;margin-top:10px}
+.btn{font:inherit;font-weight:600;font-size:17px;border:0;border-radius:99px;padding:16px 30px;background:#111;color:#fff;cursor:pointer;margin-top:22px;text-decoration:none;display:inline-block}
+.btn:disabled{opacity:.6}
+.err{background:#111;color:#fff;border-radius:12px;padding:12px 16px;margin-top:18px;font-size:16px}
+.done h2{font-weight:800;font-size:clamp(38px,4.6vw,72px);letter-spacing:-.045em;line-height:.95}.done p{font-size:19px;line-height:1.5;margin-top:18px;max-width:34ch}
+.next{padding:clamp(60px,8vw,120px) 3.4vw}
+.next ul{list-style:none;border-top:1px solid #2a2a2a}
+.next li{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:14px 40px;align-items:center;border-bottom:1px solid #2a2a2a;padding:26px 0}
+.next b{font-weight:800;font-size:clamp(28px,4.4vw,68px);letter-spacing:-.045em;line-height:1}.next span{color:#b5b5b5;font-size:18px;line-height:1.5}
+footer{padding:0 3.4vw 26px}
+.foot{display:flex;gap:16px 28px;flex-wrap:wrap;border-top:1px solid #2a2a2a;padding-top:22px;font-size:14px;color:#a0a0a0}.foot a{text-decoration:none}.foot span:last-child{margin-left:auto}
+@media (max-width:860px){.in{grid-template-columns:1fr}.in,.next,footer{padding-left:18px;padding-right:18px}.next li{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="head">
+<header id="pchead"></header>
+<main class="in">
+  <div><h1 data-t="h"></h1><p class="lead" data-t="lead"></p></div>
+  <form id="f" novalidate>
+    <fieldset><legend data-t="who"></legend><div class="who">
+      <label><input type="radio" name="who" value="seller"><span data-t="w1"></span></label>
+      <label><input type="radio" name="who" value="buyer"><span data-t="w2"></span></label>
+      <label><input type="radio" name="who" value="other" checked><span data-t="w3"></span></label></div></fieldset>
+    <label for="tx" data-t="q"></label>
+    <textarea id="tx" name="text" maxlength="2000" required></textarea>
+    <label for="em" data-t="em"></label>
+    <input id="em" name="email" type="email" autocomplete="email" maxlength="120">
+    <p class="small" data-t="emN"></p>
+    <p class="err" id="err" role="alert" hidden></p>
+    <button class="btn" data-t="send"></button>
+  </form>
+  <div class="done" id="done" tabindex="-1" hidden><h2 data-t="dH"></h2><p data-t="dP"></p><button class="btn" type="button" id="more" data-t="more"></button></div>
+</main>
+</div>
+<section class="next"><ul id="next"></ul></section>
+<footer><div class="foot"><a href="/help/" data-t="help"></a><a href="/terms/" data-t="terms"></a><a href="/privacy/" data-t="priv"></a><span>© 2026 PeerCraft</span></div></footer>
+<script src="/nav.js"></script>
+<script>
+const T={
+en:{t:"What is missing?",h:"What is missing?",lead:"Tell us what you would like PeerCraft to do. What you ask for decides what we build next.",
+who:"You are",w1:"A seller",w2:"A buyer",w3:"Just looking",q:"What would you like to see?",ph:"For example: I want to print all my shipping labels at once.",
+em:"Your e-mail (optional)",emN:"Only if you want an answer. We use it for nothing else.",send:"Send",sending:"Sending…",
+eT:"Please write a few words first.",eE:"This e-mail address does not look right.",eS:"You have sent several ideas already. Please try again in an hour.",eX:"It could not be sent. Please try again.",
+dH:"Got it. Thank you!",dP:"Your idea is on our list.",more:"Send another idea",help:"Help",terms:"Terms",priv:"Privacy",
+next:[["We read every idea","All of them go on one list."],["Most wanted first","What many people ask for is built before the rest."],["Few, bigger updates","We collect ideas and release them together, so your app does not keep changing."]]},
+fr:{t:"Que manque-t-il ?",h:"Que manque-t-il ?",lead:"Dites-nous ce que vous aimeriez trouver sur PeerCraft. Vos demandes décident de la suite.",
+who:"Vous êtes",w1:"Vendeur",w2:"Acheteur",w3:"Simple visiteur",q:"Qu'aimeriez-vous voir ?",ph:"Par exemple : je voudrais imprimer toutes mes étiquettes d'envoi en une fois.",
+em:"Votre e-mail (facultatif)",emN:"Seulement si vous voulez une réponse. Il ne sert à rien d'autre.",send:"Envoyer",sending:"Envoi…",
+eT:"Écrivez d'abord quelques mots.",eE:"Cette adresse e-mail semble incorrecte.",eS:"Vous avez déjà envoyé plusieurs idées. Réessayez dans une heure.",eX:"L'envoi a échoué. Veuillez réessayer.",
+dH:"Bien reçu. Merci !",dP:"Votre idée est sur notre liste.",more:"Envoyer une autre idée",help:"Aide",terms:"Conditions",priv:"Confidentialité",
+next:[["Nous lisons chaque idée","Toutes vont dans une seule liste."],["Le plus demandé d'abord","Ce que beaucoup de gens demandent passe avant le reste."],["Peu de mises à jour","Nous regroupons les idées pour que votre application ne change pas sans arrêt."]]},
+tr:{t:"Ne eksik?",h:"Sence ne eksik?",lead:"PeerCraft'ta ne olsun istersin, bize yaz. Sırada ne yapacağımıza senin isteklerin karar verir.",
+who:"Sen kimsin?",w1:"Satıcıyım",w2:"Alıcıyım",w3:"Sadece bakıyorum",q:"Ne olsun istersin?",ph:"Örneğin: Bütün kargo etiketlerimi tek seferde yazdırmak istiyorum.",
+em:"E-postan (isteğe bağlı)",emN:"Sadece cevap istiyorsan yaz. Başka hiçbir şey için kullanmayız.",send:"Gönder",sending:"Gönderiliyor…",
+eT:"Önce birkaç kelime yaz.",eE:"E-posta adresi doğru görünmüyor.",eS:"Birkaç istek gönderdin bile. Bir saat sonra tekrar dene.",eX:"Gönderilemedi. Tekrar dener misin?",
+dH:"Aldık. Teşekkürler!",dP:"İsteğin listemize girdi.",more:"Bir istek daha yaz",help:"Yardım",terms:"Şartlar",priv:"Gizlilik",
+next:[["Her isteği okuyoruz","Hepsi tek bir listede toplanır."],["En çok istenen önce","Çok kişinin istediği şey diğerlerinden önce yapılır."],["Az ve toplu güncelleme","İstekleri biriktirip birlikte çıkarırız. Uygulaman sürekli değişmez."]]}};
+let lang="en",bad="";
+const $=i=>document.getElementById(i),f=$("f");
+function err(k){bad=k;$("err").hidden=!k;$("err").textContent=k?T[lang][k]:""}
+function paint(){const t=T[lang];document.documentElement.lang=lang;document.title=t.t+" · PeerCraft";
+ document.querySelectorAll("[data-t]").forEach(e=>{e.textContent=t[e.dataset.t]});
+ $("tx").placeholder=t.ph;err(bad);
+ $("next").replaceChildren(...t.next.map(([b,s])=>{const l=document.createElement("li"),x=document.createElement("b"),y=document.createElement("span");x.textContent=b;y.textContent=s;l.append(x,y);return l}))}
+f.addEventListener("submit",async e=>{e.preventDefault();err("");
+ const text=$("tx").value.trim(),email=$("em").value.trim(),b=f.querySelector("button");
+ if(text.length<5){err("eT");$("tx").focus();return}
+ if(email&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){err("eE");$("em").focus();return}
+ b.disabled=true;b.textContent=T[lang].sending;
+ try{const r=await fetch("/api/ideas",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({text,email,who:new FormData(f).get("who"),lang})});
+  if(r.ok){f.hidden=true;$("done").hidden=false;$("done").focus({preventScroll:true});$("tx").value=""}
+  else err({400:email?"eE":"eT",429:"eS"}[r.status]||"eX")}
+ catch(x){err("eX")}
+ b.disabled=false;b.textContent=T[lang].send});
+$("more").addEventListener("click",()=>{$("done").hidden=true;f.hidden=false;$("tx").focus()});
+const from=new URLSearchParams(location.search).get("who"),pre=from&&f.querySelector('[name=who][value="'+(/^(seller|buyer)$/.test(from)?from:"other")+'"]');if(pre)pre.checked=true;
+pcHeader($("pchead"),"",l=>{lang=T[l]?l:"en";paint()});
+</script>
+<script src="/visit.js" defer></script>
+</body>
+</html>

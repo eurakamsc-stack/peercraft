@@ -24,6 +24,7 @@ import { noteVisit, ownerVisits } from "./visits.js";
 import { noteShopView, shopStats, statsPreflight } from "./shopstats.js";
 import { productFeed } from "./feed.js";
 import { founderJoin, founderSeats, ownerFounders } from "./founders.js";
+import { ownerIdeas, sendIdea } from "./ideas.js";
 import { checkout, connectBegin, connectCallback, connectPreflight, connectStatus, connectStop, connectWebhook, paidOrders, paidStatus } from "./stripeconnect.js";
 import { seoPage, productImage, sitemap } from "./seo.js";
 //  /api/member/<shop>, /api/stripe-webhook, /api/owner
@@ -301,6 +302,8 @@ export default {
     if (url.pathname === "/api/owner/moves") return ownerMoves(env, request, r => checkOwner(env, r));
     if (url.pathname === "/api/founders/seats" && request.method === "GET") return founderSeats(env);
     if (url.pathname === "/api/founders" && request.method === "POST") return founderJoin(env, request);
+    if (url.pathname === "/api/ideas" && request.method === "POST") return sendIdea(env, request);
+    if (url.pathname === "/api/owner/ideas") return ownerIdeas(env, request, r => checkOwner(env, r));
     if (url.pathname.startsWith("/api/ai/") && request.method === "OPTIONS") return aiPreflight();
     if (url.pathname.startsWith("/api/notify/") && request.method === "OPTIONS") return mailPreflight();
     if (url.pathname === "/api/notify/start" && request.method === "POST") return notifyStart(env, request, id => storeExists(env, id), url.origin);

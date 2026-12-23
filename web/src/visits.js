@@ -10,7 +10,7 @@ const KNOWN = [[/^peercraft$/, "PeerCraft"], [/(^|\.)google\./, "Google"], [/(^|
   [/^t\.co$|(^|\.)(x|twitter)\.com$|^twitter$|^x$/, "X"], [/(^|\.)pinterest\.|^pin\.it$|^pinterest$/, "Pinterest"], [/(^|\.)tiktok\.com$|^tiktok$/, "TikTok"], [/(^|\.)(youtube\.com|youtu\.be)$|^youtube$/, "YouTube"],
   [/(^|\.)reddit\.com$|^reddit$/, "Reddit"], [/(^|\.)bing\.com$/, "Bing"], [/(^|\.)duckduckgo\.com$/, "DuckDuckGo"], [/(^|\.)yahoo\./, "Yahoo"], [/(^|\.)yandex\./, "Yandex"], [/(^|\.)(chatgpt|openai)\.com$/, "ChatGPT"], [/(^|\.)claude\.ai$/, "Claude"],
   [/(^|\.)linkedin\.com$|^lnkd\.in$/, "LinkedIn"], [/(^|\.)mail\.|^outlook\.|email/, "E-posta"]];
-const PAGES = [[/^\/shop\/?$/, "shop"], [/^\/shop\/p\//, "product"], [/^\/shop\/s\//, "store"], [/^\/shop\/c\//, "category"], [/^\/(pricing|faq|help|terms|privacy)\/?$/, null], [/^\/(index\.html)?$/, "home"]];
+const PAGES = [[/^\/shop\/?$/, "shop"], [/^\/shop\/p\//, "product"], [/^\/shop\/s\//, "store"], [/^\/shop\/c\//, "category"], [/^\/(pricing|faq|help|ideas|terms|privacy)\/?$/, null], [/^\/(index\.html)?$/, "home"]];
 const ROWS_PER_DAY = 1500;
 const json = (v, status = 200) =>
   new Response(JSON.stringify(v), { status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });

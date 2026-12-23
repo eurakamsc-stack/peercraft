@@ -99,7 +99,7 @@ footer{padding:20px 3.4vw 26px;overflow:hidden}
 <section id="setup" style="padding-top:0"><h2 data-t="hS"></h2><div id="rowsS"></div></section>
 <section class="good"><h2 data-t="hK"></h2><ul id="know"></ul></section>
 <section class="ask"><h2 data-t="hQ"></h2><div><p data-t="q"></p><a class="btn w" href="mailto:info@aillo.ca?subject=PeerCraft" data-t="qb"></a></div></section>
-<footer><div class="foot"><span>© 2026 PeerCraft</span><a href="/faq/#sellers" id="fq"></a><a href="/terms/">Terms</a><a href="/privacy/">Privacy</a></div></footer>
+<footer><div class="foot"><span>© 2026 PeerCraft</span><a href="/faq/#sellers" id="fq"></a><a href="/ideas/" id="idA"></a><a href="/terms/">Terms</a><a href="/privacy/">Privacy</a></div></footer>
 <script src="/nav.js"></script>
 <script>
 // Sent to accepted sellers (invitation e-mail on the owner page). English, French and Turkish.
@@ -395,6 +395,7 @@ function paint(){const t=T[lang];document.documentElement.lang=lang;document.tit
  document.getElementById("rowsS").replaceChildren(...t.st.map((s,i)=>row(i+4,s,shot(i===0?1:i+1,s[0]))));
  document.getElementById("know").replaceChildren(...t.k.map(([b,s])=>el("li","",el("b","",b),el("span","",s))));
  document.getElementById("fq").textContent={en:"Questions",fr:"Questions",tr:"Sorular"}[lang];
+ document.getElementById("idA").textContent={en:"What is missing?",fr:"Que manque-t-il ?",tr:"Sence ne eksik?"}[lang];
 }
 document.getElementById("swap").addEventListener("click",()=>{os=os==="mac"?"win":"mac";paint()});
 pcHeader(document.getElementById("pchead"),"m7",l=>{lang=T[l]?l:"en";paint()});

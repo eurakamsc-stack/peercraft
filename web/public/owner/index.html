@@ -53,7 +53,7 @@ nav button.on{background:#3a2419;color:#ff9a6e;border-color:#d9501f}.logo{color:
   <p class="muted small">Bu bilgisayar şifreni hatırlar, bir dahaki sefere tekrar yazman gerekmez. Bu sayfa sadece senin için; başka kimseyle paylaşma.</p>
 </div>
 <div id="out" hidden>
-<nav id="nav"><button data-p="home">Genel bakış</button><button data-p="shops">Dükkânlar</button><button data-p="founders">Kurucu satıcılar<i id="nf"></i></button><button data-p="visits">Ziyaretçiler</button><button data-p="downloads">İndirmeler</button><button data-p="plans">Üyelik ve taşıma<i id="nm"></i></button></nav>
+<nav id="nav"><button data-p="home">Genel bakış</button><button data-p="shops">Dükkânlar</button><button data-p="founders">Kurucu satıcılar<i id="nf"></i></button><button data-p="ideas">İstekler<i id="ni"></i></button><button data-p="visits">Ziyaretçiler</button><button data-p="downloads">İndirmeler</button><button data-p="plans">Üyelik ve taşıma<i id="nm"></i></button></nav>
 <section id="p-home">
   <div class="state" id="state"></div>
   <div class="tiles" id="tiles"></div>
@@ -70,6 +70,11 @@ nav button.on{background:#3a2419;color:#ff9a6e;border-color:#d9501f}.logo{color:
   <div class="card kpis" id="fk"></div>
   <div class="card"><table><thead><tr><th>Ad</th><th>E-posta</th><th>Kategori</th><th>Dükkân / Instagram</th><th>Tarih</th><th>Durum</th><th></th></tr></thead><tbody id="frows"></tbody></table>
   <p class="muted" style="font-size:13px">"Davet e-postası" kendi e-posta programını açar; uygulama bağlantısı içinde hazır yazılıdır, sen gönderirsin.</p></div>
+</section>
+<section id="p-ideas" hidden>
+  <div class="card kpis" id="ik"></div>
+  <div class="card"><table><thead><tr><th>İstek</th><th>Kimden</th><th>Tarih</th><th>Durum</th><th></th></tr></thead><tbody id="irows"></tbody></table>
+  <p class="muted" style="font-size:13px"><a href="/ideas/" target="_blank">peer-craft.com/ideas</a> sayfasından gelenler. Sitede görünmezler.</p></div>
 </section>
 <section id="p-visits" hidden>
   <div class="card"><div class="kpis" id="vk"></div>
@@ -118,7 +123,7 @@ function show(j) {
     <td>${r.status === 'free' ? `<button data-a="unfree" data-s="${esc(r.id)}">Ücretsizi kaldır</button>` : `<button data-a="free" data-s="${esc(r.id)}">Ücretsiz yap</button>`}
     <button data-a="extend" data-n="30" data-s="${esc(r.id)}">+30 gün</button><button data-a="extend" data-n="365" data-s="${esc(r.id)}">+1 yıl</button></td></tr>`).join('') || '<tr><td colspan="6" class="muted">Henüz mağaza yok.</td></tr>';
 }
-async function load() { try { const [a, f, m, l, o, v] = await Promise.all([api(), fapi(), mapi(), get('downloads'), get('overview'), get('visits').catch(() => null)]); show(a); fshow(f); mshow(m); dshow(l); vshow(v); home(o, l, v); } catch (e) { $('#err').textContent = e.message === 'wrong key' ? 'Şifre yanlış' : e.message; $('#login').hidden = false; } }
+async function load() { try { const [a, f, m, l, o, v] = await Promise.all([api(), fapi(), mapi(), get('downloads'), get('overview'), get('visits').catch(() => null)]); iapi().then(ishow).catch(() => {}); show(a); fshow(f); mshow(m); dshow(l); vshow(v); home(o, l, v); } catch (e) { $('#err').textContent = e.message === 'wrong key' ? 'Şifre yanlış' : e.message; $('#login').hidden = false; } }
 $('#go').onclick = () => { key = $('#key').value.trim(); localStorage.setItem('pc-owner', key); load(); };
 $('#key').onkeydown = e => { if (e.key === 'Enter') $('#go').click(); };
 $('#rows').onclick = async e => {
@@ -161,6 +166,27 @@ $('#frows').onclick = async e => {
   b.disabled = true;
   try { fshow(await fapi({id: b.dataset.i, status: b.dataset.f})); } catch (x) { alert(x.message); }
 };
+const IS = {new:['Yeni','new'],planned:['Yapılacak','trial'],done:['Yapıldı','accepted'],closed:['Yapılmayacak','rejected']}, IW = {seller:'Satıcı',buyer:'Alıcı',other:'Ziyaretçi'};
+async function iapi(body) {
+  const r = await fetch('/api/owner/ideas', {method: body ? 'POST' : 'GET', headers: {authorization: 'Bearer ' + key, 'content-type': 'application/json'}, body: body ? JSON.stringify(body) : undefined});
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || r.status);
+  return j;
+}
+function ishow(j) {
+  const c = s => j.list.filter(r => r.status === s).length;
+  waiting.ideas = c('new'); todo();
+  $('#ik').innerHTML = [['Toplam istek', j.list.length], ['Yeni', c('new')], ['Yapılacak', c('planned')], ['Yapıldı', c('done')]].map(([k, v]) => `<div><b>${esc(v)}</b><span class="muted">${esc(k)}</span></div>`).join('');
+  $('#irows').innerHTML = j.list.map(r => `<tr><td style="white-space:pre-wrap;overflow-wrap:anywhere;min-width:260px">${esc(r.text)}</td><td>${esc(IW[r.who] || r.who)} · ${esc(r.lang.toUpperCase())}${r.email ? `<br><a href="mailto:${esc(encodeURIComponent(r.email))}">${esc(r.email)}</a>` : ''}</td><td>${d(r.at)}</td>
+    <td><span class="st ${IS[r.status]?.[1] || ''}">${esc(IS[r.status]?.[0] || r.status)}</span></td>
+    <td>${Object.keys(IS).filter(s => s !== 'new' && s !== r.status).map(s => `<button data-g="${s}" data-i="${esc(r.id)}">${IS[s][0]}</button>`).join('')}<button data-g="remove" data-i="${esc(r.id)}">Sil</button></td></tr>`).join('') || '<tr><td colspan="5" class="muted">Henüz istek yok.</td></tr>';
+}
+$('#irows').onclick = async e => {
+  const b = e.target.closest('button[data-g]'); if (!b) return;
+  if (b.dataset.g === 'remove' && !confirm('Bu istek silinsin mi? Geri alınamaz.')) return;
+  b.disabled = true;
+  try { ishow(await iapi(b.dataset.g === 'remove' ? {id: b.dataset.i, remove: true} : {id: b.dataset.i, status: b.dataset.g})); } catch (x) { alert(x.message); }
+};
 const MS = {new:'Onay bekliyor',done:'Taşındı',rejected:'Reddedildi'};
 async function mapi(body) {
   const r = await fetch('/api/owner/moves', {method: body ? 'POST' : 'GET', headers: {authorization: 'Bearer ' + key, 'content-type': 'application/json'}, body: body ? JSON.stringify(body) : undefined});
@@ -187,11 +213,11 @@ async function get(what) {
   if (!r.ok) throw new Error(j.error || r.status);
   return j;
 }
-const waiting = {founders: 0, plans: 0};
+const waiting = {founders: 0, plans: 0, ideas: 0};
 function todo() {
-  $('#nf').textContent = waiting.founders || ''; $('#nm').textContent = waiting.plans || '';
+  $('#nf').textContent = waiting.founders || ''; $('#nm').textContent = waiting.plans || ''; $('#ni').textContent = waiting.ideas || '';
   const row = (n, t, p) => n ? `<div class="todo"><span><b>${n}</b> ${t}</span><button class="p" data-p="${p}">Aç</button></div>` : '';
-  $('#todo').innerHTML = row(waiting.founders, 'kurucu satıcı başvurusu', 'founders') + row(waiting.plans, 'dükkân taşıma isteği', 'plans') || '<span class="muted">Bekleyen bir şey yok.</span>';
+  $('#todo').innerHTML = row(waiting.founders, 'kurucu satıcı başvurusu', 'founders') + row(waiting.plans, 'dükkân taşıma isteği', 'plans') + row(waiting.ideas, 'yeni kullanıcı isteği', 'ideas') || '<span class="muted">Bekleyen bir şey yok.</span>';
 }
 function home(o, l, v) {
   $('#state').className = 'state' + (o.up ? '' : ' bad');
@@ -212,7 +238,7 @@ function dshow(j) {
   $('#drows').innerHTML = j.last.map(r => `<tr><td>${new Date(r.at).toLocaleString('tr-TR', {dateStyle: 'medium', timeStyle: 'short'})}</td><td>${esc(r.os)}</td><td>${esc(r.where || '–')}</td></tr>`).join('') || '<tr><td colspan="3" class="muted">Henüz indirme yok.</td></tr>';
 }
 const land = c => { try { return c ? new Intl.DisplayNames(['tr'], {type: 'region'}).of(c) : 'Bilinmiyor'; } catch { return c; } };
-const PG = {home: 'Ana sayfa', shop: 'Mağaza', product: 'Ürün sayfası', store: 'Dükkân sayfası', category: 'Kategori', pricing: 'Fiyatlar', faq: 'Sorular', help: 'Yardım', terms: 'Şartlar', privacy: 'Gizlilik', other: 'Diğer'};
+const PG = {home: 'Ana sayfa', shop: 'Mağaza', product: 'Ürün sayfası', store: 'Dükkân sayfası', category: 'Kategori', pricing: 'Fiyatlar', faq: 'Sorular', help: 'Yardım', ideas: 'İstek sayfası', terms: 'Şartlar', privacy: 'Gizlilik', other: 'Diğer'};
 function vshow(v) {
   if (!v) { $('#vk').innerHTML = '<span class="muted">Ziyaret sayıları şu an alınamadı.</span>'; return; }
   $('#vk').innerHTML = [['Bugün', v.today], ['Son 7 gün', v.week], ['Son 30 gün', v.month], ['Toplam', v.total]].map(([k, x]) => `<div><b>${esc(x)}</b><span class="muted">${esc(k)}</span></div>`).join('');
