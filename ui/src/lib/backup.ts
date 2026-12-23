@@ -165,7 +165,7 @@ async function restoreSets(api: Api, b: ShopBackup, ids: [string, string][]) {
 
 /** Puts a backup into this app: makes the shop if there is none, adds listings not there yet (by title).
  *  `ids`: the listings' ids in the backup and the ones they have now. */
-export async function restoreBackup(api: Api, b: ShopBackup): Promise<{ added: number; failed: number; storeId: string; created: boolean; ids: [string, string][] }> {
+export async function restoreBackup(api: Api, b: ShopBackup, progress: (done: number, all: number) => void = () => {}): Promise<{ added: number; failed: number; storeId: string; created: boolean; ids: [string, string][] }> {
   let store = await myShop(api);
   const created = !store;
   if (!store) store = await api.createStore({ ...b.store, sets: [] });
@@ -178,7 +178,8 @@ export async function restoreBackup(api: Api, b: ShopBackup): Promise<{ added: n
     const h = decodeHashFromBase64(id), there = new Set((await api.fileList(h)).map(f => f.file_name));
     for (const f of files) if (!there.has(f.name)) await api.addFile(h, { file_name: f.name, mime: f.mime, data: toBytes(f.data) });
   };
-  for (const p of b.products ?? []) {
+  for (const [i, p] of (b.products ?? []).entries()) {
+    progress(i, b.products.length);
     const { id, photos = [], clips = [], files = [], video, ...rest } = p;
     const there = have.get(p.title);
     if (there) {

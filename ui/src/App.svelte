@@ -46,6 +46,8 @@
   let shopFilter = $state("");
   let net = $state(loadNet());
   let flash = $state("");
+  // A new big version is putting the shop back: nothing else can be done meanwhile.
+  let moving = $state<{ done: number; all: number } | null>(null);
 
   let api = $derived($clientStore.client ? makeApi($clientStore.client) : null);
   // New big version with no shop yet: put the shop back from the carried copy.
@@ -53,7 +55,8 @@
   $effect(() => {
     if (!api || carried) return;
     carried = true;
-    startCarry(api, (n, name) => { myStore = null; flash = fill($t("carryDone"), n, name); });
+    startCarry(api, (n, name) => { myStore = null; flash = fill($t("carryDone"), n, name); },
+      (done, all) => (moving = all ? { done, all } : null));
   });
   // Shops moved to a new computer are hidden; this shop's move secret is registered once.
   loadMoved();
@@ -239,6 +242,9 @@
       <p class="err">Holochain: {$clientStore.error.message}</p>
     {:else if api}
       {#if flash}<p class="flash">{flash}</p>{/if}
+      {#if moving}<div class="moving" role="status"><div>
+        <h2>{$t("carryNow")}</h2><p>{fill($t("carryNowP"), moving.done, moving.all)}</p>
+        <progress value={moving.done} max={moving.all}></progress></div></div>{/if}
       {#if product}
         <ProductPage {api} {net} {product} back={() => (product = null)}
           ordered={() => { product = null; view = "orders"; flash = $t("ordered"); }}
@@ -359,4 +365,6 @@
   .savedtoast { position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%); z-index: 1000; pointer-events: none; }
   .savedtoast span { display: inline-block; background: #1e6b34; color: #fff; font-weight: 700; padding: 12px 22px; border-radius: 999px; box-shadow: 0 6px 24px rgba(0,0,0,.25); animation: tin .2s ease-out; }
   @keyframes tin { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+  .moving { position: fixed; inset: 0; z-index: 90; background: var(--bg, #fff); display: grid; place-items: center; text-align: center; padding: 24px; }
+  .moving > div { max-width: 460px; } .moving progress { width: 100%; height: 14px; accent-color: #ff5a1f; margin-top: 10px; }
 </style>

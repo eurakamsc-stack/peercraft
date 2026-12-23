@@ -61,14 +61,14 @@ async function tellSite() {
   if (r === "ok" || (r === "no" && (await requestMove(t.old, t.new, t.secret)))) localStorage.removeItem(TELL);
 }
 
-async function putBack(api: Api, b: ShopBackup) {
+async function putBack(api: Api, b: ShopBackup, progress: Progress) {
   const tries = Number(localStorage.getItem(BUSY)) || 0;
   localStorage.setItem(BUSY, String(tries + 1));
   // First, so that everything the new shop saves on the site is signed with the same secret.
   if (b.move_secret) localStorage.setItem("peercraft.moveSecret", b.move_secret);
   // A new version starts with standard settings (language, colours...): the seller's own win.
   restoreSettings(b, !tries);
-  const r = await restoreBackup(api, b);
+  const r = await restoreBackup(api, b, progress);
   if (b.store_id && b.store_id !== r.storeId) {
     renameIds([[b.store_id, r.storeId], ...r.ids]);
     if (b.move_secret) localStorage.setItem(TELL, JSON.stringify({ old: b.store_id, new: r.storeId, secret: b.move_secret, products: r.ids } satisfies Tell));
@@ -77,8 +77,10 @@ async function putBack(api: Api, b: ShopBackup) {
   return r;
 }
 
-/** Call once when the app starts. `restored` gets the number of listings put back. */
-export async function startCarry(api: Api, restored: (n: number, shop: string) => void) {
+type Progress = (done: number, all: number) => void;
+/** Call once when the app starts. `restored` gets the number of listings put back; `progress` is
+ *  called for each listing while they are being put back, and with (0, 0) when that is over. */
+export async function startCarry(api: Api, restored: (n: number, shop: string) => void, progress: Progress = () => {}) {
   const b = bridge(); if (!b) return;
   const done = localStorage.getItem(DONE);
   if (done) {
@@ -91,7 +93,7 @@ export async function startCarry(api: Api, restored: (n: number, shop: string) =
       const backup = text ? JSON.parse(text) : null;
       if (isBackup(backup)) {
         const first = !localStorage.getItem(BUSY);
-        const r = await putBack(api, backup);
+        const r = await putBack(api, backup, progress);
         if (backup.local && first) {
           // The settings were read when the window opened: open it again to use the seller's.
           if (r.added) localStorage.setItem(DONE, JSON.stringify({ n: r.added, shop: backup.store.name }));
@@ -102,6 +104,7 @@ export async function startCarry(api: Api, restored: (n: number, shop: string) =
       } else localStorage.removeItem(BUSY);
     }
   } catch (e) { console.error("[peercraft] carry-over", e); }
+  progress(0, 0);
   // Keep the copy fresh: now, every 10 minutes, and when the window is hidden.
   setTimeout(() => { saveNow(api); tellSite(); }, 15_000);
   clearInterval(timer);
