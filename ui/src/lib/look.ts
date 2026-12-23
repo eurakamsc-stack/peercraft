@@ -12,9 +12,24 @@ export type Look = {
   featured: { layout: "row" | "mixed"; items: string[] };
   /** The seller turned on Klarna in their own Stripe account (buyers can pay in instalments). */
   klarna?: boolean; tax?: boolean; taxc?: string; taxp?: string; taxids?: Record<string, string>;
+  /** The shop's pages elsewhere (https addresses) and a note every buyer sees on the order page. */
+  links?: Record<string, string>; thanks?: string;
   at?: number;
 };
-export const emptyLook = (): Look => ({ color: "", banner: { kind: "one", images: [] }, featured: { layout: "row", items: [] } });
+export const emptyLook = (): Look => ({ color: "", banner: { kind: "one", images: [] }, featured: { layout: "row", items: [] }, links: {}, thanks: "" });
+/** Same places and rules as `place` in web/src/shoplook.js. */
+export const PLACES: [string, string, string][] = [["instagram", "Instagram", "https://www.instagram.com/"], ["facebook", "Facebook", "https://www.facebook.com/"],
+  ["pinterest", "Pinterest", "https://www.pinterest.com/"], ["tiktok", "TikTok", "https://www.tiktok.com/@"], ["youtube", "YouTube", "https://www.youtube.com/@"], ["site", "", "https://"]];
+const HOSTS: Record<string, RegExp> = { instagram: /(^|\.)instagram\.com$/, facebook: /(^|\.)facebook\.com$/, pinterest: /(^|\.)pinterest\.[a-z.]{2,6}$/, tiktok: /(^|\.)tiktok\.com$/, youtube: /(^|\.)youtube\.com$/, site: /\./ };
+/** The address as it will be saved: "@ayse" becomes the full Instagram address; "" when it can't be used. */
+export function placeUrl(k: string, typed: string): string {
+  let v = typed.trim();
+  if (!v) return "";
+  if (k !== "site" && /^@?[\w.-]+$/.test(v) && !/\.(com|ca|fr)$/i.test(v)) v = PLACES.find(p => p[0] === k)![2] + v.replace(/^@/, "");
+  v = v.replace(/^http:/i, "https:");
+  if (!/^https:/i.test(v)) v = "https://" + v;
+  try { const u = new URL(v); return !u.username && !u.port && HOSTS[k].test(u.hostname) && u.href.length <= 200 ? u.href : ""; } catch { return ""; }
+}
 
 const cache = new Map<string, Look | null>();
 export async function loadLook(storeId: string, fresh = false): Promise<Look | null> {

@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { withGift } from "../lib/gift";
+  import GiftAsk from "./GiftAsk.svelte";
   // Basket: items grouped by shop. Each shop is paid once (card or PayPal),
   // then one order per item goes to that shop.
   import type { Api, Item, Method, Product, Store } from "../lib/api";
@@ -71,6 +73,7 @@
   let active = $state("");
   let method = $state<Method | "">("");
   let address = $state("");
+  let gift = $state(false), giftText = $state("");
   let note = $state("");
   let code = $state("");
   let busy = $state(false);
@@ -104,7 +107,7 @@
           basket, basket_items: units(g.lines), basket_total: items,
         };
         const phys = physical(l.p.value);
-        await api.placeOrder(phys ? { ...o, quantity: l.qty } : o, phys && !pickup ? address.trim() : null, { answers: l.answers, files: await takeFiles(l.files) });
+        await api.placeOrder(phys ? { ...o, quantity: l.qty } : o, phys && !pickup ? withGift(address, gift, giftText) : null, { answers: l.answers, files: await takeFiles(l.files) });
       }
       removeLines(new Set(g.lines.map(l => l.i)));
       active = ""; note = ""; code = "";
@@ -194,6 +197,7 @@
                 <label>{$t("shipCountryQ")}<select bind:value={country}><option value="">{$t("choose")}</option>{#each groupCountries(g.lines) as c}<option value={c.code}>{c.name}</option>{/each}</select></label>
                 <label>{$t("address")}<textarea rows="4" bind:value={address} maxlength="1500"></textarea></label>
                 <p class="muted small">🔒 {$t("addressNote")}</p>
+                <GiftAsk bind:gift bind:message={giftText} />
               {/if}
               <p>{method === "card" ? $t("cardStep") : $t("paypalStep")}</p>
               <a class="btn" target="_blank" rel="noreferrer"

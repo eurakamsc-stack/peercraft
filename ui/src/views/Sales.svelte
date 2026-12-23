@@ -7,6 +7,10 @@
   import { parsePers } from "../lib/pers";
   import { fill, t } from "../lib/i18n";
   import { stripePaid } from "../lib/stripeconnect";
+  import { splitGift } from "../lib/gift";
+  import { printSlip } from "../lib/slip";
+  import { loadLook } from "../lib/look";
+  import { countryName } from "../lib/countries";
   import { packText, readOwn, skuFor } from "../lib/ownnotes";
   import type { NetSettings } from "../lib/settings";
 
@@ -24,6 +28,7 @@
   }
   let loaded = $state(false);
   let hasShop = $state(false);
+  let shop = $state<Item<Store> | null>(null);
   let wallet = $state("");
   let auto = $state((() => { try { return localStorage.getItem("peercraft.auto") !== "0"; } catch { return true; } })());
   $effect(() => { try { localStorage.setItem("peercraft.auto", auto ? "1" : "0"); } catch {} });
@@ -38,6 +43,7 @@
     const stores = (await api.allStores()).filter((s: Item<Store>) => sameHash(s.author, api.me()));
     wallet = stores[0]?.value.wallet_address ?? "";
     hasShop = stores.length > 0;
+    shop = stores[0] ?? null;
     const sales = (await api.mySales()).sort((a, b) => b.time - a.time);
     const reports = await api.reportsAboutMe().catch(() => [] as Item<Report>[]);
     const prev = Object.fromEntries(rows.map(r => [r.order.key, r]));
@@ -170,6 +176,28 @@
   let when = $state<"all" | "late" | "today" | "tomorrow" | "week">("all");
   let how = $state<"all" | "hot" | "card" | "paypal" | "cash">("all");
   let q = $state("");
+  let country = $state("");
+  let order = $state<"ship" | "new" | "old" | "country">("ship");
+  let countries = $derived([...new Set(rows.map(r => r.order.value.ship_country ?? "").filter(Boolean))].map(c => [c, countryName(c)]).sort((a, b) => a[1].localeCompare(b[1])));
+
+  let copiedKey = $state("");
+  async function copyAddress(r: Row) {
+    await navigator.clipboard.writeText(splitGift(r.address).address);
+    copiedKey = r.order.key; setTimeout(() => (copiedKey = ""), 1500);
+  }
+  /** One slip for the parcel: everything the buyer took in the same basket. A gift shows no prices. */
+  async function slip(r: Row) {
+    const o = r.order.value, { address, gift } = splitGift(r.address);
+    const all = o.basket ? rows.filter(x => x === r || (x.order.value.basket === o.basket && x.physical && x.contact === r.contact && x.address === r.address)) : [r];
+    const look = shop ? await loadLook(shop.key) : null;
+    printSlip({
+      shop: shop?.value.name ?? "PeerCraft", logo: shop?.value.logo ?? "", title: $t("slTitle"), date: new Date(r.order.time).toLocaleDateString(),
+      to: address, toLabel: $t("shipTo"),
+      items: all.map(x => ({ name: x.title, qty: `${x.order.value.quantity ?? 1} ×`, price: gift === null ? amount(x.order.value) : "",
+        more: [x.order.value.choices?.filter(Boolean).join(" · ") ?? "", detailsLine(x.details)].filter(Boolean) })),
+      gift: gift ?? "", giftLabel: "🎁", thanks: look?.thanks ?? "", site: "peer-craft.com",
+    });
+  }
   const open = (r: Row) => !r.delivered;
 
   // The seller's own steps between "new" and "shipped", like "Packing". Kept on this computer.
@@ -202,14 +230,16 @@
     (tab === "all" || (tab === "new") === open(r)) &&
     (when === "all" || (r.physical && open(r) && (when === "week" ? ["late", "today", "tomorrow", "week"].includes(whenOf(r)) : whenOf(r) === when))) &&
     (how === "all" || (how === "hot" ? isHotOrder(r.order.value) : r.order.value.method === how)) &&
+    (!country || r.order.value.ship_country === country) &&
     (stage === "all" || (stage === "none" ? !stageOf[r.order.key] : stageOf[r.order.key] === stage)) &&
     (!q.trim() || [r.title, r.order.value.pay_note ?? "", r.contact, r.order.value.discount_code ?? "", (r.order.value.choices ?? []).join(" "), detailsLine(r.details)].join(" ").toLowerCase().includes(q.trim().toLowerCase())))
-    .sort((a, b) => tab === "new" ? a.shipBy - b.shipBy : b.order.time - a.order.time));
+    .sort((a, b) => order === "country" ? (a.order.value.ship_country ?? "").localeCompare(b.order.value.ship_country ?? "") || a.shipBy - b.shipBy
+      : order === "old" ? a.order.time - b.order.time : order === "ship" && tab === "new" ? a.shipBy - b.shipBy : b.order.time - a.order.time));
   /** Group open orders by ship-by day, like a to-do list. */
   let groups = $derived.by(() => {
     const out: { label: string; late: boolean; rows: Row[] }[] = [];
     for (const r of shown) {
-      const label = tab === "new" && r.physical ? fmtDay(r.shipBy) : "";
+      const label = tab === "new" && order === "ship" && r.physical ? fmtDay(r.shipBy) : "";
       const g = out.at(-1);
       if (g && g.label === label) g.rows.push(r); else out.push({ label, late: tab === "new" && r.physical && whenOf(r) === "late", rows: [r] });
     }
@@ -246,6 +276,11 @@
     <label>{$t("oStage")}<select bind:value={stage}>
       <option value="all">{$t("all")}</option><option value="none">{$t("oNoStage")}</option>
       {#each stages as st}<option value={st}>{st} ({rows.filter(r => open(r) && stageOf[r.order.key] === st).length})</option>{/each}</select></label>
+    {#if countries.length}<label>{$t("oCountry")}<select bind:value={country}>
+      <option value="">{$t("all")}</option>{#each countries as [c, n]}<option value={c}>{n}</option>{/each}</select></label>{/if}
+    <label>{$t("sortBy")}<select bind:value={order}>
+      <option value="ship">{$t("oShipBy")}</option><option value="new">{$t("sortNew")}</option><option value="old">{$t("sortOld")}</option>
+      {#if countries.length > 1}<option value="country">{$t("oCountry")}</option>{/if}</select></label>
     <button class="ghost" onclick={() => { stagesText = stages.join(", "); editStages = !editStages; }} aria-expanded={editStages}>{$t("oEditStages")}</button>
     <label class="check"><input type="checkbox" bind:checked={auto} /> {$t("autoDeliver")}</label>
   </div>
@@ -270,6 +305,7 @@
       {#if g.label}<tr class="grp" class:late={g.late}><th colspan="5">{$t("oShipBy")} {g.label}{#if g.late} · {$t("kLate")}{/if} ({g.rows.length})</th></tr>{/if}
       {#each g.rows as r (r.order.key)}
         {@const own = ownLine(r)}
+        {@const to = splitGift(r.address)}
         <tr>
           <td>{r.title}{#if own.text}<div class="small">{own.text}</div>{/if}<div class="muted small">{$t("oOrdered")} {new Date(r.order.time).toLocaleDateString()}{#if r.physical && open(r)} · {$t("oShipBy")} {fmtDay(r.shipBy)}{/if}</div>
             {#each r.reports as rep}<div class="small err">⚑ {$t(("r_" + rep.reason) as any)}: {rep.message}</div>{/each}
@@ -309,7 +345,10 @@
               <div class="ship">
                 <span class="ok">✓ {$t(r.stripe ? "paidStripe" : "paidShip")}</span>
                 {#if !r.stripe && !isHotOrder(r.order.value)}<div class="muted small">{$t("markedByYou")} <button class="link" onclick={() => undoPaid(r)}>{$t("undoPaid")}</button></div>{/if}
-                <div class="small"><b>{$t("shipTo")}</b><pre>{r.address || "…"}</pre></div>
+                <div class="small"><b>{$t("shipTo")}</b><pre>{to.address || "…"}</pre></div>
+                {#if to.gift !== null}<div class="small giftm"><b>🎁 {$t("giftT")}</b>{#if to.gift}<pre>{to.gift}</pre>{/if}</div>{/if}
+                {#if to.address}<div class="acts2"><button class="link" onclick={() => copyAddress(r)}>{copiedKey === r.order.key ? $t("copied") : $t("slCopy")}</button>
+                  <button class="link" onclick={() => slip(r)}>{$t("slPrint")}</button></div>{/if}
                 <input placeholder={$t("carrier")} bind:value={r.carrier} maxlength="100" />
                 <input placeholder={$t("tracking")} bind:value={r.tracking} maxlength="200" />
                 <input placeholder={$t("note")} bind:value={r.note} maxlength="1000" />
@@ -332,6 +371,8 @@
 {/if}
 
 <style>
+  .giftm { border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; }
+  .acts2 { display: flex; gap: 14px; flex-wrap: wrap; }
   .unpaid { color: var(--bad); }
   .pers { white-space: pre-wrap; }
   .stagesel { width: auto; margin-top: 6px; padding: 4px 8px; font-size: 13px; }

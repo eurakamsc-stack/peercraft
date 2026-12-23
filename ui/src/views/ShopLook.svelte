@@ -4,10 +4,10 @@
   import type { Item, Product } from "../lib/api";
   import { imageToDataUrl } from "../lib/files";
   import { fill, t } from "../lib/i18n";
-  import { BASE_COLORS, contrast, lookImageUrl, suggestColors, textOn, uploadLookImage, type Look } from "../lib/look";
+  import { BASE_COLORS, contrast, lookImageUrl, PLACES, placeUrl, suggestColors, textOn, uploadLookImage, type Look } from "../lib/look";
 
   let { look = $bindable(), show, storeId, banner = "", logo = "", products = [], sections = [] }:
-    { look: Look; show: "color" | "banner" | "featured"; storeId: string; banner?: string; logo?: string; products?: Item<Product>[]; sections?: string[] } = $props();
+    { look: Look; show: "color" | "banner" | "featured" | "links"; storeId: string; banner?: string; logo?: string; products?: Item<Product>[]; sections?: string[] } = $props();
 
   let suggested = $state<string[]>([]);
   let uploading = $state(-1);
@@ -30,6 +30,13 @@
       if (i < look.banner.images.length) look.banner.images[i] = img; else look.banner.images.push(img);
     } catch (err: any) { msg = err?.message === "Failed to fetch" ? $t("lkOffline") : err?.message ?? String(err); }
     uploading = -1;
+  }
+  let badPlace = $state("");
+  function setPlace(k: string, el: HTMLInputElement) {
+    const url = placeUrl(k, el.value);
+    badPlace = el.value.trim() && !url ? k : "";
+    look.links = { ...(look.links ?? {}), [k]: url };
+    if (url) el.value = url;
   }
   function toggleSec(name: string) {
     const k = "s:" + name, items = look.featured.items;
@@ -84,6 +91,21 @@
     {#if look.banner.kind === "collage" && look.banner.images.length < 2}<p class="warn small">{$t("lkNeed2")}</p>{/if}
   {/if}
   {#if msg}<p class="err">{msg}</p>{/if}
+{:else if show === "links"}
+  <details class="links">
+    <summary>{$t("plTitle")}</summary>
+    <p class="muted small">{$t("plHelp")}</p>
+    <div class="places">
+      {#each PLACES as [k, name, ph]}
+        <label class="small">{name || $t("plSite")}
+          <input value={look.links?.[k] ?? ""} placeholder={ph} maxlength="200" onchange={e => setPlace(k, e.currentTarget)} />
+          {#if badPlace === k}<span class="warn">{$t("plBad")}</span>{/if}</label>
+      {/each}
+    </div>
+    <label class="small">{$t("thTitle")}
+      <textarea rows="3" maxlength="500" placeholder={$t("thPh")} value={look.thanks ?? ""} oninput={e => (look.thanks = e.currentTarget.value)}></textarea></label>
+    <p class="muted small">{$t("thHelp")}</p>
+  </details>
 {:else}
   <div class="kinds two" role="radiogroup" aria-label={$t("lkFeatured")}>
     {#each [["row", "lkRow"], ["mixed", "lkMixed"]] as [k, l]}
@@ -100,6 +122,10 @@
 {/if}
 
 <style>
+  .links { border: 1px solid var(--line); border-radius: 14px; padding: 14px 18px; margin: 14px 0; }
+  .links summary { cursor: pointer; font-weight: 700; }
+  .links .places { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; margin-bottom: 12px; }
+  .links label { display: grid; gap: 4px; font-weight: 600; align-content: start; }
   .colors h2 { margin: 0 0 12px; font-size: 20px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
   .free { background: var(--okbg); color: var(--oktx); border-radius: 999px; padding: 3px 10px; font-weight: 700; font-size: 12px; }
   .sw { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }

@@ -20,6 +20,8 @@ import { checkOwner, filterList, loadMembers, memberInfo, ownerApi, shown, strip
 import { noteDownload, ownerDownloads, tellNewShops } from "./downloads.js";
 import { noteOrder, ownerOverview } from "./overview.js";
 import { noteVisit, ownerVisits } from "./visits.js";
+import { noteShopView, shopStats, statsPreflight } from "./shopstats.js";
+import { productFeed } from "./feed.js";
 import { founderJoin, founderSeats, ownerFounders } from "./founders.js";
 import { checkout, connectBegin, connectCallback, connectPreflight, connectStatus, connectStop, connectWebhook, paidOrders, paidStatus } from "./stripeconnect.js";
 import { seoPage, productImage, sitemap } from "./seo.js";
@@ -260,6 +262,10 @@ export default {
     if (url.pathname === "/api/owner") return ownerApi(env, request);
     if (url.pathname === "/api/owner/overview") return ownerOverview(env, request, r => checkOwner(env, r));
     if (url.pathname === "/api/visit") return request.method === "POST" ? noteVisit(env, request).catch(() => new Response(null, { status: 204 })) : new Response("Method not allowed", { status: 405 });
+    if (url.pathname === "/api/shopview") return request.method === "POST" ? noteShopView(env, request).catch(() => new Response(null, { status: 204 })) : new Response("Method not allowed", { status: 405 });
+    if (url.pathname === "/api/shopstats" && request.method === "OPTIONS") return statsPreflight();
+    if (url.pathname === "/api/shopstats" && request.method === "POST") return shopStats(env, request, (st, sec) => owns(env, st, sec, id => storeExists(env, id)));
+    if (url.pathname.startsWith("/shop/feed/") && request.method === "GET") return productFeed(env, url.pathname.slice(11));
     if (url.pathname === "/api/owner/visits") return ownerVisits(env, request, r => checkOwner(env, r));
     if (url.pathname === "/api/owner/downloads") return ownerDownloads(env, request, r => checkOwner(env, r));
     if (url.pathname === "/api/owner/founders") return ownerFounders(env, request, r => checkOwner(env, r));

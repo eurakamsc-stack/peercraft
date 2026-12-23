@@ -10,7 +10,7 @@
   import Cover from "./Cover.svelte";
   import Heart from "./Heart.svelte";
   import { followedShops, toggle } from "../lib/favs";
-  import { loadLook, textOn, type Look } from "../lib/look";
+  import { loadLook, PLACES, textOn, type Look } from "../lib/look";
   import LookBanner from "./LookBanner.svelte";
 
   let { api, shopKey, open, back, edit = () => {}, lookOverride = null, storeOverride = null, onedit = null }: {
@@ -90,6 +90,7 @@
     if (link.startsWith("s:")) { tab = "items"; section = link.slice(2); document.querySelector(".shopbody")?.scrollIntoView({ behavior: "smooth", block: "start" }); }
     else if (link.startsWith("p:")) { const p = products.find(x => x.key === link.slice(2)); if (p) open(p); }
   }
+  let places = $derived(PLACES.filter(([k]) => look?.links?.[k]).map(([k, n]) => [n || $t("plSite"), look!.links![k]] as const));
   let themed = $derived(look?.color ? `--sc:${look.color};--sct:${textOn(look.color)}` : "");
   let avg = $derived(reviews.length ? reviews.reduce((s, r) => s + r.value.rating, 0) / reviews.length : 0);
   let since = $derived(store ? new Date(store.time).toLocaleDateString(undefined, { month: "long", year: "numeric" }) : "");
@@ -126,6 +127,7 @@
       <h1>{store.value.name}{#if ed} <button class="pen inl" aria-label={$t("edit")} onclick={() => onedit?.("head")}>✎ {$t("edit")}</button>{/if}</h1>
       {#if store.value.tagline}<p class="tag">{store.value.tagline}</p>{/if}
       {#if store.value.location}<p class="muted">{store.value.location}</p>{/if}
+      {#if places.length}<p class="small places">{#each places as [name, href]}<a {href} target="_blank" rel="noopener noreferrer">{name}</a>{/each}</p>{/if}
       <p class="stats">
         {#if reviews.length}<span><b>★ {avg.toFixed(1)}</b> ({reviews.length})</span>{:else}<span class="muted">{$t("noReviewsYet")}</span>{/if}
         <span>{fill($t("nItems"), products.length)}</span>
@@ -240,6 +242,8 @@
 {/if}
 
 <style>
+  .places { display: flex; gap: 12px; flex-wrap: wrap; }
+  .places a { color: inherit; font-weight: 600; }
   .vac { background: var(--warnbg); }
   /* Shop colour (shop look): the name area, tabs, sections and buttons. */
   /* The colour band runs edge to edge, right under the banner (no gaps). */

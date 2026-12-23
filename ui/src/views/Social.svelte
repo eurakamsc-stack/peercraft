@@ -31,6 +31,11 @@
   const shopUrl = () => (store ? `https://peer-craft.com/shop/#/s/${encodeURIComponent(b64(store.hash))}` : "");
   const itemUrl = (p: Item<Product>) => `https://peer-craft.com/shop/#/p/${encodeURIComponent(b64(p.hash))}`;
 
+  // The shop's listings as a file Facebook, Google and Pinterest read by themselves (web/src/feed.js).
+  const feedUrl = () => (store ? `https://peer-craft.com/shop/feed/${b64(store.hash)}.xml` : "");
+  let feedCopied = $state(false);
+  async function copyFeed() { await navigator.clipboard.writeText(feedUrl()); feedCopied = true; setTimeout(() => (feedCopied = false), 1500); }
+
   type Kind = "listing" | "milestone" | "review" | "blank";
   let step = $state(0); // 0 closed, 1 choose, 2 edit
   let kind = $state<Kind>("listing");
@@ -112,6 +117,12 @@
     </section>
   {/if}
 
+  <section class="rec">
+    <h2>{$t("fdTitle")}</h2>
+    <p class="muted">{$t("fdHelp")}</p>
+    <div class="row"><code class="feed">{feedUrl()}</code><button class="ghost" onclick={copyFeed}>{feedCopied ? $t("copied") : $t("copyLink")}</button></div>
+  </section>
+
   <h2>{$t("soNewItems")}</h2>
   <p class="muted">{$t("soNewItemsP")}</p>
   <div class="grid">
@@ -126,6 +137,7 @@
 {/if}
 
 <style>
+  .feed { overflow-wrap: anywhere; font-size: 13px; color: var(--soft); flex: 1; min-width: 200px; }
   .top { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
   .wiz { border: 1px solid var(--line); border-radius: 16px; padding: 18px 20px; display: grid; gap: 14px; margin: 12px 0 28px; max-width: 760px; box-shadow: 0 10px 30px rgba(17, 17, 17, .08); }
   .whead { display: flex; justify-content: space-between; align-items: baseline; }

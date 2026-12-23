@@ -3,6 +3,8 @@
   import PersAsk from "./PersAsk.svelte";
   import { answeredBoxes, type BuyerFile } from "../lib/orderdetails";
   import { keepFiles } from "../lib/filebox";
+  import { withGift } from "../lib/gift";
+  import GiftAsk from "./GiftAsk.svelte";
   import { itemSale, loadItemSales } from "../lib/itemsale";
   import { showPrice, approxPrice, viewCur } from "../lib/fx";
   import RestockAsk from "./RestockAsk.svelte";
@@ -58,6 +60,7 @@
   let physical = $derived(isPhysical(product.value));
   let qty = $state(1);
   let address = $state("");
+  let gift = $state(false), giftText = $state("");
   let stockLeft = $derived(stockFor(product.value, choices));
   let sale = $derived(saleNow(store?.value));
   let answers: string[] = $state([]);
@@ -206,7 +209,7 @@
           basket: basketId(), basket_items: physical ? qty : 1, basket_total: itemsTotal,
         };
         if (physical && !pickup) rememberCountry(country);
-        await api.placeOrder(physical ? { ...o, quantity: qty } : o, physical && !pickup ? address.trim() : null, sent);
+        await api.placeOrder(physical ? { ...o, quantity: qty } : o, physical && !pickup ? withGift(address, gift, giftText) : null, sent);
         ordered(); busy = false; return;
       }
       const check = await checkPayment(net, tx.trim(), wallet.trim(), store!.value.wallet_address, total)
@@ -217,7 +220,7 @@
         buyer_wallet: wallet.trim(), tx_hash: tx.trim(), choices: options.map((_, i) => choices[i]),
         answered,
       };
-      await api.placeOrder(physical ? { ...order, quantity: qty, shipping_hot: product.value.shipping_hot ?? "" } : order, physical ? address.trim() : null, sent);
+      await api.placeOrder(physical ? { ...order, quantity: qty, shipping_hot: product.value.shipping_hot ?? "" } : order, physical ? withGift(address, gift, giftText) : null, sent);
       ordered();
     } catch (e: any) { msg = e?.message ?? String(e); }
     busy = false;
@@ -347,6 +350,7 @@
           {/if}
           <label>{$t("address")}<textarea rows="4" bind:value={address} maxlength="1500"></textarea></label>
           <p class="muted small">🔒 {$t("addressNote")}</p>
+          <GiftAsk bind:gift bind:message={giftText} />
         {/if}
         {#if method === "hot"}
           <p>{$t("payStep1")}</p>

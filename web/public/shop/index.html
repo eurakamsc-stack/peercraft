@@ -117,7 +117,7 @@ header{position:sticky}.top{position:relative}
 .slogo2{width:108px;height:108px;border-radius:12px;overflow:hidden;background:var(--tint);display:grid;place-items:center;font-size:40px;font-weight:700;flex:none;margin-top:-48px;border:4px solid var(--bg)}.slogo2 img{width:100%;height:100%;object-fit:cover}
 .stag{margin:0 0 4px;font-size:17px}.sloc{margin:0 0 6px;color:var(--soft)}.sstats{display:flex;gap:16px;margin:0;color:var(--soft);font-size:14px}.sstats b{color:var(--ink)}
 .sacts .ghostbtn{padding:0 20px;min-height:44px}
-.sannounce2{background:#f0efea;border-radius:12px;padding:14px 18px;margin:0 0 18px}.sannounce2 p{margin:4px 0 0}
+.sannounce2{background:#f0efea;border-radius:12px;padding:14px 18px;margin:0 0 18px}.sannounce2 p{margin:4px 0 0;white-space:pre-line}.slinks{margin:8px 0 0;font-size:14px}.slinks a{font-weight:600}.giftbox{display:grid;gap:8px}.giftbox .opt{justify-self:start}.giftmsg[hidden]{display:none}
 .stabs{display:flex;gap:28px;border-bottom:1px solid var(--line);margin-bottom:22px}.stabs button{background:none;border:0;padding:12px 0;font-size:16px;font-weight:600;color:var(--soft);cursor:pointer;border-bottom:3px solid transparent;margin-bottom:-1px}.stabs button[aria-pressed=true]{color:var(--ink);border-color:var(--ink)}
 .slay{display:grid;grid-template-columns:230px minmax(0,1fr);gap:32px}@media(max-width:760px){.slay{grid-template-columns:1fr}}
 .ssec{display:grid;gap:2px;align-content:start}.ssec input{margin-bottom:10px;border:1px solid var(--line);border-radius:999px;padding:10px 14px;font:inherit}
@@ -509,6 +509,20 @@ function guessSub(cat, title, tags) {
   }
   return '';
 }
+// Gift orders, the seller's note to buyers and the shop's pages elsewhere.
+const GIFT = {
+  en: {giftQ: 'This is a gift', giftPh: 'Your message for the gift (optional)', giftHelp: 'The seller sees your message with the order.', sellerNote: 'A note from {n}', shopLinks: 'Find this shop on', website: 'Website'},
+  tr: {giftQ: 'Bu bir hediye', giftPh: 'Hediye mesajın (isteğe bağlı)', giftHelp: 'Satıcı mesajını siparişle birlikte görür.', sellerNote: '{n} dükkânından not', shopLinks: 'Bu dükkânın diğer sayfaları', website: 'Web sitesi'},
+  de: {giftQ: 'Das ist ein Geschenk', giftPh: 'Deine Nachricht zum Geschenk (optional)', giftHelp: 'Der Shop sieht deine Nachricht bei der Bestellung.', sellerNote: 'Eine Nachricht von {n}', shopLinks: 'Diesen Shop findest du auch auf', website: 'Website'},
+  fr: {giftQ: "C'est un cadeau", giftPh: 'Votre message pour le cadeau (facultatif)', giftHelp: 'La boutique voit votre message avec la commande.', sellerNote: 'Un mot de {n}', shopLinks: 'Retrouvez cette boutique sur', website: 'Site web'},
+  es: {giftQ: 'Es un regalo', giftPh: 'Tu mensaje para el regalo (opcional)', giftHelp: 'La tienda ve tu mensaje con el pedido.', sellerNote: 'Una nota de {n}', shopLinks: 'Encuentra esta tienda en', website: 'Sitio web'},
+  it: {giftQ: 'È un regalo', giftPh: 'Il tuo messaggio per il regalo (facoltativo)', giftHelp: "Il negozio vede il tuo messaggio con l'ordine.", sellerNote: 'Un messaggio da {n}', shopLinks: 'Trovi questo negozio su', website: 'Sito web'},
+  pt: {giftQ: 'É um presente', giftPh: 'A tua mensagem para o presente (opcional)', giftHelp: 'A loja vê a tua mensagem com a encomenda.', sellerNote: 'Uma nota de {n}', shopLinks: 'Encontra esta loja em', website: 'Site'},
+  nl: {giftQ: 'Dit is een cadeau', giftPh: 'Je boodschap bij het cadeau (optioneel)', giftHelp: 'De winkel ziet je boodschap bij de bestelling.', sellerNote: 'Een berichtje van {n}', shopLinks: 'Vind deze winkel op', website: 'Website'},
+  pl: {giftQ: 'To jest prezent', giftPh: 'Twoja wiadomość do prezentu (opcjonalnie)', giftHelp: 'Sklep zobaczy wiadomość przy zamówieniu.', sellerNote: 'Wiadomość od {n}', shopLinks: 'Ten sklep znajdziesz też na', website: 'Strona internetowa'},
+  ja: {giftQ: 'これはギフトです', giftPh: 'ギフトのメッセージ（任意）', giftHelp: 'メッセージは注文と一緒にショップに届きます。', sellerNote: '{n}からのメッセージ', shopLinks: 'このショップの他のページ', website: 'ウェブサイト'},
+};
+for (const l in GIFT) Object.assign(T[l], GIFT[l]);
 const HUB2 = {
   en: {hubOther: 'Other', hubMakers: 'Meet the makers', hubSeeAll: 'See all', hubMore: 'Show more ({n})', hubLess: 'Show less', hubAllIn: 'All in {c}'},
   tr: {hubOther: 'Diğer', hubMakers: 'Üreticilerle tanış', hubSeeAll: 'Hepsini gör', hubMore: 'Daha fazla ({n})', hubLess: 'Daha az', hubAllIn: '{c}: tüm ürünler'},
@@ -884,6 +898,33 @@ function stars(avg, n) {
 }
 let favs = new Set((() => { try { return JSON.parse(localStorage.getItem('pc-favs') || '[]'); } catch { return []; } })());
 function saveFavs() { try { localStorage.setItem('pc-favs', JSON.stringify([...favs])); } catch {} $('#favDot').hidden = !favs.size; }
+// Counts for the seller's statistics (web/src/shopstats.js): only that a shop or listing was
+// looked at, never by whom. The PeerCraft owner's own browser is not counted.
+const cameFrom = (() => {
+  try {
+    const q = new URLSearchParams(location.search).get('utm_source'); if (q) return q;
+    const h = document.referrer ? new URL(document.referrer).hostname : '';
+    return h.replace(/^www\./, '') === location.hostname.replace(/^www\./, '') ? 'PeerCraft' : h;
+  } catch { return ''; }
+})();
+let firstPage = true; // until the visitor moves on to another page of the shop
+function count(kind, x) {
+  try {
+    if (navigator.webdriver || localStorage.getItem('pc-owner')) return;
+    if (kind === 'visit') {
+      const k = 'pc-seen:' + x.store; if (sessionStorage.getItem(k)) return;
+      sessionStorage.setItem(k, '1'); x = {...x, from: firstPage ? cameFrom : 'PeerCraft'};
+    }
+    fetch('/api/shopview', {method: 'POST', keepalive: true, body: JSON.stringify({kind, ...x})}).catch(() => {});
+  } catch {}
+}
+// Gift orders: the message travels under the address, which only the seller can open
+// (the app shows it apart, ui/src/lib/gift.ts).
+const giftBox = () => `<div class="giftbox"><label class="opt"><input type="checkbox" name="gift"> 🎁 ${esc(t().giftQ)}</label><label class="giftmsg" hidden><span class="sr">${esc(t().giftPh)}</span><textarea name="giftmsg" rows="2" maxlength="300" placeholder="${esc(t().giftPh)}"></textarea><small class="shop">${esc(t().giftHelp)}</small></label></div>`;
+const addressOf = f => f.address.value.trim() + (f.gift && f.gift.checked ? `\n\n🎁 ${f.giftmsg.value.trim() || '–'}` : '');
+document.addEventListener('change', e => { if (e.target.name === 'gift') e.target.closest('.giftbox').querySelector('.giftmsg').hidden = !e.target.checked; });
+const PLACE_NAMES = {instagram: 'Instagram', facebook: 'Facebook', pinterest: 'Pinterest', tiktok: 'TikTok', youtube: 'YouTube'};
+const shopLinks = look => { const l = Object.entries((look && look.links) || {}).filter(([, v]) => /^https:\/\//.test(v)); return l.length ? `<p class="slinks"><span>${esc(t().shopLinks)}</span> ${l.map(([k, v]) => `<a href="${esc(v)}" target="_blank" rel="noopener noreferrer nofollow">${esc(PLACE_NAMES[k] || t().website)}</a>`).join(' · ')}</p>` : ''; };
 function favBtn(p) { const on = favs.has(p.id); return `<button class="fav" data-fav="${esc(p.id)}" aria-pressed="${on}" aria-label="${esc(t().favAdd)}"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-4.4-7.5-10.1A4.4 4.4 0 0 1 12 7.6a4.4 4.4 0 0 1 7.5 2.8c0 5.7-7.5 10.1-7.5 10.1z" fill="${on ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2"/></svg></button>`; }
 const saleOf = st => (st && st.sale_percent && !(st.sale_until && Date.now() > st.sale_until)) ? st.sale_percent : 0;
 // Sales on single listings (web/src/itemsale.js): the listing already has the lowered price,
@@ -1141,7 +1182,7 @@ function renderShop(note) {
   main.innerHTML = note + `<div class="themed${themed ? ' has' : ''}"${themed}>${banner}
     <div class="shead2"><div class="slogo2">${logo}</div><div class="who"><h1>${esc(st.name)}</h1>
       ${st.tagline ? `<p class="stag">${esc(st.tagline)}</p>` : ''}${st.location ? `<p class="sloc">${esc(st.location)}</p>` : ''}
-      <p class="sstats">${n ? `<span><b>★ ${avg.toFixed(1)}</b> (${n})</span>` : ''}<span>${t().count(all.length)}</span></p></div>
+      <p class="sstats">${n ? `<span><b>★ ${avg.toFixed(1)}</b> (${n})</span>` : ''}<span>${t().count(all.length)}</span></p>${sample ? '' : shopLinks(look)}</div>
       <div class="sacts">${st.custom_orders ? `<a class="ghostbtn" href="${DOWNLOAD_URL}">✎ ${esc(T_.customReq)}</a>` : ''}<a class="ghostbtn" href="${DOWNLOAD_URL}">${esc(T_.contactApp)}</a></div></div>
     ${st.vacation ? `<div class="vacnote"><b>${esc(T_.vacation)}</b>${st.vacation_note ? `<p>${esc(st.vacation_note)}</p>` : ''}</div>` : ''}
     ${saleOf(st) ? `<div class="sannounce2"><b>${esc(T_.saleShop.replace('{n}', saleOf(st)))}</b></div>` : ''}
@@ -1222,6 +1263,7 @@ async function renderProduct(id) {
   }
   const p = page.product, st = p.store, T_ = t();
   document.title = p.title + ' · PeerCraft';
+  if (!sample && state.counted !== p.id) { state.counted = p.id; count('visit', {store: st.id}); count('view', {product: p.id}); }
   const phys = p.kind === 'physical';
   const nPh = Math.max(1, p.photos || 1);
   const photo0 = sample ? sample._img : (page.cover_image && page.cover_image.startsWith('data:image/') ? page.cover_image : '');
@@ -1366,7 +1408,7 @@ function buyArea(p) {
     <div class="step" id="pickStep" hidden><p>${esc(t().pickupAt.replace('{p}', p.store.pickup || ''))}</p><p class="prot">${t().protCash}</p></div>
     <div class="step"><h3>${t().step2}</h3>
       <label><span>${t().email}</span><input type="email" name="email" autocomplete="email" required maxlength="200"></label>
-      ${phys ? `<label id="addrBox"><span>${t().address}</span><textarea name="address" rows="4" autocomplete="shipping street-address" required maxlength="1000"></textarea></label>` : ''}
+      ${phys ? `<label id="addrBox"><span>${t().address}</span><textarea name="address" rows="4" autocomplete="shipping street-address" required maxlength="1000"></textarea></label><div id="giftWrap">${giftBox()}</div>` : ''}
       <label><span id="noteLbl">${t().payNote}</span><input type="text" name="note" maxlength="300" required></label>
     </div>
     <p class="msg" id="coMsg" role="alert" hidden></p>
@@ -1472,7 +1514,7 @@ function wireCheckout(p) {
     $('#coTotal').textContent = money(total, cur) + (approx(total, cur) ? '  (' + approx(total, cur) + ')' : '');
     $('#payStep').hidden = pickup; $('#pickStep').hidden = !pickup;
     if ($('#shipNote')) $('#shipNote').hidden = pickup;
-    const ab = $('#addrBox'); if (ab) { ab.hidden = pickup; f.address.required = !pickup; }
+    const ab = $('#addrBox'); if (ab) { ab.hidden = $('#giftWrap').hidden = pickup; f.address.required = !pickup; }
     f.note.required = !pickup; $('#noteLbl').textContent = pickup ? t().whenCome : t().payNote;
     const pb = $('#coPlace'); if (pb && !pb.disabled) pb.textContent = pickup ? t().placePickup : t().place;
     const a = $('#payLink');
@@ -1539,7 +1581,7 @@ function wireCheckout(p) {
     const btn = $('#coPlace'); btn.disabled = true; btn.textContent = t().placing;
     try {
       await call('web_place_order', {_lang: lang,product_id: p.id, method: f.querySelector('[name=m]:checked').value, quantity: qty,
-        pay_note: f.note.closest('label').hidden ? 'Stripe' : f.note.value.trim(), address: phys && f.querySelector('[name=m]:checked').value !== 'cash' ? f.address.value.trim() : '', email: f.email.value.trim(), code,
+        pay_note: f.note.closest('label').hidden ? 'Stripe' : f.note.value.trim(), address: phys && f.querySelector('[name=m]:checked').value !== 'cash' ? addressOf(f) : '', email: f.email.value.trim(), code,
         choices: picked(), ...sent(),
         discount_code: f.dcode && pct && pct >= bundle ? f.dcode.value.trim().toUpperCase() : '',
         country: phys && f.querySelector('[name=m]:checked').value !== 'cash' ? country : '',
@@ -1621,7 +1663,7 @@ function cartGroupHtml(g, gi) {
     <div class="step cpick" hidden><p>${esc(T_.pickupAt.replace('{p}', st.pickup || ''))}</p><p class="prot">${T_.protCash}</p></div>
     <div class="step"><h3>${T_.step2}</h3>
       <label><span>${T_.email}</span><input type="email" name="email" autocomplete="email" required maxlength="200"></label>
-      ${phys ? `<label class="caddr"><span>${T_.address}</span><textarea name="address" rows="4" autocomplete="shipping street-address" required maxlength="1000"></textarea></label>` : ''}
+      ${phys ? `<label class="caddr"><span>${T_.address}</span><textarea name="address" rows="4" autocomplete="shipping street-address" required maxlength="1000"></textarea></label><div class="cgift">${giftBox()}</div>` : ''}
       <label><span class="cnoteLbl">${T_.payNote}</span><input type="text" name="note" maxlength="300" required></label>
     </div>
     <p class="msg cerr" role="alert" hidden></p>
@@ -1656,7 +1698,7 @@ function wireCartGroup(g, gi) {
     if (!below && m === 'card' && stripeGone(st)) { below = true; belowMsg = t().cardGone; }
     q('.cmin').hidden = !below; q('.cmin').textContent = belowMsg;
     const cb = q('.cty'); if (cb) { cb.hidden = pickup; f.country.required = !pickup; }
-    const ab = q('.caddr'); if (ab) { ab.hidden = pickup; f.address.required = !pickup; }
+    const ab = q('.caddr'); if (ab) { ab.hidden = q('.cgift').hidden = pickup; f.address.required = !pickup; }
     q('.cpay').hidden = pickup; q('.cpick').hidden = !pickup;
     f.note.required = !pickup; q('.cnoteLbl').textContent = pickup ? t().whenCome : t().payNote;
     const a = q('.paylink');
@@ -1704,7 +1746,7 @@ function wireCartGroup(g, gi) {
         const code = [...crypto.getRandomValues(new Uint8Array(24))].map(b => b.toString(16).padStart(2, '0')).join('');
         const ph = physOf(l.p);
         await call('web_place_order', {_lang: lang, product_id: l.p.id, method, quantity: ph ? l.qty : 1,
-          pay_note: f.note.closest('label').hidden ? 'Stripe' : f.note.value.trim(), address: ph && !pickup ? f.address.value.trim() : '', email: f.email.value.trim(), code,
+          pay_note: f.note.closest('label').hidden ? 'Stripe' : f.note.value.trim(), address: ph && !pickup ? addressOf(f) : '', email: f.email.value.trim(), code,
           choices: (l.p.options || []).map((_, i) => l.choices[i] || ''), discount_code: useCode,
           ...lineOf(l),
           country: ph && !pickup ? country : '', basket, basket_items: unitsOf(g.lines), basket_total: items});
@@ -1750,6 +1792,7 @@ async function renderOrder(code) {
       ${ship.note ? `<dt></dt><dd>${esc(ship.note)}</dd>` : ''}</dl>
     ${o.status === 'delivered' ? `<button class="buy" id="dl">${t().download}</button>` : ''}
     <p class="keep">${t().keepLink}</p>
+    <div id="sellerNote"></div>
     ${o.thanks_code ? `<p class="offer">🎁 ${esc(t().thanksOffer.replace('{n}', o.thanks_percent))} <code>${esc(o.thanks_code)}</code></p>` : ''}
     ${o.reported ? `<p class="keep">${t().repDone}</p>` : `<button class="paylink" id="repBtn" type="button">${t().rep}</button>
     <form class="co" id="repForm" hidden novalidate><h2 style="margin:0">${t().repTitle}</h2>
@@ -1758,6 +1801,7 @@ async function renderOrder(code) {
       <p class="msg" id="repMsgEl" role="alert" hidden></p>
       <button class="buy" type="submit">${t().repSend}</button></form>`}`;
   if (o.method === 'card' && o.status === 'placed') orderPay(code, o, box);
+  sellerNote(code, o);
   const rb = $('#repBtn'), rf = $('#repForm');
   if (rb) rb.addEventListener('click', () => { rf.hidden = false; rb.hidden = true; rf.querySelector('input').focus(); });
   if (rf) rf.addEventListener('submit', async e => {
@@ -1780,6 +1824,16 @@ async function renderOrder(code) {
       a.download = f.file_name || 'download'; document.body.append(a); a.click(); a.remove();
     } catch {} dl.disabled = false;
   });
+}
+// What the shop wants to tell everyone who buys (set in the app, kept with the shop's look).
+async function sellerNote(code, o) {
+  try {
+    const p = (state.products || []).find(x => x.id === o.product_id);
+    let st = p && p.store;
+    if (!st) { const pg = await call('web_get_product', o.product_id); st = pg.product.store; }
+    const look = (await (await fetch(LOOK(st.id))).json()).look, el = $('#sellerNote');
+    if (look && look.thanks && el) el.innerHTML = `<div class="sannounce2"><b>${esc(t().sellerNote.replace('{n}', st.name))}</b><p>${esc(look.thanks)}</p></div>`;
+  } catch {}
 }
 // Card order on a shop with Stripe connected: "Paid" mark, or a "Pay now" button (same basket together).
 async function orderPay(code, o, box) {
@@ -1824,6 +1878,8 @@ function route() {
   const ns = sm ? decodeURIComponent(sm[1]) : '';
   if (ns !== state.store) { state.section = ''; state.shopQ = ''; state.shopTab = 'items'; state.shopPage = 0; state.revShow = 10; }
   state.store = ns;
+  if (state.store && !state.store.startsWith('sample-') && API) count('visit', {store: state.store});
+  if (!/^#\/p\/./.test(location.hash)) state.counted = '';
   if (state.store) return renderList();
   const m = location.hash.match(/^#\/p\/(.+)$/);
   const pid = m ? decodeURIComponent(m[1]) : '';
@@ -1868,7 +1924,7 @@ $('#main').addEventListener('click', e => {
   const cp = e.target.closest('[data-cpage]'); if (cp && !cp.disabled) { state.catPage = Number(cp.dataset.cpage); renderList(); const h = $('#catAll'); if (h) h.scrollIntoView({block: 'start'}); return; }
   const b = e.target.closest('[data-fav]'); if (!b) return;
   e.preventDefault(); e.stopPropagation();
-  const id = b.dataset.fav; favs.has(id) ? favs.delete(id) : favs.add(id); saveFavs();
+  const id = b.dataset.fav; favs.has(id) ? favs.delete(id) : favs.add(id); saveFavs(); count(favs.has(id) ? 'fav' : 'unfav', {product: id});
   if (state.fav) renderList(); else b.outerHTML = favBtn((state.products || []).find(p => p.id === id) || {id});
 });
 $('#cats').addEventListener('click', e => {
@@ -1878,7 +1934,7 @@ $('#cats').addEventListener('click', e => {
 document.addEventListener('change', e => { if (e.target.id === 'catSort') { state.catSort = e.target.value; state.catPage = 0; renderList(); } });
 $('#searchForm').addEventListener('submit', e => { e.preventDefault(); if (location.hash.length > 2) location.hash = '#/'; else renderList(); });
 $('#q').addEventListener('input', e => { state.q = e.target.value; state.catPage = 0; if (!location.hash.startsWith('#/p/')) renderList(); });
-addEventListener('hashchange', () => { route(); $('#main').focus({preventScroll: true}); scrollTo(0, 0); });
+addEventListener('hashchange', () => { firstPage = false; route(); $('#main').focus({preventScroll: true}); scrollTo(0, 0); });
 
 // ---- start -----------------------------------------------------------------
 applyLang(); saveFavs();

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { loadShopStats, siteDay } from "../lib/shopstats";
   import type { Api, Item, Order, Product, Store } from "../lib/api";
   import { b64, fiatTotal, isHotOrder, item, isPhysical, sameHash, shipByDate } from "../lib/api";
   import { orderTotal } from "../lib/eth";
@@ -20,6 +21,12 @@
   const lastBackup = Number(localStorage.getItem("peercraft.lastBackup") || 0);
   const backupDays: number | null = lastBackup ? Math.floor((Date.now() - lastBackup) / 86_400_000) : -1;
   let days = $state(30);
+  // Visits on the website in the period (null: the site can't be reached).
+  let seen = $state<number | null>(null);
+  $effect(() => {
+    const id = store?.key, n = days;
+    if (id) loadShopStats(id, n).then(x => { if (n === days) seen = x ? x.days.filter(d => d.day >= siteDay(Date.now() - (n - 1) * 864e5)).reduce((a, d) => a + d.visits, 0) : null; });
+  });
   let unread = $state(0);
   let openReports = $state(0);
   let reviewList: { title: string; rating: number; comment: string; time: number }[] = $state([]);
@@ -213,7 +220,8 @@
       </select>
     </label>
   </div>
-  <div class="stats">
+  <div class="stats" class:five={seen !== null}>
+    {#if seen !== null}<div><span>{$t("stVisits")}</span><b>{seen}</b></div>{/if}
     <div><span>{$t("statOrders")}</span><b>{inPeriod.length}</b></div>
     <div><span>{$t("statRevenue")}</span>
       {#if !revenue.length}<b>0</b>{/if}
@@ -293,6 +301,7 @@
   .per select { width: auto; }
   .stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border: 1px solid var(--line); border-radius: 12px; padding: 22px 0; margin-top: 8px; }
   .stats div { display: grid; gap: 6px; padding: 0 24px; border-left: 1px solid var(--line); }
+  .stats.five { grid-template-columns: repeat(5, minmax(0, 1fr)); }
   .stats div:first-child { border-left: 0; }
   .stats span { font-weight: 600; }
   .stats b { font-size: 34px; font-weight: 600; letter-spacing: -.02em; }

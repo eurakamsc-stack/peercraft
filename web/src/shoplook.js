@@ -37,6 +37,16 @@ export async function owns(env, store, secret, storeExists) {
 const str = (v, max) => (typeof v === "string" ? v.slice(0, max) : "");
 // Links point to one of the shop's listings ("p:<id>") or sections ("s:<name>").
 const link = v => (typeof v === "string" && /^(p:[A-Za-z0-9_-]{20,120}|s:.{1,80})$/s.test(v) ? v : "");
+// The shop's pages elsewhere: only https addresses on that site ("site" = any website).
+const PLACES = { instagram: "instagram.com", facebook: "facebook.com", pinterest: "", tiktok: "tiktok.com", youtube: "youtube.com", site: "" };
+export function place(k, v) {
+  if (!Object.hasOwn(PLACES, k) || typeof v !== "string" || v.length > 200) return "";
+  let u; try { u = new URL(v.trim()); } catch { return ""; }
+  const host = u.hostname.toLowerCase(), at = PLACES[k];
+  if (u.protocol !== "https:" || u.username || u.port || !host.includes(".")) return "";
+  if (k === "pinterest" ? !/(^|\.)pinterest\.[a-z.]{2,6}$/.test(host) : at && host !== at && !host.endsWith("." + at)) return "";
+  return u.href;
+}
 function clean(l) {
   if (!l || typeof l !== "object") return null;
   const b = l.banner && typeof l.banner === "object" ? l.banner : {};
@@ -54,6 +64,8 @@ function clean(l) {
     taxp: /^[A-Z]{2}$/.test(l.taxp || "") ? l.taxp : "",
     taxids: Object.fromEntries(Object.entries(l.taxids && typeof l.taxids === "object" ? l.taxids : {})
       .filter(([k, v]) => /^[a-z]{2,6}$/.test(k) && typeof v === "string" && /^[A-Za-z0-9 .\/-]{1,40}$/.test(v.trim())).slice(0, 4).map(([k, v]) => [k, v.trim()])),
+    links: Object.fromEntries(Object.entries(l.links && typeof l.links === "object" ? l.links : {}).map(([k, v]) => [k, place(k, v)]).filter(([, v]) => v)),
+    thanks: str(l.thanks, 500).trim(),
     at: Date.now(),
   };
 }
@@ -79,6 +91,12 @@ export async function saveLook(env, request, storeExists) {
   if (!b || !(await owns(env, b.store, b.secret, storeExists))) return json({ error: "not your shop" }, 403);
   const look = clean(b.look);
   if (!look) return json({ error: "bad request" }, 400);
+  // Apps before 0.8.7 do not know the links and the note to buyers: keep what is there.
+  if (b.look.links === undefined || b.look.thanks === undefined) {
+    const had = (await env.MEMBERS.get("look:" + b.store, { type: "json" })) || {};
+    if (b.look.links === undefined) look.links = had.links || {};
+    if (b.look.thanks === undefined) look.thanks = had.thanks || "";
+  }
   const keep = new Set(look.banner.images.map(x => x.id));
   const list = await env.MEMBERS.list({ prefix: "lookimg:" + b.store + ":" });
   for (const k of list.keys) if (!keep.has(k.name.split(":").pop())) await env.MEMBERS.delete(k.name);

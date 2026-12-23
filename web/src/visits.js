@@ -6,7 +6,7 @@
 const BOT = /bot|crawl|spider|slurp|preview|facebookexternalhit|whatsapp|telegram|curl|wget|python|headless|monitor|scan|lighthouse/i;
 // Visitors coming back from a payment page did not arrive from outside.
 const SKIP = /(^|\.)(stripe\.com|paypal\.com|paypal\.me)$/;
-const KNOWN = [[/(^|\.)google\./, "Google"], [/(^|\.)(facebook\.com|fb\.com|fb\.me)$|^facebook$|^fb$/, "Facebook"], [/(^|\.)instagram\.com$|^ig$|^instagram$/, "Instagram"],
+const KNOWN = [[/^peercraft$/, "PeerCraft"], [/(^|\.)google\./, "Google"], [/(^|\.)(facebook\.com|fb\.com|fb\.me)$|^facebook$|^fb$/, "Facebook"], [/(^|\.)instagram\.com$|^ig$|^instagram$/, "Instagram"],
   [/^t\.co$|(^|\.)(x|twitter)\.com$|^twitter$|^x$/, "X"], [/(^|\.)pinterest\.|^pin\.it$|^pinterest$/, "Pinterest"], [/(^|\.)tiktok\.com$|^tiktok$/, "TikTok"], [/(^|\.)(youtube\.com|youtu\.be)$|^youtube$/, "YouTube"],
   [/(^|\.)reddit\.com$|^reddit$/, "Reddit"], [/(^|\.)bing\.com$/, "Bing"], [/(^|\.)duckduckgo\.com$/, "DuckDuckGo"], [/(^|\.)yahoo\./, "Yahoo"], [/(^|\.)yandex\./, "Yandex"], [/(^|\.)(chatgpt|openai)\.com$/, "ChatGPT"], [/(^|\.)claude\.ai$/, "Claude"],
   [/(^|\.)linkedin\.com$|^lnkd\.in$/, "LinkedIn"], [/(^|\.)mail\.|^outlook\.|email/, "E-posta"]];
@@ -26,13 +26,18 @@ export function pageOf(path) {
   for (const [re, name] of PAGES) { const m = re.exec(p); if (m) return name || m[1]; }
   return "other";
 }
-const dayOf = t => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Toronto" }).format(new Date(t));
+export const dayOf = t => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Toronto" }).format(new Date(t));
+
+/** Sent by a page of this site in a normal browser, not by a robot. */
+export function isPerson(request) {
+  const ua = request.headers.get("user-agent") || "", site = request.headers.get("sec-fetch-site");
+  return /^Mozilla\//.test(ua) && !BOT.test(ua) && (!site || site === "same-origin");
+}
 
 export async function noteVisit(env, request) {
   const none = () => new Response(null, { status: 204 });
   if (!env.VISITS) return none();
-  const ua = request.headers.get("user-agent") || "", site = request.headers.get("sec-fetch-site");
-  if (!/^Mozilla\//.test(ua) || BOT.test(ua) || (site && site !== "same-origin")) return none();
+  if (!isPerson(request)) return none();
   const text = await request.text();
   let b; try { b = text.length <= 1000 ? JSON.parse(text) : null; } catch {}
   if (!b || typeof b !== "object" || SKIP.test(String(b.from || "").toLowerCase())) return none();

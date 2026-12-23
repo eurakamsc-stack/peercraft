@@ -4,6 +4,7 @@
   import { b64, fiatTotal, isHotOrder, isPhysical, item, sameHash, shipByDate, shippedAt } from "../lib/api";
   import { orderTotal } from "../lib/eth";
   import { fill, t } from "../lib/i18n";
+  import { loadShopStats, siteDay, type ShopStats } from "../lib/shopstats";
   import Cover from "./Cover.svelte";
 
   let { api, part = "traffic" }: { api: Api; part?: "traffic" | "service" } = $props();
@@ -17,7 +18,7 @@
   let loaded = $state(false);
   let reports = $state(0);
   let days = $state(30);
-  let sortBy = $state<"orders" | "revenue" | "units" | "title">("orders");
+  let sortBy = $state<"views" | "favs" | "orders" | "revenue" | "units" | "title">("views");
 
   async function load() {
     const mine = (await api.allStores()).filter(x => sameHash(x.author, api.me())).sort((a, b) => a.time - b.time);
@@ -40,6 +41,25 @@
   }
   load();
 
+  // Visits come from the website (only counts, see lib/shopstats.ts). "off" = the site can't be reached.
+  let seen = $state<ShopStats | null | "off">(null);
+  $effect(() => {
+    const id = store?.key, n = days;
+    if (id && part !== "service") loadShopStats(id, n).then(x => { if (n === days) seen = x ?? "off"; });
+  });
+  let web = $derived(seen && seen !== "off" ? seen : null);
+  const seenBetween = (a: number, b: number, k: "visits" | "views") => {
+    const from = siteDay(a), to = siteDay(b - 1);
+    return (web?.days ?? []).reduce((n, d) => n + (d.day >= from && d.day <= to ? d[k] : 0), 0);
+  };
+  const midnight = (back: number) => { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - back); return d.getTime(); };
+  let visits = $derived(seenBetween(midnight(days - 1), Date.now(), "visits"));
+  let visitsBefore = $derived(seenBetween(midnight(2 * days - 1), midnight(days - 1), "visits"));
+  let views = $derived(seenBetween(midnight(days - 1), Date.now(), "views"));
+  let visitChange = $derived(visitsBefore ? Math.round(((visits - visitsBefore) / visitsBefore) * 100) : null);
+  let maxSource = $derived(Math.max(1, ...(web?.sources ?? []).map(x => x.n)));
+  const sourceName = (k: string) => (k === "" ? $t("srcDirect") : k === "other" ? $t("srcOther") : k === "PeerCraft" ? $t("srcPeer") : k === "E-posta" ? $t("srcMail") : k);
+
   const units = (s: Sale) => (isPhysical(s.product) || s.order.value.ship_to ? s.order.value.quantity || 1 : 1);
   const unit = (s: Sale) => (isHotOrder(s.order.value) ? "HOT" : s.order.value.currency ?? "");
   function total(s: Sale) {
@@ -53,6 +73,8 @@
 
   let since = $derived(Date.now() - days * 864e5);
   let inPeriod = $derived(sales.filter(s => s.order.time >= since));
+  // Buyers on the website out of its visitors: a basket of several items counts once.
+  let webOrders = $derived(new Set(inPeriod.filter(s => s.order.value.web_ref).map(s => s.order.value.basket || s.order.key)).size);
   let prevPeriod = $derived(sales.filter(s => s.order.time >= since - days * 864e5 && s.order.time < since));
   let revenue = $derived.by(() => { const by: Record<string, number> = {}; for (const s of inPeriod) by[unit(s)] = (by[unit(s)] ?? 0) + total(s); return by; });
   let itemsSold = $derived(inPeriod.reduce((a, s) => a + units(s), 0));
@@ -78,11 +100,12 @@
     return out;
   });
   // Chart can show orders or revenue (the shop currency); compare with the period before, like a second line.
-  let metric = $state<"orders" | "revenue">("orders");
+  let metric = $state<"visits" | "orders" | "revenue">("visits");
   let compare = $state<"none" | "prev">("prev");
   const mainCur = () => store?.value.currency || "";
   const inRange = (a: number, b: number) => sales.filter(s => s.order.time >= a && s.order.time < b);
   const val = (list: Sale[]) => metric === "orders" ? list.length : list.filter(s => unit(s) === mainCur()).reduce((x, s) => x + total(s), 0);
+  const at = (a: number, e: number) => (metric === "visits" ? seenBetween(a, e, "visits") : val(inRange(a, e)));
   let bars2 = $derived.by(() => {
     const span = days === 365 ? 0 : days * 864e5;
     return bars.map((b, i) => {
@@ -90,7 +113,7 @@
       if (days === 365) { const d = new Date(); d.setDate(1); d.setHours(0, 0, 0, 0); d.setMonth(d.getMonth() - 11 + i); a = d.getTime(); d.setMonth(d.getMonth() + 1); e = d.getTime(); }
       else { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - (days - 1) + i); a = d.getTime(); e = a + 864e5; }
       const back = days === 365 ? 365 * 864e5 : span;
-      return { label: b.label, n: val(inRange(a, e)), p: compare === "prev" ? val(inRange(a - back, e - back)) : 0 };
+      return { label: b.label, n: at(a, e), p: compare === "prev" ? at(a - back, e - back) : 0 };
     });
   });
   let maxBar = $derived(Math.max(1, ...bars2.map(b => Math.max(b.n, b.p))));
@@ -105,12 +128,12 @@
   let pendingOrders = $derived(inPeriod.filter(s => !s.done).length);
 
   // One row per listing, including listings with no orders yet.
-  type Row = { key: string; title: string; cover: string; category: string; orders: number; units: number; revenue: Record<string, number>; rating: number; nrev: number; stock: number | null | undefined; physical: boolean };
+  type Row = { key: string; title: string; cover: string; category: string; orders: number; units: number; revenue: Record<string, number>; rating: number; nrev: number; views: number; favs: number; stock: number | null | undefined; physical: boolean };
   let rows = $derived.by(() => {
     const map: Record<string, Row> = {};
-    for (const p of products) map[p.key] = { key: p.key, title: p.value.title, cover: p.value.cover_image, category: p.value.category, orders: 0, units: 0, revenue: {}, rating: 0, nrev: 0, stock: p.value.stock, physical: isPhysical(p.value) };
+    for (const p of products) map[p.key] = { key: p.key, title: p.value.title, cover: p.value.cover_image, category: p.value.category, orders: 0, units: 0, revenue: {}, rating: 0, nrev: 0, views: web?.products[p.key]?.views ?? 0, favs: web?.products[p.key]?.favs ?? 0, stock: p.value.stock, physical: isPhysical(p.value) };
     for (const s of inPeriod) {
-      const r = map[s.pkey] ??= { key: s.pkey, title: s.product?.title ?? "…", cover: s.product?.cover_image ?? "", category: s.product?.category ?? "", orders: 0, units: 0, revenue: {}, rating: 0, nrev: 0, stock: s.product?.stock, physical: isPhysical(s.product) };
+      const r = map[s.pkey] ??= { key: s.pkey, title: s.product?.title ?? "…", cover: s.product?.cover_image ?? "", category: s.product?.category ?? "", orders: 0, units: 0, revenue: {}, rating: 0, nrev: 0, views: 0, favs: 0, stock: s.product?.stock, physical: isPhysical(s.product) };
       r.orders++; r.units += units(s); r.revenue[unit(s)] = (r.revenue[unit(s)] ?? 0) + total(s);
     }
     for (const rv of reviews) {
@@ -119,7 +142,7 @@
     }
     const list = Object.values(map);
     const rev = (r: Row) => Object.values(r.revenue).reduce((a, b) => a + b, 0);
-    list.sort((a, b) => sortBy === "title" ? a.title.localeCompare(b.title) : sortBy === "revenue" ? rev(b) - rev(a) : sortBy === "units" ? b.units - a.units : b.orders - a.orders);
+    list.sort((a, b) => sortBy === "views" || sortBy === "favs" ? b[sortBy] - a[sortBy] || b.orders - a.orders : sortBy === "title" ? a.title.localeCompare(b.title) : sortBy === "revenue" ? rev(b) - rev(a) : sortBy === "units" ? b.units - a.units : b.orders - a.orders);
     return list;
   });
   let page = $state(0);
@@ -179,6 +202,13 @@
   <div class="empty">{$t("openShopFirst")}</div>
 {:else}
   {#if part !== "service"}
+  <div class="kpis three seen">
+    <div><span>{$t("stVisits")}</span><b>{web ? visits : "–"}</b>
+      {#if web && visitChange !== null && compare === "prev"}<small class:up={visitChange > 0} class:down={visitChange < 0}>{visitChange > 0 ? "▲" : visitChange < 0 ? "▼" : "="} {Math.abs(visitChange)}% {$t("vsBefore")}</small>{/if}</div>
+    <div><span>{$t("stViews")}</span><b>{web ? views : "–"}</b></div>
+    <div><span>{$t("stConv")}</span><b>{web && visits ? Math.min(100, (webOrders / visits) * 100).toLocaleString(undefined, { maximumFractionDigits: 1 }) + "%" : "–"}</b>
+      {#if web && visits}<small>{fill($t("stConvN"), webOrders, visits)}</small>{/if}</div>
+  </div>
   <div class="kpis">
     <div><span>{$t("statOrders")}</span><b>{inPeriod.length}</b>
       {#if change !== null && compare === "prev"}<small class:up={change > 0} class:down={change < 0}>{change > 0 ? "▲" : change < 0 ? "▼" : "="} {Math.abs(change)}% {$t("vsBefore")}</small>{/if}</div>
@@ -190,12 +220,14 @@
   <section class="chart" aria-label={$t("ordersOverTime")}>
     <div class="head">
       <div class="mtabs" role="tablist">
+        <button role="tab" aria-selected={metric === "visits"} class:on={metric === "visits"} onclick={() => (metric = "visits")}>{$t("stVisits")}</button>
         <button role="tab" aria-selected={metric === "orders"} class:on={metric === "orders"} onclick={() => (metric = "orders")}>{$t("statOrders")}</button>
         <button role="tab" aria-selected={metric === "revenue"} class:on={metric === "revenue"} onclick={() => (metric = "revenue")}>{$t("statRevenue")}{mainCur() ? ` (${mainCur()})` : ""}</button>
       </div>
       <label class="per">{$t("stCompare")}<select bind:value={compare}><option value="none">{$t("stNone")}</option><option value="prev">{$t("stPrev")}</option></select></label>
     </div>
-    {#if !inPeriod.length}<p class="muted">{$t("noOrdersPeriod")}</p>{/if}
+    {#if metric !== "visits" && !inPeriod.length}<p class="muted">{$t("noOrdersPeriod")}</p>{/if}
+    {#if metric === "visits" && seen === "off"}<p class="muted">{$t("stOff")}</p>{/if}
     <div class="bars" style={`--n:${bars2.length}`}>
       {#each bars2 as b, i}
         <div class="bar" title={`${b.label}: ${fmt(b.n)}${compare === "prev" ? ` · ${$t("stPrev")}: ${fmt(b.p)}` : ""}`}>
@@ -208,6 +240,15 @@
     {#if compare === "prev"}<p class="legend small"><span class="k now"></span>{$t("stThis")} <span class="k prev"></span>{$t("stPrev")}</p>{/if}
     <p class="muted small">{$t("visitsNote")}</p>
   </section>
+
+  {#if web?.sources.length}
+  <section>
+    <h2>{$t("stSources")}</h2>
+    <ul class="srcs">
+      {#each web.sources as x}<li><span>{sourceName(x.k)}</span><i style={`width:${(x.n / maxSource) * 100}%`}></i><b>{x.n}</b></li>{/each}
+    </ul>
+  </section>
+  {/if}
 
   <section>
     <h2>{$t("stBuyers")}</h2>
@@ -223,20 +264,20 @@
       <h2>{$t("perListing")}</h2>
       <label class="per">{$t("sortBy")}
         <select bind:value={sortBy}>
-          <option value="orders">{$t("statOrders")}</option><option value="revenue">{$t("statRevenue")}</option>
+          <option value="views">{$t("stViews")}</option><option value="favs">{$t("stFavs")}</option><option value="orders">{$t("statOrders")}</option><option value="revenue">{$t("statRevenue")}</option>
           <option value="units">{$t("statItems")}</option><option value="title">{$t("sTitle")}</option>
         </select>
       </label>
     </div>
     <div class="table" role="table">
       <div class="tr th" role="row">
-        <span role="columnheader">{$t("listings")}</span><span role="columnheader">{$t("statOrders")}</span><span role="columnheader">{$t("statItems")}</span>
+        <span role="columnheader">{$t("listings")}</span><span role="columnheader">{$t("stViews")}</span><span role="columnheader">{$t("stFavs")}</span><span role="columnheader">{$t("statOrders")}</span><span role="columnheader">{$t("statItems")}</span>
         <span role="columnheader">{$t("statRevenue")}</span><span role="columnheader">{$t("rating")}</span><span role="columnheader">{$t("stockCol")}</span>
       </div>
       {#each rows.slice(page * PER, page * PER + PER) as r (r.key)}
         <div class="tr" role="row">
           <span class="ti" role="cell"><span class="th2"><Cover src={r.cover} category={r.category} title={r.title} /></span><b>{r.title}</b></span>
-          <span role="cell">{r.orders}</span><span role="cell">{r.units}</span><span role="cell">{money(r.revenue)}</span>
+          <span role="cell">{web ? r.views : "–"}</span><span role="cell">{web ? r.favs : "–"}</span><span role="cell">{r.orders}</span><span role="cell">{r.units}</span><span role="cell">{money(r.revenue)}</span>
           <span role="cell">{r.nrev ? `★ ${(r.rating / r.nrev).toFixed(1)} (${r.nrev})` : "–"}</span>
           <span role="cell" class:bad={r.physical && r.stock === 0}>{r.physical ? (r.stock == null ? "∞" : r.stock) : "–"}</span>
         </div>
@@ -288,6 +329,11 @@
 {/if}
 
 <style>
+  .kpis.seen { margin-bottom: 14px; }
+  .srcs { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; max-width: 640px; }
+  .srcs li { display: grid; grid-template-columns: 170px minmax(0, 1fr) 48px; gap: 12px; align-items: center; }
+  .srcs i { height: 14px; border-radius: 4px; background: var(--brand); min-width: 3px; }
+  .srcs b { text-align: right; }
   .head { display: flex; justify-content: space-between; align-items: end; gap: 16px; flex-wrap: wrap; }
   .per { display: flex; align-items: center; gap: 8px; font-weight: 600; }
   .per select { width: auto; }
@@ -328,7 +374,7 @@
   .bar i.zero { background: var(--line); }
   .bar span { position: absolute; top: 100%; left: 0; margin-top: 4px; font-size: 11px; color: var(--soft); white-space: nowrap; }
   .table { border: 1px solid var(--line); border-radius: 12px; overflow: hidden; margin-top: 12px; }
-  .tr { display: grid; grid-template-columns: minmax(0, 3fr) repeat(5, minmax(0, 1fr)); gap: 12px; padding: 10px 16px; align-items: center; border-top: 1px solid var(--line); }
+  .tr { display: grid; grid-template-columns: minmax(0, 3fr) repeat(7, minmax(0, 1fr)); gap: 12px; padding: 10px 16px; align-items: center; border-top: 1px solid var(--line); }
   .tr.th { border-top: 0; background: var(--side); font-weight: 600; font-size: 14px; }
   .ti { display: flex; gap: 12px; align-items: center; min-width: 0; }
   .ti b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }

@@ -63,7 +63,16 @@
   $effect(() => { q = filter; });
   let layout = $state<"grid" | "list">((() => { try { return localStorage.getItem("peercraft.listLayout") === "list" ? "list" : "grid"; } catch { return "grid"; } })());
   $effect(() => { try { localStorage.setItem("peercraft.listLayout", layout); } catch {} });
-  let sort = $state<"new" | "old" | "az" | "plow" | "phigh" | "stock">("new");
+  let sort = $state<"new" | "old" | "az" | "za" | "plow" | "phigh" | "stock" | "stockhi">("new");
+  // More filters: a tag, with or without video, listings with few photos.
+  let tagFilter = $state("");
+  let videoFilter = $state<"" | "yes" | "no">("");
+  let fewPhotos = $state(false);
+  const FEW = 4;
+  const photosOf = (v: Product) => (v.cover_image ? 1 : 0) + (v.images?.length ?? 0) + (v.more_photos?.length ?? 0);
+  const ownTags = (v: Product) => (v.tags ?? []).filter(x => !x.startsWith("sub:"));
+  let allTags = $derived([...new Set(products.flatMap(x => ownTags(x.value)))].sort((a, b) => a.localeCompare(b)));
+  const codesOf = (key: string) => { const o = readOwn(key); return [o.sku, ...Object.values(o.by)].join(" "); };
   let status = $state<"all" | "active" | "soldout" | "drafts">("all");
   let onlyFeatured = $state(false);
   let secFilter = $state("");
@@ -76,14 +85,15 @@
   let visible = $derived.by(() => {
     const needle = q.trim().toLowerCase();
     const list = products.filter(x =>
-      (!needle || (x.value.title + " " + x.value.description).toLowerCase().includes(needle)) &&
+      (!needle || [x.value.title, x.value.description, ownTags(x.value).join(" "), codesOf(x.key)].join(" ").toLowerCase().includes(needle)) &&
       status !== "drafts" && (status === "all" || (status === "soldout") === isSoldOut(x)) &&
-      (!onlyFeatured || x.value.featured) && (!secFilter || x.value.section === secFilter) &&
+      (!tagFilter || ownTags(x.value).includes(tagFilter)) && (!videoFilter || (videoFilter === "yes") === !!x.value.videos?.length) &&
+      (!fewPhotos || photosOf(x.value) < FEW) && (!onlyFeatured || x.value.featured) && (!secFilter || x.value.section === secFilter) &&
       (!profFilter || (profFilter === "__none" ? !profileOf[x.key] : profileOf[x.key] === profFilter)));
     const by: Record<typeof sort, (a: Item<Product>, b: Item<Product>) => number> = {
-      new: (a, b) => b.time - a.time, old: (a, b) => a.time - b.time, az: (a, b) => a.value.title.localeCompare(b.value.title),
+      new: (a, b) => b.time - a.time, old: (a, b) => a.time - b.time, az: (a, b) => a.value.title.localeCompare(b.value.title), za: (a, b) => b.value.title.localeCompare(a.value.title),
       plow: (a, b) => priceNum(a) - priceNum(b), phigh: (a, b) => priceNum(b) - priceNum(a),
-      stock: (a, b) => (a.value.stock ?? 1e9) - (b.value.stock ?? 1e9),
+      stock: (a, b) => (a.value.stock ?? 1e9) - (b.value.stock ?? 1e9), stockhi: (a, b) => (b.value.stock ?? -1) - (a.value.stock ?? -1),
     };
     return [...list].sort(by[sort]);
   });
@@ -755,6 +765,7 @@
       <a class="ghost" href={"https://peer-craft.com/shop/#/s/" + encodeURIComponent(store.key)} target="_blank" rel="noopener">↗ {$t("viewOnWeb")}</a>
     </div>
     <div class="vcolors"><ShopLook bind:look={shopLook} show="color" storeId={store.key} banner={s.banner} logo={s.logo} /></div>
+    <ShopLook bind:look={shopLook} show="links" storeId={store.key} />
     <p class="muted small vhint">✎ {$t("lkEditHint")}</p>
     <div class="vpage">
       <ShopPage {api} shopKey={store.key} storeOverride={liveStore} lookOverride={lookReady ? shopLook : null} onedit={k => (drawer = k)} open={() => {}} back={() => {}} />
@@ -1054,8 +1065,9 @@
       </div>
       <label>{$t("sortBy")}<select bind:value={sort}>
         <option value="new">{$t("sortNew")}</option><option value="old">{$t("sortOld")}</option>
-        <option value="az">{$t("sortAz")}</option><option value="plow">{$t("sortPriceLow")}</option>
+        <option value="az">{$t("sortAz")}</option><option value="za">{$t("sortZa")}</option><option value="plow">{$t("sortPriceLow")}</option>
         <option value="phigh">{$t("sortPriceHigh")}</option><option value="stock">{$t("sortStock")}</option>
+        <option value="stockhi">{$t("sortStockHi")}</option>
       </select></label>
       <fieldset>
         <legend>{$t("listingStatus")}</legend>
@@ -1065,6 +1077,9 @@
         <label class="rad"><input type="radio" bind:group={status} value="drafts" /> {$t("drafts")} <span>{drafts.length}</span></label>
       </fieldset>
       <label class="rad"><input type="checkbox" bind:checked={onlyFeatured} /> {$t("featured")}</label>
+      <label class="rad"><input type="checkbox" bind:checked={fewPhotos} /> {fill($t("fFewPhotos"), FEW)} <span>{products.filter(x => photosOf(x.value) < FEW).length}</span></label>
+      <label>{$t("fVideo")}<select bind:value={videoFilter}><option value="">{$t("all")}</option><option value="yes">{$t("fWithVideo")}</option><option value="no">{$t("fNoVideo")}</option></select></label>
+      {#if allTags.length}<label>{$t("fTag")}<select bind:value={tagFilter}><option value="">{$t("all")}</option>{#each allTags as x}<option value={x}>{x}</option>{/each}</select></label>{/if}
       {#if store.value.sections?.length}
         <label>{$t("sections")}<select bind:value={secFilter}><option value="">{$t("all")}</option>{#each store.value.sections as sec}<option value={sec}>{sec}</option>{/each}</select></label>
       {/if}

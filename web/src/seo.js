@@ -32,7 +32,7 @@ const groupOf = c => Object.keys(GROUPS).find(g => g !== "gifts" && GROUPS[g].in
 const groupName = g => NAMES[g] || "Shop";
 const words = k => k.replace(/[_-]+/g, " ").replace(/^./, c => c.toUpperCase());
 
-async function listing(env) {
+export async function listing(env) {
   const kept = env.MEMBERS && await env.MEMBERS.get("pub:list", { type: "json" });
   if (!kept) return { dna: "", items: [] };
   let items = [];

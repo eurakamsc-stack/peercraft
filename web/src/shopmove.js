@@ -19,6 +19,7 @@
 // KV (binding MEMBERS): "carried" = { old product: new product }, "pub:before" = { old product: its shop }, shopkey:<store>, "moved" = { old: new }, "moverequests" = [{ old, new, match, at, oldName, newName, status }].
 import { loadMembers } from "./members.js";
 import { send } from "./mail.js";
+import { carryStats } from "./shopstats.js";
 
 const ID = /^[A-Za-z0-9_-]{20,120}$/;
 const HEX = /^[0-9a-f]{64}$/;
@@ -143,6 +144,7 @@ export async function shopCarry(env, request, storeExists) {
     await doMove(env, b.old, b.new, true); // last: marks the shop as moved
   }
   if (pairs.length) await carryListings(env, b.old, b.new, pairs);
+  await carryStats(env, b.old, b.new, pairs).catch(() => {}); // only counts: never holds up the move
   return json({ ok: true });
 }
 async function carryListings(env, oldStore, newStore, pairs) {
