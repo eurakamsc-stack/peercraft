@@ -71,6 +71,9 @@ pub struct WebOrderInput {
     pub ship_upgrade_fiat: String,
     #[serde(default)]
     pub gift_wrap: bool,
+    /// Room for later features.
+    #[serde(default)]
+    pub more: String,
 }
 
 #[derive(Serialize, Deserialize, Debug)]
@@ -123,6 +126,8 @@ pub struct WebOrderStatus {
     pub gift_wrap: bool,
     #[serde(default)]
     pub gift_wrap_fiat: String,
+    #[serde(default)]
+    pub more: String,
     /// What the browser said the whole basket was (the payment page checks it).
     #[serde(default)]
     pub basket: String,
@@ -292,6 +297,7 @@ pub fn web_place_order(input: WebOrderInput) -> ExternResult<WebOrderPlaced> {
         ship_upgrade_fiat: if physical && !pickup { input.ship_upgrade_fiat.trim().to_string() } else { String::new() },
         gift_wrap: physical && input.gift_wrap,
         gift_wrap_fiat: String::new(), // set by create_order from the shop's price
+        more: input.more,
     };
     let record = crate::order::create_order(order)?;
     Ok(WebOrderPlaced {
@@ -348,6 +354,7 @@ pub fn web_order_status(code: String) -> ExternResult<Option<WebOrderStatus>> {
         ship_upgrade_fiat: order.ship_upgrade_fiat.clone(),
         gift_wrap: order.gift_wrap,
         gift_wrap_fiat: order.gift_wrap_fiat.clone(),
+        more: order.more.clone(),
         basket: order.basket.clone(),
         basket_items: order.basket_items,
         basket_total: order.basket_total.clone(),

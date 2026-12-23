@@ -6,6 +6,7 @@ use marketplace::order::PlaceOrderInput;
 use marketplace::web::*;
 use marketplace::web_checkout::*;
 use marketplace::message::*;
+use marketplace::note::*;
 use marketplace_integrity::*;
 use std::path::Path;
 
@@ -61,6 +62,7 @@ fn store() -> Store {
         free_ship_countries: vec![],
         ship_upgrades: vec![],
         gift_wrap_price: String::new(),
+        more: String::new(),
     }
 }
 
@@ -108,6 +110,7 @@ fn product(store_hash: ActionHash) -> Product {
         price_on: vec![],
         stock_on: vec![],
         personalization_price: String::new(),
+        more: String::new(),
         more_photos: vec![],
         videos: vec![],
     }
@@ -195,6 +198,7 @@ async fn buy_deliver_and_review() {
         ship_upgrade_fiat: String::new(),
         gift_wrap: false,
         gift_wrap_fiat: String::new(),
+        more: String::new(),
     };
     let res: Result<Record, _> = bob_c.call_fallible(&bob, "create_order", bad.clone()).await;
     assert!(res.is_err(), "order price must match");
@@ -307,9 +311,9 @@ async fn store_rules() {
     assert!(res.is_err(), "price must be a number");
 
     let mut p = product(rec.action_address().clone());
-    p.category = "cars".into();
+    p.category = "Cars!".into();
     let res: Result<Record, _> = alice_c.call_fallible(&alice, "create_product", p).await;
-    assert!(res.is_err(), "unknown category");
+    assert!(res.is_err(), "a category is a short plain name");
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -395,6 +399,7 @@ async fn buy_after_price_change() {
         ship_upgrade_fiat: String::new(),
         gift_wrap: false,
         gift_wrap_fiat: String::new(),
+        more: String::new(),
             },
         )
         .await;
@@ -495,6 +500,7 @@ async fn physical_order_ship_and_track() {
         ship_upgrade_fiat: String::new(),
         gift_wrap: false,
         gift_wrap_fiat: String::new(),
+        more: String::new(),
     };
 
     // No address, wrong shipping or too many items: rejected.
@@ -623,6 +629,7 @@ async fn card_order_for_handmade_item() {
         ship_upgrade_fiat: String::new(),
         gift_wrap: false,
         gift_wrap_fiat: String::new(),
+        more: String::new(),
     };
     let place = |o: Order| PlaceOrderInput { order: o, address: Some("Bob, 1 Main St, Toronto".into()), details: None };
 
@@ -721,6 +728,7 @@ async fn web_order_in_browser() {
         ship_upgrade: String::new(),
         ship_upgrade_fiat: String::new(),
         gift_wrap: false,
+        more: String::new(),
     };
     let ring_id = ring_rec.action_address();
     let planner_id = planner_rec.action_address();
@@ -916,6 +924,7 @@ async fn options_photos_shop_page_and_messages() {
             ship_upgrade_fiat: String::new(),
             gift_wrap: false,
             gift_wrap_fiat: String::new(),
+            more: String::new(),
         },
         address: Some("Bob, 1 Main St".into()),
         details: None,
@@ -1027,6 +1036,7 @@ async fn discounts_pickup_and_photo_reviews() {
         ship_upgrade_fiat: String::new(),
         gift_wrap: false,
         gift_wrap_fiat: String::new(),
+        more: String::new(),
     };
     let ship = |o: Order| PlaceOrderInput { order: o, address: Some("Bob, Paris".into()), details: None };
     let pick = |o: Order| PlaceOrderInput { order: o, address: None, details: None };
@@ -1142,6 +1152,7 @@ async fn sale_vacation_personalization_choice_prices_and_replies() {
             ship_upgrade_fiat: String::new(),
             gift_wrap: false,
             gift_wrap_fiat: String::new(),
+            more: String::new(),
         },
         address: Some("Bob, Paris".into()),
         details: Some(text.to_string()),
@@ -1267,6 +1278,7 @@ async fn country_shipping_offers_bundles_and_minimum() {
         ship_upgrade_fiat: String::new(),
         gift_wrap: false,
         gift_wrap_fiat: String::new(),
+        more: String::new(),
     };
     let place = |o: Order| PlaceOrderInput { order: o, address: Some("Bob, 1 Main St".into()), details: Some("{}".into()) };
 
@@ -1416,6 +1428,7 @@ async fn combinations_media_paid_personalization_and_buyer_files() {
             ship_upgrade_fiat: String::new(),
             gift_wrap: false,
             gift_wrap_fiat: String::new(),
+            more: String::new(),
         },
         address: Some("Bob, 1 Main St".into()),
         details: Some(text.clone()),
@@ -1550,6 +1563,7 @@ async fn every_kind_of_offer() {
         ship_upgrade_fiat: String::new(),
         gift_wrap: false,
         gift_wrap_fiat: String::new(),
+        more: String::new(),
     };
     let place = |o: Order| PlaceOrderInput { order: o, address: Some("Bob, 1 Main St".into()), details: None };
     let read = |r: Record| -> Order { r.entry().to_app_option().unwrap().unwrap() };
@@ -1685,6 +1699,7 @@ async fn several_files_parcels_and_refunds() {
         ship_upgrade: String::new(),
         ship_upgrade_fiat: String::new(),
         gift_wrap: false,
+        more: String::new(),
     };
     let (a, b, c) = ("a".repeat(40), "b".repeat(40), "c".repeat(40));
     let _: WebOrderPlaced = node_c.call(&node, "web_place_order", input(&pdf, &a, "")).await;
@@ -1730,4 +1745,53 @@ async fn several_files_parcels_and_refunds() {
     assert!(st.more_shipments[0].contains("\"tracking\":\"2\""));
     let st = id(&c).await;
     assert_eq!((st.status.as_str(), st.refunded.as_str(), st.cancelled), ("placed", "", true));
+}
+
+/// Later features can store new things without a new network: the `more` texts, notes and
+/// categories the rules have never heard of.
+#[tokio::test(flavor = "multi_thread")]
+async fn room_for_later_features() {
+    let (conductors, cells) = setup().await;
+    let (alice_c, bob_c) = (conductors.get(0).unwrap(), conductors.get(1).unwrap());
+    let (alice, bob) = (cells[0].zome("marketplace"), cells[1].zome("marketplace"));
+
+    let s = Store { more: r#"{"theme":"dark"}"#.into(), ..store() };
+    let too_much: Result<Record, _> = alice_c.call_fallible(&alice, "create_store", Store { more: "x".repeat(20_001), ..store() }).await;
+    assert!(too_much.is_err());
+    let shop: Record = alice_c.call(&alice, "create_store", s).await;
+    let shop = shop.action_address().clone();
+    let p = Product { category: "garden_2027".into(), more: r#"{"focus":[40,60]}"#.into(), ..product(shop.clone()) };
+    let bad: Result<Record, _> = alice_c.call_fallible(&alice, "create_product", Product { category: "<b>".into(), ..p.clone() }).await;
+    assert!(bad.is_err());
+    let listing: Record = alice_c.call(&alice, "create_product", p).await;
+    let listing = listing.action_address().clone();
+
+    let note = |about: Option<ActionHash>, kind: &str, body: &str| Note { about, kind: kind.into(), body: body.into() };
+    let mine: ActionHash = alice_c.call(&alice, "add_note", note(Some(listing.clone()), "question", "Is it silver?")).await;
+    let _: ActionHash = bob_c.call(&bob, "add_note", note(Some(listing.clone()), "tip", "Lovely")).await;
+    let _: ActionHash = bob_c.call(&bob, "add_note", note(None, "profile", "Bob")).await;
+    let bad: Result<ActionHash, _> = bob_c.call_fallible(&bob, "add_note", note(None, "Bad Kind", "x")).await;
+    assert!(bad.is_err());
+    let bad: Result<ActionHash, _> = bob_c.call_fallible(&bob, "add_note", note(None, "long", &"x".repeat(100_001))).await;
+    assert!(bad.is_err());
+    await_consistency(&cells).await.unwrap();
+
+    let about = |kind: &str| NotesQuery { about: Some(listing.clone()), agent: None, kind: kind.into() };
+    let all: Vec<NoteView> = bob_c.call(&bob, "get_notes", about("")).await;
+    assert_eq!(all.len(), 2);
+    let one: Vec<NoteView> = bob_c.call(&bob, "get_notes", about("question")).await;
+    assert_eq!((one.len(), one[0].body.as_str(), &one[0].author), (1, "Is it silver?", cells[0].agent_pubkey()));
+    let bobs: Vec<NoteView> = alice_c.call(&alice, "get_notes", NotesQuery { about: None, agent: Some(cells[1].agent_pubkey().clone()), kind: String::new() }).await;
+    assert_eq!(bobs[0].body, "Bob");
+    let web: Vec<WebNote> = bob_c.call(&bob, "web_notes", WebNotesInput { id: listing.to_string(), kind: "tip".into() }).await;
+    assert_eq!(web[0].body, "Lovely");
+    let shown: Option<WebStore> = bob_c.call(&bob, "web_get_store", shop.to_string()).await;
+    assert_eq!(shown.unwrap().more, r#"{"theme":"dark"}"#);
+
+    let not_yours: Result<(), _> = bob_c.call_fallible(&bob, "delete_note", mine.clone()).await;
+    assert!(not_yours.is_err());
+    let _: () = alice_c.call(&alice, "delete_note", mine).await;
+    await_consistency(&cells).await.unwrap();
+    let left: Vec<NoteView> = bob_c.call(&bob, "get_notes", about("")).await;
+    assert_eq!(left.len(), 1);
 }

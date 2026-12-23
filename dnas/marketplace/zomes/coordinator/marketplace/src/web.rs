@@ -84,6 +84,9 @@ pub struct WebStore {
     pub ship_upgrades: Vec<ShipUpgrade>,
     #[serde(default)]
     pub gift_wrap_price: String,
+    /// Room for later features, as written by the seller's app.
+    #[serde(default)]
+    pub more: String,
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone)]
@@ -160,6 +163,9 @@ pub struct WebProduct {
     /// Number of videos; fetch video n with web_product_video.
     #[serde(default)]
     pub videos: u32,
+    /// Room for later features, as written by the seller's app.
+    #[serde(default)]
+    pub more: String,
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone)]
@@ -226,6 +232,7 @@ fn web_store(store_hash: &ActionHash) -> ExternResult<Option<WebStore>> {
         free_ship_countries: store.free_ship_countries,
         ship_upgrades: store.ship_upgrades,
         gift_wrap_price: store.gift_wrap_price,
+        more: store.more,
     }))
 }
 
@@ -320,6 +327,7 @@ fn web_product(original: &ActionHash) -> ExternResult<Option<(WebProduct, String
             price_on: product.price_on,
             stock_on: product.stock_on,
             personalization_price: product.personalization_price,
+            more: product.more,
         },
         product.cover_image,
         reviews,

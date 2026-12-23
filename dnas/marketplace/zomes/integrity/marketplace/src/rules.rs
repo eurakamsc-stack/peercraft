@@ -2,11 +2,11 @@ use hdi::prelude::*;
 
 /// Product categories the marketplace understands.
 /// The first six are digital; the rest are for handmade, physical goods.
-pub const CATEGORIES: [&str; 27] = [
-    "templates", "ebooks", "music", "fonts", "art", "courses",
-    "jewelry", "ceramics", "candles", "textiles", "accessories", "home", "handmade_art",
-    "clothing", "shoes", "bags", "bath", "books", "craft", "paper", "wedding", "kids", "toys", "pets", "electronics", "vintage", "other",
-];
+/// A category name like "handmade_art". The app and website know the list; the rule only
+/// checks the form, so that new categories don't need a new network.
+pub fn is_category(s: &str) -> bool {
+    (1..=40).contains(&s.len()) && s.bytes().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'_')
+}
 
 /// What a product is: a file delivered in the app, or an item shipped by post.
 pub const KIND_DIGITAL: &str = "digital";
@@ -152,6 +152,9 @@ pub const MAX_SET_ITEMS: usize = 5;
 pub const MAX_UPGRADES: usize = 5;
 /// Items of a basket that an order can name (for "buy these together" sets).
 pub const MAX_BASKET_ITEMS: usize = 50;
+/// Largest `more` text of a shop, listing or order, and largest note, in bytes.
+pub const MAX_MORE_BYTES: usize = 20_000;
+pub const MAX_NOTE_BYTES: usize = 100_000;
 /// Listing video: a data URL of at most this many characters (about 2.2 MB of video).
 pub const MAX_VIDEO_CHARS: usize = 3_000_000;
 /// Automatic offers: sent to buyers who left items in their basket, favourited

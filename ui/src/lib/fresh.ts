@@ -23,7 +23,7 @@ export function freshStore(storeHash: ActionHash, s: Store) {
     vacation: !!s.vacation, vacation_note: s.vacation_note ?? "", sale_percent: sale, sale_until: sale ? s.sale_until ?? 0 : 0,
     sale_from: s.sale_from ?? 0, sale_countries: s.sale_countries ?? [], free_ship_over: s.free_ship_over ?? "", free_ship_countries: s.free_ship_countries ?? [],
     gift_wrap_price: s.gift_wrap_price ?? "", ship_upgrades: s.ship_upgrades ?? [], sets: (s.sets ?? []).map(x => ({ ...x, products: x.products.map(b64) })),
-    has_banner: !!s.banner, currency: s.currency ?? "",
+    has_banner: !!s.banner, currency: s.currency ?? "", more: s.more ?? "",
   }, banner: s.banner ?? "" });
 }
 
@@ -36,7 +36,7 @@ export function freshProduct(original: ActionHash, p: Product) {
     shipping_fiat: p.shipping_fiat ?? "", shipping_extra_fiat: p.shipping_extra_fiat ?? "", ship_rates: p.ship_rates ?? [],
     personalization: p.personalization ?? "", personalization_required: !!p.personalization_required,
     option_prices: p.option_prices ?? [], option_stock: ostock, price_on: p.price_on ?? [], stock_on: p.stock_on ?? [],
-    personalization_price: p.personalization_price ?? "",
+    personalization_price: p.personalization_price ?? "", more: p.more ?? "",
   } });
 }
 

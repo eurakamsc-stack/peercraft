@@ -93,6 +93,9 @@ pub struct Order {
     pub gift_wrap: bool,
     #[serde(default)]
     pub gift_wrap_fiat: String,
+    /// Room for later features (JSON text the app and website agree on); no price rule reads it.
+    #[serde(default)]
+    pub more: String,
 }
 
 /// Text encrypted in the zome with a one-use key that is boxed for the other person.
@@ -182,6 +185,9 @@ pub fn validate_create_order(
         Ok(store) => store,
         Err(e) => return invalid(&e),
     };
+    if order.more.len() > MAX_MORE_BYTES {
+        return invalid("The order holds too much extra information");
+    }
     if store.vacation {
         return invalid("This shop is on vacation and takes no orders right now");
     }

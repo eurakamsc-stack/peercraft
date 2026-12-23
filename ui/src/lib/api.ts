@@ -44,6 +44,8 @@ export type Store = {
   ship_upgrades?: ShipUpgrade[];
   /** "" = no gift wrap, "0" = free. */
   gift_wrap_price?: string;
+  /** Room for later features (JSON text); kept as it is when a screen doesn't know it. */
+  more?: string;
 };
 export type ItemSet = { name: string; products: ActionHash[]; percent: number };
 export type ShipUpgrade = { name: string; price: string; extra: string; countries: string[] };
@@ -101,6 +103,8 @@ export type Product = {
   /** Photos 6 to 20 and up to two videos, kept apart from the listing (see api.media). */
   more_photos?: ActionHash[];
   videos?: ActionHash[];
+  /** Room for later features (JSON text); kept as it is when a screen doesn't know it. */
+  more?: string;
   /** Shipping for each additional item (default rate). */
   shipping_extra_fiat?: string;
   /** Per-country shipping (first item + each additional). */
@@ -311,6 +315,12 @@ let listings: { key: string; list: Promise<Item<Product>[]> } | undefined;
 export function api(client: AppClient) {
   // The desktop shell (Kangaroo) opens this window a moment before its zome call
   // signer is ready, so the first calls can fail with "signer undefined": retry those.
+  /** A screen that doesn't know the `more` text of a shop or listing must not wipe it. */
+  const keepMore = async <T extends { more?: string }>(latest: string, original: ActionHash, v: T): Promise<T> => {
+    if (v.more !== undefined) return v;
+    const r = await call<Record | null>(latest, original);
+    return { ...v, more: (r ? item<T>(r)?.value.more : "") ?? "" };
+  };
   const call = async <T>(fn_name: string, payload: unknown = null): Promise<T> => {
     payload = plain(payload);
     for (let i = 0; ; i++) {
@@ -352,8 +362,13 @@ export function api(client: AppClient) {
     me: () => client.myPubKey,
     // stores
     createStore: (s: Store) => call<Record>("create_store", s).then(r => item<Store>(r)),
-    updateStore: (original: ActionHash, previous: ActionHash, s: Store) =>
-      call<Record>("update_store", { original_store_hash: original, previous_store_hash: previous, updated_store: s }).then(r => { freshStore(original, s); window.dispatchEvent(new Event("pc-shop-saved")); return r; }),
+    updateStore: async (original: ActionHash, previous: ActionHash, s: Store) => {
+      s = await keepMore("get_latest_store", original, s);
+      const r = await call<Record>("update_store", { original_store_hash: original, previous_store_hash: previous, updated_store: s });
+      freshStore(original, s);
+      window.dispatchEvent(new Event("pc-shop-saved"));
+      return r;
+    },
     latestStoreRecord: (h: ActionHash) => call<Record | null>("get_latest_store", h),
     getStore: (h: ActionHash) => call<Record | null>("get_latest_store", h).then(r => (r ? item<Store>(r, h) : null)),
     // Shops moved to a new computer are left out (see movekey.ts), except the seller's own.
@@ -361,8 +376,12 @@ export function api(client: AppClient) {
       .filter(x => sameHash(x.author, client.myPubKey) || !isMoved(b64(x.hash))),
     // products
     createProduct: (p: Product) => call<Record>("create_product", p).then(r => item<Product>(r)),
-    updateProduct: (original: ActionHash, previous: ActionHash, p: Product) =>
-      call<Record>("update_product", { original_product_hash: original, previous_product_hash: previous, updated_product: p }).then(r => { freshProduct(original, p); return r; }),
+    updateProduct: async (original: ActionHash, previous: ActionHash, p: Product) => {
+      p = await keepMore("get_latest_product", original, p);
+      const r = await call<Record>("update_product", { original_product_hash: original, previous_product_hash: previous, updated_product: p });
+      freshProduct(original, p);
+      return r;
+    },
     deleteProduct: (h: ActionHash) => call("delete_product", h),
     originalProduct: (h: ActionHash) => call<ActionHash>("get_original_product_hash", h),
     latestProduct: (h: ActionHash) => call<Record | null>("get_latest_product", h),

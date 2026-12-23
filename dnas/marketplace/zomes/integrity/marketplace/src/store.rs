@@ -86,6 +86,9 @@ pub struct Store {
     /// The buyer can ask for gift wrapping, at this price ("0" is free); "" = not offered.
     #[serde(default)]
     pub gift_wrap_price: String,
+    /// Room for later features (JSON text the app and website agree on); no price rule reads it.
+    #[serde(default)]
+    pub more: String,
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
@@ -372,6 +375,9 @@ fn validate_store_fields(store: &Store) -> ExternResult<ValidateCallbackResult> 
     }
     if char_len(&store.tagline) > 120 || char_len(&store.location) > 80 {
         return invalid("Shop tagline or location is too long");
+    }
+    if store.more.len() > MAX_MORE_BYTES {
+        return invalid("The shop holds too much extra information");
     }
     if char_len(&store.announcement) > 2000 || char_len(&store.policies) > 5000 {
         return invalid("Shop announcement or policies are too long");

@@ -13,8 +13,8 @@ const cors = { "access-control-allow-origin": "*", "access-control-allow-methods
 const json = (v, status = 200) => new Response(JSON.stringify(v), { status, headers: { "content-type": "application/json", "cache-control": "no-store", ...cors } });
 export const freshPreflight = () => new Response(null, { headers: cors });
 
-const STORE_KEYS = { name: 200, description: 5000, logo: 400000, tagline: 200, location: 200, announcement: 5000, policies: 10000, pickup: 300, vacation_note: 400, currency: 10, free_ship_over: 40, gift_wrap_price: 40 };
-const PRODUCT_KEYS = { title: 300, description: 20000, price_hot: 40, price_fiat: 40, category: 60, section: 80, shipping_fiat: 40, shipping_extra_fiat: 40, personalization: 1000, personalization_price: 40 };
+const STORE_KEYS = { name: 200, description: 5000, logo: 400000, tagline: 200, location: 200, announcement: 5000, policies: 10000, pickup: 300, vacation_note: 400, currency: 10, free_ship_over: 40, gift_wrap_price: 40, more: 20000 };
+const PRODUCT_KEYS = { title: 300, description: 20000, price_hot: 40, price_fiat: 40, category: 60, section: 80, shipping_fiat: 40, shipping_extra_fiat: 40, personalization: 1000, personalization_price: 40, more: 20000 };
 const codes = v => (Array.isArray(v) ? v : []).filter(x => typeof x === "string" && /^[A-Z]{2}$/.test(x)).slice(0, 250);
 function pick(f, texts, extra) {
   const out = {};
