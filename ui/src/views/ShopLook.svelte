@@ -4,10 +4,10 @@
   import type { Item, Product } from "../lib/api";
   import { imageToDataUrl } from "../lib/files";
   import { fill, t } from "../lib/i18n";
-  import { BASE_COLORS, contrast, lookImageUrl, PLACES, placeUrl, suggestColors, textOn, uploadLookImage, type Look } from "../lib/look";
+  import { BASE_COLORS, contrast, emptyAbout, lookImageUrl, MAX_ABOUT_PHOTOS, MAX_TEAM, PLACES, placeUrl, suggestColors, textOn, uploadLookImage, videoUrl, type Look } from "../lib/look";
 
   let { look = $bindable(), show, storeId, banner = "", logo = "", products = [], sections = [] }:
-    { look: Look; show: "color" | "banner" | "featured" | "links"; storeId: string; banner?: string; logo?: string; products?: Item<Product>[]; sections?: string[] } = $props();
+    { look: Look; show: "color" | "banner" | "featured" | "links" | "about"; storeId: string; banner?: string; logo?: string; products?: Item<Product>[]; sections?: string[] } = $props();
 
   let suggested = $state<string[]>([]);
   let uploading = $state(-1);
@@ -30,6 +30,24 @@
       if (i < look.banner.images.length) look.banner.images[i] = img; else look.banner.images.push(img);
     } catch (err: any) { msg = err?.message === "Failed to fetch" ? $t("lkOffline") : err?.message ?? String(err); }
     uploading = -1;
+  }
+  // "About" tab: a video address, workshop photos, the people behind the shop.
+  $effect(() => { if (show === "about" && !look.about) look.about = emptyAbout(); });
+  let badVideo = $state(false);
+  function setVideo(el: HTMLInputElement) {
+    const url = videoUrl(el.value);
+    badVideo = !!el.value.trim() && !url;
+    look.about!.video = url;
+    if (url) el.value = url;
+  }
+  /** Uploads the chosen picture and hands its id over; `n` marks which button is busy. */
+  async function upload(n: number, e: Event, max: number, done: (id: string) => void) {
+    const el = e.target as HTMLInputElement, f = el.files?.[0];
+    if (!f) return;
+    msg = ""; uploading = n;
+    try { done(await uploadLookImage(storeId, await imageToDataUrl(f, max))); }
+    catch (err: any) { msg = err?.message === "Failed to fetch" ? $t("lkOffline") : err?.message ?? String(err); }
+    uploading = -1; el.value = "";
   }
   let badPlace = $state("");
   function setPlace(k: string, el: HTMLInputElement) {
@@ -89,6 +107,44 @@
       {/each}
     </div>
     {#if look.banner.kind === "collage" && look.banner.images.length < 2}<p class="warn small">{$t("lkNeed2")}</p>{/if}
+  {/if}
+  {#if msg}<p class="err">{msg}</p>{/if}
+{:else if show === "about"}
+  {#if look.about}
+    {@const a = look.about}
+    <label>{$t("abVideo")}<input value={a.video} placeholder="https://www.youtube.com/watch?v=…" maxlength="300" onchange={e => setVideo(e.currentTarget)} /></label>
+    {#if badVideo}<p class="warn small">{$t("abVideoBad")}</p>{:else}<p class="muted small">{$t("abVideoHelp")}</p>{/if}
+    <b>{$t("abPhotos")}</b>
+    <p class="muted small">{fill($t("abPhotosHelp"), MAX_ABOUT_PHOTOS)}</p>
+    <div class="slots">
+      {#each a.photos as p, i (p.id)}
+        <div class="slot">
+          <img class="tall" src={lookImageUrl(storeId, p.id)} alt="" />
+          <label class="small">{$t("lkCaption")}<input bind:value={p.text} maxlength="140" /></label>
+          <button class="link danger" onclick={() => a.photos.splice(i, 1)}>{$t("delete")}</button>
+        </div>
+      {/each}
+      {#if a.photos.length < MAX_ABOUT_PHOTOS}
+        <div class="slot"><label class="up">{uploading === 100 ? $t("lkUploading") : "+ " + $t("lkAddPhoto")}
+          <input type="file" accept="image/*" disabled={uploading >= 0} onchange={e => upload(100, e, 1400, id => a.photos.push({ id, text: "" }))} /></label></div>
+      {/if}
+    </div>
+    <b>{$t("abTeam")}</b>
+    <p class="muted small">{$t("abTeamHelp")}</p>
+    {#each a.team as p, i}
+      <div class="slot person">
+        <div class="prow">
+          {#if p.id}<img class="face" src={lookImageUrl(storeId, p.id)} alt="" />{/if}
+          <label class="up">{uploading === 200 + i ? $t("lkUploading") : (p.id ? "↻ " : "+ ") + $t("lkAddPhoto")}
+            <input type="file" accept="image/*" disabled={uploading >= 0} onchange={e => upload(200 + i, e, 400, id => (p.id = id))} /></label>
+          <button class="link danger" onclick={() => a.team.splice(i, 1)}>{$t("delete")}</button>
+        </div>
+        <label class="small">{$t("abName")}<input bind:value={p.name} maxlength="60" /></label>
+        <label class="small">{$t("abRole")}<input bind:value={p.role} maxlength="80" placeholder={$t("abRolePh")} /></label>
+        <label class="small">{$t("abBio")}<textarea rows="2" bind:value={p.text} maxlength="250"></textarea></label>
+      </div>
+    {/each}
+    {#if a.team.length < MAX_TEAM}<button class="ghost" onclick={() => a.team.push({ id: "", name: "", role: "", text: "" })}>+ {$t("abAddPerson")}</button>{/if}
   {/if}
   {#if msg}<p class="err">{msg}</p>{/if}
 {:else if show === "links"}
@@ -152,6 +208,8 @@
   .slots { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
   .slot { border: 1px dashed var(--line); border-radius: 12px; padding: 10px; display: grid; gap: 6px; align-content: start; }
   .slot img { width: 100%; height: 70px; object-fit: cover; border-radius: 8px; }
+  .slot img.tall { height: 130px; }
+  .person { margin-bottom: 10px; } .prow { display: flex; gap: 14px; align-items: center; } .slot img.face { width: 56px; height: 56px; border-radius: 50%; }
   .up { cursor: pointer; font-weight: 600; color: var(--blue); }
   .up input { display: none; }
   .secs { display: flex; flex-wrap: wrap; gap: 6px 16px; }

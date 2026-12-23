@@ -20,6 +20,7 @@
 import { loadMembers } from "./members.js";
 import { send } from "./mail.js";
 import { carryStats } from "./shopstats.js";
+import { lookImages } from "./shoplook.js";
 
 const ID = /^[A-Za-z0-9_-]{20,120}$/;
 const HEX = /^[0-9a-f]{64}$/;
@@ -103,7 +104,7 @@ async function doMove(env, oldId, newId, keepLinks = false) {
   // Listing links are dropped: listings get new ids in the new shop.
   const look = await env.MEMBERS.get("look:" + oldId, { type: "json" });
   if (look && !(await env.MEMBERS.get("look:" + newId))) {
-    for (const im of look.banner?.images || []) {
+    for (const im of lookImages(look)) {
       const { value, metadata } = await env.MEMBERS.getWithMetadata("lookimg:" + oldId + ":" + im.id, { type: "arrayBuffer" });
       if (value) await env.MEMBERS.put("lookimg:" + newId + ":" + im.id, value, { metadata });
       if (!keepLinks && im.link && im.link.startsWith("p:")) im.link = "";

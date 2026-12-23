@@ -20,6 +20,7 @@
   import { attrRows as rowsOf, loadAttrs, optPhotos, type Attrs } from "../lib/attrs";
   import type { NetSettings } from "../lib/settings";
   import Cover from "./Cover.svelte";
+  import { focusOf, titleOf as titleIn, translationOf } from "../lib/more";
   import Heart from "./Heart.svelte";
   import { addToCart } from "../lib/cart";
 
@@ -160,7 +161,12 @@
   let shopAvg = $derived(shopReviews.length ? shopReviews.reduce((s, r) => s + r.value.rating, 0) / shopReviews.length : 0);
   let webLink = $derived(`https://peer-craft.com/shop/#/p/${encodeURIComponent(b64(product.hash))}`);
   let listed = $derived(new Date(product.time).toLocaleDateString(undefined, { day: "numeric", month: "long", year: "numeric" }));
-  let longDesc = $derived(product.value.description.length > 420);
+  // The seller's own translation, when they wrote one in the app's language.
+  let original = $state(false);
+  let ownTr = $derived(translationOf(product.value, $lang));
+  let title = $derived(ownTr && !original ? ownTr.t : product.value.title);
+  let description = $derived(ownTr?.d && !original ? ownTr.d : product.value.description);
+  let longDesc = $derived(description.length > 420);
   let related = $derived([...new Set([product.value.section, ...shopItems.map(x => x.value.section), ...similar.map(x => x.value.section)]
     .filter((x): x is string => !!x && x.length > 1))].slice(0, 10));
   function money(p: Product, c = store?.value.currency ?? "") {
@@ -260,13 +266,14 @@
     {/if}
     <div class="stage">
       {#if photos.length > 1}<button class="arrow l" onclick={() => step(-1)} aria-label={$t("prevPhoto")}><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4"/></svg></button>{/if}
-      <div class="im"><Heart id={product.key} />{#if videos[showVideo]}<!-- svelte-ignore a11y_media_has_caption --><video class="pvid" src={videos[showVideo]} controls autoplay muted loop playsinline></video>{:else}<Cover src={photos[shown] ?? product.value.cover_image} category={product.value.category} title={product.value.title} />{/if}</div>
+      <div class="im"><Heart id={product.key} />{#if videos[showVideo]}<!-- svelte-ignore a11y_media_has_caption --><video class="pvid" src={videos[showVideo]} controls autoplay muted loop playsinline></video>{:else}<Cover focus={shown ? "" : focusOf(product.value)} src={photos[shown] ?? product.value.cover_image} category={product.value.category} title={product.value.title} />{/if}</div>
       {#if photos.length > 1}<button class="arrow r" onclick={() => step(1)} aria-label={$t("nextPhoto")}><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.4"/></svg></button>{/if}
     </div>
   </div>
 
   <div class="buy">
-    <h1 class:long={product.value.title.length > 70}>{product.value.title}</h1>
+    <h1 class:long={title.length > 70}>{title}</h1>
+    {#if ownTr}<p class="small muted trl">{$t("trByShop")} · <button class="link" onclick={() => (original = !original)}>{original ? $t("trBack") : $t("trOrig")}</button></p>{/if}
     {#if vacation}<div class="vac"><b>{$t("vacationBadge")}</b>{#if store?.value.vacation_note}<p>{store.value.vacation_note}</p>{/if}</div>{/if}
     {#if sale && product.value.price_fiat}<p class="saleline"><span class="salepct">{fill($t("salePct"), sale)}</span>{#if store?.value.sale_until}<span class="muted small"> · {fill($t("saleEnds"), new Date(store.value.sale_until).toLocaleDateString(undefined, { day: "numeric", month: "long" }))}</span>{/if}</p>{/if}
     <p class="big">{#if product.value.price_fiat}{#if range && priced < 0}{$t("from")} {/if}{#if sale}<span class="now">{money({ ...product.value, price_hot: "", price_fiat: saleMoney(range && priced < 0 ? range[0] : unitFiat) })}</span> <s class="was">{money({ ...product.value, price_hot: "", price_fiat: range && priced < 0 ? range[0] : unitFiat })}</s>{:else}{money({ ...product.value, price_hot: "", price_fiat: range && priced < 0 ? range[0] : unitFiat })}{#if single} <s class="was">{money({ ...product.value, price_hot: "", price_fiat: single.was })}</s> <span class="salepct">−{single.pct}%</span>{/if}{/if}{/if}{#if product.value.price_fiat && product.value.price_hot}<span class="or"> · </span>{/if}{#if product.value.price_hot}{product.value.price_hot} HOT{/if}</p>
@@ -399,7 +406,7 @@
         {#if physical && product.value.processing_days}<li><span class="ic" aria-hidden="true">◷</span>{fill($t("readyIn"), product.value.processing_days)}</li>{/if}
       </ul>
       {#if attrRows.length}<dl class="attrs">{#each attrRows as [k, v]}<dt>{k}</dt><dd>{v}</dd>{/each}</dl>{/if}
-      <p class="desc" class:clip={longDesc && !descOpen}>{product.value.description}</p>
+      <p class="desc" class:clip={longDesc && !descOpen}>{description}</p>
       {#if longDesc}<button class="more" onclick={() => (descOpen = !descOpen)}>{descOpen ? $t("showLess") : $t("learnMore")}</button>{/if}
       {#if product.value.tags?.filter(x => !x.startsWith("sub:")).length}<div class="tags">{#each product.value.tags.filter(x => !x.startsWith("sub:")) as tg}<button onclick={() => search(tg)}>{tg}</button>{/each}</div>{/if}
     </details>
@@ -458,8 +465,8 @@
     <div class="sh"><h2>{fill($t("moreFrom"), store?.value.name ?? "")}</h2>{#if store}<button class="ghost" onclick={() => openShop(store!.key)}>{$t("seeMore")}</button>{/if}</div>
     <div class="grid">
       {#each shopItems.slice(0, 6) as p (p.key)}
-        <div class="cw"><Heart id={p.key} /><button class="card" onclick={() => open(p)}><div class="ci"><Cover src={p.value.cover_image} category={p.value.category} title={p.value.title} /></div>
-          <span class="ct">{p.value.title}</span><b>{money(p.value)}</b></button></div>
+        <div class="cw"><Heart id={p.key} /><button class="card" onclick={() => open(p)}><div class="ci"><Cover focus={focusOf(p.value)} src={p.value.cover_image} category={p.value.category} title={p.value.title} /></div>
+          <span class="ct">{$titleIn(p.value)}</span><b>{money(p.value)}</b></button></div>
       {/each}
     </div>
   </section>
@@ -470,8 +477,8 @@
     <div class="sh"><h2>{$t("mayAlsoLike")}</h2><button class="ghost" onclick={() => search($t(product.value.category as any))}>{$t("seeMore")}</button></div>
     <div class="grid">
       {#each similar as p (p.key)}
-        <div class="cw"><Heart id={p.key} /><button class="card" onclick={() => open(p)}><div class="ci"><Cover src={p.value.cover_image} category={p.value.category} title={p.value.title} /></div>
-          <span class="ct">{p.value.title}</span><b>{money(p.value, curOf[b64(p.value.store_hash)] ?? "")}</b></button></div>
+        <div class="cw"><Heart id={p.key} /><button class="card" onclick={() => open(p)}><div class="ci"><Cover focus={focusOf(p.value)} src={p.value.cover_image} category={p.value.category} title={p.value.title} /></div>
+          <span class="ct">{$titleIn(p.value)}</span><b>{money(p.value, curOf[b64(p.value.store_hash)] ?? "")}</b></button></div>
       {/each}
     </div>
   </section>

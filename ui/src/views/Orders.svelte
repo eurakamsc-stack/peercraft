@@ -6,6 +6,7 @@
   import { detailsLine, orderDetails } from "../lib/orderdetails";
   import { fill, t } from "../lib/i18n";
   import Cover from "./Cover.svelte";
+  import { focusOf } from "../lib/more";
 
   let { api, open = () => {} }: { api: Api; open?: (p: Item<Product>) => void } = $props();
 
@@ -113,7 +114,7 @@
 {:else}
   {#each rows as r (r.order.key)}
     <div class="order">
-      <div class="thumb"><Cover src={r.product?.cover_image} category={r.product?.category} title={r.product?.title} /></div>
+      <div class="thumb"><Cover focus={focusOf(r.product)} src={r.product?.cover_image} category={r.product?.category} title={r.product?.title} /></div>
       <div class="grow">
         <div class="trow"><b>{r.product?.title ?? "…"}</b>
           {#if r.product}<button class="ghost sm" onclick={() => buyAgain(r)}>{$t("buyAgain")}</button>{/if}</div>

@@ -8,6 +8,10 @@ import { decode } from "@msgpack/msgpack";
 import "../../../web/public/shop/price.js";
 import { myCountry } from "./countries";
 import { detailsText, type Sent } from "./orderdetails";
+import { get } from "svelte/store";
+import { t } from "./i18n";
+import { join, realInfo, split, type PartStore } from "./parts";
+import { isTeam } from "./team";
 
 export type Store = {
   name: string; description: string; wallet_address: string; logo: string; currency?: string; card_link?: string; paypal_me?: string;
@@ -358,6 +362,19 @@ export function api(client: AppClient) {
     return got;
   }
 
+  // The background check asks for messages twice (people's and the shop team's): read them once.
+  let inbox: Promise<ChatMessage[]> | undefined;
+  const allMessages = () => {
+    if (inbox) return inbox;
+    const mine = (inbox = call<ChatMessage[]>("get_my_messages", null));
+    const forget = () => { if (inbox === mine) inbox = undefined; };
+    mine.then(() => setTimeout(forget, 1500), forget);
+    return mine;
+  };
+  const parts: PartStore = {
+    put: data => call<{ hash: ActionHash; key: Uint8Array }>("add_order_file", { data }),
+    get: async (hash, key) => (await call<{ data: Uint8Array } | null>("open_order_file", { hash, key }))?.data ?? null,
+  };
   return {
     me: () => client.myPubKey,
     // stores
@@ -408,14 +425,15 @@ export function api(client: AppClient) {
       // Copies: the caller may sort the list or change a listing in a form.
       return (await kept.list).map(p => ({ ...p, value: { ...p.value } }));
     },
-    setFile: (product_hash: ActionHash, f: OpenedFile) =>
-      call<FileInfo>("set_product_file", { product_hash, file_name: f.file_name, mime: f.mime, data: f.data }),
-    fileInfo: (h: ActionHash) => call<FileInfo | null>("get_my_product_file_info", h),
-    addFile: (product_hash: ActionHash, f: OpenedFile) =>
-      call<FileInfo>("add_product_file", { product_hash, file_name: f.file_name, mime: f.mime, data: f.data }),
+    // Files up to 20 MB: those over 3 MB are kept in parts (see lib/parts.ts).
+    setFile: async (product_hash: ActionHash, f: OpenedFile, progress?: (part: number, all: number) => void) =>
+      call<FileInfo>("set_product_file", { product_hash, ...(await split(f, parts, progress)) }),
+    addFile: async (product_hash: ActionHash, f: OpenedFile, progress?: (part: number, all: number) => void) =>
+      call<FileInfo>("add_product_file", { product_hash, ...(await split(f, parts, progress)) }),
     removeFile: (file_hash: ActionHash) => call<null>("remove_product_file", file_hash),
-    openFile: (file_hash: ActionHash) => call<OpenedFile | null>("get_my_product_file", file_hash),
-    fileList: (h: ActionHash) => call<FileInfo[]>("get_my_product_files", h),
+    openFile: async (file_hash: ActionHash) => { const f = await call<OpenedFile | null>("get_my_product_file", file_hash); return f && join(f, parts, get(t)("partsLate")); },
+    fileInfo: (h: ActionHash) => call<FileInfo | null>("get_my_product_file_info", h),
+    fileList: async (h: ActionHash) => (await call<FileInfo[]>("get_my_product_files", h)).map(realInfo),
     // orders
     /** Physical orders give the address; `sent` is what the buyer wrote and the files they
      *  chose for the personalization boxes. Both are sealed for the seller. */
@@ -432,14 +450,20 @@ export function api(client: AppClient) {
     getOrder: async (h: ActionHash) => { const r = await call<Record | null>("get_order", h); return r ? item<Order>(r) : null; },
     readContact: (h: ActionHash) => call<string | null>("read_contact", h),
     // messages
-    sendMessage: (to: AgentPubKey, text: string, about: ActionHash | null = null) => call<ActionHash>("send_message", { to, about, text }),
-    myMessages: () => call<ChatMessage[]>("get_my_messages", null),
+    sendMessage: async (to: AgentPubKey, text: string, about: ActionHash | null = null) => {
+      try { return await call<ActionHash>("send_message", { to, about, text }); } finally { inbox = undefined; }
+    },
+    myMessages: async () => (await allMessages()).filter(m => !isTeam(m.text)),
+    /** Hidden messages between the apps of people who run a shop together (lib/team.ts). */
+    teamMessages: async () => (await allMessages()).filter(m => isTeam(m.text)),
+    /** Keeps a locked file; whoever has its key can open it with openOrderFile. */
+    putFile: (data: Uint8Array) => parts.put(data),
     reportProblem: (order_hash: ActionHash, reason: string, message: string) => call<Record>("report_problem", { order_hash, reason, message }),
     reportsForOrder: async (h: ActionHash) => (await call<Record[]>("get_reports_for_order", h)).map(r => item<Report>(r)),
     reportsAboutMe: async () => (await call<Record[]>("get_reports_about_me", null)).map(r => item<Report>(r)),
     /** Everything sent for an order: files in order, or parcels (oldest first). */
-    deliveries: (h: ActionHash) => call<DeliveryInfo[]>("list_deliveries", h),
-    openOne: (delivery: ActionHash) => call<OpenedFile>("open_one_delivery", delivery),
+    deliveries: async (h: ActionHash) => (await call<DeliveryInfo[]>("list_deliveries", h)).map(realInfo),
+    openOne: async (delivery: ActionHash) => join(await call<OpenedFile>("open_one_delivery", delivery), parts, get(t)("partsLate")),
     parcels: async (h: ActionHash): Promise<Shipment[]> => {
       const list = (await call<DeliveryInfo[]>("list_deliveries", h)).filter(d => d.mime === SHIPMENT_MIME);
       return Promise.all(list.map(async d => JSON.parse(new TextDecoder().decode((await call<OpenedFile>("open_one_delivery", d.hash)).data))));

@@ -9,10 +9,12 @@
   import { countryName } from "../lib/countries";
   import { fill, t } from "../lib/i18n";
   import Cover from "./Cover.svelte";
+  import { focusOf, titleOf } from "../lib/more";
   import Heart from "./Heart.svelte";
   import { followedShops, toggle } from "../lib/favs";
   import { loadLook, PLACES, textOn, type Look } from "../lib/look";
   import LookBanner from "./LookBanner.svelte";
+  import AboutExtras from "./AboutExtras.svelte";
 
   let { api, shopKey, open, back, edit = () => {}, lookOverride = null, storeOverride = null, onedit = null }: {
     api: Api; shopKey: string; open: (p: Item<Product>) => void; back: () => void; edit?: () => void;
@@ -61,7 +63,7 @@
   let sections = $derived((store?.value.sections ?? []).map(name => ({ name, n: products.filter(p => p.value.section === name).length })).filter(s => s.n > 0));
   let filtered = $derived(products.filter(p =>
     (!section || p.value.section === section) &&
-    (!q.trim() || (p.value.title + " " + p.value.description).toLowerCase().includes(q.trim().toLowerCase()))));
+    (!q.trim() || (p.value.title + " " + $titleOf(p.value) + " " + p.value.description).toLowerCase().includes(q.trim().toLowerCase()))));
   const num = (p: Product) => Number(p.price_fiat || p.price_hot || 0);
   /** Popularity: sum of review stars (so many good reviews rank first), featured items as a tie-break. */
   let score = $derived.by(() => {
@@ -182,12 +184,12 @@
             {#each featured as f (f.kind === "p" ? f.p.key : "s:" + f.name)}
               {#if f.kind === "p"}
                 <div class="cw"><Heart id={f.p.key} /><button class="card" onclick={() => open(f.p)}>
-                  <div class="im"><Cover src={f.p.value.cover_image} category={f.p.value.category} title={f.p.value.title} /></div>
-                  <span class="title">{f.p.value.title}</span><span class="price">{price(f.p.value)}</span>
+                  <div class="im"><Cover focus={focusOf(f.p.value)} src={f.p.value.cover_image} category={f.p.value.category} title={f.p.value.title} /></div>
+                  <span class="title">{$titleOf(f.p.value)}</span><span class="price">{price(f.p.value)}</span>
                 </button></div>
               {:else}
                 <div class="cw"><button class="card" onclick={() => follow("s:" + f.name)}>
-                  <div class="im">{#if f.cover}<Cover src={f.cover.value.cover_image} category={f.cover.value.category} title={f.name} />{/if}</div>
+                  <div class="im">{#if f.cover}<Cover focus={focusOf(f.cover.value)} src={f.cover.value.cover_image} category={f.cover.value.category} title={f.name} />{/if}</div>
                   <span class="title"><b>{f.name}</b></span><span class="muted small">{fill($t("nItems"), f.n)}</span>
                 </button></div>
               {/if}
@@ -210,8 +212,8 @@
         <div class="grid items">
           {#each shown as p (p.key)}
             <div class="cw"><Heart id={p.key} /><button class="card" onclick={() => open(p)}>
-              <div class="im"><Cover src={p.value.cover_image} category={p.value.category} title={p.value.title} /></div>
-              <span class="title">{p.value.title}</span><span class="price">{price(p.value)}{#if $itemSale(p.key, p.value)} <span class="isale">−{$itemSale(p.key, p.value)!.pct}%</span>{/if}</span>
+              <div class="im"><Cover focus={focusOf(p.value)} src={p.value.cover_image} category={p.value.category} title={p.value.title} /></div>
+              <span class="title">{$titleOf(p.value)}</span><span class="price">{price(p.value)}{#if $itemSale(p.key, p.value)} <span class="isale">−{$itemSale(p.key, p.value)!.pct}%</span>{/if}</span>
               {#if !isPhysical(p.value)}<span class="dtag">{$t("instant")}</span>{/if}
             </button></div>
           {/each}
@@ -236,6 +238,7 @@
   {:else if tab === "about"}
     {#if ed}<button class="pen inl" onclick={() => onedit?.("about")}>✎ {$t("edit")}</button>{/if}
     <p class="pre">{store.value.description || "—"}</p>
+    {#if look?.about}<AboutExtras about={look.about} storeId={shopKey} />{/if}
   {:else}
     <p class="pre">{store.value.policies || $t("noPolicies")}</p>
   {/if}

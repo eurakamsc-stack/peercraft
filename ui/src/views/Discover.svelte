@@ -5,6 +5,7 @@
   import { CATEGORIES, type Api, type Item, type Product, type Store } from "../lib/api";
   import { fill, t } from "../lib/i18n";
   import Cover from "./Cover.svelte";
+  import { focusOf, titleOf } from "../lib/more";
   import Heart from "./Heart.svelte";
 
   let { api, query, open, shop = "", setShop = () => {} }: {
@@ -52,7 +53,7 @@
       const q = fold(query.trim());
       const v = p.value, phys = isPhysical(v), cc = shipTo.trim().toUpperCase();
       return (!shop || b64(v.store_hash) === shop) && (cat === "all" || v.category === cat) &&
-        (!q || fold(v.title + " " + v.description + " " + (v.section ?? "") + " " + (v.tags ?? []).join(" ") + " " + (storeInfo[b64(v.store_hash)]?.name ?? "")).includes(q)) &&
+        (!q || fold(v.title + " " + $titleOf(v) + " " + v.description + " " + (v.section ?? "") + " " + (v.tags ?? []).join(" ") + " " + (storeInfo[b64(v.store_hash)]?.name ?? "")).includes(q)) &&
         (!kind || (kind === "physical") === phys) &&
         (!freeShip || !phys || Number(v.shipping_fiat || v.shipping_hot || 0) === 0) &&
         (!cc || !phys || !v.ships_to?.length || v.ships_to.includes(cc)) &&
@@ -108,8 +109,8 @@
   <div class="grid">
     {#each shown as p (p.key)}
       <div class="cw"><Heart id={p.key} /><button class="card" onclick={() => open(p)}>
-        <div class="im"><Cover src={p.value.cover_image} category={p.value.category} title={p.value.title} /></div>
-        <span class="title">{p.value.title}</span>
+        <div class="im"><Cover focus={focusOf(p.value)} src={p.value.cover_image} category={p.value.category} title={p.value.title} /></div>
+        <span class="title">{$titleOf(p.value)}</span>
         <span class="muted small">{stores[b64(p.value.store_hash)] ?? ""}</span>
         <span class="price">{price(p.value)}{#if saleFor(storeInfo[b64(p.value.store_hash)], p.value) && p.value.price_fiat} <span class="sale">−{saleFor(storeInfo[b64(p.value.store_hash)], p.value)}%</span>{:else if $itemSale(p.key, p.value)} <span class="sale">−{$itemSale(p.key, p.value)!.pct}%</span>{/if}</span>
         {#if !isPhysical(p.value)}<span class="tag">{$t("instant")}</span>{/if}

@@ -134,6 +134,9 @@ header{position:sticky}.top{position:relative}
 .shbar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}.ssort{display:flex;align-items:center;gap:8px;font-weight:600;font-size:15px}.ssort select{border:1px solid var(--line);border-radius:999px;padding:8px 14px;font:inherit;font-weight:400;background:#fff}
 .pager{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin:8px 0 40px}.pager button{min-width:42px;height:42px;border:1px solid var(--line);border-radius:999px;background:#fff;font:inherit;cursor:pointer}.pager button[aria-current=page]{background:var(--ink);color:#fff;border-color:var(--ink)}.pager button:disabled{opacity:.4;cursor:default}
 .sbody{max-width:75ch;padding-bottom:40px}
+.abvid{display:inline-flex;align-items:center;gap:12px;margin:4px 0 22px;padding:10px 22px 10px 10px;border:1px solid var(--line,#ddd);border-radius:999px;background:none;color:inherit;font:inherit;font-weight:700;text-decoration:none;cursor:pointer}.abvid:hover{background:#f0efea;color:#111}.abvid .play{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;padding-left:3px;background:var(--sc,#222);color:var(--sct,#fff)}.abframe{width:100%;aspect-ratio:16/9;border:0;border-radius:14px;margin:4px 0 22px;background:#000}
+.abph{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:16px;margin:4px 0 26px}.abph figure{margin:0}.abph img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:14px;display:block}.abph figcaption{color:var(--soft);font-size:14px;margin-top:6px}
+.abteam{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:20px}.abteam>div{display:flex;gap:14px;align-items:flex-start}.abteam img,.abteam .ini{width:72px;height:72px;flex:none;border-radius:50%;object-fit:cover}.abteam .ini{display:grid;place-items:center;background:#f0efea;color:#222;font-size:28px;font-weight:700}.abteam small{display:block;color:var(--soft)}.abteam p{margin:6px 0 0}
 
 .crumbs{display:flex;justify-content:center;flex-wrap:wrap;gap:8px;margin:22px 0 22px;font-size:15px}.crumbs a{color:inherit}
 .pp2{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(340px,1fr);gap:clamp(24px,4vw,64px);align-items:start;padding-bottom:40px}
@@ -537,6 +540,34 @@ const GIFT = {
   ja: {giftQ: 'これはギフトです', giftPh: 'ギフトのメッセージ（任意）', giftHelp: 'メッセージは注文と一緒にショップに届きます。', sellerNote: '{n}からのメッセージ', shopLinks: 'このショップの他のページ', website: 'ウェブサイト'},
 };
 for (const l in GIFT) Object.assign(T[l], GIFT[l]);
+// "About" tab: the shop's video and team.
+const ABOUT = {
+  en: {watch: "Watch the video", team: "Shop team"},
+  tr: {watch: "Videoyu izle", team: "Dükkân ekibi"},
+  de: {watch: "Video ansehen", team: "Das Team"},
+  fr: {watch: "Voir la vidéo", team: "L'équipe"},
+  es: {watch: "Ver el vídeo", team: "El equipo"},
+  it: {watch: "Guarda il video", team: "Il team"},
+  pt: {watch: "Ver o vídeo", team: "A equipa"},
+  nl: {watch: "Bekijk de video", team: "Het team"},
+  pl: {watch: "Obejrzyj film", team: "Zespół"},
+  ja: {watch: "動画を見る", team: "チーム"},
+};
+for (const l in ABOUT) Object.assign(T[l], ABOUT[l]);
+// Listings the seller translated.
+const OWNTR = {
+  en: {trShop: "Translated by the shop", trBack: "Show the translation"},
+  tr: {trShop: "Dükkân çevirdi", trBack: "Çeviriyi göster"},
+  de: {trShop: "Vom Shop übersetzt", trBack: "Übersetzung anzeigen"},
+  fr: {trShop: "Traduit par la boutique", trBack: "Voir la traduction"},
+  es: {trShop: "Traducido por la tienda", trBack: "Ver la traducción"},
+  it: {trShop: "Tradotto dal negozio", trBack: "Mostra la traduzione"},
+  pt: {trShop: "Traduzido pela loja", trBack: "Ver a tradução"},
+  nl: {trShop: "Vertaald door de winkel", trBack: "Vertaling tonen"},
+  pl: {trShop: "Tłumaczenie sklepu", trBack: "Pokaż tłumaczenie"},
+  ja: {trShop: "ショップによる翻訳", trBack: "翻訳を表示"},
+};
+for (const l in OWNTR) Object.assign(T[l], OWNTR[l]);
 const HUB2 = {
   en: {hubOther: 'Other', hubMakers: 'Meet the makers', hubSeeAll: 'See all', hubMore: 'Show more ({n})', hubLess: 'Show less', hubAllIn: 'All in {c}'},
   tr: {hubOther: 'Diğer', hubMakers: 'Üreticilerle tanış', hubSeeAll: 'Hepsini gör', hubMore: 'Daha fazla ({n})', hubLess: 'Daha az', hubAllIn: '{c}: tüm ürünler'},
@@ -825,8 +856,30 @@ async function showAttrs(p) {
   } catch {}
 }
 
+// Facts the app keeps in a listing's `more` text (ui/src/lib/more.ts): the part of the cover
+// photo to show in square pictures, and the seller's own translations.
+const MORE = new WeakMap();
+function moreOf(p) {
+  let o = MORE.get(p);
+  if (!o) { try { o = JSON.parse(p.more || '{}'); } catch {} if (!o || typeof o !== 'object') o = {}; MORE.set(p, o); }
+  return o;
+}
+const focusCss = p => { const f = moreOf(p).focus; return Array.isArray(f) && f.length === 2 && f.every(n => typeof n === 'number' && n >= 0 && n <= 100) ? `object-position:${f[0]}% ${f[1]}%` : ''; };
+function ownTr(p) { const x = (moreOf(p).tr || {})[lang]; return x && typeof x.t === 'string' && x.t.trim() ? {t: x.t, d: typeof x.d === 'string' ? x.d : ''} : null; }
+const titleOf = p => { const x = ownTr(p); return x ? x.t : p.title; };
 async function setupTranslate(p) {
   const btn = $('#trBtn');
+  const own = ownTr(p);
+  if (own && btn) {
+    const T_ = t(), title = $('.ptitle'), desc = $('.side .desc'), note = $('#trNote');
+    let on = true;
+    note.textContent = T_.trShop; note.hidden = false; btn.textContent = T_.trOrig; btn.hidden = false;
+    btn.onclick = () => {
+      on = !on; title.textContent = on ? own.t : p.title; if (desc) desc.textContent = on && own.d ? own.d : p.description;
+      note.hidden = !on; btn.textContent = on ? T_.trOrig : T_.trBack;
+    };
+    return;
+  }
   if (!btn || !('Translator' in self) || !('LanguageDetector' in self)) return;
   try {
     const det = await LanguageDetector.create();
@@ -1001,7 +1054,7 @@ function visible() {
     (!state.store || p.store.id === state.store) &&
     (!state.cat || (GROUPS[state.cat] || [state.cat]).includes(p.category)) &&
     (!state.sub || subOf(p) === state.sub) &&
-    (!q || fold(p.title + ' ' + p.description + ' ' + p.store.name + ' ' + (p.tags || []).join(' ')).includes(q)));
+    (!q || fold(p.title + ' ' + titleOf(p) + ' ' + p.description + ' ' + p.store.name + ' ' + (p.tags || []).join(' ')).includes(q)));
 }
 function shopHead(list) {
   const st = (list[0] || {}).store || {name: '…'};
@@ -1035,12 +1088,14 @@ function siteLinks() {
 function card(p) {
   const art = p._img ? sampleArt(p) : `<img alt="" data-img="${esc(p.id)}" loading="lazy" hidden>`;
   const link = '#/p/' + encodeURIComponent(p.id);
-  return `<a class="item" href="${link}"><div class="im">${art}${favBtn(p)}</div><h3>${esc(p.title)}</h3>` +
+  return `<a class="item" href="${link}"><div class="im">${art}${favBtn(p)}</div><h3>${esc(titleOf(p))}</h3>` +
     `<div class="shop">${esc(t().by)} ${esc(p.store.name)}${p._img ? ' · ' + t().sample : ''}</div>${stars(p.rating_avg, p.rating_count)}<div class="price">${price(p)}</div>${p.kind === 'physical' && p.price_fiat && Number(p.shipping_fiat || 0) === 0 ? `<div class="fsb">${esc(t().freeShip)}</div>` : ''}</a>`;
 }
 function fillImages(root) {
   root.querySelectorAll('img[data-img]').forEach(async img => {
     const src = await image(img.dataset.img);
+    const p = (state.products || []).find(x => x.id === img.dataset.img), f = p && moreOf(p).focus ? focusCss(p) : '';
+    if (f) img.style.cssText = f;
     if (src && src.startsWith('data:image/')) { img.src = src; img.hidden = false; }
   });
 }
@@ -1088,6 +1143,29 @@ function lookBanner(look, all) {
   return `<div class="sbanner lcar" id="lcar">${imgs.map((im, i) => wrap(im, img(im) + (im.text ? `<span class="cap">${esc(im.text)}</span>` : ''), 'ls' + (i ? '' : ' on'))).join('')}` +
     (imgs.length > 1 ? `<button class="arr l" data-lstep="-1" aria-label="${esc(t().prevPage)}">‹</button><button class="arr r" data-lstep="1" aria-label="${esc(t().nextPage)}">›</button><div class="dots">${imgs.map((_, i) => `<button data-lgo="${i}" aria-label="${i + 1}" aria-current="${!i}"></button>`).join('')}</div>` : '') + '</div>';
 }
+// The part of the "About" tab that lives in the shop look: video, workshop photos, people.
+// YouTube and Vimeo play on the page once the visitor presses play; other sites open in a new tab.
+function videoFrame(v) {
+  let u; try { u = new URL(v); } catch { return ''; }
+  const h = u.hostname.replace(/^(www|m|player)\./, ''), parts = u.pathname.split('/').filter(Boolean);
+  const yt = h === 'youtu.be' ? parts[0] : h === 'youtube.com' ? u.searchParams.get('v') || (['shorts', 'embed', 'live'].includes(parts[0]) ? parts[1] : '') : '';
+  if (yt && /^[\w-]{6,20}$/.test(yt)) return 'https://www.youtube-nocookie.com/embed/' + yt + '?autoplay=1';
+  const vm = h === 'vimeo.com' ? parts.find(x => /^\d{5,15}$/.test(x)) : '';
+  return vm ? 'https://player.vimeo.com/video/' + vm + '?autoplay=1&dnt=1' : '';
+}
+function aboutExtras(look) {
+  const a = look && look.about; if (!a) return '';
+  const T_ = t(), img = id => esc(LOOK(state.store) + '/img/' + id), fr = a.video ? videoFrame(a.video) : '';
+  const inner = `<span class="play" aria-hidden="true">▶</span>${esc(T_.watch)}`;
+  return (a.video && /^https:\/\//.test(a.video) ? fr ? `<button class="abvid" type="button" data-video="${esc(fr)}">${inner}</button>` : `<a class="abvid" href="${esc(a.video)}" target="_blank" rel="noopener noreferrer nofollow">${inner}</a>` : '')
+    + (a.photos && a.photos.length ? `<div class="abph">${a.photos.map(p => `<figure><img src="${img(p.id)}" alt="${esc(p.text)}" loading="lazy">${p.text ? `<figcaption>${esc(p.text)}</figcaption>` : ''}</figure>`).join('')}</div>` : '')
+    + (a.team && a.team.length ? `<h2 class="sh2">${esc(T_.team)}</h2><div class="abteam">${a.team.map(p => `<div>${p.id ? `<img src="${img(p.id)}" alt="" loading="lazy">` : `<span class="ini">${esc(p.name.charAt(0).toUpperCase())}</span>`}<div><b>${esc(p.name)}</b>${p.role ? `<small>${esc(p.role)}</small>` : ''}${p.text ? `<p>${esc(p.text)}</p>` : ''}</div></div>`).join('')}</div>` : '');
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-video]'); if (!b) return;
+  const f = document.createElement('iframe'); f.className = 'abframe'; f.src = b.dataset.video; f.title = t().watch; f.allow = 'autoplay; fullscreen; picture-in-picture'; f.allowFullscreen = true;
+  b.replaceWith(f); f.focus();
+});
 function lookGo(n) {
   const c = $('#lcar'); if (!c) return;
   const s = [...c.querySelectorAll('.ls')], d = [...c.querySelectorAll('[data-lgo]')];
@@ -1151,7 +1229,7 @@ function renderShop(note) {
   const sort = state.shopSort || 'new';
   const cmp = {pop: (a, b) => pop(b) - pop(a), new: (a, b) => rank.get(a.id) - rank.get(b.id), old: (a, b) => rank.get(b.id) - rank.get(a.id),
     low: (a, b) => price(a) - price(b), high: (a, b) => price(b) - price(a)}[sort] || ((a, b) => 0);
-  const list = all.filter(p => (!state.section || secOf(p) === state.section) && (!sq || fold(p.title + ' ' + p.description + ' ' + (p.tags || []).join(' ')).includes(fold(sq)))).sort(cmp);
+  const list = all.filter(p => (!state.section || secOf(p) === state.section) && (!sq || fold(p.title + ' ' + titleOf(p) + ' ' + p.description + ' ' + (p.tags || []).join(' ')).includes(fold(sq)))).sort(cmp);
   const PER = 28, pages = Math.max(1, Math.ceil(list.length / PER));
   const pg = Math.min(Math.max(0, state.shopPage || 0), pages - 1);
   const pageList = list.slice(pg * PER, pg * PER + PER);
@@ -1186,7 +1264,7 @@ function renderShop(note) {
     if (items.length) feat = `<h2 class="sh2">${esc(T_.featured || 'Featured')}</h2><div class="fgrid${mixed ? ' mixed' : ''}">${items.join('')}</div>`;
   }
   let body;
-  if (tab === 'about') body = `<div class="sbody"><p class="desc">${esc(st.description || st.tagline || '')}</p></div>`;
+  if (tab === 'about') body = `<div class="sbody"><p class="desc">${esc(st.description || st.tagline || '')}</p>${sample ? '' : aboutExtras(look)}</div>`;
   else if (tab === 'reviews') body = shopReviews(st, rated, avg, n, note);
   else if (tab === 'policies') body = `<div class="sbody"><p class="desc">${esc(st.policies || T_.noPolicies)}</p></div>`;
   else body = `<div class="slay"><aside class="ssec">
@@ -1278,7 +1356,7 @@ async function renderProduct(id) {
     return;
   }
   const p = page.product, st = p.store, T_ = t();
-  document.title = p.title + ' · PeerCraft';
+  document.title = titleOf(p) + ' · PeerCraft';
   if (!sample && state.counted !== p.id) { state.counted = p.id; count('visit', {store: st.id}); count('view', {product: p.id}); }
   const phys = p.kind === 'physical';
   const nPh = Math.max(1, p.photos || 1);
@@ -1306,11 +1384,11 @@ async function renderProduct(id) {
   main.innerHTML = `<nav class="crumbs" aria-label="Breadcrumb"><a href="#/">${esc(T_.home)}</a><span aria-hidden="true">›</span><a href="${catHref(groupOf(p.category))}">${esc(catName)}</a></nav>
   <div class="pp2">
     <div class="gal ${thumbs ? '' : 'one'}">${thumbs}
-      <div class="stage">${arrows ? `<button class="arrow" data-step="-1" aria-label="${esc(T_.prev)}">‹</button>` : ''}<div class="im" id="mainPh">${photo0 ? `<img src="${esc(photo0)}" alt="${esc(p.title)}">` : ''}${favBtn(p)}</div>${arrows ? `<button class="arrow" data-step="1" aria-label="${esc(T_.next)}">›</button>` : ''}</div>
+      <div class="stage">${arrows ? `<button class="arrow" data-step="-1" aria-label="${esc(T_.prev)}">‹</button>` : ''}<div class="im" id="mainPh">${photo0 ? `<img src="${esc(photo0)}" alt="${esc(titleOf(p))}" style="${focusCss(p)}">` : ''}${favBtn(p)}</div>${arrows ? `<button class="arrow" data-step="1" aria-label="${esc(T_.next)}">›</button>` : ''}</div>
     </div>
     <div class="side">
       ${sample ? `<div class="notice" role="status">${esc(T_.sampleNote)}</div>` : ''}
-      <h1 class="ptitle${p.title.length > 70 ? " long" : ""}">${esc(p.title)}</h1>
+      <h1 class="ptitle${titleOf(p).length > 70 ? " long" : ""}">${esc(titleOf(p))}</h1>
       <p class="trrow"><button class="trbtn" id="trBtn" type="button" hidden></button><small id="trNote" hidden>${esc(T_.trNote)}</small></p>
       ${st.vacation ? `<div class="vacnote"><b>${esc(T_.vacation)}</b>${st.vacation_note ? `<p>${esc(st.vacation_note)}</p>` : ''}</div>` : ''}
       <div class="price" id="ppPrice">${price(p)}</div>${p.price_fiat && st.currency && conv(1, st.currency) != null ? `<p class="fxnote">${esc(T_.fxNote.replace('{c}', viewCur()).replace('{s}', st.currency))}</p>` : ''}
@@ -1321,7 +1399,7 @@ async function renderProduct(id) {
       <details><summary>${esc(T_.itemDetails)}</summary>
         <ul class="facts"><li><span class="ic">✋</span>${esc((phys ? T_.madeBy : T_.digitalBy).replace('{n}', st.name))}</li>${p.personalization ? `<li><span class="ic">✎</span>${esc(T_.fPers)}</li>` : ''}${st.custom_orders ? `<li><span class="ic">✂</span>${esc(T_.customNote)}</li>` : ''}</ul>
         <dl class="pattrs" id="pAttrs" hidden></dl>
-        <div class="desc">${esc(p.description)}</div>
+        <div class="desc">${esc((ownTr(p) || {}).d || p.description)}</div>
         ${(p.tags || []).filter(x => !x.startsWith('sub:')).length ? `<div class="ptags">${p.tags.filter(x => !x.startsWith('sub:')).map(x => `<span>${esc(x)}</span>`).join('')}</div>` : ''}</details>
       ${phys || st.policies ? `<details><summary>${esc(T_.shipReturns)}</summary>
         ${phys ? `<p>${T_.shipsTo}: ${p.ships_to.length ? esc(p.ships_to.join(', ')) : T_.worldwide}</p>` : ''}
@@ -1348,7 +1426,7 @@ async function renderProduct(id) {
     const im = $('#mainPh'); const v = im.querySelector('video'); if (v) v.remove();
     const img = im.querySelector('img') || im.insertBefore(document.createElement('img'), im.firstChild); img.hidden = false;
     main.querySelectorAll('.vt').forEach(b => b.classList.remove('on'));
-    if (src) { img.src = src; img.alt = p.title; }
+    if (src) { img.src = src; img.alt = titleOf(p); img.style.cssText = n ? '' : focusCss(p); }
     main.querySelectorAll('.thumbs button[data-ph]').forEach((b, i) => b.classList.toggle('on', i === cur));
   };
   const vsrc = [];
@@ -1424,7 +1502,7 @@ function setsHtml(p) {
   return (p.store.sets || []).filter(s => s.products.includes(p.id)).map(s => {
     const others = s.products.filter(x => x !== p.id).map(x => all.find(y => y.id === x));
     if (!others.length || others.some(x => !x || !x.in_stock)) return '';
-    return `<div class="setbox"><b>${esc(t().setT.replace('{n}', s.percent))}</b><div class="setrow">${others.map(x => `<a href="#/p/${encodeURIComponent(x.id)}"><img alt="" data-img="${esc(x.id)}" hidden><span>${esc(x.title)}<small>${price(x)}</small></span></a>`).join('')}</div></div>`;
+    return `<div class="setbox"><b>${esc(t().setT.replace('{n}', s.percent))}</b><div class="setrow">${others.map(x => `<a href="#/p/${encodeURIComponent(x.id)}"><img alt="" data-img="${esc(x.id)}" hidden><span>${esc(titleOf(x))}<small>${price(x)}</small></span></a>`).join('')}</div></div>`;
   }).join('');
 }
 const COUNTRIES = 'AD AE AF AG AI AL AM AO AR AT AU AW AZ BA BB BD BE BF BG BH BI BJ BM BN BO BR BS BT BW BY BZ CA CD CF CG CH CI CL CM CN CO CR CU CV CY CZ DE DJ DK DM DO DZ EC EE EG ER ES ET FI FJ FO FR GA GB GD GE GH GI GL GM GN GQ GR GT GW GY HK HN HR HT HU ID IE IL IN IQ IR IS IT JM JO JP KE KG KH KM KN KR KW KY KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MG MK ML MM MN MO MR MT MU MV MW MX MY MZ NA NC NE NG NI NL NO NP NZ OM PA PE PF PG PH PK PL PR PS PT PY QA RE RO RS RU RW SA SB SC SD SE SG SI SK SL SM SN SO SR SS ST SV SY SZ TD TG TH TJ TL TM TN TO TR TT TW TZ UA UG US UY UZ VA VC VE VN VU WS XK YE ZA ZM ZW'.split(' ');
@@ -1701,7 +1779,7 @@ function cartGroupHtml(g, gi) {
     const opts = (l.p.options || []).map((o, i) => l.choices[i] ? `${esc(o.name)}: ${esc(l.choices[i])}` : '').filter(Boolean);
     if (lineOf(l).answered.some(Boolean)) opts.push(`${esc(T_.pers)}: ${esc([l.pers, ...(l.extra || []), ...(l.files || []).map(x => x.n)].filter(Boolean).join(' · '))}`);
     return `<div class="cline"><a class="cim" href="#/p/${encodeURIComponent(l.p.id)}"><img alt="" data-img="${esc(l.p.id)}" hidden></a>
-      <div class="cinfo"><a href="#/p/${encodeURIComponent(l.p.id)}">${esc(l.p.title)}</a>${opts.length ? `<div class="shop">${opts.join(' · ')}</div>` : ''}${lineStale(l) ? `<div class="msg">${esc(T_.itemNew)}</div>` : ''}
+      <div class="cinfo"><a href="#/p/${encodeURIComponent(l.p.id)}">${esc(titleOf(l.p))}</a>${opts.length ? `<div class="shop">${opts.join(' · ')}</div>` : ''}${lineStale(l) ? `<div class="msg">${esc(T_.itemNew)}</div>` : ''}
         <div class="crow">${physOf(l.p) ? `<label><span class="sr">${esc(T_.qty)}</span><select data-cqty="${l.i}" aria-label="${esc(T_.qty)}">${Array.from({length: 10}, (_, i) => `<option ${i + 1 === l.qty ? 'selected' : ''}>${i + 1}</option>`).join('')}${l.qty > 10 ? `<option selected>${l.qty}</option>` : ''}</select></label>` : ''}
           <button class="linkbtn" data-cdel="${l.i}">${esc(T_.remove)}</button></div></div>
       <div class="cprice">${money(fiatTotal(unitPrice(l.p, l.choices, lineOf(l).answered), lineUnits(l, l.p), '', 0, saleFor(l.p)), l.p.store.currency)}${lineUnits(l, l.p) > 1 ? `<small class="shop">${money(fiatTotal(unitPrice(l.p, l.choices, lineOf(l).answered), 1, '', 0, saleFor(l.p)), l.p.store.currency)} × ${l.qty}</small>` : ''}</div></div>`;

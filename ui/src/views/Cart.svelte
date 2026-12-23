@@ -13,6 +13,7 @@
   import { myCountry, rememberCountry, shipCountries } from "../lib/countries";
   import { fill, t } from "../lib/i18n";
   import Cover from "./Cover.svelte";
+  import { focusOf, titleOf } from "../lib/more";
 
   let { api, open, done }: { api: Api; open: (p: Item<Product>) => void; done: () => void } = $props();
 
@@ -129,9 +130,9 @@
         <div class="lines">
           {#each g.lines as l (l.i)}
             <div class="line">
-              <button class="th" onclick={() => open(l.p)} aria-label={l.p.value.title}><Cover src={l.p.value.cover_image} category={l.p.value.category} title={l.p.value.title} /></button>
+              <button class="th" onclick={() => open(l.p)} aria-label={l.p.value.title}><Cover focus={focusOf(l.p.value)} src={l.p.value.cover_image} category={l.p.value.category} title={l.p.value.title} /></button>
               <div class="info">
-                <button class="ttl" onclick={() => open(l.p)}>{l.p.value.title}</button>
+                <button class="ttl" onclick={() => open(l.p)}>{$titleOf(l.p.value)}</button>
                 {#if l.choices.length}<p class="muted small">{(l.p.value.options ?? []).map((o, j) => `${o.name}: ${l.choices[j]}`).join(" · ")}</p>{/if}
                 {#if l.answered.some(Boolean)}<p class="muted small">{$t("persTitle")}: {[...l.answers.filter(Boolean), ...l.files.map(f => f.name)].join(" · ")}</p>{/if}
                 {#if stale(l)}<p class="err small">{$t("cartStale")}</p>{/if}
@@ -209,8 +210,8 @@
         {@const p = products[l.key]}
         {#if p}
           <div class="lcard">
-            <button class="th big" onclick={() => open(p)} aria-label={p.value.title}><Cover src={p.value.cover_image} category={p.value.category} title={p.value.title} /></button>
-            <button class="ttl" onclick={() => open(p)}>{p.value.title}</button>
+            <button class="th big" onclick={() => open(p)} aria-label={p.value.title}><Cover focus={focusOf(p.value)} src={p.value.cover_image} category={p.value.category} title={p.value.title} /></button>
+            <button class="ttl" onclick={() => open(p)}>{$titleOf(p.value)}</button>
             <p class="muted small">{stores[b64(p.value.store_hash)]?.value.name ?? ""}</p>
             <div class="row">
               <button class="ghost sm" onclick={() => moveToCart(i)}>{$t("moveToCart")}</button>

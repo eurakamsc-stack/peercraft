@@ -11,7 +11,7 @@
   import { emptyOwn, readOwn, writeOwn } from "../lib/ownnotes";
   import { parsePers, PERS_MAX } from "../lib/pers";
   import { itemSale, keepSales, makeSale, ownSales, restoreOwnSales, untouched, withoutSale, withSale, type ItemSale } from "../lib/itemsale";
-  import { cleanAttrs, loadAttrs, optPhotos, packOptPhotos, saveAttrs, type Attrs } from "../lib/attrs";
+  import { cleanAttrs, fromAi, loadAttrs, optPhotos, packOptPhotos, saveAttrs, type Attrs } from "../lib/attrs";
   import PolicyTabs from "./PolicyTabs.svelte";
   import { CURRENCIES, DIGITAL_CATEGORIES, PHYSICAL_CATEGORIES, b64, combinations, isPhysical, item, MAX_COMBINATIONS, MAX_FILES, saleNow, sameHash, type Api, type Discount, type FileInfo, type Item, type Product, type Store } from "../lib/api";
   import { connectWallet, injected, isAddress } from "../lib/eth";
@@ -22,11 +22,15 @@
   import { fill, lang, t } from "../lib/i18n";
   import { guessSub, subName, subOfTags, subsOf } from "../lib/subcats";
   import Cover from "./Cover.svelte";
-  import AiFill, { type AiResult } from "./AiFill.svelte";
+  import { focusOf, MAX_MORE, moreSize, withMore } from "../lib/more";
+  import CoverFocus from "./CoverFocus.svelte";
+  import Translations from "./Translations.svelte";
+  import AiFill, { type AiResult, type Answers } from "./AiFill.svelte";
   import ImportProducts from "./ImportProducts.svelte";
   import Backup from "./Backup.svelte";
   import ShopPreview from "./ShopPreview.svelte";
   import ShopLook from "./ShopLook.svelte";
+  import { saveVacReply, vacReply } from "../lib/autoreply";
   import LivePreview from "./LivePreview.svelte";
   import { emptyLook, loadLook, saveLook, type Look } from "../lib/look";
   import StripeConnect from "./StripeConnect.svelte";
@@ -48,6 +52,9 @@
   /** Shop home editor (Info & appearance): which part's drawer is open. */
   let drawer = $state<"" | "banner" | "head" | "announce" | "featured" | "about" | "sections">("");
   let lookReady = $state(false);
+  // Automatic answer to messages while on vacation (kept on this computer).
+  let vac = $state(vacReply());
+  $effect(() => saveVacReply($state.snapshot(vac)));
   // Klarna: switched on by the seller in their own Stripe account; we only show buyers that it is there.
   let klarna = $state(false);
   let klarnaWas = false;
@@ -175,7 +182,7 @@
     amount: d.gives === "amount" ? d.amount.trim() : "", free_shipping: d.gives === "ship",
     starts: dayStart(d.from), ends: dayEnd(d.to), min_total: d.min.trim(), max_uses: Number(d.uses.trim() || 0),
   }));
-  const emptyProduct = () => ({ title: "", description: "", price_hot: "", price_fiat: "", category: "templates", cover_image: "",
+  const emptyProduct = () => ({ title: "", description: "", price_hot: "", price_fiat: "", category: "templates", more: "", cover_image: "",
     images: [] as string[], section: "", featured: false });
   let p = $state(emptyProduct());
   /** Options as typed: name + comma-separated choices. */
@@ -228,19 +235,25 @@
   let firstChoices = $derived(valuesOf(0));
   // "Write it for me from the photos": fill every field the AI could take from the seller's notes;
   // empty answers leave what the seller already typed.
+  /** The seller's own answers go in as they are; the AI then writes the rest around them. */
+  function applyAnswers(a: Answers) {
+    const persWas = !!more.pers;
+    if (a.price !== undefined) p.price_fiat = a.price;
+    if (a.shipping !== undefined) ship.shipping_fiat = a.shipping;
+    if (a.stock !== undefined) ship.stock = a.stock;
+    if (a.days !== undefined) ship.processing_days = a.days;
+    if (a.countries) ship.ships_to = a.countries.join(", ");
+    if (a.pers !== undefined) { more.pers = a.pers; more.persPrice = a.persPrice ?? ""; if (a.pers && !persWas) more.persReq = true; }
+    if (a.options) opts = [0, 1, 2].map(i => a.options![i] ? { name: a.options![i].name, values: a.options![i].values.join(", ") } : { name: "", values: "" });
+  }
   function applyAi(r: AiResult) {
-    if (!editingProduct && r.kind) kind = r.kind;
     if (r.category && ((r.kind === "digital" ? DIGITAL_CATEGORIES : PHYSICAL_CATEGORIES) as readonly string[]).includes(r.category)) p.category = r.category;
     if (r.title) p.title = r.title;
     if (r.description) p.description = r.description;
     if (r.tags.length) more.tags = r.tags.join(", ");
-    if (r.price) p.price_fiat = r.price;
-    if (r.shipping_price) ship.shipping_fiat = r.shipping_price;
-    if (r.stock) ship.stock = r.stock;
-    if (r.processing_days) ship.processing_days = r.processing_days;
-    if (r.ships_to.length) ship.ships_to = r.ships_to.join(", ");
-    if (r.options.length) opts = [0, 1, 2].map(i => r.options[i] ? { name: r.options[i].name, values: r.options[i].values.join(", ") } : { name: "", values: "" });
-    if (r.personalization) more.pers = r.personalization;
+    if (!subsOf(p.category).some(x => x.k === sub)) sub = guessSub(p.category, p.title, r.tags);
+    // Details the seller filled in themselves stay.
+    if (r.details?.length) attrs = { ...fromAi(r.details, p.category, sub), ...cleanAttrs($state.snapshot(attrs) as Attrs, p.category, sub), ...(attrs.optph ? { optph: attrs.optph } : {}) };
   }
   const cleanTags = (t: string) => [...new Set(t.split(",").map(x => x.trim().toLowerCase().slice(0, 20)).filter(Boolean))].slice(0, 13);
   /** The product being edited (original hash), or null when adding. */
@@ -262,6 +275,9 @@
   }
   let cats = $derived(kind === "physical" ? PHYSICAL_CATEGORIES : DIGITAL_CATEGORIES);
   $effect(() => { if (!(cats as readonly string[]).includes(p.category)) p.category = cats[0]; });
+  /** A big file goes up in parts: say how far it is. */
+  let upNote = $state("");
+  const partNote = (i: number, all: number) => (upNote = fill($t("partsUp"), i + 1, all));
   /** Files picked in the form, not saved yet. */
   let pFiles: File[] = $state([]);
   const roomForFiles = $derived(MAX_FILES - pFiles.length - (editingProduct ? files[editingProduct.key]?.length ?? 0 : 0));
@@ -314,6 +330,8 @@
   type Draft = { id: string; kind: "digital" | "physical"; p: ReturnType<typeof emptyProduct>; ship: typeof ship; opts: typeof opts; more?: ReturnType<typeof emptyMore>; sub?: string; attrs?: Attrs; own?: ReturnType<typeof emptyOwn>; saved: number };
   type ShipProfile = { name: string; shipping_fiat: string; shipping_hot: string; ships_to: string; processing_days: string };
   const readLS = <T,>(k: string, d: T): T => { try { return JSON.parse(localStorage.getItem(k) || "null") ?? d; } catch { return d; } };
+  // A helper sent a new listing: it arrives among the drafts (lib/team.ts).
+  $effect(() => { const f = () => (drafts = readLS("peercraft.drafts", [])); window.addEventListener("pc-drafts", f); return () => window.removeEventListener("pc-drafts", f); });
   const writeLS = (k: string, v: unknown) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e: any) { msg = $t("draftTooBig"); } };
   let drafts = $state<Draft[]>(readLS("peercraft.drafts", []));
   let draftId = $state<string | null>(null);
@@ -375,10 +393,13 @@
 
   function newListing() { draftId = null; cancelEdit(); pFiles = []; formOpen = true; window.scrollTo({ top: 0 }); }
   function closeForm() { cancelEdit(); pFiles = []; formOpen = false; previewing = false; draftId = null; }
+  /** Another cover photo: its visible part starts in the middle again. */
+  const noFocus = () => (p.more = withMore(p.more, { focus: undefined }));
   /** One place to the left; the first extra photo becomes the cover. */
   function movePhoto(i: number) {
     const all = [p.cover_image, ...p.images], at = i + 1;
     [all[at - 1], all[at]] = [all[at], all[at - 1]];
+    if (!i) noFocus();
     p.cover_image = all[0]; p.images = all.slice(1);
   }
   const persFee = (prompt: string, price: string) => (prompt.trim() && p.price_fiat.trim() && Number(price) > 0 ? price.trim() : "");
@@ -571,7 +592,7 @@
     const v = pr.value;
     editingProduct = pr;
     kind = isPhysical(v) ? "physical" : "digital";
-    p = { title: v.title, description: v.description, price_hot: v.price_hot, price_fiat: v.price_fiat ?? "", category: v.category,
+    p = { title: v.title, description: v.description, price_hot: v.price_hot, price_fiat: v.price_fiat ?? "", category: v.category, more: v.more ?? "",
       cover_image: v.cover_image, images: [...(v.images ?? [])], section: v.section ?? "", featured: !!v.featured };
     ship = { shipping_hot: v.shipping_hot || "0", shipping_fiat: v.shipping_fiat || "0", stock: v.stock == null ? "" : String(v.stock),
       ships_to: (v.ships_to ?? []).join(", "), processing_days: String(v.processing_days ?? 3),
@@ -672,7 +693,9 @@
   }
 
   async function addProduct() {
-    msg = ""; busy = true;
+    msg = "";
+    if (moreSize(p.more) > MAX_MORE) { msg = $t("trTooLong"); return; }
+    busy = true;
     try {
       const extra = kind === "physical"
         ? {
@@ -720,13 +743,13 @@
         writeOwn(b64(editingProduct.hash), ownNote, ch);
         const latest = await api.latestProduct(editingProduct.hash);
         await api.updateProduct(editingProduct.hash, latest?.signed_action.hashed.hash ?? editingProduct.hash, value);
-        if (kind === "digital") for (const f of pFiles) await api.addFile(editingProduct.hash, await readFile(f));
+        if (kind === "digital") for (const f of pFiles) await api.addFile(editingProduct.hash, await readFile(f), partNote);
         await saveAttrs(b64(store!.hash), b64(editingProduct.hash), attrsToSave(value.category));
       } else {
         const created = await api.createProduct(value);
         rememberProfile(created.hash);
         writeOwn(b64(created.hash), ownNote, ch);
-        if (kind === "digital") for (const f of pFiles) await api.addFile(created.hash, await readFile(f));
+        if (kind === "digital") for (const f of pFiles) await api.addFile(created.hash, await readFile(f), partNote);
         const a = attrsToSave(value.category);
         if (Object.keys(a).length) await saveAttrs(b64(store!.hash), b64(created.hash), a);
       }
@@ -743,7 +766,7 @@
   async function replaceFile(pr: Item<Product>, e: Event) {
     const f = (e.target as HTMLInputElement).files?.[0];
     if (!f) return;
-    try { await api.setFile(pr.hash, await readFile(f)); files[pr.key] = await api.fileList(pr.hash); } catch (err: any) { msg = err.message; }
+    try { await api.setFile(pr.hash, await readFile(f), partNote); files[pr.key] = await api.fileList(pr.hash); } catch (err: any) { msg = err.message; }
   }
 
   async function remove(pr: Item<Product>) {
@@ -831,6 +854,7 @@
         <ShopLook bind:look={shopLook} show="featured" storeId={store.key} {products} sections={[...new Set(sectionsText.split("\n").map(x => x.trim()).filter(Boolean))]} />
       {:else if drawer === "about"}
         <label>{$t("shopDesc")}<textarea bind:value={s.description} rows="10" maxlength="2000"></textarea></label>
+        <ShopLook bind:look={shopLook} show="about" storeId={store.key} />
       {:else}
         <label>{$t("sections")}<textarea bind:value={sectionsText} rows="8" placeholder={$t("sectionsPh")}></textarea></label>
         <p class="muted small">{$t("sectionsHelp")}</p>
@@ -935,7 +959,11 @@
     {#if show("options")}
     <h2>{$t("vacationTitle")}</h2>
     <label class="check"><input type="checkbox" bind:checked={s.vacation} /> {$t("vacationOn")}</label>
-    {#if s.vacation}<label>{$t("vacationNote")}<input bind:value={s.vacation_note} maxlength="300" placeholder={$t("vacationPh")} /></label>{/if}
+    {#if s.vacation}<label>{$t("vacationNote")}<input bind:value={s.vacation_note} maxlength="300" placeholder={$t("vacationPh")} /></label>
+      <label class="check"><input type="checkbox" bind:checked={vac.on} /> {$t("vacReply")}</label>
+      {#if vac.on}<label>{$t("vacReplyText")}<textarea rows="3" bind:value={vac.text} maxlength="2000" placeholder={s.vacation_note || $t("vacReplyPh")}></textarea></label>{/if}
+      <p class="muted small">{$t("vacReplyHelp")}</p>
+    {/if}
     {/if}
     {#if show("policies")}
     {#if part === "policies"}<PolicyTabs bind:value={s.policies} />
@@ -1030,7 +1058,7 @@
         <div class="llist">
           {#each drafts as d (d.id)}
             <div class="lrow">
-              <div class="thumb"><Cover src={d.p.cover_image} category={d.p.category} title={d.p.title} /></div>
+              <div class="thumb"><Cover focus={focusOf(d.p)} src={d.p.cover_image} category={d.p.category} title={d.p.title} /></div>
               <button class="open grow" onclick={() => openDraft(d)}><b>{d.p.title || $t("untitled")}</b><span class="small muted">{$t("draftSavedOn")} {new Date(d.saved).toLocaleString()}</span></button>
               <button class="link" onclick={() => openDraft(d)}>{$t("edit")}</button>
               <button class="link danger" onclick={() => dropDraft(d.id)}>{$t("delete")}</button>
@@ -1046,7 +1074,7 @@
           {#each pageItems as pr (pr.key)}
             <div class="lcard" class:sel={picked.includes(pr.key)}>
               <button class="open" onclick={() => editProduct(pr)}>
-                <div class="im"><Cover src={pr.value.cover_image} category={pr.value.category} title={pr.value.title} /></div>
+                <div class="im"><Cover focus={focusOf(pr.value)} src={pr.value.cover_image} category={pr.value.category} title={pr.value.title} /></div>
                 <span class="tt">{pr.value.title}</span>
                 <span class="small muted">{stockText(pr)}</span>
                 <span class="pr">{priceText(pr)}{@render was(pr)}</span>
@@ -1084,7 +1112,7 @@
           {#each pageItems as pr (pr.key)}
             <div class="lrow" class:sel={picked.includes(pr.key)}>
               <input type="checkbox" checked={picked.includes(pr.key)} onchange={() => togglePick(pr.key)} aria-label={pr.value.title} />
-              <div class="thumb"><Cover src={pr.value.cover_image} category={pr.value.category} title={pr.value.title} /></div>
+              <div class="thumb"><Cover focus={focusOf(pr.value)} src={pr.value.cover_image} category={pr.value.category} title={pr.value.title} /></div>
               <button class="open grow" onclick={() => editProduct(pr)}><b>{#if pr.value.featured}★ {/if}{pr.value.title}</b><span class="small muted">{pr.value.section || ""}</span></button>
               <span class="small muted">{stockText(pr)}</span>
               <span class="pr">{priceText(pr)}{@render was(pr)}</span>
@@ -1159,7 +1187,7 @@
       <h2>{$t("tabPhotos")}</h2>
       <p class="muted small">{$t("photosHelp")}</p>
       <div class="photos">
-        {#if p.cover_image}<div class="ph main"><img src={p.cover_image} alt="" /><span class="badge">{$t("coverBadge")}</span><button class="x" aria-label={$t("delete")} onclick={() => (p.cover_image = "")}>×</button></div>{/if}
+        {#if p.cover_image}<div class="ph main"><img src={p.cover_image} alt="" /><span class="badge">{$t("coverBadge")}</span><button class="x" aria-label={$t("delete")} onclick={() => { p.cover_image = ""; noFocus(); }}>×</button></div>{/if}
         {#each p.images as img, i}
           <div class="ph"><img src={img} alt="" /><button class="mv" title={$t("photoFirst")} aria-label={$t("photoFirst")} onclick={() => movePhoto(i)}>◀</button><button class="x" aria-label={$t("delete")} onclick={() => (p.images = p.images.filter((_, j) => j !== i))}>×</button></div>
         {/each}
@@ -1167,6 +1195,7 @@
           <label class="drop">+ {$t("addPhotos")}<input type="file" accept="image/*" multiple onchange={onAnyPhotos} /></label>
         {/if}
       </div>
+      {#if p.cover_image}{#key p.cover_image}<CoverFocus bind:more={p.more} src={p.cover_image} />{/key}{/if}
       <h3>{$t("videoTitle")}</h3>
       <p class="muted small">{$t("videoHelp")}</p>
       {#each videos as v, i}
@@ -1178,10 +1207,13 @@
     <section class="fcard" id="f-about">
       <h2>{$t("tabAbout")}</h2>
       {#if store}
-        <AiFill storeId={b64(store.hash)} currency={store.value.currency} photos={[p.cover_image, ...p.images].filter(Boolean)} apply={applyAi} />
+        <AiFill storeId={b64(store.hash)} currency={store.value.currency} photos={[p.cover_image, ...p.images].filter(Boolean)} {kind} category={p.category} {sub}
+          now={editingProduct ? { price: p.price_fiat, stock: ship.stock, shipping: ship.shipping_fiat, days: ship.processing_days, countries: readCountries(ship.ships_to), options: formOptions, pers: more.pers, persPrice: more.persPrice } : null}
+          answered={applyAnswers} apply={applyAi} />
       {/if}
       <label>{$t("title")}<input bind:value={p.title} maxlength="140" /></label>
       <label>{$t("description")}<textarea bind:value={p.description} rows="6" maxlength="5000"></textarea></label>
+      <Translations bind:more={p.more} title={p.title} description={p.description} />
       <label>{$t("category")}<select bind:value={p.category}>{#each cats as c}<option value={c}>{$t(c)}</option>{/each}</select></label>
       {#if subsOf(p.category).length}
         <label>{$t("subcategory")}<select bind:value={sub}><option value="">{$t("subChoose")}</option>{#each subsOf(p.category) as x}<option value={x.k}>{subName(x, $lang)}</option>{/each}<option value="other">{$t("subOther")}</option></select></label>
@@ -1258,6 +1290,7 @@
       {#if kind === "digital"}
         <h2>{$t("file")}</h2>
         <p class="muted small">{fill($t("fileHelp"), MAX_FILES)}</p>
+        {#if busy && upNote}<p class="small" role="status">{upNote}</p>{/if}
         <ul class="flist">
           {#if editingProduct}{@const pr = editingProduct}{#each files[pr.key] ?? [] as f}<li><span class="ok">✓</span> {f.file_name} <span class="muted small">{fmtSize(f.size)}</span> <button class="link danger" onclick={() => dropFile(pr, f)}>{$t("remove")}</button></li>{/each}{/if}
           {#each pFiles as f, i}<li>{f.name} <span class="muted small">{fmtSize(f.size)}</span> <button class="link danger" onclick={() => pFiles.splice(i, 1)}>{$t("remove")}</button></li>{/each}
@@ -1346,7 +1379,7 @@
       <div class="mbox">
         <button class="x close" aria-label={$t("back")} onclick={() => (previewing = false)}>×</button>
         <div class="pv">
-          <div class="pvim"><Cover src={p.cover_image} category={p.category} title={p.title} /></div>
+          <div class="pvim"><Cover focus={focusOf(p)} src={p.cover_image} category={p.category} title={p.title} /></div>
           <div><h2>{p.title || "—"}</h2><p class="pvprice">{p.price_fiat && takesFiat ? `${p.price_fiat} ${store.value.currency}` : p.price_hot ? `${p.price_hot} HOT` : ""}</p>
             {#each cleanOptions() as o}<label>{o.name}<select>{#each o.values as v}<option>{v}</option>{/each}</select></label>{/each}
             <p class="pre small">{p.description}</p></div>

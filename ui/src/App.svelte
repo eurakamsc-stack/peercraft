@@ -8,6 +8,7 @@
   import { startCarry } from "./lib/carry";
   import { loadMoved, registerShop } from "./lib/movekey";
   import { myShop } from "./lib/backup";
+  import { answerOnVacation, forgetVacation, vacReply } from "./lib/autoreply";
   import { api as makeApi, b64, sameHash, type Item, type Product } from "./lib/api";
   import Extra from "./views/Extra.svelte";
   import ShopPage from "./views/ShopPage.svelte";
@@ -30,6 +31,9 @@
   import { theme, isDark } from "./lib/theme";
   import Sales from "./views/Sales.svelte";
   import Settings from "./views/Settings.svelte";
+  import Team from "./views/Team.svelte";
+  import Helping from "./views/Helping.svelte";
+  import { helping, teamCheck } from "./lib/team";
   import { startAiBridge } from "./lib/ai-bridge";
 
   const clientStore = createClientStore();
@@ -39,7 +43,7 @@
   // Shop Manager pages follow the Shop Manager menu: groups (Stats, Marketing, Finances, Help, Settings) open into sub-pages.
   type View = "favs" | "cart" | "discover" | "dash" | "shop" | "editshop" | "orders" | "sales" | "settings" | "msgs" | "stats" | "reports" | "marketing" | "finances" | "help"
     | "service" | "visibility" | "mk-sales" | "mk-social" | "mk-show" | "fin-account" | "fin-statements" | "fin-pay"
-    | "set-shop" | "set-info" | "set-options" | "set-shipping" | "set-policies" | "set-ai" | "apps";
+    | "set-shop" | "set-info" | "set-options" | "set-shipping" | "set-policies" | "set-team" | "set-ai" | "apps" | "helping";
   let view: View = $state("dash");
   let product: Item<Product> | null = $state(null);
   let query = $state("");
@@ -72,12 +76,13 @@
   const alias: Partial<Record<string, View>> = { import: "shop", editshop: "set-info", marketing: "mk-sales", finances: "fin-account", settings: "set-options" };
   function go(v: View | "import") { view = alias[v] ?? (v as View); product = null; flash = ""; openGroup = groupOf(view); }
   const managerViews: View[] = ["dash", "shop", "editshop", "sales", "settings", "msgs", "stats", "reports", "marketing", "finances", "help",
-    "service", "visibility", "mk-sales", "mk-social", "mk-show", "fin-account", "fin-statements", "fin-pay", "set-shop", "set-info", "set-options", "set-shipping", "set-policies", "set-ai", "apps"];
+    "service", "visibility", "mk-sales", "mk-social", "mk-show", "fin-account", "fin-statements", "fin-pay", "set-shop", "set-info", "set-options", "set-shipping", "set-policies", "set-team", "set-ai", "apps", "helping"];
   let inManager = $derived(managerViews.includes(view) && !product);
   const I = {
     dash: "M3 11 12 3.5 21 11v9.5a.5.5 0 0 1-.5.5H15v-6.5H9V21H3.5a.5.5 0 0 1-.5-.5z",
     shop: "M3 13h8v8H3zM6.5 3 11 10H2zM17 13a4 4 0 1 1 0 8 4 4 0 0 1 0-8zM13 3h8v8h-8z",
     msgs: "M3 4h18v13H8l-5 4zM7 9h2v2H7zm4 0h2v2h-2zm4 0h2v2h-2z",
+    team: "M8 4a3.5 3.5 0 1 1 0 7 3.5 3.5 0 0 1 0-7zm8.5 1.5a3 3 0 1 1 0 6 3 3 0 0 1 0-6zM1.5 20c0-4 2.6-7 6.5-7s6.5 3 6.5 7zm14.6 0c0-2.6-.8-4.7-2.2-6.2.8-.4 1.6-.6 2.6-.6 3.4 0 6 2.6 6 6.8z",
     sales: "M7 3h10v2h3v16H4V5h3zM8 10h8v2H8zm0 4h8v2H8z",
     vis: "M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12zm10-4a4 4 0 1 0 0 8 4 4 0 0 0 0-8z",
     stats: "M3 13h4v8H3zM10 3h4v18h-4zM17 9h4v12h-4z",
@@ -92,7 +97,7 @@
   type Sub = { v?: View; k: string; href?: string };
   type Entry = { k: string; d: string; v?: View; kids?: Sub[] };
   // Same order and grouping as the Shop Manager sellers already know.
-  const side: Entry[] = [
+  const pages: Entry[] = [
     { v: "dash", k: "dashboard", d: I.dash },
     { v: "shop", k: "listings", d: I.shop },
     { v: "msgs", k: "messages", d: I.msgs },
@@ -105,8 +110,10 @@
     { k: "finances", d: I.finances, kids: [{ v: "fin-account", k: "nPayAccount" }, { v: "fin-statements", k: "nStatements" }, { v: "fin-pay", k: "nPaySettings" }] },
     { v: "apps", k: "nApps", d: I.apps },
     { k: "help", d: I.help, kids: [{ v: "help", k: "nHelpCenter" }, { k: "nHandbook", href: "https://peer-craft.com/faq/#sellers" }, { k: "nSiteFaq", href: "https://peer-craft.com/faq/" }] },
-    { k: "settingsNav", d: I.settings, kids: [{ v: "set-shop", k: "nYourShop" }, { v: "set-info", k: "nInfo" }, { v: "set-options", k: "nOptions" }, { v: "set-shipping", k: "nShipping" }, { v: "set-policies", k: "nPolicies" }] },
+    { k: "settingsNav", d: I.settings, kids: [{ v: "set-shop", k: "nYourShop" }, { v: "set-info", k: "nInfo" }, { v: "set-options", k: "nOptions" }, { v: "set-shipping", k: "nShipping" }, { v: "set-policies", k: "nPolicies" }, { v: "set-team", k: "nTeam" }] },
   ];
+  /** Shops of other people this person helps with get their own line at the top. */
+  let side = $derived($helping.length ? [{ v: "helping" as View, k: "nHelping", d: I.team }, ...pages] : pages);
   const groupOf = (v: View) => side.find(e => e.kids?.some(c => c.v === v))?.k ?? "";
   let openGroup = $state("");
   // Notifications: new sales and new messages, checked every 30 s while the app is open.
@@ -127,6 +134,9 @@
       const me = api.me();
       const [sales, msgs] = await Promise.all([api.mySales().catch(() => []), api.myMessages().catch(() => [])]);
       const saleKeys = sales.map(x => x.key);
+      if (vacReply().on) myShop(api).then(async s => answerOnVacation(api!, s ? (await api!.getStore(s.hash))?.value ?? null : null, msgs, $t("vacReplyPh"))).catch(() => {});
+      else forgetVacation();
+      teamCheck(api).catch(e => console.warn("team", e));
       const inbox = msgs.filter(m => !sameHash(m.from, me)).map(m => b64(m.hash));
       const oldS: string[] | null = seen("peercraft.seenSales"), oldM: string[] | null = seen("peercraft.seenMsgs");
       if (oldS === null) mark("peercraft.seenSales", saleKeys);
@@ -265,6 +275,10 @@
         {#key view}<MyShop {api} mode="edit" part={({ "set-shop": "basics", "set-info": "info", "set-policies": "policies", "fin-pay": "pay", "mk-sales": "sales" } as const)[view as "set-shop"] ?? "all"} saved={() => (myStore = null)} />{/key}
       {:else if view === "set-options"}
         <OptionsPage {api} {net} change={n => (net = n)} close={() => go("dash")} saved={() => (myStore = null)} />
+      {:else if view === "set-team"}
+        <Team {api} go={v => go(v)} />
+      {:else if view === "helping"}
+        <Helping {api} />
       {:else if view === "set-shipping" || view === "set-ai"}
         <Settings {api} {net} change={n => (net = n)} close={() => go("dash")} part={view === "set-ai" ? "ai" : "shipping"} />
       {:else if view === "finances" || view === "fin-account" || view === "fin-statements"}

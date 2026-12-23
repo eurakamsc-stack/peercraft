@@ -6,6 +6,7 @@
   import { fill, t } from "../lib/i18n";
   import { b64 as b64h } from "../lib/api";
   import Cover from "./Cover.svelte";
+  import { focusOf } from "../lib/more";
 
   type Go = "shop" | "editshop" | "fin-pay" | "sales" | "settings" | "import" | "msgs" | "stats" | "marketing" | "reports" | "visibility" | "set-options";
   let { api, go, only = "" }: { api: Api; go: (v: Go) => void; only?: string } = $props();
@@ -263,7 +264,7 @@
         {#if a.kind === "sale" && a.s}
           {@const s = a.s}
           <div class="act">
-            <div class="th"><Cover src={s.product?.cover_image} category={s.product?.category} title={s.product?.title} /></div>
+            <div class="th"><Cover focus={focusOf(s.product)} src={s.product?.cover_image} category={s.product?.category} title={s.product?.title} /></div>
             <div class="grow"><b>{s.product?.title ?? "…"}</b>
               <span class="muted small">{new Date(s.order.time).toLocaleString()}{#if physical(s)} · × {units(s)}{/if}</span></div>
             <div class="amt">{total(s)} {unit(s)}<span class="small" class:ok={s.done}>{s.done ? (physical(s) ? $t("shipped") : $t("delivered")) : physical(s) ? $t("toShipShort") : $t("pending")}</span></div>

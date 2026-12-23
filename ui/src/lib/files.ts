@@ -1,3 +1,5 @@
+import { MAX_FILE } from "./parts";
+
 /** Shrink an image file to a JPEG data URL that fits in an entry (max side `max` px). */
 export async function imageToDataUrl(file: File, max = 900): Promise<string> {
   const url = URL.createObjectURL(file);
@@ -23,10 +25,10 @@ export async function imageToDataUrl(file: File, max = 900): Promise<string> {
   }
 }
 
-export const MAX_FILE = 3_000_000;
+export { MAX_FILE };
 
 export async function readFile(file: File) {
-  if (file.size > MAX_FILE) throw new Error("File is larger than 3 MB");
+  if (file.size > MAX_FILE) throw new Error("File is larger than 20 MB");
   return { file_name: file.name, mime: file.type || "application/octet-stream", data: new Uint8Array(await file.arrayBuffer()) };
 }
 

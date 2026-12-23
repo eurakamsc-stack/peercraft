@@ -39,7 +39,7 @@ npm start               # 2 local agents with the UI (needs hc-spin, holochain, 
 
 ## Known limits of this first version
 
-- Files up to 3 MB (one Holochain entry). Larger files need chunking.
+- Files of digital listings up to 20 MB; those over 3 MB (one Holochain entry) are kept in parts (`ui/src/lib/parts.ts`).
 - The seller's app must be open to confirm payments and deliver.
 - Payment checking trusts one public RPC endpoint.
 - The desktop app has no MetaMask; buyers pay from any wallet and paste the transaction ID.
@@ -51,3 +51,4 @@ Early public versions. Download the app from https://peer-craft.com/download.
 - 0.4.0: discount codes, pay at pickup, photos in reviews. New network: shops from 0.3.x must be set up again.
 - 0.8.0: 3 options with 70 values each, a price and stock for each combination, 20 photos and 2 videos, paid personalization, files from the buyer. New network: shops and listings move by themselves (open 0.7.27 once before updating, so the site's side moves too); past orders, messages and reviews stay behind.
 - 0.9.0: discount codes with a percent, an amount or free shipping, dates, a minimum and a use limit; sales per country and planned sales; "buy together" sets; gift wrap; free shipping from an amount; paid faster shipping; cancelled and refunded marks, several parcels per order; 5 files per digital listing. New network: shops, listings and settings move by themselves; past orders, messages and reviews stay behind, and sellers of digital listings add their files again once.
+- 0.9.1 (same network): two people can run one shop (Settings > Helpers, `ui/src/lib/team.ts`): the helper's app asks in hidden messages and the owner's app, while it is open, checks the helper's rights and does it. About tab with a video, workshop photos and team; the part of the cover photo that shows in lists; the seller's own translations; message labels, archive and an automatic answer during vacation; digital files up to 20 MB; "Write it for me" asks short questions so nothing is left out.

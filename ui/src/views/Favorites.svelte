@@ -6,6 +6,7 @@
   import { favItems, followedShops, toggle } from "../lib/favs";
   import { fill, t } from "../lib/i18n";
   import Cover from "./Cover.svelte";
+  import { focusOf, titleOf } from "../lib/more";
   import Heart from "./Heart.svelte";
 
   let { api, open, openShop }: { api: Api; open: (p: Item<Product>) => void; openShop: (key: string) => void } = $props();
@@ -39,8 +40,8 @@
     <div class="grid">
       {#each items as p (p.key)}
         <div class="cw"><Heart id={p.key} /><button class="card" onclick={() => open(p)}>
-          <div class="im"><Cover src={p.value.cover_image} category={p.value.category} title={p.value.title} /></div>
-          <span class="title">{p.value.title}</span>
+          <div class="im"><Cover focus={focusOf(p.value)} src={p.value.cover_image} category={p.value.category} title={p.value.title} /></div>
+          <span class="title">{$titleOf(p.value)}</span>
           <span class="muted small">{storeName[b64(p.value.store_hash)] ?? ""}</span>
           <b>{price(p.value)}</b>
         </button></div>

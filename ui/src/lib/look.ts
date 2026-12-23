@@ -6,6 +6,11 @@ import { moveSecret } from "./movekey";
 
 const SITE = "https://peer-craft.com";
 export type LookImage = { id: string; link: string; text: string; x: number; y: number };
+export type AboutPhoto = { id: string; text: string };
+export type Person = { id: string; name: string; role: string; text: string };
+export type About = { video: string; photos: AboutPhoto[]; team: Person[] };
+export const MAX_ABOUT_PHOTOS = 5, MAX_TEAM = 10;
+export const emptyAbout = (): About => ({ video: "", photos: [], team: [] });
 export type Look = {
   color: string;
   banner: { kind: "one" | "carousel" | "collage"; images: LookImage[] };
@@ -14,9 +19,11 @@ export type Look = {
   klarna?: boolean; tax?: boolean; taxc?: string; taxp?: string; taxids?: Record<string, string>;
   /** The shop's pages elsewhere (https addresses) and a note every buyer sees on the order page. */
   links?: Record<string, string>; thanks?: string;
+  /** What the "About" tab adds to the shop's text: a video, workshop photos, the people behind the shop. */
+  about?: About;
   at?: number;
 };
-export const emptyLook = (): Look => ({ color: "", banner: { kind: "one", images: [] }, featured: { layout: "row", items: [] }, links: {}, thanks: "" });
+export const emptyLook = (): Look => ({ color: "", banner: { kind: "one", images: [] }, featured: { layout: "row", items: [] }, links: {}, thanks: "", about: emptyAbout() });
 /** Same places and rules as `place` in web/src/shoplook.js. */
 export const PLACES: [string, string, string][] = [["instagram", "Instagram", "https://www.instagram.com/"], ["facebook", "Facebook", "https://www.facebook.com/"],
   ["pinterest", "Pinterest", "https://www.pinterest.com/"], ["tiktok", "TikTok", "https://www.tiktok.com/@"], ["youtube", "YouTube", "https://www.youtube.com/@"], ["site", "", "https://"]];
@@ -29,6 +36,15 @@ export function placeUrl(k: string, typed: string): string {
   v = v.replace(/^http:/i, "https:");
   if (!/^https:/i.test(v)) v = "https://" + v;
   try { const u = new URL(v); return !u.username && !u.port && HOSTS[k].test(u.hostname) && u.href.length <= 200 ? u.href : ""; } catch { return ""; }
+}
+
+const VIDEO = /^((www\.|m\.)?youtube\.com|youtu\.be|(www\.|player\.)?vimeo\.com|(www\.)?instagram\.com|(www\.|vm\.)?tiktok\.com|(www\.)?facebook\.com|fb\.watch)$/;
+/** A video's address as it will be saved; "" when it is not on a site we know (same rule as `video` in web/src/shoplook.js). */
+export function videoUrl(typed: string): string {
+  let v = typed.trim().replace(/^http:/i, "https:");
+  if (!v) return "";
+  if (!/^https:/i.test(v)) v = "https://" + v;
+  try { const u = new URL(v); return !u.username && !u.port && VIDEO.test(u.hostname) && u.href.length <= 300 ? u.href : ""; } catch { return ""; }
 }
 
 const cache = new Map<string, Look | null>();

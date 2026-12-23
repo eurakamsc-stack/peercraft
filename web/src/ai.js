@@ -55,7 +55,10 @@ Also fill the rest of the listing form, but only from the seller's notes; leave 
 - stock: how many are available, if the notes say. processing_days: days to prepare before shipping, if the notes say.
 - ships_to: two-letter country codes the notes name (e.g. "Canada and USA" gives CA, US). Empty when not given.
 - options: at most 3 choices the buyer picks (for example Length: 40 cm, 45 cm), only when the notes list them.
-- personalization: what the buyer should tell the seller, only when the notes say the item can be personalised.`;
+- personalization: what the buyer should tell the seller, only when the notes say the item can be personalised.
+- details: when you get a list of details, give every one the notes answer or anyone can plainly see in the photos (such as colour or shape), as {key, value}. Use the listed values exactly as written, in English; write short texts in the language of the listing. Leave a detail out when you are not sure.
+
+questions: at most 3, only about things that would really help a buyer decide and that the notes neither answer nor say do not apply. Return [] when nothing important is missing.`;
 
 const CATEGORIES = ["jewelry", "ceramics", "candles", "textiles", "accessories", "home", "handmade_art", "clothing", "shoes", "bags", "bath", "books", "craft", "paper", "wedding", "kids", "toys", "pets", "electronics", "vintage", "other", "templates", "ebooks", "music", "fonts", "art", "courses"];
 const SCHEMA = {
@@ -74,18 +77,27 @@ const SCHEMA = {
     title: { type: "string" },
     description: { type: "string" },
     tags: { type: "array", items: { type: "string" } },
+    details: { type: "array", items: { type: "object", properties: { key: { type: "string" }, value: { type: "string" } }, required: ["key", "value"], additionalProperties: false } },
     questions: { type: "array", items: { type: "string" } },
   },
-  required: ["kind", "category", "price", "price_hint", "shipping_price", "stock", "processing_days", "ships_to", "options", "personalization", "title", "description", "tags", "questions"],
+  required: ["kind", "category", "price", "price_hint", "shipping_price", "stock", "processing_days", "ships_to", "options", "personalization", "title", "description", "tags", "details", "questions"],
   additionalProperties: false,
 };
 
-// POST /api/ai/listing {store, facts, photos: [data URL], lang}
+// The details a listing of this category can have, as the app lists them (ui/src/lib/attrs.ts aiFields).
+function detailList(fields) {
+  const s = (v, n) => String(v ?? "").replace(/\s+/g, " ").trim().slice(0, n);
+  return (Array.isArray(fields) ? fields : []).filter(f => f && /^[a-z_]{2,30}$/.test(f.key || "")).slice(0, 40)
+    .map(f => ({ key: f.key, line: `${f.key}: ${s(f.name, 60)} (${s(f.type, 60)})${Array.isArray(f.values) ? ` [${f.values.slice(0, 60).map(v => s(v, 60)).join(" | ")}]` : ""}` }));
+}
+
+// POST /api/ai/listing {store, facts, photos: [data URL], lang, currency, kind, category, fields}
 export async function aiListing(env, request, ensureStore) {
   if (!env.ANTHROPIC_API_KEY || !env.MEMBERS) return json({ error: "off" }, 503);
   let body;
   try { body = await request.json(); } catch { return json({ error: "bad request" }, 400); }
-  const { store, facts = "", photos = [], lang = "en", currency = "" } = body || {};
+  const { store, facts = "", photos = [], lang = "en", currency = "", kind = "", category = "" } = body || {};
+  const details = detailList(body && body.fields);
   if (!ID.test(store || "")) return json({ error: "bad store" }, 400);
   if (typeof facts !== "string" || facts.trim().length < 3 || facts.length > 3000) return json({ error: "facts" }, 400);
   if (!Array.isArray(photos) || !photos.length || photos.length > 4) return json({ error: "photos" }, 400);
@@ -115,7 +127,7 @@ export async function aiListing(env, request, ensureStore) {
       system: SYSTEM,
       messages: [{ role: "user", content: [
         ...images,
-        { type: "text", text: `Language: ${LANGS[lang] || "English"}\nShop currency: ${/^[A-Z]{3}$/.test(currency) ? currency : "not set"}\nCategories: ${CATEGORIES.join(", ")}\n\nSeller's notes:\n${facts.trim()}` },
+        { type: "text", text: `Language: ${LANGS[lang] || "English"}\nShop currency: ${/^[A-Z]{3}$/.test(currency) ? currency : "not set"}\nCategories: ${CATEGORIES.join(", ")}${CATEGORIES.includes(category) ? `\nLikely category: ${category}` : ""}${kind === "physical" || kind === "digital" ? `\nThe seller says this is a ${kind} item.` : ""}${details.length ? `\n\nDetails:\n${details.map(d => d.line).join("\n")}` : ""}\n\nSeller's notes:\n${facts.trim()}` },
       ] }],
     });
   } catch (e) {
@@ -147,6 +159,7 @@ export async function aiListing(env, request, ensureStore) {
     title: String(out.title || "").slice(0, 120),
     description: String(out.description || "").slice(0, 5000),
     tags: (out.tags || []).map(t => String(t).toLowerCase().slice(0, 20)).filter(Boolean).slice(0, 13),
+    details: (out.details || []).filter(d => d && details.some(x => x.key === d.key)).map(d => ({ key: d.key, value: String(d.value || "").slice(0, 300) })).slice(0, 40),
     questions: (out.questions || []).map(String).slice(0, 6),
     used: now.stores[store], limit: perShop(env),
   });

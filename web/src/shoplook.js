@@ -1,5 +1,6 @@
 // Shop appearance, free for every shop: colour theme, slideshow / collage banner,
-// featured area layout (1 large + 4 small) and featured shop sections.
+// featured area layout (1 large + 4 small), featured shop sections, and what the "About"
+// tab adds to the shop's text: a video, workshop photos and the people behind the shop.
 // Kept here (not in the shop entry) so it works without a breaking app update.
 // The seller proves the shop is theirs with the same secret used for moving shops
 // (see shopmove.js): only its SHA-256 is stored, as KV shopkey:<store>.
@@ -11,6 +12,8 @@
 // KV (binding MEMBERS): look:<store> = look JSON, lookimg:<store>:<id> = image bytes (metadata type).
 const ID = /^[A-Za-z0-9_-]{20,120}$/;
 const IMG = /^[a-z0-9]{8,20}$/;
+// 4 banner photos, 5 workshop photos, 10 people, and some room for pictures being replaced.
+const MAX_IMAGES = 30;
 const COLOR = /^#[0-9a-f]{6}$/;
 const cors = { "access-control-allow-origin": "*", "access-control-allow-headers": "content-type", "access-control-allow-methods": "GET, POST, OPTIONS" };
 const json = (v, status = 200, cache = "no-store") => new Response(JSON.stringify(v), { status, headers: { "content-type": "application/json", "cache-control": cache, ...cors } });
@@ -47,12 +50,31 @@ export function place(k, v) {
   if (k === "pinterest" ? !/(^|\.)pinterest\.[a-z.]{2,6}$/.test(host) : at && host !== at && !host.endsWith("." + at)) return "";
   return u.href;
 }
+const pct = v => (v === null || v === undefined || !Number.isFinite(Number(v)) ? 50 : Math.min(100, Math.max(0, Number(v))));
+// The shop's video is an address on one of these sites.
+export function video(v) {
+  if (typeof v !== "string" || v.length > 300) return "";
+  let u; try { u = new URL(v.trim()); } catch { return ""; }
+  return u.protocol === "https:" && !u.username && !u.port
+    && /^((www\.|m\.)?youtube\.com|youtu\.be|(www\.|player\.)?vimeo\.com|(www\.)?instagram\.com|(www\.|vm\.)?tiktok\.com|(www\.)?facebook\.com|fb\.watch)$/.test(u.hostname) ? u.href : "";
+}
+const list = v => (Array.isArray(v) ? v : []).filter(x => x && typeof x === "object");
+function cleanAbout(a) {
+  a = a && typeof a === "object" ? a : {};
+  return {
+    video: video(a.video),
+    photos: list(a.photos).filter(x => IMG.test(x.id || "")).slice(0, 5).map(x => ({ id: x.id, text: str(x.text, 140).trim() })),
+    team: list(a.team).map(x => ({ id: IMG.test(x.id || "") ? x.id : "", name: str(x.name, 60).trim(), role: str(x.role, 80).trim(), text: str(x.text, 250).trim() })).filter(x => x.name).slice(0, 10),
+  };
+}
+/** Every picture a look uses. */
+export const lookImages = look => [...(look.banner?.images || []), ...(look.about?.photos || []), ...(look.about?.team || [])].filter(x => x.id);
 function clean(l) {
   if (!l || typeof l !== "object") return null;
   const b = l.banner && typeof l.banner === "object" ? l.banner : {};
   const kind = ["one", "carousel", "collage"].includes(b.kind) ? b.kind : "one";
   const images = (Array.isArray(b.images) ? b.images : []).filter(x => x && IMG.test(x.id || "")).slice(0, 4)
-    .map(x => ({ id: x.id, link: link(x.link), text: str(x.text, 80), x: Math.min(100, Math.max(0, Number(x.x) || 50)), y: Math.min(100, Math.max(0, Number(x.y) || 50)) }));
+    .map(x => ({ id: x.id, link: link(x.link), text: str(x.text, 80), x: pct(x.x), y: pct(x.y) }));
   const f = l.featured && typeof l.featured === "object" ? l.featured : {};
   return {
     color: COLOR.test(l.color || "") ? l.color : "",
@@ -66,6 +88,7 @@ function clean(l) {
       .filter(([k, v]) => /^[a-z]{2,6}$/.test(k) && typeof v === "string" && /^[A-Za-z0-9 .\/-]{1,40}$/.test(v.trim())).slice(0, 4).map(([k, v]) => [k, v.trim()])),
     links: Object.fromEntries(Object.entries(l.links && typeof l.links === "object" ? l.links : {}).map(([k, v]) => [k, place(k, v)]).filter(([, v]) => v)),
     thanks: str(l.thanks, 500).trim(),
+    about: cleanAbout(l.about),
     at: Date.now(),
   };
 }
@@ -91,20 +114,24 @@ export async function saveLook(env, request, storeExists) {
   if (!b || !(await owns(env, b.store, b.secret, storeExists))) return json({ error: "not your shop" }, 403);
   const look = clean(b.look);
   if (!look) return json({ error: "bad request" }, 400);
-  // Apps before 0.8.7 do not know the links and the note to buyers: keep what is there.
-  if (b.look.links === undefined || b.look.thanks === undefined) {
+  // Apps before 0.8.7 do not know the links and the note to buyers, those before 0.9.1 the
+  // video, photos and people: keep what is there.
+  if (b.look.links === undefined || b.look.thanks === undefined || b.look.about === undefined) {
     const had = (await env.MEMBERS.get("look:" + b.store, { type: "json" })) || {};
     if (b.look.links === undefined) look.links = had.links || {};
     if (b.look.thanks === undefined) look.thanks = had.thanks || "";
+    if (b.look.about === undefined) look.about = cleanAbout(had.about);
   }
-  const keep = new Set(look.banner.images.map(x => x.id));
+  const keep = new Set(lookImages(look).map(x => x.id));
   const list = await env.MEMBERS.list({ prefix: "lookimg:" + b.store + ":" });
   for (const k of list.keys) if (!keep.has(k.name.split(":").pop())) await env.MEMBERS.delete(k.name);
   // Only images that exist are kept. The KV list can miss an image uploaded a moment ago
   // (it lags up to a minute), so check those one by one.
   const have = new Set(list.keys.map(k => k.name.split(":").pop()));
-  for (const x of look.banner.images) if (!have.has(x.id) && (await env.MEMBERS.get("lookimg:" + b.store + ":" + x.id, { type: "arrayBuffer" }))) have.add(x.id);
+  for (const x of lookImages(look)) if (!have.has(x.id) && (await env.MEMBERS.get("lookimg:" + b.store + ":" + x.id, { type: "arrayBuffer" }))) have.add(x.id);
   look.banner.images = look.banner.images.filter(x => have.has(x.id));
+  look.about.photos = look.about.photos.filter(x => have.has(x.id));
+  for (const x of look.about.team) if (!have.has(x.id)) x.id = "";
   if (!look.banner.images.length) look.banner.kind = "one";
   await env.MEMBERS.put("look:" + b.store, JSON.stringify(look));
   return json({ ok: true, look });
@@ -119,7 +146,7 @@ export async function saveLookImage(env, request, storeExists) {
   const bytes = Uint8Array.from(atob(m[2]), c => c.charCodeAt(0));
   if (bytes.length > 900_000) return json({ error: "too big" }, 413);
   const list = await env.MEMBERS.list({ prefix: "lookimg:" + b.store + ":" });
-  if (list.keys.length >= 12) return json({ error: "too many images: save first" }, 429);
+  if (list.keys.length >= MAX_IMAGES) return json({ error: "too many images: save first" }, 429);
   const id = [...crypto.getRandomValues(new Uint8Array(6))].map(x => x.toString(36)).join("").slice(0, 12).padEnd(8, "0");
   await env.MEMBERS.put("lookimg:" + b.store + ":" + id, bytes, { metadata: { type: m[1] } });
   return json({ ok: true, id });

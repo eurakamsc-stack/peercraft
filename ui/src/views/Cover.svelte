@@ -1,5 +1,6 @@
 <script lang="ts">
-  let { src = "", category = "templates", title = "" }: { src?: string; category?: string; title?: string } = $props();
+  // `focus`: which part of the photo to keep when it is cut to a square (lib/more.ts).
+  let { src = "", category = "templates", title = "", focus = "" }: { src?: string; category?: string; title?: string; focus?: string } = $props();
   const palette: Record<string, [string, string]> = {
     templates: ["#ffd24a", "#1b2b6b"], ebooks: ["#ff8a4c", "#fff4e6"], music: ["#1f3fbf", "#ffd24a"],
     fonts: ["#222222", "#ffb3c1"], art: ["#2f7d5b", "#fdebd2"], courses: ["#6d3fb8", "#e3ecff"],
@@ -15,7 +16,7 @@
 </script>
 
 {#if src && src.startsWith("data:image/")}
-  <img {src} alt={title} />
+  <img {src} alt={title} style:object-position={focus || null} />
 {:else}
   <svg viewBox="0 0 300 300" role="img" aria-label={title}>
     <rect width="300" height="300" fill={c[0]} />

@@ -24,3 +24,8 @@ function wordAt(text: string, w: string): number {
   for (let i = text.indexOf(w); i >= 0; i = text.indexOf(w, i + 1)) if (i === 0 || !/[\p{L}\p{N}]/u.test(text[i - 1])) return i;
   return -1;
 }
+/** The category and subcategory a few words fit best ("silver necklace"), among some categories; null when none does. */
+export function guessCategory(text: string, among: readonly string[]): { category: string; sub: string } | null {
+  for (const category of among) { const sub = guessSub(category, text); if (sub) return { category, sub }; }
+  return null;
+}

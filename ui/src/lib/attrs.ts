@@ -83,3 +83,32 @@ export function attrRows(a: Attrs, lang: string): [string, string][] {
     return [fieldName(f, lang), txt];
   });
 }
+
+// ---- "Write it for me" (views/AiFill.svelte, web/src/ai.js) ----
+// Left to the seller: legal texts, returns and who made it.
+const NOT_FOR_AI = new Set(["other_kind", "warn", "batch", "eu_maker", "eu_person", "partner", "returns", "return_days", "maker", "made_when"]);
+export type AiField = { key: string; name: string; type: string; values?: string[] };
+/** The details the AI may fill, with the choices written out in English. */
+export const aiFields = (category: string, sub: string): AiField[] => fieldsFor(category, sub).filter(([k]) => !NOT_FOR_AI.has(k)).slice(0, 40)
+  .map(([key, f]) => ({ key, name: f.n.en, type: f.t === "size" ? "number and cm, mm or in" : f.t === "vol" ? "number and ml, oz or g" : f.t === "yes" ? "yes or no" : f.t === "num" ? "number" : f.t === "many" ? `up to ${f.max ?? 15} of the values, joined with |` : f.t === "one" ? "one of the values" : "short text",
+    ...(f.v ? { values: f.v.map(v => valueName(v, "en")) } : {}) }));
+/** Its answers as listing details; anything that is not a field of this category or a value on its list is left out. */
+export function fromAi(list: { key: string; value: string }[], category: string, sub: string): Attrs {
+  const out: Attrs = {}, fields = new Map(fieldsFor(category, sub));
+  for (const { key, value } of list) {
+    const f = fields.get(key), text = String(value ?? "").trim();
+    if (!f || !text || NOT_FOR_AI.has(key)) continue;
+    const pick = (s: string) => f.v?.find(v => valueName(v, "en").toLowerCase() === s.trim().toLowerCase());
+    if (f.t === "text") out[key] = text.slice(0, 200);
+    else if (f.t === "one") { const v = pick(text); if (v) out[key] = v; }
+    else if (f.t === "many") { const v = [...new Set(text.split("|").map(pick).filter((x): x is string => !!x))].slice(0, f.max ?? 15); if (v.length) out[key] = v; }
+    else if (f.t === "yes") { if (/^(yes|no)$/i.test(text)) out[key] = /^yes$/i.test(text); }
+    else {
+      const m = /^(\d+(?:[.,]\d+)?)\s*([a-z]*)/i.exec(text), n = m ? Number(m[1].replace(",", ".")) : 0;
+      if (!(n > 0)) continue;
+      if (f.t === "num") out[key] = n;
+      else { const u = m![2].toLowerCase(); if (D.units[f.t].includes(u)) out[key] = { n, u }; }
+    }
+  }
+  return cleanAttrs(out, category, sub);
+}

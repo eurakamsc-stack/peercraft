@@ -24,6 +24,8 @@ export type ShopBackup = {
   products: (Omit<Product, "store_hash" | "more_photos" | "videos"> & { id?: string; photos?: string[]; clips?: string[]; video?: string;
     /** Files buyers get: in full backups and in the carry-over copy only. */
     files?: SavedFile[] })[];
+  /** Names of files too big to fit in this copy. */
+  left_out?: string[];
   /** Full backups only. */
   store_id?: string; move_secret?: string; sales?: PastSale[]; messages?: PastMessage[]; local?: Record<string, string>;
 };
@@ -32,7 +34,7 @@ const ARCHIVE = "peercraft.archive";
 export const archive = (): Archive | null => { try { return JSON.parse(localStorage.getItem(ARCHIVE) || "null"); } catch { return null; } };
 
 // This computer's own settings worth keeping (order stages, saved replies, shipping profiles...).
-const LOCAL_SKIP = /^peercraft\.(moveSecret|moveSecretFor|archive|shopDraft|lastBackup|carry\w+)$/;
+const LOCAL_SKIP = /^peercraft\.(moveSecret|moveSecretFor|archive|shopDraft|lastBackup|team|carry\w+)$/;
 function localSettings(): Record<string, string> {
   const out: Record<string, string> = {};
   for (let i = 0; i < localStorage.length; i++) {
@@ -44,7 +46,7 @@ function localSettings(): Record<string, string> {
 
 // What the automatic carry-over leaves out: marks about messages, orders and other shops of the
 // old network, which mean nothing on the new one.
-const CARRY_SKIP = /^peercraft\.(cart|favItems|followedShops|savedForLater|seen\w+|readMsgs|starredConvs|trashedConvs|orderStageOf|shippedAt|paidOrders|net|carry\w+)$/;
+const CARRY_SKIP = /^peercraft\.(cart|favItems|followedShops|savedForLater|seen\w+|readMsgs|starredConvs|trashedConvs|archivedConvs|convLabels|vacReplied|orderStageOf|shippedAt|paidOrders|net|carry\w+)$/;
 /** Settings on this computer point to listings by id: put the new ids in place of the old. */
 export function renameIds(ids: [string, string][]) {
   const map = new Map(ids);
@@ -60,10 +62,14 @@ export function restoreSettings(b: ShopBackup, all = false) {
 
 const toText = (d: Uint8Array) => { let s = ""; for (let i = 0; i < d.length; i += 0x8000) s += String.fromCharCode(...d.subarray(i, i + 0x8000)); return btoa(s); };
 const toBytes = (s: string) => Uint8Array.from(atob(s), c => c.charCodeAt(0));
-async function savedFiles(api: Api, p: Item<Product>): Promise<SavedFile[]> {
+/** Most file contents a copy can hold: one JSON text has to stay well under the 500 MB a text can have. */
+const ROOM = 220_000_000;
+async function savedFiles(api: Api, p: Item<Product>, room: { left: number; out: string[] }): Promise<SavedFile[]> {
   if (p.value.kind !== "digital") return [];
   const out: SavedFile[] = [];
   for (const f of await api.fileList(p.hash)) {
+    if (f.size > room.left) { room.out.push(f.file_name); continue; }
+    room.left -= f.size;
     const o = f.hash && (await api.openFile(f.hash));
     if (o) out.push({ name: o.file_name, mime: o.mime, data: toText(o.data) });
   }
@@ -118,15 +124,17 @@ export async function makeCarry(api: Api, media: "all" | "photos" | "none"): Pro
 export async function makeBackup(api: Api, withVideos = false, full = false, morePhotos = true, withFiles = full): Promise<ShopBackup | null> {
   const store = await myShop(api);
   if (!store) return null;
+  const room = { left: ROOM, out: [] as string[] };
   const products = await Promise.all((await api.productsForStore(store.hash)).map(async p => {
     const { store_hash, more_photos, videos, ...rest } = p.value; void store_hash;
     const media = async (list: Uint8Array[] = []) => (await Promise.all(list.map(h => api.media(h).catch(() => null)))).filter((x): x is string => !!x);
     const photos = morePhotos ? await media(more_photos) : [], clips = withVideos ? await media(videos) : [];
-    const files = withFiles ? await savedFiles(api, p) : [];
+    const files = withFiles ? await savedFiles(api, p, room) : [];
     return { ...rest, id: p.key, ...(files.length ? { files } : {}), ...(photos.length ? { photos } : {}), ...(clips.length ? { clips } : {}) };
   }));
   const b: ShopBackup = { kind: "peercraft-shop-backup", version: full ? 2 : 1, saved: Date.now(), products,
     store: { ...store.value, sets: (store.value.sets ?? []).map(s => ({ ...s, products: s.products.map(b64) })) } };
+  if (room.out.length) b.left_out = room.out;
   if (full) {
     b.store_id = b64(store.hash);
     b.move_secret = moveSecret();

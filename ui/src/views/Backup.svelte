@@ -39,6 +39,7 @@
       download(fileName(b, "full-backup"), await lock(b, pw));
       last = Date.now(); localStorage.setItem("peercraft.lastBackup", String(last));
       ok = fill($t("bkFullSaved"), b.products.length, b.sales?.length ?? 0);
+      if (b.left_out?.length) msg = fill($t("bkNoFiles"), b.left_out.join(", "));
       pw = ""; pw2 = "";
     } catch (e: any) { msg = e?.message ?? String(e); }
     finally { busy = false; }

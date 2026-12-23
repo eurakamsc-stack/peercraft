@@ -15,7 +15,7 @@
   let busy = $state(false);
   let msg = $state("");
   let q = $state("");
-  let folder = $state<"inbox" | "starred" | "unread" | "sent" | "all" | "trash">("inbox");
+  let folder = $state<"inbox" | "starred" | "unread" | "sent" | "all" | "archive" | "trash">("inbox");
 
   // Starred conversations and saved replies stay on this computer.
   const load_ = <T,>(k: string, d: T): T => { try { return JSON.parse(localStorage.getItem(k) ?? "") ?? d; } catch { return d; } };
@@ -30,6 +30,39 @@
   let trashed: string[] = $state(load_("peercraft.trashedConvs", []));
   let picked: string[] = $state([]);
   $effect(() => { try { localStorage.setItem("peercraft.readMsgs", JSON.stringify(seen)); localStorage.setItem("peercraft.trashedConvs", JSON.stringify(trashed)); } catch {} });
+  // Coloured labels and the archive. An archived conversation comes back when the person writes again.
+  type Label = { id: string; name: string; color: string };
+  const COLORS = ["#d9480f", "#b7791f", "#2b8a3e", "#1971c2", "#7048e8", "#c2255c", "#495057"];
+  let labels: Label[] = $state(load_("peercraft.msgLabels", []));
+  let labelOf: Record<string, string[]> = $state(load_("peercraft.convLabels", {}));
+  let archivedAt: Record<string, number> = $state(load_("peercraft.archivedConvs", {}));
+  let byLabel = $state("");
+  let editLabels = $state(false);
+  let newLabel = $state("");
+  $effect(() => { try { localStorage.setItem("peercraft.msgLabels", JSON.stringify(labels)); localStorage.setItem("peercraft.convLabels", JSON.stringify(labelOf)); localStorage.setItem("peercraft.archivedConvs", JSON.stringify(archivedAt)); } catch {} });
+  const isArchived = (c: Conv) => (archivedAt[c.key] ?? 0) >= Math.max(0, ...theirs(c).map(m => m.time)) && !!archivedAt[c.key];
+  function archive(keys: string[], put: boolean) {
+    for (const k of keys) if (put) archivedAt[k] = Date.now() * 1000; else delete archivedAt[k];
+    picked = [];
+  }
+  function addLabel() {
+    const name = newLabel.trim();
+    if (!name || labels.some(l => l.name.toLowerCase() === name.toLowerCase())) return;
+    const color = COLORS.find(c => !labels.some(l => l.color === c)) ?? COLORS[labels.length % COLORS.length];
+    labels = [...labels, { id: `l${Date.now()}`, name, color }];
+    newLabel = "";
+  }
+  function dropLabel(id: string) {
+    labels = labels.filter(l => l.id !== id);
+    for (const k of Object.keys(labelOf)) labelOf[k] = labelOf[k].filter(x => x !== id);
+    if (byLabel === id) byLabel = "";
+  }
+  /** Puts the label on these conversations, or takes it off when all of them have it. */
+  function toggleLabel(keys: string[], id: string) {
+    const all = keys.every(k => labelOf[k]?.includes(id));
+    for (const k of keys) labelOf[k] = all ? labelOf[k].filter(x => x !== id) : [...new Set([...(labelOf[k] ?? []), id])];
+  }
+  const labelsFor = (k: string) => labels.filter(l => labelOf[k]?.includes(l.id));
   const theirs = (c: Conv) => c.msgs.filter(m => !sameHash(m.from, api.me()));
   const isUnread = (c: Conv) => theirs(c).some(m => !seen.includes(b64(m.hash)));
   const lastMine = (c: Conv) => sameHash(c.msgs[c.msgs.length - 1].from, api.me());
@@ -41,6 +74,7 @@
   function trash(keys: string[], put: boolean) { trashed = put ? [...new Set([...trashed, ...keys])] : trashed.filter(k => !keys.includes(k)); picked = []; }
   function openConv(k: string) { open = k; markRead([k], true); }
   const inFolder = (c: Conv, f: typeof folder) => f === "trash" ? trashed.includes(c.key) : trashed.includes(c.key) ? false :
+    f === "archive" ? isArchived(c) : isArchived(c) && f !== "all" && f !== "starred" ? false :
     f === "inbox" ? theirs(c).length > 0 : f === "starred" ? starred.includes(c.key) : f === "unread" ? isUnread(c) : f === "sent" ? lastMine(c) : true;
   const day = (us: number) => { const d = new Date(us / 1000); return d.toDateString() === new Date().toDateString() ? d.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" }) : d.toLocaleDateString(undefined, { day: "numeric", month: "short" }); };
   const toggleStar = (k: string) => (starred = starred.includes(k) ? starred.filter(x => x !== k) : [...starred, k]);
@@ -66,7 +100,7 @@
     return [...map.values()].sort((a, b) => b.msgs[b.msgs.length - 1].time - a.msgs[a.msgs.length - 1].time);
   });
   let shown = $derived(convs.filter(c =>
-    inFolder(c, folder) &&
+    inFolder(c, folder) && (!byLabel || labelOf[c.key]?.includes(byLabel)) &&
     (!q.trim() || nameOf(c).toLowerCase().includes(q.toLowerCase()) || c.msgs.some(m => m.text.toLowerCase().includes(q.toLowerCase())))));
   let current = $derived(convs.find(c => c.key === open) ?? null);
 
@@ -99,19 +133,31 @@
     <div class="side">
       <input type="search" bind:value={q} placeholder={$t("msgSearch")} aria-label={$t("msgSearch")} />
       <div class="folders" role="tablist" aria-orientation="vertical">
-        {#each [["inbox", "mInbox"], ["starred", "starred"], ["unread", "mUnread"], ["sent", "mSent"], ["all", "all"], ["trash", "mTrash"]] as [f, k]}
+        {#each [["inbox", "mInbox"], ["starred", "starred"], ["unread", "mUnread"], ["sent", "mSent"], ["all", "all"], ["archive", "mArchive"], ["trash", "mTrash"]] as [f, k]}
           {@const n = convs.filter(c => inFolder(c, f as typeof folder)).length}
           <button role="tab" aria-selected={folder === f} class:on={folder === f} onclick={() => { folder = f as typeof folder; picked = []; }}>{$t(k as any)}<span>{n || ""}</span></button>
         {/each}
+      </div>
+      <div class="labels">
+        <div class="lh"><b class="small">{$t("mLabels")}</b><button class="link small" aria-expanded={editLabels} onclick={() => (editLabels = !editLabels)}>{editLabels ? $t("done") : $t("manage")}</button></div>
+        {#each labels as l (l.id)}
+          <div class="lb"><button class="lab" style="--lc:{l.color}" aria-pressed={byLabel === l.id} onclick={() => { byLabel = byLabel === l.id ? "" : l.id; picked = []; }}>{l.name}</button>
+            {#if editLabels}<input type="color" value={l.color} aria-label={l.name} onchange={e => (l.color = e.currentTarget.value)} /><button class="link danger" aria-label={`${$t("delete")}: ${l.name}`} onclick={() => dropLabel(l.id)}>×</button>{/if}</div>
+        {/each}
+        {#if editLabels || !labels.length}
+          <form class="addl" onsubmit={e => { e.preventDefault(); addLabel(); }}><input bind:value={newLabel} maxlength="24" placeholder={$t("mNewLabel")} aria-label={$t("mNewLabel")} /><button class="ghost sm" disabled={!newLabel.trim()}>+</button></form>
+        {/if}
       </div>
     </div>
     <div class="mid">
       <div class="tools">
         <input type="checkbox" aria-label={$t("selectAll")} checked={!!shown.length && picked.length === shown.length} onchange={e => (picked = (e.target as HTMLInputElement).checked ? shown.map(c => c.key) : [])} />
         {#if folder === "trash"}<button class="ghost sm" disabled={!picked.length} onclick={() => trash(picked, false)}>{$t("mRestore")}</button>
-        {:else}<button class="ghost sm" disabled={!picked.length} onclick={() => trash(picked, true)}>{$t("mTrash")}</button>{/if}
+        {:else if folder === "archive"}<button class="ghost sm" disabled={!picked.length} onclick={() => archive(picked, false)}>{$t("mUnarchive")}</button>
+        {:else}<button class="ghost sm" disabled={!picked.length} onclick={() => archive(picked, true)}>{$t("mArchiveDo")}</button><button class="ghost sm" disabled={!picked.length} onclick={() => trash(picked, true)}>{$t("mTrash")}</button>{/if}
         <button class="ghost sm" disabled={!picked.length} onclick={() => markRead(picked, false)}>{$t("mMarkUnread")}</button>
         <button class="ghost sm" disabled={!picked.length} onclick={() => markRead(picked, true)}>{$t("mMarkRead")}</button>
+        {#if labels.length && picked.length}<span class="tolab">{#each labels as l}<button class="lab" style="--lc:{l.color}" aria-pressed={picked.every(k => labelOf[k]?.includes(l.id))} onclick={() => toggleLabel(picked, l.id)}>{l.name}</button>{/each}</span>{/if}
       </div>
       <ul class="list">
         {#each shown as c (c.key)}
@@ -121,6 +167,7 @@
             <button class="row1" onclick={() => openConv(c.key)}>
               <span class="nm"><b>{nameOf(c)}</b><span class="muted small">{day(c.msgs[c.msgs.length - 1].time)}</span></span>
               <span class="muted small">{lastMine(c) ? $t("mYou") + " " : ""}{c.msgs[c.msgs.length - 1].text.slice(0, 70)}</span>
+              {#if labelsFor(c.key).length}<span class="chips">{#each labelsFor(c.key) as l}<i style="--lc:{l.color}">{l.name}</i>{/each}</span>{/if}
             </button>
           </li>
         {/each}
@@ -130,7 +177,9 @@
     {#if current}
       <div class="thread">
         <div class="th"><h2>{nameOf(current)}</h2>
-          <button class="ghost" aria-pressed={starred.includes(current.key)} onclick={() => toggleStar(current!.key)}>{starred.includes(current.key) ? "★ " + $t("unstar") : "☆ " + $t("star")}</button></div>
+          <button class="ghost" aria-pressed={starred.includes(current.key)} onclick={() => toggleStar(current!.key)}>{starred.includes(current.key) ? "★ " + $t("unstar") : "☆ " + $t("star")}</button>
+          <button class="ghost" onclick={() => archive([current!.key], !isArchived(current!))}>{isArchived(current) ? $t("mUnarchive") : $t("mArchiveDo")}</button></div>
+        {#if labels.length}<div class="tolab">{#each labels as l}<button class="lab" style="--lc:{l.color}" aria-pressed={!!labelOf[current.key]?.includes(l.id)} onclick={() => toggleLabel([current!.key], l.id)}>{l.name}</button>{/each}</div>{/if}
         <div class="msgs">
           {#each current.msgs as m (b64(m.hash))}
             <div class="m" class:me={sameHash(m.from, api.me())}><p>{m.text}</p><span class="small muted">{when(m.time)}</span></div>
@@ -181,7 +230,7 @@
   .sm { padding: 4px 10px; font-size: 13px; }
   .thread { display: grid; gap: 10px; align-content: start; }
   .thread h2 { margin: 0; }
-  .th { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+  .th { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; } .th h2 { flex: 1; }
   .side { display: grid; gap: 10px; align-content: start; }
   .folders { display: grid; gap: 2px; }
   .folders button { all: unset; cursor: pointer; display: flex; justify-content: space-between; padding: 8px 12px; border-radius: 10px; font-weight: 600; }
@@ -190,6 +239,16 @@
   .folders button span { color: var(--soft); font-weight: 500; }
   .chip { all: unset; cursor: pointer; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line); font-size: 14px; }
   .folders button:focus-visible, .chip:focus-visible { outline: 3px solid var(--blue); }
+  .labels { display: grid; gap: 6px; align-content: start; border-top: 1px solid var(--line); padding-top: 10px; }
+  .lh, .lb { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+  .lb input { width: 28px; height: 24px; padding: 0; flex: none; }
+  .lab { all: unset; box-sizing: border-box; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; padding: 4px 12px; border-radius: 999px; border: 1px solid var(--line); font-size: 14px; overflow-wrap: anywhere; }
+  .lab::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--lc); flex: none; }
+  .lab[aria-pressed="true"] { background: var(--lc); border-color: var(--lc); color: #fff; } .lab[aria-pressed="true"]::before { background: #fff; }
+  .lab:focus-visible { outline: 3px solid var(--blue); }
+  .addl { display: flex; gap: 6px; } .addl input { min-width: 0; }
+  .tolab { display: flex; gap: 6px; flex-wrap: wrap; }
+  .chips { display: flex; gap: 4px; flex-wrap: wrap; } .chips i { font-style: normal; font-size: 12px; padding: 1px 8px; border-radius: 999px; background: var(--lc); color: #fff; }
   .saved { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
   .chip.ghost2 { border-style: dashed; }
   .manage { border: 1px solid var(--line); border-radius: 12px; padding: 12px; display: grid; gap: 8px; }

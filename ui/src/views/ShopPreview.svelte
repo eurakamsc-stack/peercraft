@@ -3,6 +3,7 @@
   import type { Item, Product } from "../lib/api";
   import { fill, t } from "../lib/i18n";
   import Cover from "./Cover.svelte";
+  import { focusOf } from "../lib/more";
 
   let { s, sections = [], products = [] }: {
     s: { name: string; description: string; logo: string; banner: string; tagline: string; location: string; announcement: string; currency: string; card_link: string; paypal_me: string; pickup: string; wallet_address: string };
@@ -35,7 +36,7 @@
     <div class="grid">
       {#each (products.length ? products.slice(0, 6) : [null, null, null]) as p}
         <div class="card">
-          {#if p}<div class="im"><Cover src={p.value.cover_image} category={p.value.category} title={p.value.title} /></div>
+          {#if p}<div class="im"><Cover focus={focusOf(p.value)} src={p.value.cover_image} category={p.value.category} title={p.value.title} /></div>
             <span class="title">{p.value.title}</span><span class="price">{price(p.value)}</span>
           {:else}<div class="im ph"></div><span class="bar"></span><span class="bar short"></span>{/if}
         </div>
