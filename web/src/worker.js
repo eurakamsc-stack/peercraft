@@ -9,6 +9,7 @@
 import { restockCheck, restockCount, restockJoin, restockPreflight, restockStop } from "./restock.js";
 import { getLook, getLookImage, owns, saveLook, saveLookImage } from "./shoplook.js";
 import { freshPreflight, overlayFromList, saveFresh, withFresh } from "./fresh.js";
+import { linkImage, linkPreflight, readLink, readShop } from "./link.js";
 import { attrsPreflight, saveAttrs, getAttrs, attrsIndex } from "./attrs.js";
 import { itemSalePreflight, itemSales, saveItemSale } from "./itemsale.js";
 import { getOrderFile, saveOrderFile } from "./orderfile.js";
@@ -306,6 +307,10 @@ export default {
     if (url.pathname === "/api/notify/confirm" && request.method === "GET") return notifyConfirm(env, url);
     if (url.pathname === "/api/notify/stop" && request.method === "GET") return notifyStop(env, url);
     if (url.pathname.startsWith("/api/notify/") && request.method === "GET") return notifyInfo(env, decodeURIComponent(url.pathname.slice(12)));
+    if (url.pathname.startsWith("/api/link") && request.method === "OPTIONS") return linkPreflight();
+    if (url.pathname === "/api/link/img" && request.method === "GET") return linkImage(env, url);
+    if (url.pathname === "/api/link/shop" && request.method === "POST") return readShop(env, request, id => storeExists(env, id));
+    if (url.pathname === "/api/link" && request.method === "POST") return readLink(env, request, id => storeExists(env, id));
     if (url.pathname === "/api/ai/status" && request.method === "GET") return aiStatus(env, url);
     if (url.pathname === "/api/ai/listing" && request.method === "POST") return aiListing(env, request, id => storeExists(env, id));
     if (url.pathname === "/img" && request.method === "GET") return relayImage(url);

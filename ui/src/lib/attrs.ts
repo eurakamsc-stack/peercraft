@@ -74,6 +74,24 @@ export async function saveAttrs(storeId: string, productId: string, a: Attrs): P
     body: JSON.stringify({ store: storeId, product: productId, secret: moveSecret(), a }) }).then(r => { if (r.ok) saved(); }).catch(() => {});
 }
 
+/** Adds details to many listings at once, only where they are still empty; how many were saved. */
+export async function fillAttrs(storeId: string, all: Record<string, Attrs>): Promise<number> {
+  const list = Object.entries(all).filter(([, a]) => Object.keys(a).length);
+  let ok = 0;
+  for (let i = 0; i < list.length; i += 50) {
+    if (i) await new Promise(r => setTimeout(r, 1200)); // the site keeps one index for all: one write a second
+    const r = await fetch(`${SITE}/api/attrs`, { method: "POST", headers: { "content-type": "application/json" },
+      body: JSON.stringify({ store: storeId, secret: moveSecret(), fill: Object.fromEntries(list.slice(i, i + 50)) }) }).catch(() => null);
+    if (r?.ok) ok += (await r.json()).done ?? 0;
+  }
+  return ok;
+}
+/** Details already saved for a shop's listings, by listing (the short ones the site filters on). */
+export async function shopAttrs(storeId: string): Promise<Record<string, Attrs>> {
+  const { idx } = await (await fetch(`${SITE}/api/attrs`, { cache: "no-store" })).json();
+  return Object.fromEntries(Object.entries(idx as Record<string, { s: string; a: Attrs }>).filter(([, v]) => v.s === storeId).map(([k, v]) => [k, v.a]));
+}
+
 /** [field name, value text] rows to show on a product page, in the visitor's language. */
 export function attrRows(a: Attrs, lang: string): [string, string][] {
   return Object.entries(a).filter(([k]) => D.fields[k]).map(([k, v]) => {

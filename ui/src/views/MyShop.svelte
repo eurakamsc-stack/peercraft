@@ -25,6 +25,8 @@
   import { focusOf, MAX_MORE, moreSize, withMore } from "../lib/more";
   import CoverFocus from "./CoverFocus.svelte";
   import Translations from "./Translations.svelte";
+  import Gaps from "./Gaps.svelte";
+  import { findChoice } from "../lib/gaps";
   import AiFill, { type AiResult, type Answers } from "./AiFill.svelte";
   import ImportProducts from "./ImportProducts.svelte";
   import Backup from "./Backup.svelte";
@@ -141,6 +143,9 @@
   let sale = $state({ on: false, percent: "15", from: "", until: "", countries: "" });
   let s = $state({ ...emptyStore });
   let showImport = $state(false);
+  // "Complete my listings": choices that are only in the text (lib/gaps.ts).
+  let showGaps = $state(false);
+  let textOnly = $derived(products.filter(x => !x.value.options?.length && findChoice(x.value.description)).length);
   // A shop that isn't created yet is kept on this computer while it is typed, so nothing is lost.
   const SHOP_DRAFT = "peercraft.shopDraft";
   let draftNote = $state("");
@@ -235,7 +240,12 @@
   let firstChoices = $derived(valuesOf(0));
   // "Write it for me from the photos": fill every field the AI could take from the seller's notes;
   // empty answers leave what the seller already typed.
-  /** The seller's own answers go in as they are; the AI then writes the rest around them. */
+  /** Shipping of the newest shipped listing: a new one usually goes out the same way. */
+  let lastShipping = $derived.by(() => {
+    const v = products.find(x => isPhysical(x.value) && (x.value.shipping_fiat ?? "") !== "")?.value;
+    return v ? { shipping: v.shipping_fiat!, days: String(v.processing_days ?? 3), countries: [...(v.ships_to ?? [])] } : null;
+  });
+  /** What the seller said or answered goes into the form as it is. */
   function applyAnswers(a: Answers) {
     const persWas = !!more.pers;
     if (a.price !== undefined) p.price_fiat = a.price;
@@ -404,14 +414,18 @@
   }
   const persFee = (prompt: string, price: string) => (prompt.trim() && p.price_fiat.trim() && Number(price) > 0 ? price.trim() : "");
   async function onAnyPhotos(e: Event) {
-    const list = [...((e.target as HTMLInputElement).files ?? [])];
+    await addFiles([...((e.target as HTMLInputElement).files ?? [])]);
+    (e.target as HTMLInputElement).value = "";
+  }
+  /** Photos from the seller's own page (data URLs) join the listing like chosen files. */
+  const addPageMedia = async (d: string[]) => addFiles(await Promise.all(d.map(async (x, i) => { const b = await (await fetch(x)).blob(); return new File([b], `page-${i}`, { type: b.type }); })));
+  async function addFiles(list: File[]) {
     for (const f of list) {
       const d = await imageToDataUrl(f).catch(err => { msg = err.message; return ""; });
       if (!d) continue;
       if (!p.cover_image) p.cover_image = d;
       else if (p.images.length < EXTRA_PHOTOS) p.images = [...p.images, d];
     }
-    (e.target as HTMLInputElement).value = "";
   }
   async function saveProductValue(pr: Item<Product>, value: Product) {
     const latest = await api.latestProduct(pr.hash);
@@ -988,6 +1002,8 @@
     <button class="ghost impb" aria-expanded={showImport} onclick={() => (showImport = !showImport)}>⇪ {$t("importEtsy")}</button>
     <button class="btn" onclick={newListing}>+ {$t("addListing")}</button>
   </div>
+  {#if showGaps && store}<Gaps storeId={b64(store.hash)} {products} save={saveProductValue} done={load} close={() => (showGaps = false)} open={editProduct} />
+  {:else if textOnly}<div class="dupbar"><span>{fill($t("gpBar"), textOnly)}</span><button class="btn sm" onclick={() => (showGaps = true)}>✨ {$t("gpBtn")}</button></div>{/if}
   {#if showImport}<div class="imptop"><ImportProducts {api} {store} done={load} /></div>{/if}
   <div class="lbody">
     <div>
@@ -1208,8 +1224,9 @@
       <h2>{$t("tabAbout")}</h2>
       {#if store}
         <AiFill storeId={b64(store.hash)} currency={store.value.currency} photos={[p.cover_image, ...p.images].filter(Boolean)} {kind} category={p.category} {sub}
-          now={editingProduct ? { price: p.price_fiat, stock: ship.stock, shipping: ship.shipping_fiat, days: ship.processing_days, countries: readCountries(ship.ships_to), options: formOptions, pers: more.pers, persPrice: more.persPrice } : null}
-          answered={applyAnswers} apply={applyAi} />
+          form={{ price: p.price_fiat, stock: ship.stock, shipping: ship.shipping_fiat, days: ship.processing_days, countries: readCountries(ship.ships_to), options: formOptions, pers: more.pers, persPrice: more.persPrice }}
+          last={lastShipping} editing={!!editingProduct}
+          answered={applyAnswers} apply={applyAi} addPhotos={addPageMedia} toImport={() => { closeForm(); showImport = true; }} />
       {/if}
       <label>{$t("title")}<input bind:value={p.title} maxlength="140" /></label>
       <label>{$t("description")}<textarea bind:value={p.description} rows="6" maxlength="5000"></textarea></label>

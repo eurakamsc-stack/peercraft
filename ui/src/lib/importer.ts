@@ -194,6 +194,20 @@ export function toDrafts(rows: string[][], cols: Record<Field, number>, kind: "d
   return out;
 }
 
+/** A product read from the seller's own website (web/src/link.js). */
+export type SiteProduct = { title: string; description: string; price: string; currency: string; images: string[]; options: { name: string; values: string[] }[]; tags?: string[] };
+export function siteDrafts(list: SiteProduct[], kind: "digital" | "physical", currency: string): Draft[] {
+  const seen = new Set<string>();
+  return list.filter(p => p.title && !seen.has(p.title) && seen.add(p.title)).map(p => {
+    const words = `${p.title} ${(p.tags ?? []).join(" ")}`;
+    return {
+      include: true, title: p.title.slice(0, 140), description: p.description.slice(0, 5000), price: parseMoney(p.price), currency: p.currency || currency, quantity: null,
+      image: p.images[0] ?? "", images: p.images.slice(1, 10), tags: splitTags((p.tags ?? []).join(",")), category: guessCategory(`${words} ${p.description.slice(0, 300)}`, "templates", kind),
+      materials: "", options: p.options, pers: looksPersonal(`${words} ${p.description}`),
+    };
+  });
+}
+
 /** Price in HOT, rounded to whole HOT for prices above 10, else 2 decimals. */
 export function toHot(price: number, rate: number): string {
   const v = price * rate;

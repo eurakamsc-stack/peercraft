@@ -2,6 +2,7 @@
 // length, scent, sizes…). Field list: web/public/attrs.json (built by web/tools/build_attrs.py).
 // Kept here on the website, like the shop look, so no network change is needed:
 //   POST /api/attrs {store, product, secret, a}  -> KV "attr:<product>" = {store, a, at}
+//   POST /api/attrs {store, secret, fill: {product: a}}  -> adds only details that are still empty (max 50 listings)
 //   GET  /api/attrs/<product>                     -> {a} (only if it belongs to the listing's shop)
 //   GET  /api/attrs                               -> {idx: {product: {s: store, a}}} for the site's filters
 //        (one KV key "attrs:index", rewritten on each save)
@@ -38,6 +39,7 @@ function clean(a) {
 
 export async function saveAttrs(env, request, owns) {
   let b; try { b = await request.json(); } catch { return json({ error: "bad request" }, 400); }
+  if (b && b.fill && ID.test(b.store || "")) return (await owns(b.store, b.secret)) ? fillAttrs(env, b) : json({ error: "not your shop" }, 403);
   if (!b || !ID.test(b.store || "") || !ID.test(b.product || "")) return json({ error: "bad request" }, 400);
   if (!(await owns(b.store, b.secret))) return json({ error: "not your shop" }, 403);
   const k = "attr:" + b.product;
@@ -47,9 +49,33 @@ export async function saveAttrs(env, request, owns) {
   if (JSON.stringify(a).length > 9000) return json({ error: "too long" }, 400);
   if (!Object.keys(a).length) { if (have) await env.MEMBERS.delete(k); await index(env, b.product, null); return json({ ok: true }); }
   await env.MEMBERS.put(k, JSON.stringify({ store: b.store, a, at: Date.now() }));
-  const { optph, warn, batch, eu_maker, eu_person, care, partner, ...shown } = a; // the filters only need the short details
-  await index(env, b.product, Object.keys(shown).length ? { s: b.store, a: shown } : null);
+  await index(env, b.product, short(b.store, a));
   return json({ ok: true });
+}
+
+// The filters only need the short details.
+function short(store, a) {
+  const { optph, warn, batch, eu_maker, eu_person, care, partner, ...shown } = a;
+  return Object.keys(shown).length ? { s: store, a: shown } : null;
+}
+
+// "Complete my listings" in the app: many listings in one go, so the index is written once.
+async function fillAttrs(env, b) {
+  const list = Object.entries(b.fill).filter(([p]) => ID.test(p));
+  if (!list.length || list.length > 50) return json({ error: "bad request" }, 400);
+  const done = {};
+  await Promise.all(list.map(async ([p, add]) => {
+    const k = "attr:" + p, have = await env.MEMBERS.get(k, { type: "json" });
+    if (have && have.store !== b.store) return;
+    const a = { ...clean(add), ...(have ? have.a : {}) };
+    if (!Object.keys(a).length || JSON.stringify(a).length > 9000) return;
+    await env.MEMBERS.put(k, JSON.stringify({ store: b.store, a, at: Date.now() }));
+    done[p] = short(b.store, a);
+  }));
+  const idx = (await env.MEMBERS.get("attrs:index", { type: "json" })) || {};
+  for (const [p, v] of Object.entries(done)) if (v) idx[p] = v;
+  await env.MEMBERS.put("attrs:index", JSON.stringify(idx));
+  return json({ ok: true, done: Object.keys(done).length });
 }
 
 export async function getAttrs(env, product) {

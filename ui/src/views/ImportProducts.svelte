@@ -4,7 +4,7 @@
   import { placePhotos } from "../lib/media";
   import { PERS_MAX } from "../lib/pers";
   import { t } from "../lib/i18n";
-  import { detectColumns, parseCsv, toDrafts, toFiat, toHot, type Draft, type Field } from "../lib/importer";
+  import { detectColumns, parseCsv, toDrafts, toFiat, toHot, siteDrafts, type Draft, type Field, type SiteProduct } from "../lib/importer";
   import { b64 } from "../lib/api";
   import { loadAttrs, saveAttrs } from "../lib/attrs";
   import { guessSub } from "../lib/subcats";
@@ -39,7 +39,7 @@
   async function onFile(e: Event) {
     const f = (e.target as HTMLInputElement).files?.[0];
     if (!f) return;
-    msg = ""; report = "";
+    msg = ""; report = ""; note = ""; site = [];
     const all = parseCsv(await f.text());
     if (all.length < 2) { msg = $t("impEmpty"); return; }
     header = all[0];
@@ -51,7 +51,34 @@
   }
 
   function rebuild() {
-    drafts = toDrafts(rows, cols, kind);
+    drafts = site.length ? siteDrafts(site, kind, (store.value.currency || "USD").toUpperCase()) : toDrafts(rows, cols, kind);
+  }
+
+  // The seller's own website: Shopify and WooCommerce give all products at once, other sites page by page.
+  let site: SiteProduct[] = $state.raw([]);
+  let address = $state(""), reading = $state(""), note = $state<"" | "etsy" | "market" | "none">("");
+  async function fromSite() {
+    const url = /^https?:/i.test(address.trim()) ? address.trim() : "https://" + address.trim();
+    note = ""; msg = report = ""; header = []; rows = []; site = []; drafts = [];
+    if (/\/\/([a-z0-9-]+\.)*etsy\.(com|me)([/?#]|$)/i.test(url)) { note = "etsy"; return; }
+    const ask = async (path: string, more: object) => {
+      const r = await fetch(`https://peer-craft.com/api/link${path}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ store: b64(store.hash), ...more }) });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(j.error ?? "unreadable");
+      return j;
+    };
+    reading = $t("isReading");
+    try {
+      const j = await ask("/shop", { url });
+      const list: SiteProduct[] = j.products ?? [];
+      const links: string[] = j.links ?? [];
+      for (let i = 0; i < links.length; i += 4) {
+        reading = `${$t("isReading")} ${i} / ${links.length}`;
+        list.push(...(await Promise.all(links.slice(i, i + 4).map(l => ask("", { url: l, photos: false }).catch(() => null)))).filter(Boolean));
+      }
+      if (list.length) { site = list; rebuild(); } else note = "none";
+    } catch (e: any) { note = e?.message === "etsy" || e?.message === "market" ? e.message : "none"; }
+    reading = "";
   }
 
   let currency = $derived(drafts[0]?.currency ?? "USD");
@@ -70,7 +97,7 @@
     // Relay first: a direct cross-origin fetch to a marketplace CDN usually fails and can hang for
     // a long time, stalling the whole import. peer-craft.com's relay is reliable, so go there first,
     // direct only as a fallback, and cap each attempt so nothing ever hangs.
-    for (const u of [`https://peer-craft.com/img?u=${encodeURIComponent(url)}`, url]) {
+    for (const u of [site.length ? `https://peer-craft.com/api/link/img?store=${encodeURIComponent(b64(store.hash))}&u=${encodeURIComponent(url)}` : `https://peer-craft.com/img?u=${encodeURIComponent(url)}`, url]) {
       try {
         const ctrl = new AbortController();
         const timer = setTimeout(() => ctrl.abort(), 15000);
@@ -172,12 +199,19 @@
 
 <div class="imp">
   <h2>{$t("impTitle")}</h2>
-  <p class="muted">{$t("impHelp")}</p>
+  <div class="ways">
+    <div><b>{$t("impWayFile")}</b><p class="muted small">{$t("impHelp")}</p>
+      <label>{$t("impFile")}<input type="file" accept=".csv,.tsv,.txt,text/csv" onchange={onFile} disabled={!!reading} /></label></div>
+    <form onsubmit={e => { e.preventDefault(); fromSite(); }}><b>{$t("impWaySite")}</b><p class="muted small">{$t("impSiteHelp")}</p>
+      <label>{$t("impSiteAddr")}<input bind:value={address} placeholder="www.example.com" inputmode="url" maxlength="300" disabled={!!reading} oninput={() => (note = "")} /></label>
+      <button class="btn sm" disabled={!!reading || !/\w\.\w/.test(address)}>{reading || $t("impSiteGo")}</button></form>
+  </div>
+  {#if note}<p class="warn" role="alert">{$t(note === "etsy" ? "impSiteEtsy" : note === "market" ? "impSiteMarket" : "impSiteNone")}</p>{/if}
   <p class="muted small">{$t("impAgain")}</p>
-  <label>{$t("impFile")}<input type="file" accept=".csv,.tsv,.txt,text/csv" onchange={onFile} /></label>
 
-  {#if header.length}
-    <details open={!drafts.length}>
+  {#if site.length}<p class="ok">✓ {$t("impSiteFound").replace("{n}", String(drafts.length))}</p>{/if}
+  {#if header.length || site.length}
+    {#if !site.length}<details open={!drafts.length}>
       <summary>{$t("impColumns")}</summary>
       <div class="map">
         {#each FIELDS as f}
@@ -189,7 +223,7 @@
           </label>
         {/each}
       </div>
-    </details>
+    </details>{/if}
 
     <div class="kinds" role="radiogroup" aria-label={$t("impKind")}>
       <label><input type="radio" bind:group={kind} value="physical" onchange={rebuild} /> {$t("impPhys")}</label>
@@ -252,6 +286,8 @@
 <style>
   .warn { background: var(--warnbg); border-radius: 10px; padding: 10px 14px; font-weight: 600; }
   .imp { display: grid; gap: 12px; border: 1px solid var(--line); border-radius: 18px; padding: 22px; margin-top: 28px; }
+  .ways { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+  .ways > * { border: 1px solid var(--line); border-radius: 14px; padding: 16px; display: grid; gap: 10px; align-content: start; justify-items: start; } .ways p { margin: 0; } .ways label { width: 100%; }
   .map { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 10px; margin-top: 10px; }
   .rate { display: flex; align-items: center; gap: 8px; font-weight: 600; }
   .rate input { width: 120px; }
