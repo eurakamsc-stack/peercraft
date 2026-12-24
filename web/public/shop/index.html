@@ -638,7 +638,7 @@ function catGrid(all, title) {
 function makers(inCat) {
   const by = new Map();
   for (const p of inCat) { const m = by.get(p.store.id) || {st: p.store, ps: []}; m.ps.push(p); by.set(p.store.id, m); }
-  const list = [...by.values()].sort((a, b) => b.ps.length - a.ps.length).slice(0, 4);
+  const list = [...by.values()].sort((a, b) => !!b.ps[0].store.front - !!a.ps[0].store.front || b.ps.length - a.ps.length).slice(0, 4);
   if (!list.length) return '';
   const one = ({st, ps}) => {
     const rated = ps.filter(p => p.rating_count), n = rated.reduce((a, p) => a + p.rating_count, 0);
@@ -648,6 +648,17 @@ function makers(inCat) {
     return `<a class="maker" href="#/s/${encodeURIComponent(st.id)}"><div class="mpics">${pics}</div><div class="mwho"><span class="mlogo">${logo}</span><div><b>${esc(st.name)}</b>${stars(avg, n)}<span class="count">${t().count(ps.length)}</span></div></div></a>`;
   };
   return `<section class="hubsec"><h2 class="sh2">${esc(t().hubMakers)}</h2><div class="makers">${list.map(one).join('')}</div></section>`;
+}
+// "Featured" row: shops the site puts forward (store.front, set on the owner page). Up to 6 items,
+// one shop after the other, starting further down each day so every item gets its turn.
+function frontRow(all) {
+  const by = new Map();
+  for (const p of all) if (p.store.front && p.in_stock !== false) by.set(p.store.id, [...(by.get(p.store.id) || []), p]);
+  if (!by.size || all.every(p => p.store.front)) return '';
+  const day = Math.floor(Date.now() / 864e5), shops = [...by.values()], out = [];
+  for (let i = 0; out.length < 6 && shops.some(s => i < s.length); i++)
+    for (const s of shops) if (i < s.length && out.length < 6) out.push(s[(day * 6 + i) % s.length]);
+  return `<section class="hubsec" id="front"><h2 class="sh2">${esc(t().featured)}</h2><div class="grid row1">${out.map(card).join('')}</div></section>`;
 }
 function hubHead(cat, all) {
   const T_ = t(), kinds = GROUPS[cat] || [cat];
@@ -663,7 +674,7 @@ function hubHead(cat, all) {
   let html = `<section class="hub" style="--hub:${bg};--hubt:${textOn(bg)}"><div class="hubband${tiles.length ? '' : ' flat'}"><h1>${esc(T_.grp[cat] || cat)}</h1><p>${esc(info)}</p></div>` +
     (tiles.length ? `<div class="hubrow">${shown.map(circle).join('')}</div>${more}` : '') + '</section>';
   if (!inCat.length) return html + `<p class="hubempty">${esc(T_.hubEmpty)}</p>`;
-  html += makers(inCat);
+  html += frontRow(inCat) + makers(inCat);
   const rows = subs.filter(x => x.ps.length && x.key !== 'other').sort((a, b) => b.ps.length - a.ps.length);
   if (rows.length > 1) html += rows.slice(0, 3).map(x => `<section class="hubsec"><div class="shbar"><h2 class="sh2">${esc(x.label)}</h2><a class="seeall" href="${catHref(cat, x.key)}">${esc(T_.hubSeeAll)} (${x.ps.length}) →</a></div>` +
     `<div class="grid row1">${sortCat(x.ps).slice(0, 6).map(card).join('')}</div></section>`).join('');
@@ -1120,7 +1131,7 @@ function renderList() {
     document.title = state.q.trim() + ' · PeerCraft';
     fillImages(main); return;
   }
-  main.innerHTML = note + `<div class="intro">${state.fav ? `<div><h1>${t().favTitle}</h1><p>${t().favEmpty}</p></div>` : `<h1 class="sr">${esc(t().title)}</h1><span></span>`}<span class="count">${t().count(list.length)}</span></div>` +
+  main.innerHTML = note + (state.fav ? '' : frontRow(list)) + `<div class="intro">${state.fav ? `<div><h1>${t().favTitle}</h1><p>${t().favEmpty}</p></div>` : `<h1 class="sr">${esc(t().title)}</h1><span></span>`}<span class="count">${t().count(list.length)}</span></div>` +
     `<div class="grid">${list.length ? list.map(card).join('') : `<div class="empty">${t().none}</div>`}</div>`;
   fillImages(main);
 }

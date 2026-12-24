@@ -2,10 +2,11 @@
 // peer-craft.com costs $5/month (or a yearly price) after a free trial.
 //
 // Everything lives in one KV value (binding MEMBERS, key "members"):
-//   { stores: { <storeId>: { name, first, paid_until, sub, cust, plan, status, note } },
+//   { stores: { <storeId>: { name, first, paid_until, sub, cust, plan, status, note, front_until } },
 //     subs: { <stripeSubscriptionId>: <storeId> } }
 // first       ms when the shop was first seen on the site (trial starts then)
 // paid_until  ms until which the shop is paid (0 = never paid)
+// front_until ms until which the shop's items stand in the "Featured" row of the site
 //
 // Variables (wrangler.jsonc "vars", all optional):
 //   MEMBER_LINK_MONTH / MEMBER_LINK_YEAR  Stripe Payment Links (subscriptions)
@@ -24,7 +25,7 @@ export async function loadMembers(env) {
   const v = await env.MEMBERS.get(KEY, { type: "json" });
   return v && v.stores ? { subs: {}, ...v } : { stores: {}, subs: {} };
 }
-async function saveMembers(env, m) {
+export async function saveMembers(env, m) {
   if (env.MEMBERS) await env.MEMBERS.put(KEY, JSON.stringify(m));
 }
 const trialDays = env => Number(env.TRIAL_DAYS || 90);
@@ -56,6 +57,7 @@ export async function filterList(env, list) {
     else if (st.name && rec.name !== st.name) { rec.name = st.name; changed = true; }
   }
   if (changed) await saveMembers(env, m);
+  for (const p of list) if (p && p.store && m.stores[p.store.id]?.front_until > now) p.store.front = true;
   return list.filter(p => !p || !p.store || shown(env, m.stores[p.store.id]));
 }
 

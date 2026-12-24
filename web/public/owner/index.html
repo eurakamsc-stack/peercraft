@@ -21,7 +21,7 @@ th{font-weight:600;color:#555}.st{font-weight:600;border-radius:99px;padding:2px
 .canceled{background:#fff4e0;color:#a15c00}.expired{background:#fde8e8;color:#b91c1c}
 .new{background:#e8f0ff;color:#1d4ed8}.accepted{background:#e3f6ea;color:#167a3a}.rejected{background:#eee;color:#555}.wait{background:#fff4e0;color:#a15c00}
 .ok{color:#167a3a}.no{color:#b91c1c}.kpis{display:flex;gap:26px;flex-wrap:wrap}.kpis b{font-size:24px;display:block}
-td button{padding:4px 8px;font-size:12px;margin:1px}
+td button{padding:4px 8px;font-size:12px;margin:1px}.fshop{margin-top:8px;font-size:13px;line-height:1.7}.fshop select{font:inherit;padding:6px 8px;border-radius:8px;background:#262320;color:#d9d4cd;border:1px solid #3b3631;max-width:240px}
 nav{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 18px}nav button{border-radius:999px;padding:9px 16px}nav button.on{background:#141414;color:#fff;border-color:#141414}
 nav i{font-style:normal;background:#ff5b1f;color:#fff;border-radius:99px;font-size:12px;font-weight:700;padding:1px 7px;margin-left:7px}nav i:empty{display:none}
 h2{font-size:18px;margin:24px 0 0}.state{border-radius:14px;padding:12px 16px;font-weight:600;background:#e3f6ea;color:#167a3a}.state.bad{background:#fde8e8;color:#b91c1c}
@@ -146,22 +146,46 @@ const invite = r => {
   const body = tr ? `Merhaba ${r.name},\n\nPeerCraft kurucu satıcılarından biri oldun: dükkânın ömür boyu ücretsiz.\n\nUygulamayı indirme ve dükkân açma adımları burada: https://peer-craft.com/start/\n\nTek ricamız dükkânını ayda bir Instagram veya Pinterest'te paylaşman ve PeerCraft'ı etiketlemen.\n\nSevgiler,\nÖzge`
     : fr ? `Bonjour ${r.name},\n\nVous faites partie des vendeurs fondateurs de PeerCraft : votre boutique est gratuite à vie.\n\nLe téléchargement et les étapes sont ici : https://peer-craft.com/start/\n\nNotre seule demande : partagez votre boutique sur Instagram ou Pinterest une fois par mois en identifiant PeerCraft.\n\nÀ bientôt,\nÖzge`
     : `Hi ${r.name},\n\nYou're one of PeerCraft's founding sellers: your shop is free for life.\n\nDownload the app and follow the steps here: https://peer-craft.com/start/\n\nOur only ask: share your shop on Instagram or Pinterest once a month and tag PeerCraft.\n\nWarmly,\nÖzge`;
-  return 'mailto:' + encodeURIComponent(r.email) + '?subject=' + encodeURIComponent(sub) + '&body=' + encodeURIComponent(body);
+  const front = !r.front ? '' : tr ? '\n\nBir hediyemiz daha var: dükkânını açtıktan sonra ürünlerin 1 yıl boyunca sitede "Öne çıkanlar" bölümünde görünecek.'
+    : fr ? '\n\nEncore un cadeau : dès l\'ouverture de votre boutique, vos articles apparaîtront pendant 1 an dans la rubrique « En vedette » du site.'
+    : '\n\nOne more gift: once your shop is open, your items will appear in the "Featured" section of the site for 1 year.';
+  const at = body.indexOf('\n\n', body.indexOf('/start/')), full = body.slice(0, at) + front + body.slice(at);
+  return 'mailto:' + encodeURIComponent(r.email) + '?subject=' + encodeURIComponent(sub) + '&body=' + encodeURIComponent(full);
 };
 const safeLink = l => { if (!l) return '–'; const u = /^https?:\/\//i.test(l) ? l : l.startsWith('@') ? 'https://instagram.com/' + l.slice(1) : 'https://' + l; return /^https:\/\/[^\s]+$/i.test(u) || /^http:\/\/[^\s]+$/i.test(u) ? `<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(l)}</a>` : esc(l); };
 function fshow(j) {
-  waiting.founders = j.list.filter(r => r.status === 'new').length; todo();
+  const shopOf = r => '<div class="fshop">' + (r.store ? `<span class="ok">✓ ${shopA(r.store, (j.shops.find(s => s.id === r.store) || {}).name)}: ömür boyu ücretsiz</span>` : `<select data-i="${esc(r.id)}" aria-label="Dükkânını seç"><option value="">Dükkânını açınca buradan seç</option>${j.shops.filter(s => !s.taken).sort((a, b) => b.first - a.first).map(s => `<option value="${esc(s.id)}">${esc(s.name || 'İsimsiz dükkân')} · ${d(s.first)}</option>`).join('')}</select>`)
+    + (r.front ? `<br><span class="ok">★ ${r.front_until ? 'Öne çıkıyor, bitiş ' + d(r.front_until) : 'Dükkânı açılınca 1 yıl öne çıkacak'}</span>` : '') + '</div>';
+  waiting.founders = j.list.filter(r => r.status === 'new').length;
+  // Accepted sellers whose shop may be open but was not chosen yet.
+  const free = j.shops.filter(s => !s.taken);
+  waiting.shops = j.list.filter(r => r.status === 'accepted' && !r.store && free.some(s => s.first > r.at)).length; todo();
   const taken = Object.values(j.seats).reduce((a, s) => a + s.total - s.left, 0);
   const acc = j.list.filter(r => r.status === 'accepted').length;
   $('#fk').innerHTML = [['Başvuru', j.list.length], ['Kabul edildi', acc], ['Dolu yer (100)', taken], ['Bekleme listesi', j.list.filter(r => r.status === 'wait').length]]
     .map(([k, v]) => `<div><b>${esc(v)}</b><span class="muted">${esc(k)}</span></div>`).join('') +
     `<div style="flex-basis:100%;font-size:13px" class="muted">${Object.entries(j.seats).map(([c, s]) => `${esc(CAT[c] || c)} ${s.total - s.left}/${s.total}`).join(' · ')}</div>`;
   $('#frows').innerHTML = j.list.slice().sort((a, b) => b.at - a.at).map(r => `<tr><td>${esc(r.name)}</td><td>${esc(r.email)}</td><td>${esc(CAT[r.category] || r.category)}</td><td>${safeLink(r.link)}</td><td>${d(r.at)}</td>
-    <td><span class="st ${esc(r.status)}">${esc(FS[r.status] || r.status)}</span></td>
+    <td><span class="st ${esc(r.status)}">${esc(FS[r.status] || r.status)}</span>${r.status === 'accepted' ? shopOf(r) : ''}</td>
     <td>${r.status !== 'accepted' ? `<button data-f="accepted" data-i="${esc(r.id)}">Kabul et</button>` : `<a href="${esc(invite(r))}"><button>Davet e-postası</button></a>`}
+    ${r.status === 'accepted' ? `<button data-w="${r.front ? 0 : 1}" data-i="${esc(r.id)}">${r.front ? 'Öne çıkarmayı kaldır' : '1 yıl öne çıkar'}</button>` : ''}
     ${r.status !== 'rejected' ? `<button data-f="rejected" data-i="${esc(r.id)}">Reddet</button>` : ''}${r.status !== 'wait' ? `<button data-f="wait" data-i="${esc(r.id)}">Beklet</button>` : ''}</td></tr>`).join('') || '<tr><td colspan="7" class="muted">Henüz başvuru yok.</td></tr>';
 }
+$('#frows').onchange = async e => {
+  const s = e.target.closest('select[data-i]'); if (!s || !s.value) return;
+  const name = s.selectedOptions[0].textContent;
+  if (!confirm(name + ' bu satıcının dükkânı mı? Evet dersen ömür boyu ücretsiz olur.')) { s.value = ''; return; }
+  s.disabled = true;
+  try { fshow(await fapi({id: s.dataset.i, store: s.value})); } catch (x) { s.disabled = false; alert(x.message); }
+};
 $('#frows').onclick = async e => {
+  const w = e.target.closest('button[data-w]');
+  if (w) {
+    if (w.dataset.w === '0' && !confirm('Bu satıcının ürünleri artık öne çıkmasın mı?')) return;
+    w.disabled = true;
+    try { fshow(await fapi({id: w.dataset.i, front: w.dataset.w === '1'})); } catch (x) { w.disabled = false; alert(x.message); }
+    return;
+  }
   const b = e.target.closest('button[data-f]'); if (!b) return;
   b.disabled = true;
   try { fshow(await fapi({id: b.dataset.i, status: b.dataset.f})); } catch (x) { alert(x.message); }
@@ -213,11 +237,11 @@ async function get(what) {
   if (!r.ok) throw new Error(j.error || r.status);
   return j;
 }
-const waiting = {founders: 0, plans: 0, ideas: 0};
+const waiting = {founders: 0, shops: 0, plans: 0, ideas: 0};
 function todo() {
   $('#nf').textContent = waiting.founders || ''; $('#nm').textContent = waiting.plans || ''; $('#ni').textContent = waiting.ideas || '';
   const row = (n, t, p) => n ? `<div class="todo"><span><b>${n}</b> ${t}</span><button class="p" data-p="${p}">Aç</button></div>` : '';
-  $('#todo').innerHTML = row(waiting.founders, 'kurucu satıcı başvurusu', 'founders') + row(waiting.plans, 'dükkân taşıma isteği', 'plans') + row(waiting.ideas, 'yeni kullanıcı isteği', 'ideas') || '<span class="muted">Bekleyen bir şey yok.</span>';
+  $('#todo').innerHTML = row(waiting.founders, 'kurucu satıcı başvurusu', 'founders') + row(waiting.shops, 'kurucu satıcı dükkânını açmış olabilir, listeden seç', 'founders') + row(waiting.plans, 'dükkân taşıma isteği', 'plans') + row(waiting.ideas, 'yeni kullanıcı isteği', 'ideas') || '<span class="muted">Bekleyen bir şey yok.</span>';
 }
 function home(o, l, v) {
   $('#state').className = 'state' + (o.up ? '' : ' bad');

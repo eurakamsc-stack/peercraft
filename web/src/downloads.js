@@ -57,7 +57,7 @@ export async function tellNewShops(env) {
     if (await env.MEMBERS.get(k)) continue;
     await env.MEMBERS.put(k, "1", { expirationTtl: 4 * DAY / 1000 });
     await send(env, env.OWNER_EMAIL, `Yeni dükkân: ${String(r.name || "isimsiz").replace(/[\r\n]+/g, " ").slice(0, 80)}`,
-      mail("PeerCraft'ta yeni bir dükkân açıldı", `<b>${esc(r.name || "İsimsiz dükkân")}</b> ilk ürününü siteye koydu.<br><a href="https://peer-craft.com/shop/#/s/${encodeURIComponent(id)}" style="color:#ff5b1f">Dükkâna bak</a>`));
+      mail("PeerCraft'ta yeni bir dükkân açıldı", `<b>${esc(r.name || "İsimsiz dükkân")}</b> ilk ürününü siteye koydu.<br><a href="https://peer-craft.com/shop/#/s/${encodeURIComponent(id)}" style="color:#ff5b1f">Dükkâna bak</a><br><br>Kurucu satıcılardan birinin dükkânıysa <a href="https://peer-craft.com/owner/" style="color:#ff5b1f">yönetim panelinde</a> "Kurucu satıcılar" bölümünden seç: ömür boyu ücretsiz olur.`));
   }
 }
 

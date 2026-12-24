@@ -1,12 +1,15 @@
 import { send } from "./mail.js";
+import { loadMembers, saveMembers } from "./members.js";
 
 // Founding sellers: the first 100 sellers use PeerCraft free for life.
 // Seats are split by category; a full category takes a waitlist.
-// One KV value (binding MEMBERS, key "founders"): { list: [{ id, name, email, category, link, lang, at, status }] }
+// One KV value (binding MEMBERS, key "founders"): { list: [{ id, name, email, category, link, lang, at, status, store?, front? }] }
 //   status: "new" | "accepted" | "rejected" | "wait"
 //   GET  /api/founders/seats      seats per category: { seats: { cat: { total, left } } }
 //   POST /api/founders            { name, email, category, link, lang } -> { ok, waitlist }
-//   GET/POST /api/owner/founders  owner list; POST { id, status } (Bearer OWNER_KEY)
+//   store   the shop they opened, chosen by the owner: it becomes free for life
+//   front   the owner promised them a year in the "Featured" row (starts when the shop is chosen)
+//   GET/POST /api/owner/founders  owner list; POST { id, status | store | front } (Bearer OWNER_KEY)
 
 export const SEATS = {
   jewelry: 10, clothing: 7, home: 7, handmade_art: 7, bags: 5, accessories: 5, bath: 5,
@@ -15,6 +18,7 @@ export const SEATS = {
 };
 const KEY = "founders";
 const MAX_LIST = 3000;
+const YEAR = 365 * 86400_000;
 
 const json = (v, status = 200) =>
   new Response(JSON.stringify(v), { status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });
@@ -173,14 +177,49 @@ export async function founderJoin(env, request) {
 export async function ownerFounders(env, request, checkOwner) {
   const bad = await checkOwner(request);
   if (bad) return bad;
-  const f = await load(env);
+  const f = await load(env), m = await loadMembers(env);
   if (request.method === "POST") {
-    const { id, status } = await request.json();
+    const { id, status, store, front } = await request.json();
     const r = f.list.find(x => x.id === id);
     if (!r) return json({ error: "unknown" }, 404);
-    if (!["new", "accepted", "rejected", "wait"].includes(status)) return json({ error: "bad status" }, 400);
-    r.status = status;
+    if (store !== undefined || front !== undefined) {
+      const why = setShop(f, r, m, store, front);
+      if (why) return json({ error: why }, 400);
+      await saveMembers(env, m);
+    } else {
+      if (!["new", "accepted", "rejected", "wait"].includes(status)) return json({ error: "bad status" }, 400);
+      r.status = status;
+    }
     await save(env, f);
   }
-  return json({ seats: seats(f), list: f.list });
+  const list = f.list.map(r => { const id = nowAt(m, r.store); return { ...r, store: id, front_until: m.stores[id]?.front_until || 0 }; });
+  const taken = new Set(list.map(r => r.store));
+  const shops = Object.entries(m.stores).filter(([id, s]) => !s.moved_to).map(([id, s]) => ({ id, name: s.name || "", first: s.first, taken: taken.has(id) }));
+  return json({ seats: seats(f), list, shops });
+}
+
+// A shop that moved to another computer has a new id (doMove in shopmove.js).
+function nowAt(m, id) {
+  for (let i = 0; i < 20 && m.stores[id]?.moved_to; i++) id = m.stores[id].moved_to;
+  return id || "";
+}
+
+// Gives a founding seller's shop what was promised: free for life, and a year in front.
+// Returns why it could not be done, or "".
+function setShop(f, r, m, store, front) {
+  if (r.status !== "accepted") return "not accepted";
+  if (front !== undefined) r.front = front === true;
+  if (store !== undefined) {
+    const id = String(store);
+    if (id && (!Object.hasOwn(m.stores, id) || m.stores[id].moved_to)) return "unknown shop";
+    if (id && f.list.some(x => x !== r && nowAt(m, x.store) === id)) return "shop taken";
+    const old = m.stores[nowAt(m, r.store)];
+    if (old && old !== m.stores[id]) { if (old.status === "free") delete old.status; delete old.front_until; }
+    r.store = id;
+    if (id) m.stores[id].status = "free";
+  }
+  const rec = m.stores[nowAt(m, r.store)];
+  if (rec && r.front) { if (!(rec.front_until > Date.now())) rec.front_until = Date.now() + YEAR; }
+  else if (rec) delete rec.front_until;
+  return "";
 }
