@@ -71,24 +71,27 @@ const MAIL = {
     lead: w => w ? "Thank you! The seats in your category are taken for now, so you're on the waitlist. When a seat opens, it's yours."
       : "Thank you for joining! Your seat among PeerCraft's first 100 sellers is reserved.",
     cat: "Category", next: "What happens next",
-    steps: ["We look at your application, usually within a few days.", "We send you the PeerCraft app by e-mail.", "You open your shop: no monthly fee, ever. In return, you share your shop once a month on Instagram or Pinterest."],
-    more: "How PeerCraft works", foot: "You get this e-mail because you joined the founding sellers list on peer-craft.com. Just reply if you have a question." },
+    first: "Install PeerCraft on your computer (Windows or Mac). You can start today, every step has a picture.",
+    steps: ["We look at your application, usually within a few days, and send your invitation by e-mail.", "You open your shop: no monthly fee, ever. In return, you share your shop once a month on Instagram or Pinterest."],
+    install: "Install PeerCraft", more: "How PeerCraft works", foot: "You get this e-mail because you joined the founding sellers list on peer-craft.com. Just reply if you have a question." },
   tr: {
     subj: w => w ? "PeerCraft bekleme listesindesin" : "Kurucu satıcı yerin ayrıldı",
     badge: w => w ? "Bekleme listesi" : "Kurucu satıcı", hi: n => `Merhaba ${n},`,
     lead: w => w ? "Teşekkürler! Kategorindeki yerler şimdilik dolu, bu yüzden bekleme listesindesin. Bir yer açılınca o yer senin."
       : "Katıldığın için teşekkürler! PeerCraft'ın ilk 100 satıcısı arasında yerin ayrıldı.",
     cat: "Kategori", next: "Bundan sonra ne olacak",
-    steps: ["Başvuruna bakıyoruz, genelde birkaç gün içinde.", "PeerCraft uygulamasını sana e-postayla gönderiyoruz.", "Dükkânını açıyorsun: aylık ücret hiç yok. Karşılığında dükkânını ayda bir Instagram veya Pinterest'te paylaşıyorsun."],
-    more: "PeerCraft nasıl çalışır", foot: "Bu e-postayı peer-craft.com'da kurucu satıcı listesine katıldığın için aldın. Sorun olursa bu e-postayı yanıtlaman yeterli." },
+    first: "PeerCraft'ı bilgisayarına kur (Windows veya Mac). Bugün başlayabilirsin, her adımın resmi var.",
+    steps: ["Başvuruna bakıyoruz, genelde birkaç gün içinde, ve davetini e-postayla gönderiyoruz.", "Dükkânını açıyorsun: aylık ücret hiç yok. Karşılığında dükkânını ayda bir Instagram veya Pinterest'te paylaşıyorsun."],
+    install: "PeerCraft'ı kur", more: "PeerCraft nasıl çalışır", foot: "Bu e-postayı peer-craft.com'da kurucu satıcı listesine katıldığın için aldın. Sorun olursa bu e-postayı yanıtlaman yeterli." },
   fr: {
     subj: w => w ? "Vous êtes sur la liste d'attente PeerCraft" : "Votre place de vendeur fondateur est réservée",
     badge: w => w ? "Liste d'attente" : "Vendeur fondateur", hi: n => `Bonjour ${n},`,
     lead: w => w ? "Merci ! Les places de votre catégorie sont prises pour l'instant : vous êtes sur la liste d'attente. Dès qu'une place se libère, elle est à vous."
       : "Merci de nous rejoindre ! Votre place parmi les 100 premiers vendeurs PeerCraft est réservée.",
     cat: "Catégorie", next: "La suite",
-    steps: ["Nous regardons votre demande, en général sous quelques jours.", "Nous vous envoyons l'application PeerCraft par e-mail.", "Vous ouvrez votre boutique : aucun abonnement mensuel, jamais. En échange, vous partagez votre boutique une fois par mois sur Instagram ou Pinterest."],
-    more: "Comment fonctionne PeerCraft", foot: "Vous recevez cet e-mail car vous avez rejoint la liste des vendeurs fondateurs sur peer-craft.com. Répondez simplement si vous avez une question." },
+    first: "Installez PeerCraft sur votre ordinateur (Windows ou Mac). Vous pouvez commencer dès aujourd'hui, chaque étape est illustrée.",
+    steps: ["Nous regardons votre demande, en général sous quelques jours, et vous envoyons votre invitation par e-mail.", "Vous ouvrez votre boutique : aucun abonnement mensuel, jamais. En échange, vous partagez votre boutique une fois par mois sur Instagram ou Pinterest."],
+    install: "Installer PeerCraft", more: "Comment fonctionne PeerCraft", foot: "Vous recevez cet e-mail car vous avez rejoint la liste des vendeurs fondateurs sur peer-craft.com. Répondez simplement si vous avez une question." },
 };
 
 // One look for both e-mails: dark header with the logo, white card, warm background.
@@ -116,8 +119,8 @@ function applicantMail(lang, name, category, waitlist) {
 <h1 style="margin:0 0 14px;font-size:24px;line-height:1.3;color:#141414">${esc(m.lead(waitlist))}</h1>
 <p style="margin:0 0 22px;font-size:14px;color:#6b6660">${esc(m.cat)}: <b style="color:#1b1b1b">${esc(c)}</b></p>
 <p style="margin:0 0 12px;font-size:13px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;color:#141414">${esc(m.next)}</p>
-${stepList(m.steps)}
-<p style="margin:14px 0 22px">${btn("https://peer-craft.com/faq/#sellers", m.more)}</p>`, esc(m.foot));
+${stepList(waitlist ? m.steps : [m.first, ...m.steps])}
+<p style="margin:14px 0 22px">${waitlist ? btn("https://peer-craft.com/faq/#sellers", m.more) : btn("https://peer-craft.com/start/?lang=" + lang, m.install)}</p>`, esc(m.foot));
 }
 
 // The owner wants every invitation in English, whatever language the form was filled in.
