@@ -50,11 +50,11 @@ function page(title, body) {
 }
 const button = (href, label) => `<p style="margin:20px 0"><a href="${esc(href)}" style="background:#111;color:#fff;text-decoration:none;font-weight:700;padding:12px 22px;border-radius:999px;display:inline-block">${esc(label)}</a></p>`;
 
-export async function send(env, to, subject, html) {
+export async function send(env, to, subject, html, replyTo) {
   const res = await fetch("https://api.resend.com/emails", {
     method: "POST",
     headers: { authorization: `Bearer ${env.RESEND_API_KEY}`, "content-type": "application/json" },
-    body: JSON.stringify({ from: env.MAIL_FROM || "PeerCraft <orders@peer-craft.com>", to: [to], subject, html }),
+    body: JSON.stringify({ from: env.MAIL_FROM || "PeerCraft <orders@peer-craft.com>", to: [to], subject, html, ...(replyTo ? { reply_to: replyTo } : {}) }),
   });
   return res.ok;
 }

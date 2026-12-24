@@ -3,13 +3,15 @@ import { loadMembers, saveMembers } from "./members.js";
 
 // Founding sellers: the first 100 sellers use PeerCraft free for life.
 // Seats are split by category; a full category takes a waitlist.
-// One KV value (binding MEMBERS, key "founders"): { list: [{ id, name, email, category, link, lang, at, status, store?, front? }] }
+// One KV value (binding MEMBERS, key "founders"): { list: [{ id, name, email, category, link, lang, at, status, store?, front?, invited? }] }
 //   status: "new" | "accepted" | "rejected" | "wait"
 //   GET  /api/founders/seats      seats per category: { seats: { cat: { total, left } } }
 //   POST /api/founders            { name, email, category, link, lang } -> { ok, waitlist }
 //   store   the shop they opened, chosen by the owner: it becomes free for life
 //   front   the owner promised them a year in the "Featured" row (starts when the shop is chosen)
-//   GET/POST /api/owner/founders  owner list; POST { id, status | store | front } (Bearer OWNER_KEY)
+//   invited ms when the invitation e-mail was last sent
+//   GET/POST /api/owner/founders  owner list (Bearer OWNER_KEY); POST { id, status | store | front }
+//   POST { id, invite: "preview" | "send", front }  the invitation e-mail; "send" also accepts the seller
 
 export const SEATS = {
   jewelry: 10, clothing: 7, home: 7, handmade_art: 7, bags: 5, accessories: 5, bath: 5,
@@ -105,16 +107,57 @@ function shell(badge, inner, foot) {
 }
 const btn = (href, label) => `<a href="${esc(href)}" style="display:inline-block;background:#ff5b1f;color:#ffffff;text-decoration:none;font-weight:700;font-size:15px;padding:13px 24px;border-radius:999px">${esc(label)}</a>`;
 
+const stepList = steps => `<table role="presentation" cellpadding="0" cellspacing="0">${steps.map((s, i) => `<tr><td valign="top" style="padding:0 12px 12px 0"><span style="display:inline-block;width:26px;height:26px;line-height:26px;text-align:center;border-radius:50%;background:#fff1ea;color:#ff5b1f;font-weight:800;font-size:13px">${i + 1}</span></td><td style="padding:3px 0 12px;font-size:15px">${esc(s)}</td></tr>`).join("")}</table>`;
+
 function applicantMail(lang, name, category, waitlist) {
   const m = MAIL[lang], c = (CAT[lang] || CAT.en)[category] || category;
-  const steps = m.steps.map((s, i) => `<tr><td valign="top" style="padding:0 12px 12px 0"><span style="display:inline-block;width:26px;height:26px;line-height:26px;text-align:center;border-radius:50%;background:#fff1ea;color:#ff5b1f;font-weight:800;font-size:13px">${i + 1}</span></td><td style="padding:3px 0 12px;font-size:15px">${esc(s)}</td></tr>`).join("");
   return shell(m.badge(waitlist), `
 <p style="margin:0 0 6px;font-size:15px;color:#6b6660">${esc(m.hi(name))}</p>
 <h1 style="margin:0 0 14px;font-size:24px;line-height:1.3;color:#141414">${esc(m.lead(waitlist))}</h1>
 <p style="margin:0 0 22px;font-size:14px;color:#6b6660">${esc(m.cat)}: <b style="color:#1b1b1b">${esc(c)}</b></p>
 <p style="margin:0 0 12px;font-size:13px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;color:#141414">${esc(m.next)}</p>
-<table role="presentation" cellpadding="0" cellspacing="0">${steps}</table>
+${stepList(m.steps)}
 <p style="margin:14px 0 22px">${btn("https://peer-craft.com/faq/#sellers", m.more)}</p>`, esc(m.foot));
+}
+
+const INVITE = {
+  en: {
+    subj: "You're in: open your PeerCraft shop", badge: "Founding seller", hi: n => `Hi ${n},`,
+    lead: "You are one of PeerCraft's first 100 sellers. Your shop is free for life.",
+    gift: "One more gift: once your shop is open, your items will appear in the “Featured” section of the site for 1 year.",
+    next: "Open your shop",
+    steps: ["Install PeerCraft on your computer (Windows or Mac). It takes about 20 minutes, and every step has a picture.", "Name your shop, connect your card payments and add your first item.", "That's it: your items appear on peer-craft.com within a few minutes."],
+    more: "Install PeerCraft", ask: "Our only ask: share your shop on Instagram or Pinterest once a month and tag PeerCraft.", bye: "Warmly,",
+    foot: "PeerCraft is new and in beta. If you get stuck, just reply to this e-mail. You get it because you joined the founding sellers list on peer-craft.com." },
+  tr: {
+    subj: "Aramıza hoş geldin: PeerCraft dükkânını aç", badge: "Kurucu satıcı", hi: n => `Merhaba ${n},`,
+    lead: "PeerCraft'ın ilk 100 satıcısından birisin. Dükkânın ömür boyu ücretsiz.",
+    gift: "Bir hediyemiz daha var: dükkânını açtıktan sonra ürünlerin 1 yıl boyunca sitede “Öne çıkanlar” bölümünde görünecek.",
+    next: "Dükkânını aç",
+    steps: ["PeerCraft'ı bilgisayarına kur (Windows veya Mac). Yaklaşık 20 dakika sürer, her adımın resmi var.", "Dükkânına isim ver, kart ödemelerini bağla ve ilk ürününü ekle.", "Hepsi bu: ürünlerin birkaç dakika içinde peer-craft.com'da görünür."],
+    more: "PeerCraft'ı kur", ask: "Tek ricamız: dükkânını ayda bir Instagram veya Pinterest'te paylaş ve PeerCraft'ı etiketle.", bye: "Sevgiler,",
+    foot: "PeerCraft yeni ve beta aşamasında. Takılırsan bu e-postayı yanıtlaman yeterli. Bu e-postayı peer-craft.com'da kurucu satıcı listesine katıldığın için aldın." },
+  fr: {
+    subj: "Bienvenue : ouvrez votre boutique PeerCraft", badge: "Vendeur fondateur", hi: n => `Bonjour ${n},`,
+    lead: "Vous faites partie des 100 premiers vendeurs de PeerCraft. Votre boutique est gratuite à vie.",
+    gift: "Encore un cadeau : dès l'ouverture de votre boutique, vos articles apparaîtront pendant 1 an dans la rubrique « En vedette » du site.",
+    next: "Ouvrez votre boutique",
+    steps: ["Installez PeerCraft sur votre ordinateur (Windows ou Mac). Comptez environ 20 minutes, chaque étape est illustrée.", "Nommez votre boutique, reliez vos paiements par carte et ajoutez votre premier article.", "C'est tout : vos articles apparaissent sur peer-craft.com en quelques minutes."],
+    more: "Installer PeerCraft", ask: "Notre seule demande : partagez votre boutique sur Instagram ou Pinterest une fois par mois en identifiant PeerCraft.", bye: "À bientôt,",
+    foot: "PeerCraft est nouveau et en version bêta. En cas de difficulté, répondez simplement à cet e-mail. Vous le recevez car vous avez rejoint la liste des vendeurs fondateurs sur peer-craft.com." },
+};
+// The invitation the owner sends when they accept a seller (front: a year in the Featured row).
+function inviteMail(r, front) {
+  const m = INVITE[r.lang] || INVITE.en;
+  return { subject: m.subj, html: shell(m.badge, `
+<p style="margin:0 0 6px;font-size:15px;color:#6b6660">${esc(m.hi(r.name))}</p>
+<h1 style="margin:0 0 18px;font-size:24px;line-height:1.3;color:#141414">${esc(m.lead)}</h1>
+${front ? `<p style="margin:0 0 20px;padding:14px 16px;background:#fff1ea;border-radius:12px;font-size:15px">★ ${esc(m.gift)}</p>` : ""}
+<p style="margin:0 0 12px;font-size:17px;font-weight:700;color:#141414">${esc(m.next)}</p>
+${stepList(m.steps)}
+<p style="margin:14px 0 22px">${btn("https://peer-craft.com/start/?lang=" + (INVITE[r.lang] ? r.lang : "en"), m.more)}</p>
+<p style="margin:0 0 16px;font-size:15px">${esc(m.ask)}</p>
+<p style="margin:0 0 14px;font-size:15px">${esc(m.bye)}<br>Özge, PeerCraft</p>`, esc(m.foot)) };
 }
 
 function ownerMail(r) {
@@ -163,7 +206,7 @@ export async function founderJoin(env, request) {
   // and a note to the owner (var OWNER_EMAIL).
   if (env.RESEND_API_KEY) {
     const lang = MAIL[b.lang] ? b.lang : "en";
-    try { await send(env, email, MAIL[lang].subj(waitlist), applicantMail(lang, name, category, waitlist)); } catch (err) {}
+    try { await send(env, email, MAIL[lang].subj(waitlist), applicantMail(lang, name, category, waitlist), env.OWNER_EMAIL); } catch (err) {}
     if (env.OWNER_EMAIL) {
       try {
         await send(env, env.OWNER_EMAIL, `Yeni kurucu satıcı başvurusu: ${name}`,
@@ -179,10 +222,18 @@ export async function ownerFounders(env, request, checkOwner) {
   if (bad) return bad;
   const f = await load(env), m = await loadMembers(env);
   if (request.method === "POST") {
-    const { id, status, store, front } = await request.json();
+    const { id, status, store, front, invite } = await request.json();
     const r = f.list.find(x => x.id === id);
     if (!r) return json({ error: "unknown" }, 404);
-    if (store !== undefined || front !== undefined) {
+    if (invite !== undefined) {
+      const mail = inviteMail(r, front === true);
+      if (invite !== "send") return json({ to: r.email, ...mail });
+      if (!env.RESEND_API_KEY) return json({ error: "mail not set up" }, 503);
+      if (!(await send(env, r.email, mail.subject, mail.html, env.OWNER_EMAIL).catch(() => false))) return json({ error: "mail not sent" }, 502);
+      r.status = "accepted"; r.invited = Date.now();
+      setShop(f, r, m, undefined, front === true);
+      await saveMembers(env, m);
+    } else if (store !== undefined || front !== undefined) {
       const why = setShop(f, r, m, store, front);
       if (why) return json({ error: why }, 400);
       await saveMembers(env, m);
