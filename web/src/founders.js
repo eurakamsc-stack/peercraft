@@ -120,6 +120,8 @@ ${stepList(m.steps)}
 <p style="margin:14px 0 22px">${btn("https://peer-craft.com/faq/#sellers", m.more)}</p>`, esc(m.foot));
 }
 
+// The owner wants every invitation in English, whatever language the form was filled in.
+const INVITE_LANG = "en";
 const INVITE = {
   en: {
     subj: "You're in: open your PeerCraft shop", badge: "Founding seller", hi: n => `Hi ${n},`,
@@ -148,14 +150,14 @@ const INVITE = {
 };
 // The invitation the owner sends when they accept a seller (front: a year in the Featured row).
 function inviteMail(r, front) {
-  const m = INVITE[r.lang] || INVITE.en;
+  const m = INVITE[INVITE_LANG];
   return { subject: m.subj, html: shell(m.badge, `
 <p style="margin:0 0 6px;font-size:15px;color:#6b6660">${esc(m.hi(r.name))}</p>
 <h1 style="margin:0 0 18px;font-size:24px;line-height:1.3;color:#141414">${esc(m.lead)}</h1>
 ${front ? `<p style="margin:0 0 20px;padding:14px 16px;background:#fff1ea;border-radius:12px;font-size:15px">★ ${esc(m.gift)}</p>` : ""}
 <p style="margin:0 0 12px;font-size:17px;font-weight:700;color:#141414">${esc(m.next)}</p>
 ${stepList(m.steps)}
-<p style="margin:14px 0 22px">${btn("https://peer-craft.com/start/?lang=" + (INVITE[r.lang] ? r.lang : "en"), m.more)}</p>
+<p style="margin:14px 0 22px">${btn("https://peer-craft.com/start/?lang=" + INVITE_LANG, m.more)}</p>
 <p style="margin:0 0 16px;font-size:15px">${esc(m.ask)}</p>
 <p style="margin:0 0 14px;font-size:15px">${esc(m.bye)}<br>PeerCraft</p>`, esc(m.foot)) };
 }
