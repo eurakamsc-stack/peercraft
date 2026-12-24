@@ -30,6 +30,7 @@ h2{font-weight:600;font-size:28px;letter-spacing:-.03em;margin:0 0 18px}
 ol{margin:0;padding-left:1.3em;max-width:66ch}ol li{margin-bottom:12px}ol li::marker{font-weight:600}
 p.t{max-width:66ch;margin:0 0 12px}
 .note{background:var(--card);border-radius:16px;padding:18px 22px;max-width:66ch}
+footer{background:#141414;color:#a0a0a0;padding:26px max(16px,2.4vw)}.foot{max-width:1080px;margin:0 auto;display:flex;flex-wrap:wrap;gap:16px;justify-content:space-between;font-size:14px}
 @media (max-width:760px){main{grid-template-columns:1fr;gap:24px}aside{position:static;flex-direction:row;flex-wrap:wrap}}
 </style>
 </head>
@@ -46,6 +47,7 @@ p.t{max-width:66ch;margin:0 0 12px}
     <section id="privacy"><h2 data-t="nPriv">Your data</h2><ol data-l="priv"></ol><p class="note"><a href="/terms/" data-t="lTerms">Terms of use</a> · <a href="/privacy/" data-t="lPriv">Privacy</a></p></section>
   </div>
 </main>
+<footer><div class="foot"><span>Built on Holochain</span><span>© 2026 PeerCraft</span></div></footer>
 <script src="/nav.js"></script>
 <script>
 const T={
@@ -70,6 +72,7 @@ document.title=t.h1+" · PeerCraft"}
 pcHeader(document.getElementById("pchead"),"",set);
 </script>
 <script src="/founders.js" defer></script>
+<script src="/social.js" defer></script>
 <script src="/visit.js" defer></script>
 </body>
 </html>

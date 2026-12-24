@@ -146,6 +146,7 @@ const _setLang=setLang; setLang=function(l){{_setLang(l);wrapSt();}};
 wrapSt(); addEventListener('scroll',litSt,{{passive:true}}); addEventListener('resize',litSt);
 </script>
 <script src="/founders.js" defer></script>
+<script src="/social.js" defer></script>
 <script src="/visit.js" defer></script>
 </body></html>'''
 html=html.replace('</footer>\n<script>','</footer>\n<script>')
