@@ -157,7 +157,7 @@ ${front ? `<p style="margin:0 0 20px;padding:14px 16px;background:#fff1ea;border
 ${stepList(m.steps)}
 <p style="margin:14px 0 22px">${btn("https://peer-craft.com/start/?lang=" + (INVITE[r.lang] ? r.lang : "en"), m.more)}</p>
 <p style="margin:0 0 16px;font-size:15px">${esc(m.ask)}</p>
-<p style="margin:0 0 14px;font-size:15px">${esc(m.bye)}<br>Özge, PeerCraft</p>`, esc(m.foot)) };
+<p style="margin:0 0 14px;font-size:15px">${esc(m.bye)}<br>PeerCraft</p>`, esc(m.foot)) };
 }
 
 function ownerMail(r) {
