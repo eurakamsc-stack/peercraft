@@ -62,7 +62,7 @@ const list=a=>{const u=el("ul");u.append(...a.map(x=>el("li",x)));return u};
 function set(l){const u=UI[l]||UI.en,d=D[l]||D.en;document.documentElement.lang=D[l]?l:"en";
 document.getElementById("tT").textContent=u.terms;document.getElementById("tP").textContent=u.priv;
 const title=KIND==="terms"?u.terms:u.priv;document.title=title+" · PeerCraft";
-document.getElementById("h1").textContent=title;document.getElementById("lead").textContent=d.lead;document.getElementById("date").textContent=u.upd+": "+u.date;
+document.getElementById("h1").textContent=title;document.getElementById("lead").textContent=d.lead;document.getElementById("date").textContent=u.upd+": "+(d.date||u.date);
 const s=el("div");s.className="short";s.append(el("h2",u.short),list(d.short));
 const secs=d.s.map(([id,h,ps],i)=>{const e=el("section");e.id=id;e.append(el("h2",(i+1)+". "+h),...ps.map(p=>Array.isArray(p)?list(p):el("p",p)));return e});
 const m=el("p",u.q+" ");m.className="mail";const a=el("a",MAIL);a.href="mailto:"+MAIL;m.append(a);
