@@ -11,7 +11,8 @@ import { loadMembers, saveMembers } from "./members.js";
 //   front   the owner promised them a year in the "Featured" row (starts when the shop is chosen)
 //   invited ms when the invitation e-mail was last sent
 //   GET/POST /api/owner/founders  owner list (Bearer OWNER_KEY); POST { id, status | store | front }
-//   POST { id, invite: "preview" | "send", front }  the invitation e-mail; "send" also accepts the seller
+//   POST { id, invite: "preview" | "send", front, email? }  the invitation e-mail; "send" also accepts the seller;
+//        email corrects the applicant's address first (also alone: { id, email })
 
 export const SEATS = {
   jewelry: 10, clothing: 7, home: 7, handmade_art: 7, bags: 5, accessories: 5, bath: 5,
@@ -178,6 +179,8 @@ ${row("Dili", esc((r.lang || "en").toUpperCase()))}
     "Bu e-posta sana, site sahibine gelir. Başvurana ayrıca kendi dilinde bir hoş geldin e-postası gitti.");
 }
 
+// Only plain (ASCII) addresses: Resend refuses an address with letters such as ğ, ü or ş.
+export const okEmail = e => /^[A-Za-z0-9!#$%&'*+/=?^_`{|}~.-]{1,64}@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,24}$/.test(e);
 const clean = (s, n) => String(s ?? "").replace(/[\u0000-\u001f<>]/g, " ").trim().slice(0, n);
 
 export async function founderJoin(env, request) {
@@ -186,7 +189,7 @@ export async function founderJoin(env, request) {
   try { b = await request.json(); } catch { return json({ error: "bad request" }, 400); }
   const name = clean(b.name, 80), email = clean(b.email, 120).toLowerCase(), link = clean(b.link, 200);
   const category = String(b.category || "");
-  if (!name || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return json({ error: "name_email" }, 400);
+  if (!name || !okEmail(email)) return json({ error: "name_email" }, 400);
   if (!(category in SEATS)) return json({ error: "category" }, 400);
   if (link && !/^(https?:\/\/|@)?[\w.\-/@?=&%#~+:]+$/i.test(link)) return json({ error: "link" }, 400);
   // At most 5 applications per address per hour.
@@ -223,13 +226,21 @@ export async function ownerFounders(env, request, checkOwner) {
   if (bad) return bad;
   const f = await load(env), m = await loadMembers(env);
   if (request.method === "POST") {
-    const { id, status, store, front, invite } = await request.json();
+    const { id, status, store, front, invite, email } = await request.json();
     const r = f.list.find(x => x.id === id);
     if (!r) return json({ error: "unknown" }, 404);
+    // The owner can correct an address the applicant mistyped.
+    if (email !== undefined) {
+      const e = clean(email, 120).toLowerCase();
+      if (!okEmail(e)) return json({ error: "bad email" }, 400);
+      if (f.list.some(x => x !== r && x.email === e)) return json({ error: "email taken" }, 400);
+      r.email = e;
+    }
     if (invite !== undefined) {
       const mail = inviteMail(r, front === true);
       if (invite !== "send") return json({ to: r.email, ...mail });
       if (!env.RESEND_API_KEY) return json({ error: "mail not set up" }, 503);
+      if (!okEmail(r.email)) return json({ error: "bad email" }, 400);
       if (!(await send(env, r.email, mail.subject, mail.html, env.OWNER_EMAIL).catch(() => false))) return json({ error: "mail not sent" }, 502);
       r.status = "accepted"; r.invited = Date.now();
       setShop(f, r, m, undefined, front === true);
@@ -238,7 +249,7 @@ export async function ownerFounders(env, request, checkOwner) {
       const why = setShop(f, r, m, store, front);
       if (why) return json({ error: why }, 400);
       await saveMembers(env, m);
-    } else {
+    } else if (status !== undefined || email === undefined) {
       if (!["new", "accepted", "rejected", "wait"].includes(status)) return json({ error: "bad status" }, 400);
       r.status = status;
     }
