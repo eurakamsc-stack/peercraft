@@ -23,7 +23,7 @@ import { noteOrder, ownerOverview } from "./overview.js";
 import { noteVisit, ownerVisits } from "./visits.js";
 import { noteShopView, shopStats, statsPreflight } from "./shopstats.js";
 import { productFeed } from "./feed.js";
-import { founderJoin, founderSeats, ownerFounders } from "./founders.js";
+import { founderDeadlines, founderJoin, founderSeats, ownerFounders } from "./founders.js";
 import { ownerIdeas, sendIdea } from "./ideas.js";
 import { checkout, connectBegin, connectCallback, connectPreflight, connectStatus, connectStop, connectWebhook, paidOrders, paidStatus } from "./stripeconnect.js";
 import { seoPage, productImage, sitemap } from "./seo.js";
@@ -226,6 +226,7 @@ export default {
     if (event.cron === "*/5 * * * *") { ctx.waitUntil(warmList(env).catch(() => {}).then(() => tellNewShops(env)).catch(() => {})); return; }
     ctx.waitUntil(restockCheck(env).catch(() => {}));
     if (event.cron !== "17 3 * * *") return;
+    ctx.waitUntil(founderDeadlines(env).catch(() => {}));
     const v = await env.MEMBERS.get("members");
     if (v) await env.MEMBERS.put("backup:members:" + new Date().toISOString().slice(0, 10), v, { expirationTtl: 35 * 86400 });
     const fv = await env.MEMBERS.get("founders");

@@ -4,7 +4,7 @@ import { loadMembers, saveMembers } from "./members.js";
 // Founding sellers: the first 100 sellers use PeerCraft free for life.
 // Seats are split by category; a full category takes a waitlist.
 // One KV value (binding MEMBERS, key "founders"): { list: [{ id, name, email, category, link, lang, at, status, store?, front?, invited? }] }
-//   status: "new" | "accepted" | "rejected" | "wait"
+//   status: "new" | "accepted" | "rejected" | "wait" | "late" (did not open the shop in time)
 //   GET  /api/founders/seats      seats per category: { seats: { cat: { total, left } } }
 //   POST /api/founders            { name, email, category, link, lang } -> { ok, waitlist }
 //   store   the shop they opened, chosen by the owner: it becomes free for life
@@ -13,6 +13,10 @@ import { loadMembers, saveMembers } from "./members.js";
 //   GET/POST /api/owner/founders  owner list (Bearer OWNER_KEY); POST { id, status | store | front }
 //   POST { id, invite: "preview" | "send", front, email? }  the invitation e-mail; "send" also accepts the seller;
 //        email corrects the applicant's address first (also alone: { id, email })
+//   due     ms by which an invited seller must open their shop (14 days after the invitation);
+//           a reminder goes 7 days before (reminded), then the seat goes to the waitlist: status "late",
+//           and the oldest waitlisted applicant of that category becomes "new" (founderDeadlines, daily)
+//   POST { id, remove: true }  deletes the application (for test entries); a chosen shop loses its free plan and Featured year
 
 export const SEATS = {
   jewelry: 10, clothing: 7, home: 7, handmade_art: 7, bags: 5, accessories: 5, bath: 5,
@@ -22,6 +26,7 @@ export const SEATS = {
 const KEY = "founders";
 const MAX_LIST = 3000;
 const YEAR = 365 * 86400_000;
+const DAY = 86400_000, OPEN_DAYS = 14, REMIND_DAYS = 7;
 
 const json = (v, status = 200) =>
   new Response(JSON.stringify(v), { status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });
@@ -129,6 +134,7 @@ const INVITE = {
     gift: "One more gift: once your shop is open, your items will appear in the “Featured” section of the site for 1 year.",
     next: "Open your shop",
     steps: ["Install PeerCraft on your computer (Windows or Mac). It takes about 20 minutes, and every step has a picture.", "Name your shop, connect your card payments and add your first item.", "That's it: your items appear on peer-craft.com within a few minutes."],
+    due: `Please open your shop within ${OPEN_DAYS} days. After that, your free seat goes to the next seller on the waiting list.`,
     more: "Install PeerCraft", ask: "Our only ask: share your shop on Instagram or Pinterest once a month and tag PeerCraft.", bye: "Warmly,",
     foot: "PeerCraft is new and in beta. If you get stuck, just reply to this e-mail. You get it because you joined the founding sellers list on peer-craft.com." },
   tr: {
@@ -137,6 +143,7 @@ const INVITE = {
     gift: "Bir hediyemiz daha var: dükkânını açtıktan sonra ürünlerin 1 yıl boyunca sitede “Öne çıkanlar” bölümünde görünecek.",
     next: "Dükkânını aç",
     steps: ["PeerCraft'ı bilgisayarına kur (Windows veya Mac). Yaklaşık 20 dakika sürer, her adımın resmi var.", "Dükkânına isim ver, kart ödemelerini bağla ve ilk ürününü ekle.", "Hepsi bu: ürünlerin birkaç dakika içinde peer-craft.com'da görünür."],
+    due: `Lütfen dükkânını ${OPEN_DAYS} gün içinde aç. Sonra ücretsiz yerin bekleme listesindeki sıradaki satıcıya geçer.`,
     more: "PeerCraft'ı kur", ask: "Tek ricamız: dükkânını ayda bir Instagram veya Pinterest'te paylaş ve PeerCraft'ı etiketle.", bye: "Sevgiler,",
     foot: "PeerCraft yeni ve beta aşamasında. Takılırsan bu e-postayı yanıtlaman yeterli. Bu e-postayı peer-craft.com'da kurucu satıcı listesine katıldığın için aldın." },
   fr: {
@@ -145,6 +152,7 @@ const INVITE = {
     gift: "Encore un cadeau : dès l'ouverture de votre boutique, vos articles apparaîtront pendant 1 an dans la rubrique « En vedette » du site.",
     next: "Ouvrez votre boutique",
     steps: ["Installez PeerCraft sur votre ordinateur (Windows ou Mac). Comptez environ 20 minutes, chaque étape est illustrée.", "Nommez votre boutique, reliez vos paiements par carte et ajoutez votre premier article.", "C'est tout : vos articles apparaissent sur peer-craft.com en quelques minutes."],
+    due: `Merci d'ouvrir votre boutique sous ${OPEN_DAYS} jours. Ensuite, votre place gratuite passe au vendeur suivant sur la liste d'attente.`,
     more: "Installer PeerCraft", ask: "Notre seule demande : partagez votre boutique sur Instagram ou Pinterest une fois par mois en identifiant PeerCraft.", bye: "À bientôt,",
     foot: "PeerCraft est nouveau et en version bêta. En cas de difficulté, répondez simplement à cet e-mail. Vous le recevez car vous avez rejoint la liste des vendeurs fondateurs sur peer-craft.com." },
 };
@@ -158,8 +166,58 @@ ${front ? `<p style="margin:0 0 20px;padding:14px 16px;background:#fff1ea;border
 <p style="margin:0 0 12px;font-size:17px;font-weight:700;color:#141414">${esc(m.next)}</p>
 ${stepList(m.steps)}
 <p style="margin:14px 0 22px">${btn("https://peer-craft.com/start/?lang=" + INVITE_LANG, m.more)}</p>
+<p style="margin:0 0 16px;font-size:15px"><b>${esc(m.due)}</b></p>
 <p style="margin:0 0 16px;font-size:15px">${esc(m.ask)}</p>
 <p style="margin:0 0 14px;font-size:15px">${esc(m.bye)}<br>PeerCraft</p>`, esc(m.foot)) };
+}
+
+// Halfway reminder to an invited seller who has not opened their shop yet.
+const REMIND = {
+  subj: "Your free PeerCraft shop is waiting for you",
+  lead: "Your free-for-life seat is still waiting for you.",
+  body: d => `You have ${REMIND_DAYS} more days to open your shop, until ${d}. After that, the seat goes to the next seller on the waiting list.`,
+  stuck: "Stuck somewhere while installing? Just reply to this e-mail and we will help.",
+};
+function remindMail(r) {
+  const m = INVITE[INVITE_LANG], day = new Date(r.due).toLocaleDateString("en-US", { month: "long", day: "numeric", timeZone: "America/Toronto" });
+  return shell(m.badge, `
+<p style="margin:0 0 6px;font-size:15px;color:#6b6660">${esc(m.hi(r.name))}</p>
+<h1 style="margin:0 0 16px;font-size:24px;line-height:1.3;color:#141414">${esc(REMIND.lead)}</h1>
+<p style="margin:0 0 20px;font-size:15px">${esc(REMIND.body(day))}</p>
+<p style="margin:0 0 22px">${btn("https://peer-craft.com/start/?lang=" + INVITE_LANG, m.more)}</p>
+<p style="margin:0 0 16px;font-size:15px">${esc(REMIND.stuck)}</p>
+<p style="margin:0 0 14px;font-size:15px">${esc(m.bye)}<br>PeerCraft</p>`, esc(m.foot));
+}
+
+// Daily: reminders 7 days before the deadline, and seats of sellers who did not open
+// their shop in time go to the oldest waitlisted applicant of the same category.
+export async function founderDeadlines(env) {
+  if (!env.MEMBERS) return;
+  const f = await load(env), m = await loadMembers(env), now = Date.now(), moved = [];
+  let changed = false;
+  for (const r of f.list) {
+    if (r.status !== "accepted" || nowAt(m, r.store) || !r.invited) continue;
+    // Invited before deadlines existed: their 14 days start now.
+    if (!r.due) { r.due = now + OPEN_DAYS * DAY; changed = true; continue; }
+    if (now >= r.due) {
+      r.status = "late"; r.late = now; changed = true;
+      const next = f.list.filter(x => x.status === "wait" && x.category === r.category).sort((a, b) => a.at - b.at)[0];
+      if (next && seats(f)[r.category].left > 0) { next.status = "new"; next.promoted = now; }
+      moved.push([r, next]);
+    } else if (now >= r.due - REMIND_DAYS * DAY && !r.reminded && env.RESEND_API_KEY && okEmail(r.email)) {
+      if (await send(env, r.email, REMIND.subj, remindMail(r), env.OWNER_EMAIL).catch(() => false)) { r.reminded = now; changed = true; }
+    }
+  }
+  if (changed) await save(env, f);
+  if (moved.length && env.RESEND_API_KEY && env.OWNER_EMAIL) {
+    const li = moved.map(([r, n]) => `<li style="margin:0 0 10px">${esc(r.name)} (${esc(CAT.tr[r.category] || r.category)}) ${OPEN_DAYS} günde dükkânını açmadı.${n ? ` Yeri bekleme listesindeki <b>${esc(n.name)}</b> kişisine geçti: başvurusu şimdi "Yeni", panelden kabul edebilirsin.` : " Bekleme listesinde bu kategoride kimse yok, yer boş kaldı."}</li>`).join("");
+    try {
+      await send(env, env.OWNER_EMAIL, "Kurucu satıcı: süresi dolanlar", shell("Süre doldu", `
+<h1 style="margin:0 0 14px;font-size:22px;color:#141414">Süresi dolan kurucu satıcılar</h1>
+<ul style="padding-left:18px;font-size:15px">${li}</ul>
+<p style="margin:20px 0 22px">${btn("https://peer-craft.com/owner/", "Başvuruları aç")}</p>`, "Bu e-posta sana, site sahibine gelir."));
+    } catch (err) {}
+  }
 }
 
 function ownerMail(r) {
@@ -226,9 +284,16 @@ export async function ownerFounders(env, request, checkOwner) {
   if (bad) return bad;
   const f = await load(env), m = await loadMembers(env);
   if (request.method === "POST") {
-    const { id, status, store, front, invite, email } = await request.json();
+    const { id, status, store, front, invite, email, remove } = await request.json();
     const r = f.list.find(x => x.id === id);
     if (!r) return json({ error: "unknown" }, 404);
+    if (remove === true) {
+      const rec = m.stores[nowAt(m, r.store)];
+      if (rec) { if (rec.status === "free") delete rec.status; delete rec.front_until; await saveMembers(env, m); }
+      f.list.splice(f.list.indexOf(r), 1);
+      await save(env, f);
+      return ownerList(f, m);
+    }
     // The owner can correct an address the applicant mistyped.
     if (email !== undefined) {
       const e = clean(email, 120).toLowerCase();
@@ -242,6 +307,7 @@ export async function ownerFounders(env, request, checkOwner) {
       if (!env.RESEND_API_KEY) return json({ error: "mail not set up" }, 503);
       if (!okEmail(r.email)) return json({ error: "bad email" }, 400);
       if (!(await send(env, r.email, mail.subject, mail.html, env.OWNER_EMAIL).catch(() => false))) return json({ error: "mail not sent" }, 502);
+      if (r.status !== "accepted" || !r.due) { r.due = Date.now() + OPEN_DAYS * DAY; delete r.reminded; }
       r.status = "accepted"; r.invited = Date.now();
       setShop(f, r, m, undefined, front === true);
       await saveMembers(env, m);
@@ -250,11 +316,15 @@ export async function ownerFounders(env, request, checkOwner) {
       if (why) return json({ error: why }, 400);
       await saveMembers(env, m);
     } else if (status !== undefined || email === undefined) {
-      if (!["new", "accepted", "rejected", "wait"].includes(status)) return json({ error: "bad status" }, 400);
+      if (!["new", "accepted", "rejected", "wait", "late"].includes(status)) return json({ error: "bad status" }, 400);
       r.status = status;
     }
     await save(env, f);
   }
+  return ownerList(f, m);
+}
+
+function ownerList(f, m) {
   const list = f.list.map(r => { const id = nowAt(m, r.store); return { ...r, store: id, front_until: m.stores[id]?.front_until || 0 }; });
   const taken = new Set(list.map(r => r.store));
   const shops = Object.entries(m.stores).filter(([id, s]) => !s.moved_to).map(([id, s]) => ({ id, name: s.name || "", first: s.first, taken: taken.has(id) }));
