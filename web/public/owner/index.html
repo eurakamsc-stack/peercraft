@@ -38,7 +38,7 @@ input,button,.links a{background:#262320;color:#d9d4cd;border-color:#3b3631}butt
 nav button.on{background:#3a2419;color:#ff9a6e;border-color:#d9501f}.logo{color:#e8e3dc}a{color:#ff9a6e}.links a{color:#d9d4cd}
 .ok{color:#6fc38c}.no{color:#f08a8a}.state{background:#16291d;color:#7fce9a}.state.bad{background:#341a1a;color:#f29b9b}
 .trial,.new{background:#1b2742;color:#9dbcff}.active,.accepted{background:#16291d;color:#7fce9a}.free{background:#2c1d3d;color:#cba6f7}
-.canceled,.wait{background:#33260f;color:#e8b860}.expired{background:#341a1a;color:#f29b9b}.rejected{background:#2b2825;color:#aaa39a}
+.canceled,.wait{background:#33260f;color:#e8b860}.late{background:#341a1a;color:#f29b9b}.expired{background:#341a1a;color:#f29b9b}.rejected{background:#2b2825;color:#aaa39a}
 .bars{display:flex;align-items:flex-end;gap:3px;height:140px;margin-top:18px;border-bottom:1px solid #3b3631}.bars i{flex:1;max-width:60px;background:#d9501f;border-radius:3px 3px 0 0;min-height:0}.bax{display:flex;justify-content:space-between;font-size:12px;color:#9b948b;padding-top:6px}
 .vcols{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:0 14px}.vcols h2{margin:0 0 6px}.vcols td:last-child{text-align:right;font-weight:600}
 </style></head><body><main>
@@ -68,8 +68,8 @@ nav button.on{background:#3a2419;color:#ff9a6e;border-color:#d9501f}.logo{color:
 </section>
 <section id="p-founders" hidden>
   <div class="card kpis" id="fk"></div>
-  <div class="card"><table><thead><tr><th>Ad</th><th>E-posta</th><th>Kategori</th><th>Dükkân / Instagram</th><th>Tarih</th><th>Durum</th><th></th></tr></thead><tbody id="frows"></tbody></table>
-  <p class="muted" style="font-size:13px">"Kabul et"e basınca önce mektubu görürsün. Onaylarsan davet PeerCraft'tan hemen gider. Satıcı yanıtlarsa cevabı info@aillo.ca adresine gelir.</p></div>
+  <div class="card"><table><thead><tr><th>Ad</th><th>E-posta</th><th>Kategori</th><th>Dükkân / Instagram</th><th>Başvuru</th><th>Durum ve dükkân</th><th></th></tr></thead><tbody id="frows"></tbody></table>
+  <p class="muted" style="font-size:13px">"Kabul et"e basınca önce mektubu görürsün. Onaylarsan davet PeerCraft'tan hemen gider. Satıcı yanıtlarsa cevabı info@aillo.ca adresine gelir. Davetten sonra satıcının dükkânını açmak için 14 günü var: 7 gün kala hatırlatma e-postası gider, süre dolunca yeri aynı kategoride bekleme listesindeki ilk kişiye geçer ve sana e-posta gelir. "Sil" başvuruyu listeden tamamen kaldırır (deneme kayıtları için); yeri de boşalır.</p></div>
 </section>
 <dialog id="inv"><h2>Davet e-postası</h2>
   <p class="muted small"><label for="invTo">Kime</label> <input id="invTo" type="email" maxlength="120" autocomplete="off" style="width:100%"><br>Konu: <b id="invSubj"></b></p>
@@ -139,7 +139,7 @@ $('#rows').onclick = async e => {
 };
 
 const CAT = {jewelry:'Takı',clothing:'Giyim',home:'Ev ve yaşam',handmade_art:'El yapımı sanat',bags:'Çanta ve cüzdan',accessories:'Aksesuar',bath:'Banyo ve güzellik',ceramics:'Seramik',candles:'Mum',textiles:'Tekstil',craft:'Hobi malzemeleri',paper:'Kırtasiye ve parti',wedding:'Düğün',kids:'Çocuk ve bebek',vintage:'Vintage',toys:'Oyun ve oyuncak',pets:'Evcil hayvan',shoes:'Ayakkabı',books:'Kitap, film ve müzik',electronics:'Elektronik',other:'Diğer el yapımı',digital:'Dijital ürünler'};
-const FS = {new:'Yeni',accepted:'Kabul edildi',rejected:'Reddedildi',wait:'Bekleme listesi'};
+const FS = {new:'Yeni',accepted:'Kabul edildi',rejected:'Reddedildi',wait:'Bekleme listesi',late:'Süresi doldu'};
 async function fapi(body) {
   const r = await fetch('/api/owner/founders', {method: body ? 'POST' : 'GET', headers: {authorization: 'Bearer ' + key, 'content-type': 'application/json'}, body: body ? JSON.stringify(body) : undefined});
   const j = await r.json().catch(() => ({}));
@@ -173,9 +173,11 @@ $('#invSend').onclick = async e => {
 };
 const safeLink = l => { if (!l) return '–'; const u = /^https?:\/\//i.test(l) ? l : l.startsWith('@') ? 'https://instagram.com/' + l.slice(1) : 'https://' + l; return /^https:\/\/[^\s]+$/i.test(u) || /^http:\/\/[^\s]+$/i.test(u) ? `<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(l)}</a>` : esc(l); };
 let flist = [];
+const ago = ms => { const n = Math.floor((Date.now() - ms) / 86400000); return n <= 0 ? 'bugün' : n === 1 ? 'dün' : n + ' gün önce'; };
+const dl = ms => new Date(ms).toLocaleDateString('tr-TR', {day: 'numeric', month: 'long', year: 'numeric'});
 function fshow(j) {
   flist = j.list;
-  const shopOf = r => '<div class="fshop">' + (r.invited ? `<span class="ok">✓ Davet gitti: ${new Date(r.invited).toLocaleString('tr-TR', {day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit'})}</span><br>` : '<span class="no">Davet henüz gitmedi</span><br>') + (r.store ? `<span class="ok">✓ ${shopA(r.store, (j.shops.find(s => s.id === r.store) || {}).name)}: ömür boyu ücretsiz</span>` : `<select data-i="${esc(r.id)}" aria-label="Dükkânını seç"><option value="">Dükkânını açınca buradan seç</option>${j.shops.filter(s => !s.taken).sort((a, b) => b.first - a.first).map(s => `<option value="${esc(s.id)}">${esc(s.name || 'İsimsiz dükkân')} · ${d(s.first)}</option>`).join('')}</select>`)
+  const shopOf = r => '<div class="fshop">' + (r.invited ? `<span class="ok">✓ Davet gitti: ${new Date(r.invited).toLocaleString('tr-TR', {day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit'})} (${ago(r.invited)})</span><br>` : '<span class="no">Davet henüz gitmedi</span><br>') + (r.store ? `<span class="ok">✓ Dükkânını açtı${(s => s && s.first ? ' (' + dl(s.first) + ')' : '')(j.shops.find(s => s.id === r.store))}: ${shopA(r.store, (j.shops.find(s => s.id === r.store) || {}).name)}, ömür boyu ücretsiz</span>` : (r.invited ? `<span class="no">✗ Dükkânını henüz açmadı (davetten beri ${Math.max(0, Math.floor((Date.now() - r.invited) / 86400000))} gün)</span><br>` + (r.due ? `<span class="muted">Son gün: ${dl(r.due)} (${Math.max(0, Math.ceil((r.due - Date.now()) / 86400000))} gün kaldı)${r.reminded ? ' · hatırlatma gitti' : ''}</span><br>` : '<span class="muted">Son gün yarın sabah hesaplanır (14 gün)</span><br>') : '') + `<select data-i="${esc(r.id)}" aria-label="Dükkânını seç"><option value="">Dükkânını açınca buradan seç</option>${j.shops.filter(s => !s.taken).sort((a, b) => b.first - a.first).map(s => `<option value="${esc(s.id)}">${esc(s.name || 'İsimsiz dükkân')} · ${d(s.first)}</option>`).join('')}</select>`)
     + (r.front ? `<br><span class="ok">★ ${r.front_until ? 'Öne çıkıyor, bitiş ' + d(r.front_until) : 'Dükkânı açılınca 1 yıl öne çıkacak'}</span>` : '') + '</div>';
   waiting.founders = j.list.filter(r => r.status === 'new').length;
   // Accepted sellers whose shop may be open but was not chosen yet.
@@ -186,11 +188,11 @@ function fshow(j) {
   $('#fk').innerHTML = [['Başvuru', j.list.length], ['Kabul edildi', acc], ['Dolu yer (100)', taken], ['Bekleme listesi', j.list.filter(r => r.status === 'wait').length]]
     .map(([k, v]) => `<div><b>${esc(v)}</b><span class="muted">${esc(k)}</span></div>`).join('') +
     `<div style="flex-basis:100%;font-size:13px" class="muted">${Object.entries(j.seats).map(([c, s]) => `${esc(CAT[c] || c)} ${s.total - s.left}/${s.total}`).join(' · ')}</div>`;
-  $('#frows').innerHTML = j.list.slice().sort((a, b) => b.at - a.at).map(r => `<tr><td>${esc(r.name)}</td><td>${esc(r.email)}</td><td>${esc(CAT[r.category] || r.category)}</td><td>${safeLink(r.link)}</td><td>${d(r.at)}</td>
-    <td><span class="st ${esc(r.status)}">${esc(FS[r.status] || r.status)}</span>${r.status === 'accepted' ? shopOf(r) : ''}</td>
+  $('#frows').innerHTML = j.list.slice().sort((a, b) => b.at - a.at).map(r => `<tr><td>${esc(r.name)}</td><td>${esc(r.email)}</td><td>${esc(CAT[r.category] || r.category)}</td><td>${safeLink(r.link)}</td><td style="white-space:nowrap">${r.at ? dl(r.at) + '<br><span class="muted small">' + ago(r.at) + '</span>' : '–'}</td>
+    <td><span class="st ${esc(r.status)}">${esc(FS[r.status] || r.status)}</span>${r.status === 'accepted' ? shopOf(r) : r.status === 'late' ? `<div class="fshop no">14 günde dükkânını açmadı${r.late ? ' (' + dl(r.late) + ')' : ''}. Yeri bekleme listesine geçti.</div>` : r.promoted ? `<div class="fshop ok">Bekleme listesinden yer açıldı (${dl(r.promoted)})</div>` : ''}</td>
     <td><button data-v="${esc(r.id)}">${r.status !== 'accepted' ? 'Kabul et' : r.invited ? 'Daveti tekrar gönder' : 'Daveti gönder'}</button>
     ${r.status === 'accepted' ? `<button data-w="${r.front ? 0 : 1}" data-i="${esc(r.id)}">${r.front ? 'Öne çıkarmayı kaldır' : '1 yıl öne çıkar'}</button>` : ''}
-    ${r.status !== 'rejected' ? `<button data-f="rejected" data-i="${esc(r.id)}">Reddet</button>` : ''}${r.status !== 'wait' ? `<button data-f="wait" data-i="${esc(r.id)}">Beklet</button>` : ''}</td></tr>`).join('') || '<tr><td colspan="7" class="muted">Henüz başvuru yok.</td></tr>';
+    ${r.status !== 'rejected' ? `<button data-f="rejected" data-i="${esc(r.id)}">Reddet</button>` : ''}${r.status !== 'wait' ? `<button data-f="wait" data-i="${esc(r.id)}">Beklet</button>` : ''}<button data-x="${esc(r.id)}">Sil</button></td></tr>`).join('') || '<tr><td colspan="7" class="muted">Henüz başvuru yok.</td></tr>';
 }
 $('#frows').onchange = async e => {
   const s = e.target.closest('select[data-i]'); if (!s || !s.value) return;
@@ -207,6 +209,14 @@ $('#frows').onclick = async e => {
     if (w.dataset.w === '0' && !confirm('Bu satıcının ürünleri artık öne çıkmasın mı?')) return;
     w.disabled = true;
     try { fshow(await fapi({id: w.dataset.i, front: w.dataset.w === '1'})); } catch (x) { w.disabled = false; alert(x.message); }
+    return;
+  }
+  const x = e.target.closest('button[data-x]');
+  if (x) {
+    const r = flist.find(r => r.id === x.dataset.x);
+    if (!confirm(`${r.name} (${r.email}) listeden silinsin mi?` + (r.store ? ' Dükkânı artık ömür boyu ücretsiz olmaz.' : '') + ' Geri alınamaz.')) return;
+    x.disabled = true;
+    try { fshow(await fapi({id: x.dataset.x, remove: true})); } catch (err) { x.disabled = false; alert(err.message); }
     return;
   }
   const b = e.target.closest('button[data-f]'); if (!b) return;
