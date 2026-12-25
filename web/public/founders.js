@@ -9,7 +9,7 @@
       name: "Your name", email: "E-mail", cat: "What do you sell?", pick: "Choose a category", link: "Your shop or Instagram (optional)",
       join: "Join the list", wait: "Join the waitlist", left: "{n} of {t} seats left", full: "Full: you join the waitlist",
       ok: "You're on the list. We'll write to you soon with the app.", okWait: "You're on the waitlist for this category. We'll write to you when a seat opens.",
-      again: "You're already on the list with this e-mail.", err: "Please write your name and a valid e-mail.", slow: "Too many tries. Please try again in an hour.",
+      again: "You're already on the list with this e-mail.", err: "Please write your name and a valid e-mail (no accented letters).", slow: "Too many tries. Please try again in an hour.",
       fail: "Something went wrong. Please try again.", close: "Close", fine: "No spam. We only write to you about your seat.", inst: "Already accepted? Install PeerCraft",
       c: { jewelry: "Jewelry", clothing: "Clothing", home: "Home & living", handmade_art: "Art & prints", bags: "Bags & purses", accessories: "Accessories",
         bath: "Bath & beauty", ceramics: "Ceramics", candles: "Candles", textiles: "Textiles", craft: "Craft supplies", paper: "Paper & party",
@@ -20,7 +20,7 @@
       name: "Adın", email: "E-posta", cat: "Ne satıyorsun?", pick: "Bir kategori seç", link: "Dükkânın veya Instagram'ın (isteğe bağlı)",
       join: "Listeye katıl", wait: "Bekleme listesine katıl", left: "{t} yerden {n} yer kaldı", full: "Dolu: bekleme listesine girersin",
       ok: "Listedesin. Yakında uygulamayla birlikte sana yazacağız.", okWait: "Bu kategorinin bekleme listesindesin. Yer açılınca sana yazacağız.",
-      again: "Bu e-postayla zaten listedesin.", err: "Lütfen adını ve geçerli bir e-posta yaz.", slow: "Çok fazla deneme. Lütfen bir saat sonra tekrar dene.",
+      again: "Bu e-postayla zaten listedesin.", err: "Lütfen adını ve geçerli bir e-posta yaz (ğ, ü, ş, ı, ö, ç olmadan).", slow: "Çok fazla deneme. Lütfen bir saat sonra tekrar dene.",
       fail: "Bir şeyler ters gitti. Lütfen tekrar dene.", close: "Kapat", fine: "Spam yok. Sana yalnızca yerin hakkında yazarız.", inst: "Kabul edildin mi? PeerCraft'ı kur",
       c: { jewelry: "Takı", clothing: "Giyim", home: "Ev ve yaşam", handmade_art: "El yapımı sanat", bags: "Çanta ve cüzdan", accessories: "Aksesuar",
         bath: "Banyo ve güzellik", ceramics: "Seramik", candles: "Mum", textiles: "Tekstil", craft: "Hobi malzemeleri", paper: "Kırtasiye ve parti",
@@ -31,7 +31,7 @@
       name: "Votre nom", email: "E-mail", cat: "Que vendez-vous ?", pick: "Choisissez une catégorie", link: "Votre boutique ou Instagram (facultatif)",
       join: "Rejoindre la liste", wait: "Rejoindre la liste d'attente", left: "{n} places sur {t}", full: "Complet : vous rejoignez la liste d'attente",
       ok: "Vous êtes sur la liste. Nous vous écrirons bientôt avec l'application.", okWait: "Vous êtes sur la liste d'attente de cette catégorie. Nous vous écrirons dès qu'une place se libère.",
-      again: "Vous êtes déjà sur la liste avec cet e-mail.", err: "Indiquez votre nom et un e-mail valide.", slow: "Trop d'essais. Réessayez dans une heure.",
+      again: "Vous êtes déjà sur la liste avec cet e-mail.", err: "Indiquez votre nom et un e-mail valide (sans accents).", slow: "Trop d'essais. Réessayez dans une heure.",
       fail: "Une erreur s'est produite. Réessayez.", close: "Fermer", fine: "Pas de spam. Nous vous écrivons seulement au sujet de votre place.", inst: "Déjà accepté ? Installer PeerCraft",
       c: { jewelry: "Bijoux", clothing: "Vêtements", home: "Maison et déco", handmade_art: "Art et impressions", bags: "Sacs", accessories: "Accessoires",
         bath: "Bain et beauté", ceramics: "Céramique", candles: "Bougies", textiles: "Textile", craft: "Fournitures créatives", paper: "Papeterie et fête",
@@ -106,7 +106,7 @@
     const m = $("#pcf-m"), btn = $(".go");
     const body = { name: $("#pcf-n").value.trim(), email: $("#pcf-e").value.trim(), category: $("#pcf-c").value, link: $("#pcf-l").value.trim(), lang };
     m.className = "m e";
-    if (!body.name || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(body.email)) { m.textContent = t.err; return; }
+    if (!body.name || !/^[A-Za-z0-9!#$%&'*+/=?^_`{|}~.-]{1,64}@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,24}$/.test(body.email)) { m.textContent = t.err; return; }
     if (!body.category) { m.textContent = t.pick; return; }
     btn.disabled = true; m.textContent = "";
     try {

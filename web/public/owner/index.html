@@ -72,7 +72,7 @@ nav button.on{background:#3a2419;color:#ff9a6e;border-color:#d9501f}.logo{color:
   <p class="muted" style="font-size:13px">"Kabul et"e basınca önce mektubu görürsün. Onaylarsan davet PeerCraft'tan hemen gider. Satıcı yanıtlarsa cevabı info@aillo.ca adresine gelir.</p></div>
 </section>
 <dialog id="inv"><h2>Davet e-postası</h2>
-  <p class="muted small">Kime: <b id="invTo"></b><br>Konu: <b id="invSubj"></b></p>
+  <p class="muted small"><label for="invTo">Kime</label> <input id="invTo" type="email" maxlength="120" autocomplete="off" style="width:100%"><br>Konu: <b id="invSubj"></b></p>
   <label class="chk"><input type="checkbox" id="invFront"> Ürünleri 1 yıl öne çıksın</label>
   <iframe id="invMail" sandbox title="E-postanın görünüşü"></iframe>
   <p id="invErr" class="no" role="alert"></p>
@@ -150,10 +150,10 @@ async function fapi(body) {
 let inv = null;
 async function invShow() {
   const j = await fapi({id: inv.id, invite: 'preview', front: $('#invFront').checked});
-  $('#invTo').textContent = j.to; $('#invSubj').textContent = j.subject; $('#invMail').srcdoc = j.html;
+  $('#invSubj').textContent = j.subject; $('#invMail').srcdoc = j.html;
 }
 async function invOpen(r) {
-  inv = r; $('#invErr').textContent = ''; $('#invFront').checked = !!r.front;
+  inv = r; $('#invErr').textContent = ''; $('#invTo').value = r.email; $('#invFront').checked = !!r.front;
   $('#invSend').textContent = r.status === 'accepted' ? 'Daveti gönder' : 'Kabul et ve daveti gönder';
   $('#inv').showModal();
   try { await invShow(); } catch (x) { $('#invErr').textContent = x.message; }
@@ -162,8 +162,13 @@ $('#invFront').onchange = () => invShow().catch(x => { $('#invErr').textContent 
 $('#invNo').onclick = () => $('#inv').close();
 $('#invSend').onclick = async e => {
   const b = e.target; b.disabled = true; $('#invErr').textContent = '';
-  try { fshow(await fapi({id: inv.id, invite: 'send', front: $('#invFront').checked})); $('#inv').close(); }
-  catch (x) { $('#invErr').textContent = x.message.startsWith('mail') ? 'E-posta gönderilemedi, satıcı henüz kabul edilmedi. Biraz sonra tekrar dene.' : x.message; }
+  const to = $('#invTo').value.trim().toLowerCase();
+  try { fshow(await fapi({id: inv.id, invite: 'send', front: $('#invFront').checked, ...(to !== inv.email ? {email: to} : {})})); $('#inv').close(); }
+  catch (x) {
+    $('#invErr').textContent = x.message === 'bad email' ? 'Bu e-posta adresi gönderilemez: ' + to + ' Türkçe harf (ğ, ü, ş, ı, ö, ç) ya da boşluk var veya eksik. Yukarıdaki "Kime" kutusunda adresi düzelt ve tekrar bas.'
+      : x.message === 'email taken' ? 'Bu e-posta listede başka bir başvuruda zaten var.'
+      : x.message.startsWith('mail') ? 'E-posta gönderilemedi, satıcı henüz kabul edilmedi. Biraz sonra tekrar dene.' : x.message;
+  }
   b.disabled = false;
 };
 const safeLink = l => { if (!l) return '–'; const u = /^https?:\/\//i.test(l) ? l : l.startsWith('@') ? 'https://instagram.com/' + l.slice(1) : 'https://' + l; return /^https:\/\/[^\s]+$/i.test(u) || /^http:\/\/[^\s]+$/i.test(u) ? `<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(l)}</a>` : esc(l); };
