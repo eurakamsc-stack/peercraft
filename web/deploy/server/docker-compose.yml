@@ -10,6 +10,10 @@ services:
       - CONDUCTOR_PASSPHRASE=${CONDUCTOR_PASSPHRASE}
       - NETWORK_SEED=${NETWORK_SEED:-PeerCraft-0.9.x}
       - BOOTSTRAP_URL=${BOOTSTRAP_URL:-https://node.peer-craft.com}
+      # The apps install the hApp of the FIRST release of a version line (0.9.0) and keep it.
+      # A later build can come out different (new Rust compiler) and would put the node on a
+      # network of its own, with an empty shop list (happened with 0.9.3). Change at each new line.
+      - HAPP_URL=${HAPP_URL:-https://github.com/eurakamsc-stack/peercraft/releases/download/v0.9.0/peercraft.happ}
       # The shop list can take longer than the gateway's 10 s default while the node syncs.
       - HC_GW_ZOME_CALL_TIMEOUT_MS=60000
     volumes:
