@@ -38,7 +38,7 @@
   import StripeConnect from "./StripeConnect.svelte";
   import TaxSettings from "./TaxSettings.svelte";
   import { isSitePayLink, sitePayLink } from "../lib/stripeconnect";
-  import { IYZI_LINK, isIyziLink, withIyzi } from "../lib/iyzico";
+  import { IYZI_LINK, isIyziLink, withIyzi, readLinks, withLinks, neededTotals, isIyziPayUrl } from "../lib/iyzico";
   import { taxProblem, type TaxInfo } from "../lib/tax";
   import ShopPage from "./ShopPage.svelte";
 
@@ -143,6 +143,20 @@
   /** Sale as typed: percent and end date (yyyy-mm-dd, "" = open-ended). */
   let sale = $state({ on: false, percent: "15", from: "", until: "", countries: "" });
   let s = $state({ ...emptyStore });
+  // iyzico ready links: one per amount, typed next to the amounts the listings need (see iyzico.ts).
+  let linkText = $state<Record<string, string>>({});
+  const IYZI_CUR = ["TRY", "USD", "EUR", "GBP", "CHF", "NOK", "RUB"];
+  function setLink(c: number, v: string) {
+    linkText[c] = v;
+    const l = readLinks((s as Store).more);
+    if (!v.trim()) delete l[c]; else if (isIyziPayUrl(v)) l[c] = v.trim(); else return;
+    (s as Store).more = withLinks((s as Store).more, l);
+  }
+  const needed = $derived(isIyziLink(s.card_link)
+    ? neededTotals({ ...(s as Store), sets: [], sale_percent: sale.on ? Number(sale.percent) || 0 : 0, sale_from: sale.on ? dayStart(sale.from) : 0, sale_until: sale.on ? dayEnd(sale.until) : 0, sale_countries: sale.on ? readCountries(sale.countries) : [] },
+        products.map(x => x.value), $t("iyziOther"), $t("iyziAll"))
+    : []);
+  const savedLinks = $derived(readLinks((s as Store).more));
   let showImport = $state(false);
   // "Complete my listings": choices that are only in the text (lib/gaps.ts).
   let showGaps = $state(false);
@@ -684,12 +698,12 @@
         // Offers, sets, shipping offers, minimum order and custom orders are edited on other pages: keep the latest ones.
         const lv = (latest ? item<Store>(latest)?.value : null) as Partial<Store> | null;
         // iyzico card payments: the shop says which apps may write payment links (see iyzico.ts).
-        (v as Store).more = withIyzi(lv?.more ?? (s as Store).more, isIyziLink(v.card_link), b64(api.me()));
+        (v as Store).more = withLinks(withIyzi(lv?.more ?? (s as Store).more, isIyziLink(v.card_link), b64(api.me())), readLinks((s as Store).more));
         if (lv) Object.assign(v, { custom_orders: lv.custom_orders ?? false, min_order: lv.min_order ?? "", bundles: lv.bundles ?? [], offers: lv.offers ?? [], sets: lv.sets ?? [],
           free_ship_over: lv.free_ship_over ?? "", free_ship_countries: lv.free_ship_countries ?? [], ship_upgrades: lv.ship_upgrades ?? [], gift_wrap_price: lv.gift_wrap_price ?? "" });
         await api.updateStore(store.hash, latest?.signed_action.hashed.hash ?? store.hash, v);
       } else {
-        (v as Store).more = withIyzi("", isIyziLink(v.card_link), b64(api.me()));
+        (v as Store).more = withLinks(withIyzi("", isIyziLink(v.card_link), b64(api.me())), readLinks((s as Store).more));
         await api.createStore(v);
       }
       const first = !store;
@@ -932,13 +946,31 @@
         <ol class="iyzisteps">
           <li><b>{$t("iyziS1t")}</b> {$t("iyziS1")}<br /><a class="btn small" href="https://www.iyzico.com/isim-icin/hesap-olustur" target="_blank" rel="noreferrer">{$t("iyziOpen")} ↗</a></li>
           <li><b>{$t("iyziS2t")}</b> {$t("iyziS2")}</li>
-          <li><b>{$t("iyziS3t")}</b> {$t("iyziS3")}
-            <span class="muted small iyzicap">{$t("iyziShot")}</span>
-            <span class="iyzimock" aria-hidden="true"><b>{$t("iyziPayTitle")}</b><span class="small">{$t("iyziPayHow").replace("{n}", "$50.00")}</span><span class="row"><span class="fake">https://iyzi.link/…</span><span class="fakebtn">{$t("iyziPaySave")}</span></span></span>
-          </li>
+          <li><b>{$t("iyziS3t")}</b> {$t("iyziS3")}</li>
           <li><b>{$t("iyziS4t")}</b> {$t("iyziS4")}</li>
           <li><b>{$t("iyziS5")}</b></li>
         </ol>
+        {#if !IYZI_CUR.includes(s.currency || "USD")}<p class="needpay">{$t("iyziCur").replace("{n}", s.currency)}</p>{/if}
+        <div class="iyzilinks">
+          <h3>{$t("iyziLinksT")}</h3>
+          <p class="muted small">{$t("iyziLinksP")}</p>
+          {#each needed as n (n.cents)}
+            {@const val = linkText[n.cents] ?? savedLinks[n.cents] ?? ""}
+            <div class="ilrow" class:have={!!savedLinks[n.cents]}>
+              <span class="amt">{n.text} {s.currency}</span>
+              <span class="muted small uses">{n.uses.slice(0, 3).map(u => u.where ? `${u.title} (${u.where.length === 2 ? countryName(u.where) : u.where})` : u.title).join(" · ")}{n.uses.length > 3 ? ` +${n.uses.length - 3}` : ""}</span>
+              <input value={val} oninput={e => setLink(n.cents, e.currentTarget.value)} placeholder="https://iyzi.link/…" spellcheck="false" class:bad={!!val.trim() && !isIyziPayUrl(val)} aria-label={`${n.text} ${s.currency}`} />
+              <span class="ok">{savedLinks[n.cents] ? "✓" : ""}</span>
+            </div>
+          {:else}
+            <p class="muted small">{$t("iyziNoNeed")}</p>
+          {/each}
+          {#if needed.length}<p class="small">{$t("iyziHave").replace("{n}", String(needed.filter(n => savedLinks[n.cents]).length)).replace("{m}", String(needed.length))}</p>{/if}
+        </div>
+        <details class="small"><summary>{$t("iyziMatchQ")}</summary><p>{$t("iyziMatchA")}</p></details>
+        <details class="small"><summary>{$t("iyziNoLinkQ")}</summary><p>{$t("iyziNoLinkA")}</p>
+          <span class="iyzimock" aria-hidden="true"><b>{$t("iyziPayTitle")}</b><span class="small">{$t("iyziPayHow").replace("{n}", "$57.30")}</span><span class="row"><span class="fake">https://iyzi.link/…</span><span class="fakebtn">{$t("iyziPaySave")}</span></span></span>
+        </details>
         <details class="small"><summary>{$t("iyziWhyQ")}</summary><p>{$t("iyziWhyA")}</p></details>
         <p class="small">🌍 {$t("iyziAbroad")}</p>
         <p class="muted small">🔒 {$t("iyziWhat")} {$t("iyziFee")} {$t("iyziNoKlarna")}</p>
@@ -1459,7 +1491,15 @@
   .iyzi ol { padding-left: 20px; display: grid; gap: 10px; }
   .iyzinote { border-left: 3px solid var(--brand); padding: 6px 10px; background: var(--bg); border-radius: 6px; }
   .iyzisteps a.btn { margin-top: 8px; min-height: 38px; text-decoration: none; }
-  .iyzicap { display: block; margin-top: 8px; }
+  .iyzilinks { display: grid; gap: 6px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; }
+  .iyzilinks h3 { margin: 0; font-size: 15px; }
+  .ilrow { display: grid; grid-template-columns: 110px 1fr 18px; gap: 4px 10px; align-items: center; }
+  .ilrow .amt { font-weight: 700; }
+  .ilrow .uses { grid-column: 2 / 4; }
+  .ilrow input { grid-column: 1 / 3; padding: 7px 10px; font-size: 14px; }
+  .ilrow input.bad { border-color: var(--bad); }
+  .ilrow .ok { color: var(--ok); font-weight: 700; }
+  .iyzimock { margin-top: 8px; }
   .iyzimock { display: grid; gap: 4px; margin-top: 4px; padding: 10px 12px; border: 1px dashed var(--soft); border-radius: 10px; max-width: 420px; }
   .iyzimock .row { display: flex; gap: 6px; }
   .iyzimock .fake { flex: 1; padding: 5px 8px; border: 1px solid var(--line); border-radius: 6px; opacity: .7; }
