@@ -1,5 +1,6 @@
 import { isWrite, saved } from "./toast";
 import { isSitePayLink } from "./stripeconnect";
+import { isIyziLink } from "./iyzico";
 import { isMoved } from "./movekey";
 import { freshProduct, freshStore } from "./fresh";
 import type { ActionHash, AgentPubKey, AppClient, Link, Record } from "@holochain/client";
@@ -169,7 +170,8 @@ export function methodsFor(s: Store | undefined | null, p: Product): Method[] {
   if (!s) return [];
   const out: Method[] = [];
   // Stripe connected without a card link: card payment happens on the website (see stripeconnect.ts).
-  if (s.card_link && !isSitePayLink(s.card_link) && p.price_fiat) out.push("card");
+  // iyzico: the seller sends a link for each order, so card orders are placed on the website (see iyzico.ts).
+  if (s.card_link && !isSitePayLink(s.card_link) && !isIyziLink(s.card_link) && p.price_fiat) out.push("card");
   if (s.paypal_me && p.price_fiat) out.push("paypal");
   if (s.pickup && p.price_fiat && p.kind === "physical") out.push("cash");
   if (s.wallet_address && p.price_hot) out.push("hot");
@@ -386,6 +388,9 @@ export function api(client: AppClient) {
       window.dispatchEvent(new Event("pc-shop-saved"));
       return r;
     },
+    // Notes (room for later features): here, the iyzico payment link of an order.
+    addNote: (about: ActionHash | null, kind: string, body: string) => call<ActionHash>("add_note", { about, kind, body }),
+    notesAbout: (about: ActionHash, kind = "") => call<{ hash: ActionHash; author: AgentPubKey; created_at: number; kind: string; body: string }[]>("get_notes", { about, agent: null, kind }),
     latestStoreRecord: (h: ActionHash) => call<Record | null>("get_latest_store", h),
     getStore: (h: ActionHash) => call<Record | null>("get_latest_store", h).then(r => (r ? item<Store>(r, h) : null)),
     // Shops moved to a new computer are left out (see movekey.ts), except the seller's own.

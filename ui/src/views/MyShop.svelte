@@ -38,6 +38,7 @@
   import StripeConnect from "./StripeConnect.svelte";
   import TaxSettings from "./TaxSettings.svelte";
   import { isSitePayLink, sitePayLink } from "../lib/stripeconnect";
+  import { IYZI_LINK, isIyziLink, withIyzi } from "../lib/iyzico";
   import { taxProblem, type TaxInfo } from "../lib/tax";
   import ShopPage from "./ShopPage.svelte";
 
@@ -682,10 +683,13 @@
         const latest = await api.latestStoreRecord(store.hash);
         // Offers, sets, shipping offers, minimum order and custom orders are edited on other pages: keep the latest ones.
         const lv = (latest ? item<Store>(latest)?.value : null) as Partial<Store> | null;
+        // iyzico card payments: the shop says which apps may write payment links (see iyzico.ts).
+        (v as Store).more = withIyzi(lv?.more ?? (s as Store).more, isIyziLink(v.card_link), b64(api.me()));
         if (lv) Object.assign(v, { custom_orders: lv.custom_orders ?? false, min_order: lv.min_order ?? "", bundles: lv.bundles ?? [], offers: lv.offers ?? [], sets: lv.sets ?? [],
           free_ship_over: lv.free_ship_over ?? "", free_ship_countries: lv.free_ship_countries ?? [], ship_upgrades: lv.ship_upgrades ?? [], gift_wrap_price: lv.gift_wrap_price ?? "" });
         await api.updateStore(store.hash, latest?.signed_action.hashed.hash ?? store.hash, v);
       } else {
+        (v as Store).more = withIyzi("", isIyziLink(v.card_link), b64(api.me()));
         await api.createStore(v);
       }
       const first = !store;
@@ -918,9 +922,23 @@
     {#if !store || part === "all"}<h2 class="sub">{$t("payTo")}</h2>{/if}
     <p class="muted small">{$t("payToNote")}</p>
     {#if !(s.wallet_address.trim() || s.card_link.trim() || s.paypal_me.trim() || s.pickup.trim())}<p class="needpay">{$t("payLater")}</p>{/if}
+    <fieldset class="cardway"><legend>{$t("cardWay")}</legend>
+      <label class="inl"><input type="radio" name="cardway" checked={!isIyziLink(s.card_link)} onchange={() => (s.card_link = store && !isIyziLink(store.value.card_link) ? store.value.card_link ?? "" : "")} /> {$t("cardWayStripe")}</label>
+      <label class="inl"><input type="radio" name="cardway" checked={isIyziLink(s.card_link)} onchange={() => (s.card_link = IYZI_LINK)} /> {$t("cardWayIyzi")}</label>
+    </fieldset>
+    {#if isIyziLink(s.card_link)}
+      <div class="iyzi">
+        <p>🔒 {$t("iyziWhat")}</p>
+        <ol><li>{$t("iyziS1")}</li><li>{$t("iyziS2")}</li><li>{$t("iyziS3")}</li><li><b>{$t("iyziS4")}</b></li></ol>
+        <p class="small">🌍 {$t("iyziAbroad")}</p>
+        <p class="muted small">{$t("iyziFee")} {$t("iyziNoKlarna")}</p>
+        <a class="link" href="https://www.iyzico.com/isim-icin/link-ile-odeme-al" target="_blank" rel="noreferrer">{$t("iyziOpen")} ↗</a>
+      </div>
+    {:else}
     {#if store}<StripeConnect storeId={store.key} hasLink={!!s.card_link.trim()} {cardLink} />{/if}
     <label>{$t("cardLink")}<input value={isSitePayLink(s.card_link) ? "" : s.card_link} oninput={e => (s.card_link = e.currentTarget.value || (store && isSitePayLink(store.value.card_link) ? store.value.card_link! : ""))} placeholder="https://buy.stripe.com/…" spellcheck="false" /></label>
-    {#if store}
+    {/if}
+    {#if store && !isIyziLink(s.card_link)}
       <label class="inl"><input type="checkbox" bind:checked={klarna} disabled={!s.card_link.trim()} /> {$t("klarnaOn")}</label>
       <details class="small"><summary>{$t("klarnaHow")}</summary>
         <ol><li>{$t("klarnaS1")}</li><li>{$t("klarnaS2")}</li><li>{$t("klarnaS3")}</li></ol>
@@ -1425,6 +1443,11 @@
   .impb { min-height: 46px; }
   .imptop { margin: 0 0 20px; }
   .row.cen { justify-content: center; }
+  .cardway { border: 0; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 6px 18px; }
+  .cardway legend { font-weight: 600; padding: 0; margin-bottom: 4px; }
+  .iyzi { background: var(--card); border-radius: 12px; padding: 12px 16px; display: grid; gap: 6px; }
+  .iyzi p, .iyzi ol { margin: 0; }
+  .iyzi ol { padding-left: 20px; display: grid; gap: 4px; }
   .needpay { background: var(--warnbg); border-radius: 10px; padding: 10px 14px; margin: 0; font-weight: 600; }
   .panel { display: grid; gap: 12px; max-width: 560px; border: 1px solid var(--line); border-radius: 18px; padding: 22px; align-content: start; }
   .savebar { position: sticky; bottom: 0; background: var(--bg); padding: 12px 0 4px; border-top: 1px solid var(--line); z-index: 2; }

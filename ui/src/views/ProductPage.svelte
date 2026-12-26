@@ -1,5 +1,6 @@
 <script lang="ts">
   import { isSitePayLink } from "../lib/stripeconnect";
+  import { isIyziLink } from "../lib/iyzico";
   import PersAsk from "./PersAsk.svelte";
   import { answeredBoxes, type BuyerFile } from "../lib/orderdetails";
   import { keepFiles } from "../lib/filebox";
@@ -98,8 +99,8 @@
   let shippingHot = $derived(physical ? product.value.shipping_hot || "0" : "");
   let total = $derived(orderTotal(product.value.price_hot, physical ? qty : 1, shippingHot));
   // Paid personalization can only be added to a card, PayPal or pickup price.
-  // The shop takes cards through Stripe on the website only.
-  let siteCard = $derived(!!store && isSitePayLink(store.value.card_link) && !!product.value.price_fiat && !store.value.vacation);
+  // The shop takes cards through Stripe or iyzico on the website only.
+  let siteCard = $derived(!!store && (isSitePayLink(store.value.card_link) || isIyziLink(store.value.card_link)) && !!product.value.price_fiat && !store.value.vacation);
   let methods = $derived(methodsFor(store?.value, product.value).filter(m => m !== "hot" || !persPaid));
   let method = $state<Method | "">("");
   $effect(() => { if (!method || !methods.includes(method as Method)) method = methods[0] ?? ""; });

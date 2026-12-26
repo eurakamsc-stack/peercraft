@@ -7,6 +7,8 @@
   import { parsePers } from "../lib/pers";
   import { fill, t } from "../lib/i18n";
   import { stripePaid } from "../lib/stripeconnect";
+  import { isIyziLink } from "../lib/iyzico";
+  import IyziPay from "./IyziPay.svelte";
   import { splitGift } from "../lib/gift";
   import { printSlip } from "../lib/slip";
   import { loadLook } from "../lib/look";
@@ -140,6 +142,10 @@
     if (data) saveBytes(f.n, f.m || "application/octet-stream", data); else fileMsg[r.order.key] = $t("orderFileLate");
   }
   function markByHand(r: Row) { if (!viaStripe(r.order.value) || confirm($t("sureByHand"))) confirmPaid(r); }
+  /** One iyzico link pays the whole basket: the card orders of this basket that are still open. */
+  const iyziGroup = (r: Row) => (r.order.value.basket
+    ? rows.filter(x => x.order.value.basket === r.order.value.basket && x.order.value.method === "card" && !x.marks.cancelled).map(x => x.order)
+    : [r.order]);
   function undoPaid(r: Row) { delete handPaid[r.order.key]; saveHand(); r.paid = false; }
 
   function amount(o: Order) {
@@ -392,6 +398,7 @@
             {:else if !isHotOrder(r.order.value)}
               <b class="unpaid">{$t("notPaidYet")}</b>
               <div class="muted small">{$t(viaStripe(r.order.value) ? "stripeTells" : "checkMoney")}</div>
+              {#if r.order.value.method === "card" && !viaStripe(r.order.value) && shop && isIyziLink(shop.value.card_link)}<IyziPay {api} order={r.order} orders={iyziGroup(r)} {shop} title={r.title} contact={r.contact} />{/if}
               <button class={viaStripe(r.order.value) ? "link" : "ghost"} disabled={r.busy} onclick={() => markByHand(r)}>{$t("markPaid")}</button>
               {#if r.status}<div class="small err">{r.status}</div>{/if}
             {:else}<button class="ghost" disabled={r.busy} onclick={() => verify(r)}>{$t("check")}</button>
