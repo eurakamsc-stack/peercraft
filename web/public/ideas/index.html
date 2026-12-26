@@ -105,7 +105,7 @@ f.addEventListener("submit",async e=>{e.preventDefault();err("");
  b.disabled=false;b.textContent=T[lang].send});
 $("more").addEventListener("click",()=>{$("done").hidden=true;f.hidden=false;$("tx").focus()});
 const from=new URLSearchParams(location.search).get("who"),pre=from&&f.querySelector('[name=who][value="'+(/^(seller|buyer)$/.test(from)?from:"other")+'"]');if(pre)pre.checked=true;
-pcHeader($("pchead"),"",l=>{lang=T[l]?l:"en";paint()});
+pcHeader($("pchead"),"ideas",l=>{lang=T[l]?l:"en";paint()});
 </script>
 <script src="/social.js" defer></script>
 <script src="/visit.js" defer></script>
