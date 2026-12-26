@@ -41,6 +41,17 @@ jobs:
           node-version: 22
       - run: npm ci
       - run: npm run package
+      # Apps install the hApp only once per version line (0.9.x) and the server must run the
+      # same file. A rebuild can differ (new Rust compiler) and would split the network, so a
+      # patch release ships the hApp of the line's first release (v0.9.0) unchanged.
+      - name: Keep the hApp of this version line
+        run: |
+          LINE="${APP_VERSION%.*}"
+          if [ "$APP_VERSION" != "$LINE.0" ] && curl -fsSL -o base.happ "https://github.com/$GITHUB_REPOSITORY/releases/download/v$LINE.0/peercraft.happ"; then
+            cmp -s base.happ workdir/peercraft.happ || echo "::warning::built hApp differs from v$LINE.0; shipping v$LINE.0's"
+            cp base.happ workdir/peercraft.happ
+            hc web-app pack workdir
+          fi
       - uses: actions/upload-artifact@v4
         with:
           name: webhapp

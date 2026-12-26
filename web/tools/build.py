@@ -1,11 +1,13 @@
 import re, json, sys
 sys.path.insert(0, __import__('os').path.dirname(__file__))
 from langs import L, NAMES
+import menu as M
 src=open(__import__('os').path.join(__import__('os').path.dirname(__file__), '..', 'public', 'valerina.html')).read()
 style=re.search(r'<style>(.*?)</style>',src,re.S).group(1)
 menu=src[src.index('<div class="menu"'):src.index('<main id="top">')]
 import re as _re
 menu=_re.sub(r'<div class="lang".*?</div>','<select id="langSel2" class="langsel dark" aria-label="Language"></select>',menu,count=1,flags=_re.S)
+menu=_re.sub(r'<nav>.*?</nav>','<nav>'+M.phone('data-t')+'</nav>',menu,count=1,flags=_re.S)
 sections=src[src.index('<section>'):src.index('</footer>')+len('</footer>')]
 script=src[src.index('<script>')+8:src.index('// drifting images')]
 imgs=['ring','vinyl','candle','book','necklace','mug','cards','earrings','yarn','font','bowl','sound','soap','plant','jug','play']
@@ -25,11 +27,19 @@ for r,row in enumerate(pat):
     elif ch=='c': cells.append('<a class="tile card" href="#sellers" style="--d:0ms"><span class="live"><i></i><span data-t="cardTop">Now open</span></span><b data-t="cardT">Founding sellers</b><span class="until" data-t="cardB">Join before launch</span></a>')
     else: cells.append('<span class="tile gap"></span>')
 grid='\n'.join(cells)
-css=style+'''
+css=style+M.CSS+'''
 body{background:#111;color:#ececec}
 .langsel{font:inherit;font-size:14px;border:1px solid #d6d6d6;border-radius:99px;padding:7px 30px 7px 14px;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%23111' fill='none' stroke-width='1.5'/%3E%3C/svg%3E") no-repeat right 12px center;color:#111;appearance:none;cursor:pointer}
 .langsel.dark{background-color:#000;color:#fff;border-color:#444;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%23fff' fill='none' stroke-width='1.5'/%3E%3C/svg%3E")}
 .top .nav{margin-left:auto}
+.top .nav{align-items:center}.top .nav .pc-l{color:#6b6b6b;font-size:clamp(15px,1.2vw,18px);border-bottom:2px solid transparent;padding-bottom:4px}
+.head .top .nav .pc-l:first-child{color:#6b6b6b;border-bottom-color:transparent}.head .top .nav .pc-l:hover,.head .top .nav .pc-dd.open>.pc-l{color:#111}
+.top .nav .pc-ddm a{font-size:16px;padding:10px 12px}
+@media (max-width:1180px){.top .pc-cta{display:none}}
+.menu .pc-mh{font-family:ui-monospace,"SF Mono",Menlo,monospace;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:#8a8a8a;margin:26px 0 6px}
+.menu nav a.pc-mcta{align-self:flex-start;background:#ff5b1f;color:#fff;opacity:1;font-size:18px;font-weight:600;letter-spacing:0;text-transform:none;border-radius:99px;padding:12px 22px;margin-bottom:22px;border:0}
+.menu nav a.pc-mcta::after{content:none}
+@media (max-width:700px){.menu nav a.pc-mcta{border:0;padding:12px 22px;display:inline-flex}.menu nav .pc-mh+a{border-top:1px solid rgba(255,255,255,.18)}}
 @media (max-width:1180px){.top #langSel{display:none}}
 
 .head{--hb:#ffffff;--ht:#2b2b2d;background:var(--hb);color:#111;padding-bottom:40px}
@@ -98,6 +108,7 @@ script=script.replace('en:{','en:{m7:"Install",ins:"How to install PeerCraft",'+
 old_detect="let saved=null; try{saved=localStorage.getItem('pc-lang')}catch(e){}\nsetLang(saved||((navigator.language||'').startsWith('tr')?'tr':'en'));"
 assert old_detect in script, 'detect'
 new_detect=("Object.assign(T,"+json.dumps(L,ensure_ascii=False)+");\n"
+ "const MT="+json.dumps(M.TXT,ensure_ascii=False)+";for(const k in MT)if(T[k])Object.assign(T[k],MT[k]);\n"
  "const NAMES="+json.dumps(NAMES,ensure_ascii=False)+";\n"
  "const CC={TR:'tr',CY:'tr',DE:'de',AT:'de',LI:'de',FR:'fr',BE:'fr',LU:'fr',MC:'fr',SN:'fr',CI:'fr',MA:'fr',TN:'fr',DZ:'fr',ES:'es',MX:'es',AR:'es',CO:'es',CL:'es',PE:'es',VE:'es',EC:'es',GT:'es',CU:'es',BO:'es',DO:'es',HN:'es',PY:'es',SV:'es',NI:'es',CR:'es',PA:'es',UY:'es',IT:'it',SM:'it',PT:'pt',BR:'pt',AO:'pt',MZ:'pt',NL:'nl',PL:'pl',JP:'ja'};\n"
  "document.querySelectorAll('.langsel').forEach(sel=>{Object.keys(NAMES).forEach(k=>sel.add(new Option(NAMES[k],k)));sel.onchange=()=>{setLang(sel.value);try{localStorage.setItem('pc-lang-manual','1')}catch(e){}}});\n"
@@ -121,8 +132,9 @@ html=f'''<!DOCTYPE html>
 <div class="head">
 <header class="top">
   <a class="logo" href="#top"><b><span class="lp">peer</span><span class="lc">craft</span> <i class="bt">Beta</i></b><small data-t="sub">Handmade &amp; digital marketplace</small></a>
-  <nav class="nav"><a href="#top" data-t="idx">Home</a><a href="shop/" data-t="m3">Browse the shop</a><a href="#what" data-t="m1">What you can sell</a><a href="#how" data-t="m2">How it works</a><a href="#sellers" data-t="m4">For sellers</a><a href="/start/" data-t="m7">Install</a><a href="/pricing/" data-t="m6">Pricing</a><a href="/faq/" data-t="m5">Questions</a></nav>
+  <nav class="nav" aria-label="Site">{M.desktop("data-t")}</nav>
   <select id="langSel" class="langsel" aria-label="Language"></select>
+  {M.cta("data-t")}
   <button class="corner menu-btn" id="menuBtn" aria-expanded="false" aria-controls="menu" data-t="menu">Menu</button>
 </header>
 <div class="grid" aria-label="PeerCraft products">
@@ -145,6 +157,7 @@ function litSt(){{const ws=st.querySelectorAll('.w');if(matchMedia('(prefers-red
 const _setLang=setLang; setLang=function(l){{_setLang(l);wrapSt();}};
 wrapSt(); addEventListener('scroll',litSt,{{passive:true}}); addEventListener('resize',litSt);
 </script>
+<script>{M.DD_JS}</script>
 <script src="/founders.js" defer></script>
 <script src="/social.js" defer></script>
 <script src="/visit.js" defer></script>

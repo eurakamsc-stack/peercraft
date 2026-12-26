@@ -67,6 +67,13 @@ h2{font-weight:800;font-size:clamp(44px,8vw,128px);letter-spacing:-.045em;line-h
 .ask{display:flex;justify-content:space-between;align-items:flex-end;gap:30px;flex-wrap:wrap}.ask h2{margin:0}.ask p{color:#b5b5b5;font-size:19px;line-height:1.5;max-width:36ch}.btn.w{background:#fff;color:#111}
 button.btn{font-family:inherit;background:none;cursor:pointer}.acts{display:flex;flex-wrap:wrap;gap:8px}.acts .btn{margin-left:0}
 [hidden]{display:none!important}
+#pay{padding-top:clamp(40px,5vw,80px);padding-bottom:clamp(40px,5vw,70px)}@media (max-width:1000px){.row .paybox{grid-column:1/-1}}.payrow{border-top:0}
+.paybox{background:#fff;color:#111;border-radius:20px;padding:clamp(20px,2.4vw,32px);display:grid;gap:12px;align-self:start}
+.paybox label{font-weight:600;font-size:15px}.paybox select{font-size:17px;padding:12px 16px;width:100%;border-radius:12px;color:#111;background:#fff}
+#verdict:empty{display:none}#verdict{border-left:5px solid #9a9a9a;background:#f4f3f0;border-radius:10px;padding:14px 16px;font-size:17px;line-height:1.45}
+#verdict.v-ok{border-color:#1f9d55;background:#e9f7ef}#verdict.v-warn{border-color:#e0a100;background:#fdf6e3}#verdict.v-no{border-color:#d93025;background:#fdecea}
+.paybox .acts .btn{margin-top:6px}.paybox .btn.w{background:#111;color:#fff}.btn.o2{border:1px solid #cfcfcf;color:inherit;margin-top:6px}
+#install .btn.o2{border-color:#555;color:#fff}.dlacts{margin:-10px 0 clamp(20px,3vw,40px)}.dlacts .btn{margin-top:0}
 footer{padding:20px 3.4vw 26px;overflow:hidden}
 .foot{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;border-top:1px solid #2a2a2a;padding-top:22px;font-size:14px;color:#8a8a8a}.foot a{text-decoration:none}
 @media (max-width:1000px){.strip{grid-template-columns:repeat(5,1fr)}.strip .x{display:none}.hero{flex-direction:column;align-items:flex-start}.row{grid-template-columns:72px 1fr;gap:20px}.row>b{font-size:72px}.row .pic{grid-column:1/-1}}
@@ -92,15 +99,19 @@ footer{padding:20px 3.4vw 26px;overflow:hidden}
 </div>
 <div class="hero">
   <h1 data-t="h"></h1>
-  <div><p data-t="lead"></p><div class="acts"><a class="btn k" id="get"></a><button class="btn o" type="button" id="swap"></button></div></div>
+  <div><p data-t="lead"></p><div class="acts"><a class="btn k" href="#pay" data-t="hp"></a></div></div>
 </div>
 </div>
-<section id="install"><h2 data-t="hI"></h2><div id="rowsI"></div><p class="why" data-t="why"></p></section>
+<section id="pay"><div class="row payrow"><b>1</b><div><h3 data-t="pH"></h3><p data-t="pL"></p></div>
+<div class="paybox"><label for="cc" data-t="pC"></label><select id="cc"></select><div id="verdict" aria-live="polite"></div>
+<div class="acts"><a class="btn w" id="payMore" hidden></a><a class="btn o2" href="#install" data-t="pN"></a></div></div></div></section>
+<section id="install" style="padding-top:0"><h2 data-t="hI"></h2><div class="acts dlacts"><a class="btn w" id="get"></a><button class="btn o2" type="button" id="swap"></button></div><div id="rowsI"></div><p class="why" data-t="why"></p></section>
 <section id="setup" style="padding-top:0"><h2 data-t="hS"></h2><div id="rowsS"></div></section>
 <section class="good"><h2 data-t="hK"></h2><ul id="know"></ul></section>
 <section class="ask"><h2 data-t="hQ"></h2><div><p data-t="q"></p><a class="btn w" href="mailto:info@aillo.ca?subject=PeerCraft" data-t="qb"></a></div></section>
 <footer><div class="foot"><span>© 2026 PeerCraft</span><a href="/faq/#sellers" id="fq"></a><a href="/ideas/" id="idA"></a><a href="/terms/">Terms</a><a href="/privacy/">Privacy</a></div></footer>
 <script src="/nav.js"></script>
+<script src="/help/countries.js"></script>
 <script>
 // Sent to accepted sellers (invitation e-mail on the owner page). English, French and Turkish.
 // Pictures: /img/start/<lang>-<n>.jpg (the app is in English and Turkish, so French shows the English app).
@@ -376,6 +387,17 @@ const T={
 "m4": "Yine de Aç"
 }
 };
+// Step 1, how you get paid: same answer as the help center (/help/#get-paid, data in /help/countries.js).
+const PAY={"en": {"hp": "1 · How will you get paid?", "pH": "First: how will you get paid?", "pL": "Before you install, check how buyers in your country can pay you. It takes ten seconds.", "pC": "Your country", "pS": "Choose your country", "pM": "Steps and fees for {c}", "pN": "Next: install", "vOk": "Good news: buyers can pay you by card with Stripe in {c}.", "vPp": "Buyers can pay you with PayPal. Card payment through Stripe is not available in {c}.", "vLim": "Stripe is only partly available in {c}. PayPal is the safer choice for now.", "vTr": "Stripe and PayPal don't work in {c}. We are testing card payment with iyzico, but it is not confirmed yet.", "vNo": "Stripe and PayPal don't work in {c} yet. Card payments are not available for shops in {c} today. You can still sell with HOT or local pickup."}, "fr": {"hp": "1 · Comment serez-vous payé ?", "pH": "D'abord : comment serez-vous payé ?", "pL": "Avant d'installer, vérifiez comment les acheteurs de votre pays peuvent vous payer. Cela prend dix secondes.", "pC": "Votre pays", "pS": "Choisissez votre pays", "pM": "Étapes et frais pour : {c}", "pN": "Ensuite : installer", "vOk": "Bonne nouvelle : les acheteurs peuvent vous payer par carte avec Stripe ({c}).", "vPp": "Les acheteurs peuvent vous payer avec PayPal. Le paiement par carte avec Stripe n'existe pas ici ({c}).", "vLim": "Stripe n'est que partiellement disponible ici ({c}). Pour l'instant, PayPal est le choix le plus sûr.", "vTr": "Stripe et PayPal ne fonctionnent pas ici ({c}). Nous testons le paiement par carte avec iyzico, mais ce n'est pas encore confirmé.", "vNo": "Stripe et PayPal ne fonctionnent pas encore ici ({c}). Les boutiques de ce pays ne peuvent pas encore être payées par carte. Vous pouvez quand même vendre avec HOT ou le retrait sur place."}, "tr": {"hp": "1 · Nasıl ödeme alacaksın?", "pH": "Önce: nasıl ödeme alacaksın?", "pL": "Kurmadan önce, bulunduğun ülkede alıcıların sana nasıl ödeyebileceğine bak. On saniye sürer.", "pC": "Ülken", "pS": "Ülkeni seç", "pM": "Adımlar ve ücretler: {c}", "pN": "Sonra: kur", "vOk": "{c}: güzel haber, alıcılar sana Stripe ile kartla ödeyebilir.", "vPp": "{c}: alıcılar sana PayPal ile ödeyebilir. Stripe ile kartla ödeme bu ülkede yok.", "vLim": "{c}: Stripe bu ülkede sadece kısmen var. Şimdilik PayPal daha güvenli seçim.", "vTr": "{c}: Stripe ve PayPal bu ülkede çalışmıyor. iyzico ile kartla ödemeyi deniyoruz ama henüz kesinleşmedi.", "vNo": "{c}: Stripe ve PayPal bu ülkede henüz çalışmıyor. Bugün bu ülkedeki dükkânlar kartla ödeme alamıyor. Yine de HOT ya da gel-al ile satış yapabilirsin."}};
+let cc="";
+function verdict(){const t=PAY[lang],P=window.PC_PAY,v=document.getElementById("verdict"),m=document.getElementById("payMore");
+ if(!P||!cc){v.className="";v.textContent="";m.hidden=true;return}
+ let c=cc;try{c=new Intl.DisplayNames([lang],{type:"region"}).of(cc)||cc}catch(e){}
+ const sOk=P.stripe.includes(cc),sLim=P.stripeLimited[cc],pOk=P.paypal.includes(cc),tst=(P.testing||[]).includes(cc);
+ const [k,cl]=sOk?["vOk","v-ok"]:sLim&&pOk?["vLim","v-warn"]:pOk?["vPp","v-warn"]:tst?["vTr","v-warn"]:["vNo","v-no"];
+ v.className=cl;v.textContent=t[k].split("{c}").join(c);m.textContent=t.pM.split("{c}").join(c);m.href="/help/#get-paid/"+cc;m.hidden=false}
+function countries(){const P=window.PC_PAY,sel=document.getElementById("cc");if(!P)return;let dn=null;try{dn=new Intl.DisplayNames([lang],{type:"region"})}catch(e){}
+ const o0=new Option(PAY[lang].pS,"");sel.replaceChildren(o0,...P.all.map(x=>[x,dn?dn.of(x)||x:x]).sort((a,b)=>a[1].localeCompare(b[1],lang)).map(([x,n])=>new Option(n,x)));sel.value=cc}
 let lang="en", os=/Mac/.test(navigator.platform)?"mac":"win";
 const el=(tag,cls,...kids)=>{const e=document.createElement(tag);if(cls)e.className=cls;e.append(...kids);return e};
 const shot=(n,alt)=>{const i=el("img");i.src="/img/start/"+(lang==="fr"&&n<4?"en":lang)+"-"+n+".jpg";i.alt=alt;i.loading="lazy";return el("div","pic",i)};
@@ -387,18 +409,23 @@ const draw={
   t=>el("div","pic p-rose",el("div","dl",el("span","mono",t.m2),el("p","",t.m3),el("div","",logo(),"PeerCraft",el("i","",t.m4))))]};
 const row=(n,[h,p],pic)=>el("div","row",el("b","",String(n)),el("div","",el("h3","",h),el("p","",p)),pic);
 function paint(){const t=T[lang];document.documentElement.lang=lang;document.title=t.t+" · PeerCraft";
- document.querySelectorAll("[data-t]").forEach(e=>{e.textContent=t[e.dataset.t]});
+ document.querySelectorAll("[data-t]").forEach(e=>{e.textContent=t[e.dataset.t]??PAY[lang][e.dataset.t]});
+ countries();verdict();
  const g=document.getElementById("get");g.href="/download?os="+os;g.textContent=os==="mac"?t.dm:t.dw;
  document.getElementById("swap").textContent=os==="mac"?t.sm:t.sw;
  const st=os==="mac"?t.im:t.iw;
- document.getElementById("rowsI").replaceChildren(...st.map((s,i)=>row(i+1,s,i<2?draw[os][i](t):el("div","pic p-green",el("div","big",logo(),"PeerCraft")))));
- document.getElementById("rowsS").replaceChildren(...t.st.map((s,i)=>row(i+4,s,shot(i===0?1:i+1,s[0]))));
+ document.getElementById("rowsI").replaceChildren(...st.map((s,i)=>row(i+2,s,i<2?draw[os][i](t):el("div","pic p-green",el("div","big",logo(),"PeerCraft")))));
+ document.getElementById("rowsS").replaceChildren(...t.st.map((s,i)=>row(i+5,s,shot(i===0?1:i+1,s[0]))));
  document.getElementById("know").replaceChildren(...t.k.map(([b,s])=>el("li","",el("b","",b),el("span","",s))));
  document.getElementById("fq").textContent={en:"Questions",fr:"Questions",tr:"Sorular"}[lang];
  document.getElementById("idA").textContent={en:"What is missing?",fr:"Que manque-t-il ?",tr:"Sence ne eksik?"}[lang];
 }
+document.getElementById("cc").addEventListener("change",e=>{cc=e.target.value;verdict()});
+function guess(){for(const l of navigator.languages||[navigator.language]){const m=/-([A-Z]{2})$/i.exec(l||"");if(m)return m[1].toUpperCase()}return ""}
 document.getElementById("swap").addEventListener("click",()=>{os=os==="mac"?"win":"mac";paint()});
 pcHeader(document.getElementById("pchead"),"m7",l=>{lang=T[l]?l:"en";paint()});
+{const g=guess();if(window.PC_PAY&&PC_PAY.all.includes(g)){cc=g;paint()}}
+fetch("/cc",{cache:"no-store"}).then(r=>r.ok?r.json():null).then(d=>{const c=d&&d.c;if(c&&window.PC_PAY&&PC_PAY.all.includes(c)&&document.getElementById("cc").value===cc){cc=c;paint()}}).catch(()=>{});
 </script>
 <script src="/social.js" defer></script>
 <script src="/visit.js" defer></script>
