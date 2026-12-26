@@ -3,72 +3,255 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Help · PeerCraft</title>
-<meta name="description" content="How to buy and sell on PeerCraft: ordering, paying the seller directly, shipping, problems and privacy.">
+<title>Help Center · PeerCraft</title>
+<meta name="description" content="PeerCraft Help Center: buying, selling, and how sellers get paid in each country (Stripe, PayPal and other ways).">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="canonical" href="https://peer-craft.com/help/">
-<meta property="og:type" content="website"><meta property="og:site_name" content="PeerCraft"><meta property="og:title" content="PeerCraft help"><meta property="og:description" content="How to buy and sell on PeerCraft."><meta property="og:url" content="https://peer-craft.com/help/"><meta property="og:image" content="https://peer-craft.com/img/og.jpg"><meta name="twitter:card" content="summary_large_image">
+<meta property="og:type" content="website"><meta property="og:site_name" content="PeerCraft"><meta property="og:title" content="PeerCraft Help Center"><meta property="og:description" content="Buying, selling and getting paid in your country."><meta property="og:url" content="https://peer-craft.com/help/"><meta property="og:image" content="https://peer-craft.com/img/og.jpg"><meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600&display=swap">
 <style>
-:root{--ink:#111;--soft:#5f5f5f;--line:#e6e6e3;--card:#f2f1ee;--brand:#ff5b1f}
+:root{--ink:#111;--soft:#5f5f5f;--line:#e6e6e3;--card:#f2f1ee;--brand:#ff5b1f;--ok:#1d7a3a;--okbg:#e6f4ea;--warn:#8a5a00;--warnbg:#fff3d6;--no:#a8261d;--nobg:#fde8e6}
 *{box-sizing:border-box}
 body{margin:0;background:#fff;color:var(--ink);font:17px/1.6 "Inter Tight",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
 a{color:inherit}
 :focus-visible{outline:3px solid #1f3fbf;outline-offset:2px}
 header{border-bottom:1px solid var(--line)}
-.logo{text-decoration:none;font-weight:600;font-size:24px;letter-spacing:-.04em}.logo span{color:var(--brand)}
-select{font:inherit;font-size:14px;border:1px solid #d6d6d6;border-radius:99px;padding:8px 12px;background:#fff}
-main{max-width:1080px;margin:0 auto;padding:56px max(16px,2.4vw) 80px;display:grid;grid-template-columns:220px 1fr;gap:56px}
-h1{font-weight:600;font-size:clamp(36px,5vw,60px);letter-spacing:-.04em;line-height:1;margin:0 0 16px}
-.intro{grid-column:1/-1}.intro p{color:var(--soft);max-width:60ch;margin:0}
-aside{position:sticky;top:24px;align-self:start;display:flex;flex-direction:column;gap:2px}
-aside a{text-decoration:none;padding:8px 12px;border-radius:10px;color:var(--soft)}
+.hero{position:relative;overflow:hidden;background:#141414;color:#fff;padding:44px max(16px,2.4vw) 40px}
+.hero:before{content:"";position:absolute;right:-120px;top:-160px;width:460px;height:460px;border-radius:50%;background:radial-gradient(circle at 40% 40%,#ff7a45,var(--brand) 55%,transparent 56%);opacity:.9}
+.hero:after{content:"";position:absolute;right:220px;bottom:-90px;width:180px;height:180px;border-radius:50%;border:2px solid #ff5b1f55}
+.hin{position:relative;max-width:1080px;margin:0 auto}
+.hero h1{margin:0 0 6px;font-weight:600;font-size:clamp(30px,4.4vw,48px);letter-spacing:-.04em;line-height:1.05}
+.hero p{margin:0 0 22px;color:#bdbdbd;max-width:56ch}
+.search{display:flex;align-items:center;background:#fff;border-radius:99px;max-width:620px;padding:4px 6px 4px 20px}
+.search input{flex:1;border:0;font:inherit;font-size:17px;padding:10px 0;background:transparent;color:var(--ink);min-width:0}
+.search input:focus{outline:none}.search:focus-within{box-shadow:0 0 0 3px #ffb08f}
+.search svg{flex:none;width:22px;height:22px;margin-right:10px}
+.tabs{display:flex;justify-content:center;gap:8px;border-bottom:1px solid var(--line);padding:0 16px}
+.tabs a{text-decoration:none;padding:16px 14px 13px;border-bottom:3px solid transparent;color:var(--soft);font-weight:500}
+.tabs a.on{color:var(--ink);border-color:var(--brand)}
+.crumbs{max-width:1080px;margin:0 auto;padding:22px max(16px,2.4vw) 0;font-size:14px;color:var(--soft);display:flex;flex-wrap:wrap;gap:6px}
+.crumbs a{color:var(--soft)}.crumbs span.sep{opacity:.6}
+main{max-width:1080px;margin:0 auto;padding:28px max(16px,2.4vw) 80px;display:grid;grid-template-columns:240px 1fr;gap:48px}
+aside{position:sticky;top:20px;align-self:start;display:flex;flex-direction:column;gap:2px}
+aside b{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--soft);padding:0 12px 6px}
+aside a{text-decoration:none;padding:8px 12px;border-radius:10px;color:var(--soft);border-left:3px solid transparent}
 aside a:hover{background:var(--card);color:var(--ink)}
-section{padding-bottom:40px;margin-bottom:40px;border-bottom:1px solid var(--line);scroll-margin-top:24px}
-section:last-child{border-bottom:0}
-h2{font-weight:600;font-size:28px;letter-spacing:-.03em;margin:0 0 18px}
-ol{margin:0;padding-left:1.3em;max-width:66ch}ol li{margin-bottom:12px}ol li::marker{font-weight:600}
-p.t{max-width:66ch;margin:0 0 12px}
-.note{background:var(--card);border-radius:16px;padding:18px 22px;max-width:66ch}
+aside a.on{color:var(--ink);font-weight:600;border-left-color:var(--brand);border-radius:0 10px 10px 0}
+article{min-width:0;max-width:720px}
+article h2{font-weight:600;font-size:clamp(26px,3.4vw,36px);letter-spacing:-.03em;line-height:1.15;margin:0 0 18px}
+article h3{font-weight:600;font-size:21px;letter-spacing:-.02em;margin:30px 0 10px}
+article p{margin:0 0 14px}
+article ol,article ul{margin:0 0 16px;padding-left:1.3em}article li{margin-bottom:10px}article ol li::marker{font-weight:600}
+.note{display:flex;gap:14px;background:var(--card);border-radius:16px;padding:16px 20px;margin:0 0 18px}
+.note i{flex:none;font-style:normal;font-weight:700;width:28px;height:28px;border-radius:50%;background:#fff;display:grid;place-items:center;font-family:Georgia,serif}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px;margin:0 0 30px}
+.card{display:block;text-decoration:none;border:1px solid var(--line);border-radius:16px;padding:18px;transition:border-color .15s}
+.card:hover{border-color:#bbb}.card b{display:block;font-weight:600;margin-bottom:4px}.card span{color:var(--soft);font-size:15px}
+.card.big{grid-column:1/-1;background:#fff5f0;border-color:#ffd5c2}
+.picker{background:#fff5f0;border:1px solid #ffd5c2;border-radius:18px;padding:20px;margin:0 0 24px}
+.picker label{display:block;font-weight:600;margin-bottom:8px}
+.picker select{width:100%;font:inherit;border:1px solid #d6d6d6;border-radius:12px;padding:12px 14px;background:#fff}
+.verdict{border-radius:16px;padding:16px 20px;margin:0 0 20px;font-weight:500}
+.v-ok{background:var(--okbg);color:#0f4f24}.v-warn{background:var(--warnbg);color:#5c3c00}.v-no{background:var(--nobg);color:#6e1912}
+.opt{border:1px solid var(--line);border-radius:16px;padding:16px 20px;margin:0 0 12px}
+.opt .top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:6px}
+.opt .top b{font-size:18px;font-weight:600}
+.pill{font-size:13px;font-weight:600;border-radius:99px;padding:3px 10px;white-space:nowrap}
+.p-ok{background:var(--okbg);color:var(--ok)}.p-warn{background:var(--warnbg);color:var(--warn)}.p-no{background:var(--nobg);color:var(--no)}
+.opt p{margin:0 0 8px;color:#333}.opt p:last-child{margin:0}
+.src{font-size:14px;color:var(--soft);border-top:1px solid var(--line);padding-top:14px;margin-top:26px}
+.res a{display:block;text-decoration:none;padding:14px 0;border-bottom:1px solid var(--line)}.res a b{font-weight:600}.res a span{display:block;color:var(--soft);font-size:15px}
+.more{margin-top:34px;border-top:1px solid var(--line);padding-top:18px}
 footer{background:#141414;color:#a0a0a0;padding:26px max(16px,2.4vw)}.foot{max-width:1080px;margin:0 auto;display:flex;flex-wrap:wrap;gap:16px;justify-content:space-between;font-size:14px}
-@media (max-width:760px){main{grid-template-columns:1fr;gap:24px}aside{position:static;flex-direction:row;flex-wrap:wrap}}
+@media (max-width:760px){main{grid-template-columns:1fr;gap:20px}aside{position:static;flex-direction:row;flex-wrap:wrap}aside b{width:100%}aside a.on{border-left-color:transparent;background:var(--card);border-radius:10px}.hero:before{right:-260px;opacity:.6}.hero:after{display:none}}
 </style>
 </head>
 <body>
 <header id="pchead"></header>
-<main>
-  <div class="intro"><h1 data-t="h1">Help</h1><p data-t="lead">PeerCraft connects buyers and makers directly. There is no company in the middle, so you pay the seller yourself and talk to them directly. Here is how it works.</p></div>
-  <aside><a href="#buy" data-t="nBuy">Buying</a><a href="#pay" data-t="nPay">Payments and protection</a><a href="#sell" data-t="nSell">Selling</a><a href="#problem" data-t="nProb">If something goes wrong</a><a href="#privacy" data-t="nPriv">Your data</a><a href="/ideas/" data-t="nIdea">What is missing?</a></aside>
-  <div>
-    <section id="buy"><h2 data-t="nBuy">Buying</h2><ol data-l="buy"></ol></section>
-    <section id="pay"><h2 data-t="nPay">Payments and protection</h2><ol data-l="pay"></ol></section>
-    <section id="sell"><h2 data-t="nSell">Selling</h2><ol data-l="sell"></ol></section>
-    <section id="problem"><h2 data-t="nProb">If something goes wrong</h2><ol data-l="prob"></ol></section>
-    <section id="privacy"><h2 data-t="nPriv">Your data</h2><ol data-l="priv"></ol><p class="note"><a href="/terms/" data-t="lTerms">Terms of use</a> · <a href="/privacy/" data-t="lPriv">Privacy</a></p></section>
-  </div>
-</main>
+<div class="hero"><div class="hin">
+  <h1 id="hTitle">PeerCraft Help Center</h1>
+  <p id="hLead"></p>
+  <form class="search" id="sform" role="search"><svg viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input id="q" type="search" autocomplete="off"></form>
+</div></div>
+<nav class="tabs" id="tabs"><a href="#buy" data-tab="buy"></a><a href="#sell" data-tab="sell"></a></nav>
+<div class="crumbs" id="crumbs"></div>
+<main><aside id="side"></aside><article id="art" aria-live="polite"></article></main>
 <footer><div class="foot"><span>Built on Holochain</span><span>© 2026 PeerCraft</span></div></footer>
 <script src="/nav.js"></script>
+<script src="/help/countries.js"></script>
 <script>
-const T={
-en:{shop:"Shop",price:"Pricing",app:"Get the app",h1:"Help",lead:"PeerCraft connects buyers and makers directly. There is no company in the middle, so you pay the seller yourself and talk to them directly. Here is how it works.",
-nBuy:"Buying",nPay:"Payments and protection",nSell:"Selling",nProb:"If something goes wrong",nPriv:"Your data",nIdea:"What is missing?",lTerms:"Terms of use",lPriv:"Privacy",
-buy:["Find an item in the shop. Use search, categories and filters for price, item type and the country it ships to.","Read the item description and the shop's shipping and return policies before you buy.","Add items to your basket or press Buy it now. Items from one shop are checked out together.","Most shops take cards on a secure Stripe page that opens after you place the order, with the exact total. If a shop uses its own card or PayPal link, pay there first, then press \"I paid, place order\".","Keep your secret order link. It is the only way to follow your order on the website, and nobody else can open it.","The seller confirms your payment, ships the item and adds tracking. Digital items arrive ready to download.","Some shops let you pick up handmade items in person and pay then, and some give discount codes. You will see both at checkout."],
-pay:["Your money goes straight to the seller's own card page or PayPal. PeerCraft never holds it and never sees your card details.","PeerCraft takes no commission. See Pricing for the optional website showcase.","Card and PayPal payments come with the buyer protection of your card company or PayPal. Keep your receipt.","HOT (crypto) payments are optional and cannot be reversed. Only use them with sellers you trust."],
-sell:["Download the PeerCraft app and open your shop in the Shop Manager.","Add a banner, logo, location and your shipping and return policies.","Connect your Stripe under Finances, Payment settings, so buyers can pay by card. You can add your PayPal.me name too.","List your products with photos, price, stock, shipping fee and the countries you ship to. You can import listings from a CSV export of another shop.","When an order arrives, check that the money reached you, then ship and add tracking.","Your shop is served from your computer, so keep the app open as often as you can.","You are responsible for taxes, consumer rights and product safety where you sell.","Optional: add a pickup place so local buyers can collect and pay in person, and create discount codes for your customers."],
-prob:["Message the seller first. Most problems are solved this way.","If that does not help, use Report a problem on the order. Shops with repeated reports can be hidden from the website.","For card or PayPal payments, ask your card company or PayPal about buyer protection."],
-priv:["There is no central database. Shops and orders live on the computers of the people using the app.","Your address and e-mail are encrypted for the seller of your order; other shoppers cannot see them.","Your basket and favourites are stored on your own device.","The website keeps no access logs of who looked at what. It runs on Cloudflare, which sees normal web traffic like any host."]},
-tr:{shop:"Mağaza",price:"Fiyatlar",app:"Uygulamayı indir",h1:"Yardım",lead:"PeerCraft alıcıları ve üreticileri doğrudan buluşturur. Arada şirket yok; ödemeyi satıcıya kendin yaparsın ve onunla doğrudan konuşursun. İşte nasıl çalıştığı.",
-nBuy:"Satın alma",nPay:"Ödeme ve güvence",nSell:"Satış yapma",nProb:"Bir sorun olursa",nPriv:"Verilerin",nIdea:"Sence ne eksik?",lTerms:"Kullanım şartları",lPriv:"Gizlilik",
-buy:["Mağazada bir ürün bul. Arama, kategoriler ve fiyat, ürün türü, gönderim ülkesi filtrelerini kullan.","Almadan önce ürün açıklamasını ve dükkânın kargo ve iade kurallarını oku.","Ürünleri sepete ekle ya da Hemen al'a bas. Aynı dükkânın ürünleri birlikte ödenir.","Çoğu dükkânda siparişi verince tam tutarla güvenli Stripe kart sayfası açılır. Dükkân kendi kart veya PayPal bağlantısını kullanıyorsa önce oradan öde, sonra \"Ödedim, siparişi ver\"e bas.","Gizli sipariş bağlantını sakla. Siparişini sitede takip etmenin tek yolu bu ve başkası açamaz.","Satıcı ödemeni onaylar, ürünü kargolar ve takip numarası ekler. Dijital ürünler indirmeye hazır gelir.","Bazı dükkânlarda el yapımı ürünü gidip alabilir ve o zaman ödersin; bazıları indirim kodu verir. İkisini de ödeme ekranında görürsün."],
-pay:["Paran doğrudan satıcının kendi kart sayfasına veya PayPal'ına gider. PeerCraft parayı tutmaz, kart bilgini görmez.","PeerCraft komisyon almaz. İsteğe bağlı web vitrini için Fiyatlar sayfasına bak.","Kart ve PayPal ödemelerinde kart şirketinin veya PayPal'ın alıcı güvencesi geçerlidir. Makbuzunu sakla.","HOT (kripto) ödemeleri isteğe bağlıdır ve geri alınamaz. Sadece güvendiğin satıcılarla kullan."],
-sell:["PeerCraft uygulamasını indir ve Dükkân Yönetimi'nde dükkânını aç.","Kapak resmi, logo, konum ve kargo ve iade kurallarını ekle.","Alıcılar kartla ödeyebilsin diye Finans, Ödeme ayarları'ndan Stripe hesabını bağla. İstersen PayPal.me adını da ekle.","Ürünlerini fotoğraf, fiyat, stok, kargo ücreti ve gönderdiğin ülkelerle listele. Başka bir dükkânın CSV dosyasından ürün aktarabilirsin.","Sipariş gelince paranın sana ulaştığını kontrol et, sonra kargola ve takip numarası ekle.","Dükkânın senin bilgisayarından yayınlanır; uygulamayı olabildiğince açık tut.","Sattığın yerlerdeki vergi, tüketici hakları ve ürün güvenliğinden sen sorumlusun.","İsteğe bağlı: yakındaki alıcılar gelip alsın ve elden ödesin diye bir teslim yeri ekle; müşterilerin için indirim kodları oluştur."],
-prob:["Önce satıcıya mesaj at. Çoğu sorun böyle çözülür.","Çözülmezse siparişte Sorun bildir'i kullan. Sık şikâyet alan dükkânlar siteden gizlenebilir.","Kart veya PayPal ödemelerinde alıcı güvencesi için kart şirketine ya da PayPal'a başvur."],
-priv:["Merkezi bir veritabanı yok. Dükkânlar ve siparişler uygulamayı kullananların bilgisayarlarında durur.","Adresin ve e-postan siparişinin satıcısı için kilitlenir; diğer kullanıcılar göremez.","Sepetin ve favorilerin kendi cihazında saklanır.","Site kimin neye baktığını kaydetmez. Site Cloudflare üzerinde çalışır; o da her sunucu gibi normal web trafiğini görür."]}};
-function set(l){const t=T[l]||T.en;document.documentElement.lang=l;
-document.querySelectorAll("[data-t]").forEach(e=>{if(t[e.dataset.t])e.textContent=t[e.dataset.t]});
-document.querySelectorAll("[data-l]").forEach(e=>{e.replaceChildren(...t[e.dataset.l].map(x=>{const li=document.createElement("li");li.textContent=x;return li}))});
-document.title=t.h1+" · PeerCraft"}
+const OLD={"en":{"buy":["Find an item in the shop. Use search, categories and filters for price, item type and the country it ships to.","Read the item description and the shop's shipping and return policies before you buy.","Add items to your basket or press Buy it now. Items from one shop are checked out together.","Most shops take cards on a secure Stripe page that opens after you place the order, with the exact total. If a shop uses its own card or PayPal link, pay there first, then press \"I paid, place order\".","Keep your secret order link. It is the only way to follow your order on the website, and nobody else can open it.","The seller confirms your payment, ships the item and adds tracking. Digital items arrive ready to download.","Some shops let you pick up handmade items in person and pay then, and some give discount codes. You will see both at checkout."],"pay":["Your money goes straight to the seller's own card page or PayPal. PeerCraft never holds it and never sees your card details.","PeerCraft takes no commission. See Pricing for the optional website showcase.","Card and PayPal payments come with the buyer protection of your card company or PayPal. Keep your receipt.","HOT (crypto) payments are optional and cannot be reversed. Only use them with sellers you trust."],"sell":["Download the PeerCraft app and open your shop in the Shop Manager.","Add a banner, logo, location and your shipping and return policies.","Connect your Stripe under Finances, Payment settings, so buyers can pay by card. You can add your PayPal.me name too.","List your products with photos, price, stock, shipping fee and the countries you ship to. You can import listings from a CSV export of another shop.","When an order arrives, check that the money reached you, then ship and add tracking.","Your shop is served from your computer, so keep the app open as often as you can.","You are responsible for taxes, consumer rights and product safety where you sell.","Optional: add a pickup place so local buyers can collect and pay in person, and create discount codes for your customers."],"prob":["Message the seller first. Most problems are solved this way.","If that does not help, use Report a problem on the order. Shops with repeated reports can be hidden from the website.","For card or PayPal payments, ask your card company or PayPal about buyer protection."],"priv":["There is no central database. Shops and orders live on the computers of the people using the app.","Your address and e-mail are encrypted for the seller of your order; other shoppers cannot see them.","Your basket and favourites are stored on your own device.","The website keeps no access logs of who looked at what. It runs on Cloudflare, which sees normal web traffic like any host."]},"tr":{"buy":["Mağazada bir ürün bul. Arama, kategoriler ve fiyat, ürün türü, gönderim ülkesi filtrelerini kullan.","Almadan önce ürün açıklamasını ve dükkânın kargo ve iade kurallarını oku.","Ürünleri sepete ekle ya da Hemen al'a bas. Aynı dükkânın ürünleri birlikte ödenir.","Çoğu dükkânda siparişi verince tam tutarla güvenli Stripe kart sayfası açılır. Dükkân kendi kart veya PayPal bağlantısını kullanıyorsa önce oradan öde, sonra \"Ödedim, siparişi ver\"e bas.","Gizli sipariş bağlantını sakla. Siparişini sitede takip etmenin tek yolu bu ve başkası açamaz.","Satıcı ödemeni onaylar, ürünü kargolar ve takip numarası ekler. Dijital ürünler indirmeye hazır gelir.","Bazı dükkânlarda el yapımı ürünü gidip alabilir ve o zaman ödersin; bazıları indirim kodu verir. İkisini de ödeme ekranında görürsün."],"pay":["Paran doğrudan satıcının kendi kart sayfasına veya PayPal'ına gider. PeerCraft parayı tutmaz, kart bilgini görmez.","PeerCraft komisyon almaz. İsteğe bağlı web vitrini için Fiyatlar sayfasına bak.","Kart ve PayPal ödemelerinde kart şirketinin veya PayPal'ın alıcı güvencesi geçerlidir. Makbuzunu sakla.","HOT (kripto) ödemeleri isteğe bağlıdır ve geri alınamaz. Sadece güvendiğin satıcılarla kullan."],"sell":["PeerCraft uygulamasını indir ve Dükkân Yönetimi'nde dükkânını aç.","Kapak resmi, logo, konum ve kargo ve iade kurallarını ekle.","Alıcılar kartla ödeyebilsin diye Finans, Ödeme ayarları'ndan Stripe hesabını bağla. İstersen PayPal.me adını da ekle.","Ürünlerini fotoğraf, fiyat, stok, kargo ücreti ve gönderdiğin ülkelerle listele. Başka bir dükkânın CSV dosyasından ürün aktarabilirsin.","Sipariş gelince paranın sana ulaştığını kontrol et, sonra kargola ve takip numarası ekle.","Dükkânın senin bilgisayarından yayınlanır; uygulamayı olabildiğince açık tut.","Sattığın yerlerdeki vergi, tüketici hakları ve ürün güvenliğinden sen sorumlusun.","İsteğe bağlı: yakındaki alıcılar gelip alsın ve elden ödesin diye bir teslim yeri ekle; müşterilerin için indirim kodları oluştur."],"prob":["Önce satıcıya mesaj at. Çoğu sorun böyle çözülür.","Çözülmezse siparişte Sorun bildir'i kullan. Sık şikâyet alan dükkânlar siteden gizlenebilir.","Kart veya PayPal ödemelerinde alıcı güvencesi için kart şirketine ya da PayPal'a başvur."],"priv":["Merkezi bir veritabanı yok. Dükkânlar ve siparişler uygulamayı kullananların bilgisayarlarında durur.","Adresin ve e-postan siparişinin satıcısı için kilitlenir; diğer kullanıcılar göremez.","Sepetin ve favorilerin kendi cihazında saklanır.","Site kimin neye baktığını kaydetmez. Site Cloudflare üzerinde çalışır; o da her sunucu gibi normal web trafiğini görür."]}};
+// UI words
+const U={
+en:{title:"PeerCraft Help Center",lead:"Answers for buyers and sellers, and how sellers get paid in each country.",q:"Type your question",buy:"Buying on PeerCraft",sell:"Selling on PeerCraft",home:"Help home",topics:"Topics",results:"Search results",none:"Nothing found. Try other words, or ask us on the ideas page.",popular:"Popular for sellers",popB:"Popular for buyers",related:"More in this topic",pick:"Where do you live?",choose:"Choose your country",
+ok:"Works",lim:"Limited",no:"Not available",test:"Being tested",avail:"Available",maybe:"Possible",always:"Works everywhere",local:"Local buyers only",fees:"Fees",feesP:"Fees in your country",
+src:"Checked on {d} against Stripe's and PayPal's own country lists. These lists change: check with the company before you open an account. Wrong for your country?",
+open:"Open the guide"},
+tr:{title:"PeerCraft Yardım Merkezi",lead:"Alıcılar ve satıcılar için cevaplar; satıcıların her ülkede nasıl ödeme aldığı.",q:"Sorunu yaz",buy:"PeerCraft'ta satın alma",sell:"PeerCraft'ta satış",home:"Yardım ana sayfası",topics:"Konular",results:"Arama sonuçları",none:"Bir şey bulunamadı. Başka kelimeler dene ya da fikirler sayfasından bize sor.",popular:"Satıcıların en çok baktıkları",popB:"Alıcıların en çok baktıkları",related:"Bu konuda başka",pick:"Hangi ülkede yaşıyorsun?",choose:"Ülkeni seç",
+ok:"Çalışıyor",lim:"Kısıtlı",no:"Yok",test:"Deneniyor",avail:"Var",maybe:"Olabilir",always:"Her yerde çalışır",local:"Sadece yakındaki alıcılar",fees:"Ücretler",feesP:"Ülkendeki ücretler",
+src:"{d} tarihinde Stripe'ın ve PayPal'ın kendi ülke listelerinden kontrol edildi. Bu listeler değişebilir: hesap açmadan önce şirketin kendisine sor. Ülkenle ilgili yanlış bir şey mi var?",
+open:"Rehberi aç"}};
+// Articles. Body blocks: "text" = paragraph, {h}, {ol:[]}, {ul:[]}, {note}, {link:[text,href]}, {tool:"country"}
+const A=[
+{id:"get-paid",tab:"sell",big:1,t:{en:"Getting paid in your country",tr:"Ülkende nasıl ödeme alırsın"},d:{en:"Pick your country: see whether Stripe, PayPal or another way works, the steps and the fees.",tr:"Ülkeni seç: Stripe, PayPal ya da başka bir yolun çalışıp çalışmadığını, adımları ve ücretleri gör."},
+ b:{en:["Buyers on PeerCraft pay you directly. PeerCraft never holds the money, so the payment company has to work in the country where you live. Choose your country below.",{tool:"country"}],
+    tr:["PeerCraft'ta alıcılar sana doğrudan öder. PeerCraft parayı hiç tutmaz; bu yüzden ödeme şirketinin senin yaşadığın ülkede çalışması gerekir. Aşağıdan ülkeni seç.",{tool:"country"}]}},
+{id:"stripe",tab:"sell",t:{en:"Connect Stripe for card payments",tr:"Kartla ödeme için Stripe'ı bağla"},d:{en:"The easiest way: buyers pay the exact total by card.",tr:"En kolay yol: alıcı tam tutarı kartla öder."},
+ b:{en:["With Stripe, the buyer pays the exact order total on a secure Stripe page. Nobody types an amount, and the money goes straight into your own Stripe account.",{h:"Steps"},{ol:["Check that Stripe works in your country (see Getting paid in your country).","Open the PeerCraft app and go to Finances, Payment settings.","Press Connect my Stripe. Stripe opens in your browser.","Sign in to Stripe, or create an account there. Stripe asks for your details and your bank account, because it pays the money out to you.","Come back to the app and press I connected it. You will see Stripe is connected."]},{note:"Stripe keeps a fee from each card payment. The amount depends on your country and the buyer's card. PeerCraft adds nothing on top."},"We have tested this with a Canadian Stripe account. In other Stripe countries it should work the same way, because the money always goes into your own Stripe account. If connecting fails, tell us on the ideas page."],
+    tr:["Stripe ile alıcı sipariş toplamını güvenli bir Stripe sayfasında tam olarak öder. Kimse tutar yazmaz ve para doğrudan senin kendi Stripe hesabına gider.",{h:"Adımlar"},{ol:["Stripe'ın ülkende çalıştığını kontrol et (Ülkende nasıl ödeme alırsın sayfası).","PeerCraft uygulamasını aç, Finans, Ödeme ayarları'na git.","Stripe hesabımı bağla'ya bas. Stripe tarayıcında açılır.","Stripe'a giriş yap ya da orada hesap aç. Parayı sana o ödediği için Stripe bilgilerini ve banka hesabını ister.","Uygulamaya dön ve Bağladım'a bas. Stripe bağlı yazısını görürsün."]},{note:"Stripe her kart ödemesinden bir ücret keser. Miktar ülkene ve alıcının kartına göre değişir. PeerCraft üstüne bir şey eklemez."},"Bunu Kanada'daki bir Stripe hesabıyla denedik. Para her zaman senin kendi Stripe hesabına gittiği için diğer Stripe ülkelerinde de aynı şekilde çalışması beklenir. Bağlanmazsa fikirler sayfasından bize yaz."]}},
+{id:"paypal",tab:"sell",t:{en:"Add PayPal",tr:"PayPal ekle"},d:{en:"Let buyers pay you with PayPal.",tr:"Alıcılar sana PayPal ile ödesin."},
+ b:{en:["Buyers can pay you with PayPal through your PayPal.me link. They pay first, then come back and place the order.",{h:"Steps"},{ol:["Open a PayPal account in your country (a business account is best for sales).","Create your PayPal.me link in PayPal.","In the PeerCraft app, under your shop's ways to get paid, type your PayPal.me name.","When an order arrives, check in PayPal that the money reached you before you ship."]},{note:"In some countries PayPal accounts can send money but not receive it, and PayPal.me is not offered everywhere. Before you rely on PayPal, check in your account that you can receive payments."},"PayPal keeps a fee from each payment you receive. See PayPal's fee page for your country."],
+    tr:["Alıcılar PayPal.me bağlantın üzerinden sana PayPal ile ödeyebilir. Önce öderler, sonra dönüp siparişi verirler.",{h:"Adımlar"},{ol:["Ülkende bir PayPal hesabı aç (satış için işletme hesabı daha iyi).","PayPal'da PayPal.me bağlantını oluştur.","PeerCraft uygulamasında dükkânının ödeme alma yolları bölümüne PayPal.me adını yaz.","Sipariş gelince kargolamadan önce paranın PayPal'a geldiğini kontrol et."]},{note:"Bazı ülkelerde PayPal hesabı para gönderebilir ama alamaz; PayPal.me de her ülkede yok. PayPal'a güvenmeden önce hesabında ödeme alabildiğini kontrol et."},"PayPal aldığın her ödemeden bir ücret keser. Ülkenin ücretleri için PayPal'ın ücret sayfasına bak."]}},
+{id:"other-ways",tab:"sell",t:{en:"When Stripe and PayPal don't work in your country",tr:"Ülkende Stripe ve PayPal çalışmıyorsa"},d:{en:"What you can do today, and what is not possible yet.",tr:"Bugün neler yapabilirsin, neler henüz mümkün değil."},
+ b:{en:["We want to be clear: if neither Stripe nor PayPal works where you live, card payments are harder. Here is what exists today.",{h:"A local company's payment link"},"The card field of your shop accepts any secure (https) payment link. If a licensed payment company in your country gives you a link that accepts foreign cards, buyers can pay you there. We have only looked closely at Türkiye so far (iyzico), and even there no real payment has been tested yet.",{h:"HOT (crypto)"},"HOT works in every country. The buyer needs a crypto wallet such as MetaMask, so most everyday buyers will not use it. HOT payments cannot be reversed.",{h:"Pickup and cash"},"Add a pickup place so buyers near you can collect the item and pay in person.",{note:"Tell us which payment company you use in your country on the ideas page. We check the most requested ones first and add them to this help center."}],
+    tr:["Açık konuşalım: yaşadığın yerde ne Stripe ne PayPal çalışıyorsa kartla ödeme almak daha zor. Bugün olanlar şunlar.",{h:"Yerel bir şirketin ödeme bağlantısı"},"Dükkânındaki kart alanı her güvenli (https) ödeme bağlantısını kabul eder. Ülkendeki lisanslı bir ödeme şirketi sana yabancı kartları kabul eden bir bağlantı veriyorsa alıcı oradan öder. Şimdiye kadar sadece Türkiye'yi (iyzico) yakından inceledik; orada da henüz gerçek bir ödeme denenmedi.",{h:"HOT (kripto)"},"HOT her ülkede çalışır. Alıcının MetaMask gibi bir kripto cüzdanı olması gerekir, bu yüzden çoğu alıcı kullanmaz. HOT ödemeleri geri alınamaz.",{h:"Gel-al ve elden ödeme"},"Yakınındaki alıcılar ürünü gelip alsın ve elden ödesin diye bir teslim yeri ekle.",{note:"Ülkende hangi ödeme şirketini kullandığını fikirler sayfasından bize yaz. En çok istenenleri önce inceleyip bu yardım merkezine ekliyoruz."}]}},
+{id:"turkey",tab:"sell",t:{en:"Selling from Türkiye",tr:"Türkiye'den satış"},d:{en:"Stripe and PayPal don't work in Türkiye. Card payment with iyzico is being tested.",tr:"Stripe ve PayPal Türkiye'de çalışmıyor. iyzico ile kartla ödeme deneniyor."},
+ b:{en:["Stripe does not support Türkiye and PayPal is not offered there. For sellers in Türkiye we are preparing card payment with iyzico, a licensed Turkish payment company: you make one iyzico payment link per price, and buyers go straight to the right link after placing the order.",{note:"No real iyzico payment from a foreign buyer has been tested yet. Until it is, think of this as a trial."},{link:["Open the Turkish guide","/turkiye/"]}],
+    tr:["Stripe Türkiye'yi desteklemiyor, PayPal da Türkiye'de yok. Türkiye'deki satıcılar için lisanslı bir Türk ödeme şirketi olan iyzico ile kartla ödemeyi hazırlıyoruz: her fiyat için bir iyzico ödeme bağlantısı yaparsın, alıcı siparişi verince doğrudan doğru bağlantıya gider.",{note:"Yabancı bir alıcıdan henüz gerçek bir iyzico ödemesi denenmedi. Denenene kadar bunu bir deneme olarak düşün."},{link:["Türkçe rehberi aç","/turkiye/"]}]}},
+{id:"fees",tab:"sell",t:{en:"What does selling cost?",tr:"Satış yapmak ne kadara mal olur?"},d:{en:"PeerCraft takes no commission. Payment companies keep their own fee.",tr:"PeerCraft komisyon almaz. Ödeme şirketleri kendi ücretini keser."},
+ b:{en:["PeerCraft takes no commission on your sales.","The payment company you use (Stripe, PayPal or another) keeps its own fee from each payment. That fee depends on your country, the buyer's card and the currency. Use Getting paid in your country to open the fee page for your country.",{link:["See PeerCraft pricing","/pricing/"]}],
+    tr:["PeerCraft satışlarından komisyon almaz.","Kullandığın ödeme şirketi (Stripe, PayPal ya da başka biri) her ödemeden kendi ücretini keser. Bu ücret ülkene, alıcının kartına ve para birimine göre değişir. Ülkenin ücret sayfasını açmak için Ülkende nasıl ödeme alırsın sayfasını kullan.",{link:["PeerCraft fiyatlarına bak","/pricing/"]}]}},
+{id:"start",tab:"sell",t:{en:"Opening your shop",tr:"Dükkânını açmak"},d:{en:"From installing the app to your first order.",tr:"Uygulamayı kurmaktan ilk siparişe kadar."},b:{en:[{ol:OLD.en.sell}],tr:[{ol:OLD.tr.sell}]}},
+{id:"how-to-buy",tab:"buy",big:1,t:{en:"How to buy",tr:"Nasıl satın alınır"},d:{en:"Finding an item, paying the seller and following your order.",tr:"Ürün bulmak, satıcıya ödemek ve siparişini takip etmek."},b:{en:[{ol:OLD.en.buy}],tr:[{ol:OLD.tr.buy}]}},
+{id:"pay",tab:"buy",t:{en:"Payments and protection",tr:"Ödeme ve güvence"},d:{en:"Where your money goes and who protects you.",tr:"Paran nereye gider, seni kim korur."},b:{en:[{ol:OLD.en.pay}],tr:[{ol:OLD.tr.pay}]}},
+{id:"problem",tab:"buy",t:{en:"If something goes wrong",tr:"Bir sorun olursa"},d:{en:"Talking to the seller and reporting a problem.",tr:"Satıcıyla konuşmak ve sorun bildirmek."},b:{en:[{ol:OLD.en.prob}],tr:[{ol:OLD.tr.prob}]}},
+{id:"privacy",tab:"buy",t:{en:"Your data",tr:"Verilerin"},d:{en:"What is stored, and where.",tr:"Ne saklanır, nerede saklanır."},b:{en:[{ol:OLD.en.priv},{link:["Terms of use","/terms/"]},{link:["Privacy","/privacy/"]}],tr:[{ol:OLD.tr.priv},{link:["Kullanım şartları","/terms/"]},{link:["Gizlilik","/privacy/"]}]}}
+];
+// Country answers
+const C={
+en:{
+ vOk:"Good news: buyers can pay you by card with Stripe in {c}.",
+ vPp:"Buyers can pay you with PayPal. Card payment through Stripe is not available in {c}.",
+ vLim:"Stripe is only partly available in {c}. PayPal is the safer choice for now.",
+ vTr:"Stripe and PayPal don't work in {c}. We are testing card payment with iyzico, but it is not confirmed yet.",
+ vNo:"Stripe and PayPal don't work in {c} yet. Card payments are not available for shops in {c} today. You can still sell with HOT or local pickup.",
+ stripe:"Card payment with Stripe",paypal:"PayPal",localCo:"Local payment company",hot:"HOT (crypto)",pickup:"Pickup and cash",
+ sOk:"Buyers pay the exact total by card on a Stripe page. The money goes into your own Stripe account.",
+ sNo:"Stripe does not support businesses in {c}.",
+ sext:"In {c}, Stripe works only through a partner (Stripe calls it its extended network). We have not tested connecting such an account to PeerCraft.",
+ sinvite:"In India, Stripe is by invitation only and only for registered businesses. Individuals cannot sign up.",
+ spreview:"Stripe is in preview in Indonesia. You may not be able to open an account yet.",
+ pOk:"PayPal is offered in {c}. Check in your account that you can receive payments, not only send them.",
+ pNo:"PayPal is not offered in {c}.",
+ lTr:"iyzico, a licensed Turkish company, gives individuals payment links that accept foreign cards. Being tested with PeerCraft.",
+ lAny:"Possible if a licensed company in {c} gives you a payment link that accepts foreign cards. We have not checked any company for {c} yet.",
+ hotT:"Works in every country. Buyers need a crypto wallet, so few everyday buyers use it. Payments cannot be reversed.",
+ pickT:"Buyers near you collect the item and pay in person.",
+ steps:"What to do",
+ stOk:["Open a Stripe account for {c} (or use the one you have).","In the PeerCraft app go to Finances, Payment settings and press Connect my Stripe.","Optional: add your PayPal.me name too, so buyers have a second choice."],
+ stPp:["Open a PayPal account in {c}, preferably a business account.","Make sure the account can receive payments, then create your PayPal.me link.","Type your PayPal.me name in your shop's ways to get paid in the PeerCraft app."],
+ stNo:["Add HOT and, if you can, a pickup place in your shop's ways to get paid.","If a licensed payment company in {c} gives you a link that accepts foreign cards, paste it in the card field.","Tell us which company you use on the ideas page, so we can check it and add it here."],
+ fee0:"PeerCraft takes no commission. The payment company keeps its own fee from each sale:",
+ feeS:"Stripe fees",feeP:"PayPal fees",feeNone:"There is no Stripe or PayPal fee page for {c}, because neither works there.",
+ guide:"Read the full guide for {c}",ideas:"Tell us on the ideas page"},
+tr:{
+ vOk:"{c}: güzel haber, alıcılar sana Stripe ile kartla ödeyebilir.",
+ vPp:"{c}: alıcılar sana PayPal ile ödeyebilir. Stripe ile kartla ödeme bu ülkede yok.",
+ vLim:"{c}: Stripe bu ülkede sadece kısmen var. Şimdilik PayPal daha güvenli seçim.",
+ vTr:"{c}: Stripe ve PayPal bu ülkede çalışmıyor. iyzico ile kartla ödemeyi deniyoruz ama henüz kesinleşmedi.",
+ vNo:"{c}: Stripe ve PayPal bu ülkede henüz çalışmıyor. Bugün bu ülkedeki dükkânlar kartla ödeme alamıyor. Yine de HOT ya da gel-al ile satış yapabilirsin.",
+ stripe:"Stripe ile kartla ödeme",paypal:"PayPal",localCo:"Yerel ödeme şirketi",hot:"HOT (kripto)",pickup:"Gel-al ve elden ödeme",
+ sOk:"Alıcı tam tutarı Stripe sayfasında kartla öder. Para senin kendi Stripe hesabına gider.",
+ sNo:"Stripe bu ülkedeki işletmeleri desteklemiyor.",
+ sext:"Bu ülkede Stripe sadece bir ortak şirket üzerinden çalışıyor (Stripe buna genişletilmiş ağ diyor). Böyle bir hesabın PeerCraft'a bağlanmasını denemedik.",
+ sinvite:"Hindistan'da Stripe sadece davetle ve sadece kayıtlı işletmelere açık. Bireyler hesap açamıyor.",
+ spreview:"Stripe Endonezya'da ön izleme aşamasında. Henüz hesap açamayabilirsin.",
+ pOk:"PayPal bu ülkede var. Hesabının sadece para göndermediğini, ödeme de alabildiğini kontrol et.",
+ pNo:"PayPal bu ülkede yok.",
+ lTr:"Lisanslı bir Türk şirketi olan iyzico, bireylere yabancı kart kabul eden ödeme bağlantıları veriyor. PeerCraft ile deneniyor.",
+ lAny:"Bu ülkedeki lisanslı bir şirket sana yabancı kart kabul eden bir ödeme bağlantısı veriyorsa olabilir. Bu ülke için henüz hiçbir şirketi incelemedik.",
+ hotT:"Her ülkede çalışır. Alıcının kripto cüzdanı olması gerekir, bu yüzden çoğu alıcı kullanmaz. Ödemeler geri alınamaz.",
+ pickT:"Yakınındaki alıcılar ürünü gelip alır ve elden öder.",
+ steps:"Ne yapmalısın",
+ stOk:["Bu ülkede bir Stripe hesabı aç (ya da var olanı kullan).","PeerCraft uygulamasında Finans, Ödeme ayarları'na git ve Stripe hesabımı bağla'ya bas.","İstersen PayPal.me adını da ekle; alıcının ikinci bir seçeneği olur."],
+ stPp:["Bu ülkede bir PayPal hesabı aç, tercihen işletme hesabı.","Hesabın ödeme alabildiğinden emin ol, sonra PayPal.me bağlantını oluştur.","PeerCraft uygulamasında dükkânının ödeme alma yollarına PayPal.me adını yaz."],
+ stNo:["Dükkânının ödeme alma yollarına HOT'u ve mümkünse bir teslim yeri ekle.","Bu ülkedeki lisanslı bir ödeme şirketi sana yabancı kart kabul eden bir bağlantı veriyorsa onu kart alanına yapıştır.","Hangi şirketi kullandığını fikirler sayfasından bize yaz; inceleyip buraya ekleyelim."],
+ fee0:"PeerCraft komisyon almaz. Ödeme şirketi her satıştan kendi ücretini keser:",
+ feeS:"Stripe ücretleri",feeP:"PayPal ücretleri",feeNone:"Bu ülke için Stripe veya PayPal ücret sayfası yok, çünkü ikisi de burada çalışmıyor.",
+ guide:"Tam rehberi oku ({c})",ideas:"Fikirler sayfasından bize yaz"}};
+let L="en";
+const $=id=>document.getElementById(id);
+const el=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e};
+const u=k=>(U[L]||U.en)[k];
+const tl=o=>o[L]||o.en;
+const fill=(s,c)=>s.split("{c}").join(c);
+let names;
+const cname=cc=>{try{return names.of(cc)||cc}catch{return cc}};
+function stripeFeeUrl(cc){return cc==="US"?"https://stripe.com/pricing":"https://stripe.com/"+cc.toLowerCase()+"/pricing"}
+function paypalFeeUrl(cc){return "https://www.paypal.com/"+(cc==="GB"?"uk":cc.toLowerCase())+"/business/paypal-business-fees"}
+function country(cc,box){
+  const P=window.PC_PAY,t=C[L]||C.en,c=cname(cc);
+  const sOk=P.stripe.includes(cc),sLim=P.stripeLimited[cc],pOk=P.paypal.includes(cc),guide=P.guides[cc];
+  box.replaceChildren();
+  let v,vc;
+  if(sOk){v=t.vOk;vc="v-ok"}else if(sLim&&pOk){v=t.vLim;vc="v-warn"}else if(pOk){v=t.vPp;vc="v-warn"}else if(guide){v=t.vTr;vc="v-warn"}else{v=t.vNo;vc="v-no"}
+  box.append(el("div","verdict "+vc,fill(v,c)));
+  const opt=(name,pill,pc,text)=>{const o=el("div","opt"),top=el("div","top");top.append(el("b",null,name),el("span","pill "+pc,pill));o.append(top,el("p",null,text));box.append(o);return o};
+  opt(t.stripe,sOk?u("ok"):sLim?u("lim"):u("no"),sOk?"p-ok":sLim?"p-warn":"p-no",fill(sOk?t.sOk:sLim?t["s"+sLim]:t.sNo,c));
+  opt(t.paypal,pOk?u("avail"):u("no"),pOk?"p-ok":"p-no",fill(pOk?t.pOk:t.pNo,c));
+  if(!sOk){const o=opt(t.localCo,guide?u("test"):u("maybe"),"p-warn",fill(guide?t.lTr:t.lAny,c));
+    if(guide){const p=el("p"),a=el("a",null,fill(t.guide,c));a.href=guide;p.append(a);o.append(p)}}
+  opt(t.hot,u("always"),"p-ok",t.hotT);
+  opt(t.pickup,u("local"),"p-ok",t.pickT);
+  box.append(el("h3",null,t.steps));
+  const ol=el("ol");(sOk?t.stOk:pOk?t.stPp:t.stNo).forEach(s=>ol.append(el("li",null,fill(s,c))));box.append(ol);
+  box.append(el("h3",null,u("feesP")));
+  if(sOk||pOk){box.append(el("p",null,t.fee0));const ul=el("ul");
+    const li=(txt,href)=>{const l=el("li"),a=el("a",null,txt);a.href=href;a.target="_blank";a.rel="noopener";l.append(a);ul.append(l)};
+    if(sOk)li(t.feeS+" ("+c+")",stripeFeeUrl(cc));if(pOk)li(t.feeP+" ("+c+")",paypalFeeUrl(cc));box.append(ul)}
+  else box.append(el("p",null,fill(t.feeNone,c)));
+  const s=el("p","src",u("src").replace("{d}",new Date(P.checked+"T12:00:00").toLocaleDateString(L,{day:"numeric",month:"long",year:"numeric"})));
+  const a=el("a",null," "+t.ideas);a.href="/ideas/";s.append(a);box.append(s);
+}
+function guessCC(){const all=window.PC_PAY.all;for(const lg of navigator.languages||[navigator.language]){const m=/-([A-Z]{2})$/i.exec(lg||"");if(m&&all.includes(m[1].toUpperCase()))return m[1].toUpperCase()}return ""}
+function countryTool(art,cc){
+  const P=window.PC_PAY,w=el("div","picker"),lab=el("label",null,u("pick")),sel=el("select");
+  sel.id="cc";lab.htmlFor="cc";
+  const o0=el("option",null,u("choose"));o0.value="";sel.append(o0);
+  P.all.map(x=>[x,cname(x)]).sort((a,b)=>a[1].localeCompare(b[1],L)).forEach(([x,n])=>{const o=el("option",null,n);o.value=x;sel.append(o)});
+  w.append(lab,sel);art.append(w);const box=el("div");art.append(box);
+  const pick=cc||guessCC();
+  if(pick){sel.value=pick;country(pick,box)}
+  sel.addEventListener("change",()=>{if(sel.value){history.replaceState(null,"","#get-paid/"+sel.value);country(sel.value,box)}else box.replaceChildren()});
+}
+function block(art,b){
+  if(typeof b==="string")return art.append(el("p",null,b));
+  if(b.h)return art.append(el("h3",null,b.h));
+  if(b.ol||b.ul){const l=el(b.ol?"ol":"ul");(b.ol||b.ul).forEach(x=>l.append(el("li",null,x)));return art.append(l)}
+  if(b.note){const n=el("div","note");n.append(el("i",null,"i"),el("div",null,b.note));return art.append(n)}
+  if(b.link){const p=el("p"),a=el("a",null,b.link[0]);a.href=b.link[1];p.append(a);return art.append(p)}
+}
+function cards(list){const g=el("div","grid");list.forEach(x=>{const a=el("a","card"+(x.big?" big":""));a.href="#"+x.id;a.append(el("b",null,tl(x.t)),el("span",null,tl(x.d)));g.append(a)});return g}
+function crumbs(parts){const c=$("crumbs");c.replaceChildren();parts.forEach((p,i)=>{if(i)c.append(el("span","sep","›"));if(p[1]){const a=el("a",null,p[0]);a.href=p[1];c.append(a)}else c.append(el("span",null,p[0]))})}
+function side(tab,cur){const s=$("side");s.replaceChildren(el("b",null,u("topics")));A.filter(x=>x.tab===tab).forEach(x=>{const a=el("a",x.id===cur?"on":"",tl(x.t));a.href="#"+x.id;s.append(a)})}
+function tabs(tab){document.querySelectorAll("#tabs a").forEach(a=>{a.textContent=u(a.dataset.tab);a.classList.toggle("on",a.dataset.tab===tab)})}
+function route(){
+  const h=decodeURIComponent(location.hash.slice(1)),art=$("art");art.replaceChildren();
+  const [id,arg]=h.split("/");
+  const a=A.find(x=>x.id===id);
+  if(a){tabs(a.tab);side(a.tab,a.id);crumbs([[u("home"),"#"],[u(a.tab),"#"+a.tab],[tl(a.t)]]);
+    art.append(el("h2",null,tl(a.t)));tl(a.b).forEach(b=>b.tool==="country"?countryTool(art,(arg||"").toUpperCase()):block(art,b));
+    const rel=A.filter(x=>x.tab===a.tab&&x.id!==a.id);const m=el("div","more");m.append(el("h3",null,u("related")),cards(rel));art.append(m);
+    document.title=tl(a.t)+" · PeerCraft";return}
+  if(id==="sell"||id==="buy"){tabs(id);side(id,"");crumbs([[u("home"),"#"],[u(id)]]);art.append(el("h2",null,u(id)),cards(A.filter(x=>x.tab===id)));document.title=u(id)+" · PeerCraft";return}
+  if(id==="search"){const q=(arg||"").toLowerCase().trim();tabs("");side("sell","");crumbs([[u("home"),"#"],[u("results")]]);art.append(el("h2",null,u("results")));
+    const words=q.split(/\s+/).filter(Boolean);
+    const hits=A.filter(x=>{const txt=(tl(x.t)+" "+tl(x.d)+" "+JSON.stringify(tl(x.b))).toLocaleLowerCase(L);return words.every(w=>txt.includes(w))});
+    const r=el("div","res");hits.forEach(x=>{const l=el("a");l.href="#"+x.id;l.append(el("b",null,tl(x.t)),el("span",null,tl(x.d)));r.append(l)});
+    if(!hits.length){const p=el("p",null,u("none")+" ");const l=el("a",null,"/ideas/");l.href="/ideas/";p.append(l);r.append(p)}art.append(r);return}
+  // home
+  tabs("");side("sell","");crumbs([[u("home")]]);
+  art.append(el("h2",null,u("popular")),cards(A.filter(x=>x.tab==="sell").slice(0,4)),el("h2",null,u("popB")),cards(A.filter(x=>x.tab==="buy").slice(0,3)));
+  document.title=u("title")+" · PeerCraft";
+}
+function set(l){L=U[l]?l:"en";document.documentElement.lang=L;
+  try{names=new Intl.DisplayNames([L],{type:"region"})}catch{names={of:x=>x}}
+  $("hTitle").textContent=u("title");$("hLead").textContent=u("lead");$("q").placeholder=u("q");$("q").setAttribute("aria-label",u("q"));route()}
+// Old one-page anchors keep working.
+const OLDA={prob:"problem",priv:"privacy",sellers:"start"};
+if(OLDA[location.hash.slice(1)])history.replaceState(null,"","#"+OLDA[location.hash.slice(1)]);
+$("sform").addEventListener("submit",e=>{e.preventDefault();const q=$("q").value.trim();if(q)location.hash="search/"+encodeURIComponent(q)});
+window.addEventListener("hashchange",()=>{route();window.scrollTo({top:document.querySelector(".tabs").offsetTop,behavior:"smooth"})});
 pcHeader(document.getElementById("pchead"),"",set);
 </script>
 <script src="/founders.js" defer></script>
