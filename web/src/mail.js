@@ -23,6 +23,7 @@ const TXT = {
   en: {
     buySubj: "Your PeerCraft order: {t}", buyHi: "Thank you for your order!",
     buyBody: "You ordered <b>{t}</b>{q}. The seller has your order and will confirm your payment. Follow your order here, and keep this e-mail: the link is the only key to your order.",
+    buyIyzi: "The seller will put a secure iyzico card payment link for the exact total on your order page, usually within a day.",
     buyBtn: "See my order", buyFoot: "The payment went straight to the seller. Questions about your order? Reply to the seller from the order page.",
     selSubj: "New order: {t}", selBody: "You have a new order for <b>{t}</b>{q} on peer-craft.com. Open the PeerCraft app to see the buyer's details and confirm the payment.",
     selStop: "Don't want these e-mails? Stop them", verSubj: "Confirm your e-mail for PeerCraft orders",
@@ -32,6 +33,7 @@ const TXT = {
   tr: {
     buySubj: "PeerCraft siparişin: {t}", buyHi: "Siparişin için teşekkürler!",
     buyBody: "<b>{t}</b>{q} sipariş ettin. Satıcı siparişini aldı ve ödemeni onaylayacak. Siparişini buradan takip edebilirsin. Bu e-postayı sakla: bu bağlantı siparişinin tek anahtarı.",
+    buyIyzi: "Satıcı tam tutar için güvenli bir iyzico kart ödeme linkini sipariş sayfana koyacak, genelde bir gün içinde.",
     buyBtn: "Siparişimi gör", buyFoot: "Ödeme doğrudan satıcıya gitti. Siparişinle ilgili sorun varsa sipariş sayfasından satıcıya yazabilirsin.",
     selSubj: "Yeni sipariş: {t}", selBody: "peer-craft.com'dan <b>{t}</b>{q} için yeni bir siparişin var. Alıcının bilgilerini görmek ve ödemeyi onaylamak için PeerCraft uygulamasını aç.",
     selStop: "Bu e-postaları istemiyor musun? Durdur", verSubj: "PeerCraft sipariş e-postalarını onayla",
@@ -116,8 +118,10 @@ export async function orderMails(env, origin, input, product, lang) {
   const jobs = [];
   if (EMAIL.test(input.email || "") && /^[0-9a-f]{32,128}$/.test(input.code || "")) {
     const T = tx(lang);
+    // iyzico shops (sellers in Türkiye): the payment link comes later, on the order page.
+    const iyzi = input.method === "card" && String(p.store?.card_link || "").startsWith("https://peer-craft.com/pay/iyzico");
     jobs.push(send(env, input.email, fillT(T.buySubj, { t: title }), page(T.buySubj,
-      `<p style="font-size:18px;font-weight:700;margin-top:0">${T.buyHi}</p><p>${fillT(T.buyBody, { t: esc(title), q: esc(qty) })}</p>${button(`${origin}/shop/#/order/${input.code}`, T.buyBtn)}<p style="color:#666;font-size:13px">${T.buyFoot}</p>`)));
+      `<p style="font-size:18px;font-weight:700;margin-top:0">${T.buyHi}</p><p>${fillT(T.buyBody, { t: esc(title), q: esc(qty) })}</p>${iyzi ? `<p>🔒 ${T.buyIyzi}</p>` : ""}${button(`${origin}/shop/#/order/${input.code}`, T.buyBtn)}<p style="color:#666;font-size:13px">${T.buyFoot}</p>`)));
   }
   const store = p.store && p.store.id;
   const rec = store ? await env.MEMBERS.get("notify:" + store, { type: "json" }) : null;

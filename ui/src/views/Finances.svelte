@@ -4,6 +4,7 @@
   import type { Api, Item, Order, OrderMarks, Product, Store } from "../lib/api";
   import { isHotOrder, item, isPhysical, methodKey, NO_MARKS, orderCents, sameHash } from "../lib/api";
   import { fill, t } from "../lib/i18n";
+  import { isIyziLink } from "../lib/iyzico";
 
   let { api, part = "account", go = () => {} }: { api: Api; part?: "account" | "statements"; go?: (v: "fin-pay" | "fin-statements") => void } = $props();
   let storeV = $state<Store | null>(null);
@@ -31,7 +32,7 @@
   let years = $derived([...new Set([new Date().getFullYear(), ...rows.map(r => new Date(r.order.time).getFullYear())])].sort().reverse());
   let expand = $state(false);
   let curDefault = $derived(storeV?.currency || "USD");
-  let payWays = $derived([storeV?.card_link && $t("mCard"), storeV?.paypal_me && "PayPal", storeV?.pickup && $t("mCash"), storeV?.wallet_address && "HOT"].filter(Boolean).join(" · "));
+  let payWays = $derived([storeV?.card_link && $t(isIyziLink(storeV.card_link) ? "mCardIyzi" : "mCard"), storeV?.paypal_me && "PayPal", storeV?.pickup && $t("mCash"), storeV?.wallet_address && "HOT"].filter(Boolean).join(" · "));
   let allCur = $derived.by(() => {
     const m = new Map<string, { done: number; open: number }>();
     for (const r of rows) { const p = parts(r); const a = m.get(p.cur) ?? { done: 0, open: 0 }; if (r.done) a.done += p.total; else a.open += p.total; m.set(p.cur, a); }
