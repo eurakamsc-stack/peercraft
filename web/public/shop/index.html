@@ -916,11 +916,11 @@ async function setupTranslate(p) {
   } catch {}
 }
 for (const [k, v] of Object.entries({
-  en: {placeIyzi: 'Place order', stepIyzi: '1. Payment', cardIyzi: 'Card (Visa, Mastercard) · secure iyzico page', iyziAfter: 'After you place the order, the seller sends you a secure iyzico card payment link for exactly {n}. You will find it on your order page, usually within a day. iyzico is a payment company licensed by the Central Bank of the Republic of Türkiye.', protIyzi: 'You pay on iyzico\'s own page: PeerCraft and the seller never see your card number. Your card\'s bank may add a small foreign-currency fee.', iyziWait: 'The seller will put a secure iyzico card payment link for {n} here, usually within a day. Keep this page\'s link and come back.', iyziPay: 'Pay {n} by card', iyziSafe: 'Opens iyzico, a payment company licensed by the Central Bank of the Republic of Türkiye. The seller confirms your payment and ships.'},
-  tr: {placeIyzi: 'Siparişi ver', stepIyzi: '1. Ödeme', cardIyzi: 'Kart (Visa, Mastercard) · güvenli iyzico sayfası', iyziAfter: 'Siparişi verdikten sonra satıcı sana tam {n} tutarında güvenli bir iyzico kart ödeme linki gönderir. Linki sipariş sayfanda bulursun, genelde bir gün içinde. iyzico, Türkiye Cumhuriyet Merkez Bankası lisanslı bir ödeme kuruluşudur.', protIyzi: 'iyzico\'nun kendi sayfasında ödersin: PeerCraft da satıcı da kart numaranı görmez.', iyziWait: 'Satıcı {n} için güvenli bir iyzico kart ödeme linkini buraya koyacak, genelde bir gün içinde. Bu sayfanın bağlantısını sakla ve geri gel.', iyziPay: '{n} kartla öde', iyziSafe: 'Türkiye Cumhuriyet Merkez Bankası lisanslı ödeme kuruluşu iyzico açılır. Satıcı ödemeni onaylar ve kargolar.'},
-  fr: {placeIyzi: 'Passer la commande', stepIyzi: '1. Paiement', cardIyzi: 'Carte (Visa, Mastercard) · page sécurisée iyzico', iyziAfter: 'Après la commande, le vendeur vous envoie un lien de paiement par carte iyzico sécurisé pour exactement {n}. Vous le trouverez sur la page de votre commande, en général dans la journée. iyzico est une société de paiement agréée par la Banque centrale de la République de Turquie.', protIyzi: 'Vous payez sur la page d\'iyzico : ni PeerCraft ni le vendeur ne voient votre numéro de carte. Votre banque peut ajouter de petits frais de change.', iyziWait: 'Le vendeur mettra ici un lien de paiement par carte iyzico sécurisé pour {n}, en général dans la journée. Gardez le lien de cette page et revenez.', iyziPay: 'Payer {n} par carte', iyziSafe: 'Ouvre iyzico, société de paiement agréée par la Banque centrale de la République de Turquie. Le vendeur confirme votre paiement et expédie.'},
-  de: {placeIyzi: 'Bestellung aufgeben', stepIyzi: '1. Zahlung', cardIyzi: 'Karte (Visa, Mastercard) · sichere iyzico-Seite', iyziAfter: 'Nach der Bestellung schickt dir der Verkäufer einen sicheren iyzico-Kartenzahlungslink über genau {n}. Du findest ihn auf deiner Bestellseite, meist innerhalb eines Tages. iyzico ist ein von der Zentralbank der Republik Türkei zugelassenes Zahlungsunternehmen.', protIyzi: 'Du zahlst auf iyzicos eigener Seite: Weder PeerCraft noch der Verkäufer sehen deine Kartennummer. Deine Bank kann eine kleine Fremdwährungsgebühr berechnen.', iyziWait: 'Der Verkäufer stellt hier einen sicheren iyzico-Kartenzahlungslink über {n} ein, meist innerhalb eines Tages. Bewahre den Link dieser Seite auf und komm zurück.', iyziPay: '{n} mit Karte zahlen', iyziSafe: 'Öffnet iyzico, ein von der Zentralbank der Republik Türkei zugelassenes Zahlungsunternehmen. Der Verkäufer bestätigt deine Zahlung und versendet.'},
-  es: {placeIyzi: 'Hacer el pedido', stepIyzi: '1. Pago', cardIyzi: 'Tarjeta (Visa, Mastercard) · página segura de iyzico', iyziAfter: 'Tras hacer el pedido, el vendedor te envía un enlace seguro de pago con tarjeta de iyzico por exactamente {n}. Lo encontrarás en la página de tu pedido, normalmente en un día. iyzico es una empresa de pagos autorizada por el Banco Central de la República de Turquía.', protIyzi: 'Pagas en la propia página de iyzico: ni PeerCraft ni el vendedor ven el número de tu tarjeta. Tu banco puede cobrar una pequeña comisión por cambio de divisa.', iyziWait: 'El vendedor pondrá aquí un enlace seguro de pago con tarjeta de iyzico por {n}, normalmente en un día. Guarda el enlace de esta página y vuelve.', iyziPay: 'Pagar {n} con tarjeta', iyziSafe: 'Abre iyzico, empresa de pagos autorizada por el Banco Central de la República de Turquía. El vendedor confirma tu pago y envía.'},
+  en: {placeIyziNow: "Place order and pay by card", iyziNow: "After you place the order you go straight to iyzico's secure page to pay {n} by card. iyzico is a payment company licensed by the Central Bank of the Republic of Türkiye.", iyziDone: "Already paid? The seller sees your payment in iyzico (with your name), marks the order as paid and ships.", placeIyzi: 'Place order', stepIyzi: '1. Payment', cardIyzi: 'Card (Visa, Mastercard) · secure iyzico page', iyziAfter: 'After you place the order, the seller sends you a secure iyzico card payment link for exactly {n}. You will find it on your order page, usually within a day. iyzico is a payment company licensed by the Central Bank of the Republic of Türkiye.', protIyzi: 'You pay on iyzico\'s own page: PeerCraft and the seller never see your card number. Your card\'s bank may add a small foreign-currency fee.', iyziWait: 'The seller will put a secure iyzico card payment link for {n} here, usually within a day. Keep this page\'s link and come back.', iyziPay: 'Pay {n} by card', iyziSafe: 'Opens iyzico, a payment company licensed by the Central Bank of the Republic of Türkiye. The seller confirms your payment and ships.'},
+  tr: {placeIyziNow: "Siparişi ver ve kartla öde", iyziNow: "Siparişi verince doğrudan iyzico'nun güvenli sayfasına gidip {n} tutarını kartla ödersin. iyzico, Türkiye Cumhuriyet Merkez Bankası lisanslı bir ödeme kuruluşudur.", iyziDone: "Ödedin mi? Satıcı ödemeni iyzico'da adınla görür, siparişi ödendi olarak işaretler ve kargolar.", placeIyzi: 'Siparişi ver', stepIyzi: '1. Ödeme', cardIyzi: 'Kart (Visa, Mastercard) · güvenli iyzico sayfası', iyziAfter: 'Siparişi verdikten sonra satıcı sana tam {n} tutarında güvenli bir iyzico kart ödeme linki gönderir. Linki sipariş sayfanda bulursun, genelde bir gün içinde. iyzico, Türkiye Cumhuriyet Merkez Bankası lisanslı bir ödeme kuruluşudur.', protIyzi: 'iyzico\'nun kendi sayfasında ödersin: PeerCraft da satıcı da kart numaranı görmez.', iyziWait: 'Satıcı {n} için güvenli bir iyzico kart ödeme linkini buraya koyacak, genelde bir gün içinde. Bu sayfanın bağlantısını sakla ve geri gel.', iyziPay: '{n} kartla öde', iyziSafe: 'Türkiye Cumhuriyet Merkez Bankası lisanslı ödeme kuruluşu iyzico açılır. Satıcı ödemeni onaylar ve kargolar.'},
+  fr: {placeIyziNow: "Commander et payer par carte", iyziNow: "Après la commande, vous allez directement sur la page sécurisée d'iyzico pour payer {n} par carte. iyzico est une société de paiement agréée par la Banque centrale de la République de Turquie.", iyziDone: "Déjà payé ? Le vendeur voit votre paiement dans iyzico (avec votre nom), marque la commande comme payée et expédie.", placeIyzi: 'Passer la commande', stepIyzi: '1. Paiement', cardIyzi: 'Carte (Visa, Mastercard) · page sécurisée iyzico', iyziAfter: 'Après la commande, le vendeur vous envoie un lien de paiement par carte iyzico sécurisé pour exactement {n}. Vous le trouverez sur la page de votre commande, en général dans la journée. iyzico est une société de paiement agréée par la Banque centrale de la République de Turquie.', protIyzi: 'Vous payez sur la page d\'iyzico : ni PeerCraft ni le vendeur ne voient votre numéro de carte. Votre banque peut ajouter de petits frais de change.', iyziWait: 'Le vendeur mettra ici un lien de paiement par carte iyzico sécurisé pour {n}, en général dans la journée. Gardez le lien de cette page et revenez.', iyziPay: 'Payer {n} par carte', iyziSafe: 'Ouvre iyzico, société de paiement agréée par la Banque centrale de la République de Turquie. Le vendeur confirme votre paiement et expédie.'},
+  de: {placeIyziNow: "Bestellen und mit Karte zahlen", iyziNow: "Nach der Bestellung gehst du direkt auf die sichere Seite von iyzico und zahlst {n} mit Karte. iyzico ist ein von der Zentralbank der Republik Türkei zugelassenes Zahlungsunternehmen.", iyziDone: "Schon bezahlt? Der Verkäufer sieht deine Zahlung bei iyzico (mit deinem Namen), markiert die Bestellung als bezahlt und versendet.", placeIyzi: 'Bestellung aufgeben', stepIyzi: '1. Zahlung', cardIyzi: 'Karte (Visa, Mastercard) · sichere iyzico-Seite', iyziAfter: 'Nach der Bestellung schickt dir der Verkäufer einen sicheren iyzico-Kartenzahlungslink über genau {n}. Du findest ihn auf deiner Bestellseite, meist innerhalb eines Tages. iyzico ist ein von der Zentralbank der Republik Türkei zugelassenes Zahlungsunternehmen.', protIyzi: 'Du zahlst auf iyzicos eigener Seite: Weder PeerCraft noch der Verkäufer sehen deine Kartennummer. Deine Bank kann eine kleine Fremdwährungsgebühr berechnen.', iyziWait: 'Der Verkäufer stellt hier einen sicheren iyzico-Kartenzahlungslink über {n} ein, meist innerhalb eines Tages. Bewahre den Link dieser Seite auf und komm zurück.', iyziPay: '{n} mit Karte zahlen', iyziSafe: 'Öffnet iyzico, ein von der Zentralbank der Republik Türkei zugelassenes Zahlungsunternehmen. Der Verkäufer bestätigt deine Zahlung und versendet.'},
+  es: {placeIyziNow: "Hacer el pedido y pagar con tarjeta", iyziNow: "Tras hacer el pedido vas directamente a la página segura de iyzico para pagar {n} con tarjeta. iyzico es una empresa de pagos autorizada por el Banco Central de la República de Turquía.", iyziDone: "¿Ya pagaste? El vendedor ve tu pago en iyzico (con tu nombre), marca el pedido como pagado y lo envía.", placeIyzi: 'Hacer el pedido', stepIyzi: '1. Pago', cardIyzi: 'Tarjeta (Visa, Mastercard) · página segura de iyzico', iyziAfter: 'Tras hacer el pedido, el vendedor te envía un enlace seguro de pago con tarjeta de iyzico por exactamente {n}. Lo encontrarás en la página de tu pedido, normalmente en un día. iyzico es una empresa de pagos autorizada por el Banco Central de la República de Turquía.', protIyzi: 'Pagas en la propia página de iyzico: ni PeerCraft ni el vendedor ven el número de tu tarjeta. Tu banco puede cobrar una pequeña comisión por cambio de divisa.', iyziWait: 'El vendedor pondrá aquí un enlace seguro de pago con tarjeta de iyzico por {n}, normalmente en un día. Guarda el enlace de esta página y vuelve.', iyziPay: 'Pagar {n} con tarjeta', iyziSafe: 'Abre iyzico, empresa de pagos autorizada por el Banco Central de la República de Turquía. El vendedor confirma tu pago y envía.'},
 })) if (T[k]) Object.assign(T[k], v);
 const t = () => Object.assign({}, T.en, T[lang]);
 const $ = s => document.querySelector(s);
@@ -1535,6 +1535,9 @@ const iyziShop = st => !!st && String(st.card_link || '').startsWith('https://pe
 const iyziUrl = u => { try { const x = new URL(String(u).trim()), h = x.hostname.toLowerCase();
   return x.protocol === 'https:' && !x.username && !x.password && !x.port && (h === 'iyzi.link' || h.endsWith('.iyzi.link') || h === 'iyzico.com' || h.endsWith('.iyzico.com') || h.endsWith('.iyzipay.com')); } catch { return false; } };
 const iyziBy = st => { try { const o = JSON.parse(st.more || '{}'); return Array.isArray(o.by) ? o.by : []; } catch { return []; } };
+// Ready links: one reusable iyzico link per amount, kept in the shop's "more" text as {links: {cents: url}}.
+// When the total has one, the buyer goes straight to it after placing the order.
+const iyziReady = (st, total) => { try { const l = (JSON.parse(st.more || '{}').links) || {}, u = l[String(PcPrice.cents(String(total)))]; return typeof u === 'string' && iyziUrl(u) ? u.trim() : ''; } catch { return ''; } };
 const stripeGone = st => sitePay(st.card_link) && !!state.sconn && state.sconn[st.id] === false;
 const webMethods = p => (p.store.methods || []).filter(m => (m === 'card' && p.store.card_link) || (m === 'paypal' && p.store.paypal_me) || (m === 'cash' && p.store.pickup && p.kind === 'physical'));
 function buyArea(p) {
@@ -1685,9 +1688,10 @@ function wireCheckout(p) {
     const auto = m === 'card' && state.sconn && state.sconn[p.store.id] === true;
     const iz = m === 'card' && iyziShop(p.store);
     setAmt($('#payStep'), m !== 'paypal' && !auto && !sitePay(p.store.card_link) && !iz, total, cur);
-    setAuto($('#payStep'), auto || iz || (m === 'card' && sitePay(p.store.card_link)), $('#noteLbl'), f.note, iz ? t().iyziAfter.replace('{n}', money(total, cur)) : '');
+    const rl = iz ? iyziReady(p.store, total) : ''; f.dataset.iyzi = rl;
+    setAuto($('#payStep'), auto || iz || (m === 'card' && sitePay(p.store.card_link)), $('#noteLbl'), f.note, iz ? (rl ? t().iyziNow : t().iyziAfter).replace('{n}', money(total, cur)) : '');
     if (auto && pb && !pb.disabled) pb.textContent = t().placePay;
-    if (iz && pb && !pb.disabled) pb.textContent = t().placeIyzi;
+    if (iz && pb && !pb.disabled) pb.textContent = rl ? t().placeIyziNow : t().placeIyzi;
     { const h = $('#payStep h3'); if (h) h.textContent = iz ? t().stepIyzi : t().step1; }
     $('#payProt').textContent = m === 'paypal' ? t().protPaypal : iz ? t().protIyzi : t().protCard;
     return qty;
@@ -1754,6 +1758,7 @@ function wireCheckout(p) {
       const method = f.querySelector('[name=m]:checked').value;
       saveOrder({code, title: p.title, at: Date.now(), store: p.store.id, basket: 'w' + code.slice(0, 16)});
       if (method === 'card' && state.sconn && state.sconn[p.store.id]) { btn.textContent = t().toPay; if (await goPay([code])) return; }
+      if (method === 'card' && iyziShop(p.store) && f.dataset.iyzi) { btn.textContent = t().toPay; return iyziGo(code, f.dataset.iyzi); }
       location.hash = '#/order/' + code;
     } catch (err) {
       msg.textContent = err.message === 'long' ? t().txtLong : t().err; msg.hidden = false; btn.disabled = false; update();
@@ -1866,8 +1871,9 @@ function wireCartGroup(g, gi) {
     const auto = m === 'card' && state.sconn && state.sconn[st.id] === true;
     const iz = m === 'card' && iyziShop(st);
     setAmt(q('.cpay'), m !== 'paypal' && !auto && !sitePay(st.card_link) && !iz, total, cur);
-    setAuto(q('.cpay'), auto || iz || (m === 'card' && sitePay(st.card_link)), q('.cnoteLbl'), f.note, iz ? t().iyziAfter.replace('{n}', money(total, cur)) : '');
-    const sb = f.querySelector('button[type=submit]'); if (sb && !sb.disabled) { const lbl = sb.dataset.lbl || (sb.dataset.lbl = sb.textContent); sb.textContent = auto ? t().placePay : iz ? t().placeIyzi : lbl; }
+    const rl = iz ? iyziReady(st, total) : ''; f.dataset.iyzi = rl;
+    setAuto(q('.cpay'), auto || iz || (m === 'card' && sitePay(st.card_link)), q('.cnoteLbl'), f.note, iz ? (rl ? t().iyziNow : t().iyziAfter).replace('{n}', money(total, cur)) : '');
+    const sb = f.querySelector('button[type=submit]'); if (sb && !sb.disabled) { const lbl = sb.dataset.lbl || (sb.dataset.lbl = sb.textContent); sb.textContent = auto ? t().placePay : iz ? (rl ? t().placeIyziNow : t().placeIyzi) : lbl; }
     { const h = q('.cpay h3'); if (h) h.textContent = iz ? t().stepIyzi : t().step1; }
     q('.cpay .prot').textContent = m === 'paypal' ? t().protPaypal : iz ? t().protIyzi : t().protCard;
     return {pickup, country, sums};
@@ -1919,6 +1925,7 @@ function wireCartGroup(g, gi) {
     cart = cart.filter(x => !done.some(d => sameLine(d.l, x))); cartSave();
     if (done.length < g.lines.length) return renderCart();
     if (method === 'card' && state.sconn && state.sconn[st.id]) { btn.textContent = t().toPay; if (await goPay(done.map(d => d.code))) return; }
+    if (method === 'card' && iyziShop(st) && f.dataset.iyzi) { btn.textContent = t().toPay; return iyziGo(done[0].code, f.dataset.iyzi); }
     $('#main').innerHTML = `<div class="order"><h1>${esc(t().placedT)}</h1><p>${esc(t().placedP)}</p><div class="olist">${done.map(d => `<a href="#/order/${esc(d.code)}"><span>${esc(d.title)}</span><span class="shop">→</span></a>`).join('')}</div>
       <p class="keep">${t().keepLink}</p>${cart.length ? `<a class="buy" href="#/cart">${esc(t().viewCart)}</a>` : `<a class="ghostbtn" href="#/">${esc(t().keepShop)}</a>`}</div>`;
     window.scrollTo(0, 0);
@@ -2021,15 +2028,22 @@ async function orderPay(code, o, box) {
     b.disabled = false; b.textContent = t().payNow; failed(); state.payFail = '';
   });
 }
-// iyzico: the seller's link for this order (only from the shop's own apps, only to iyzico's pages).
+// The order page stays in the history, so the buyer comes back to it from iyzico.
+function iyziGo(code, link) { history.replaceState(null, '', '#/order/' + code); location.assign(link); }
+// iyzico: the shop's ready link for the order's total (a whole basket pays together), else the seller's
+// link for this order (only from the shop's own apps, only to iyzico's pages).
 async function iyziPay(o, box, st) {
   const stat = box.querySelector('.stat'); if (!stat) return;
-  let link = '';
-  try { const by = iyziBy(st), ns = await call('web_notes', {id: o.order_id, kind: 'pay-link'}); const n = (ns || []).find(x => by.includes(x.author) && iyziUrl(x.body)); link = n ? n.body.trim() : ''; } catch {}
+  let sum = PcPrice.cents(String(o.total_fiat || '0'));
+  const mine = myOrders().find(x => x.code === location.hash.split('/').pop()) || {};
+  const codes = mine.basket ? myOrders().filter(x => x.basket === mine.basket).map(x => x.code) : [];
+  if (codes.length > 1) { try { const all = await Promise.all(codes.map(c => call('web_order_status', c))); if (all.every(x => x && !x.cancelled)) sum = all.reduce((a, x) => a + PcPrice.cents(String(x.total_fiat || '0')), 0); } catch {} }
+  let link = iyziReady(st, PcPrice.text(sum));
+  if (!link) { try { const by = iyziBy(st), ns = await call('web_notes', {id: o.order_id, kind: 'pay-link'}); const n = (ns || []).find(x => by.includes(x.author) && iyziUrl(x.body)); link = n ? n.body.trim() : ''; sum = PcPrice.cents(String(o.total_fiat || '0')); } catch {} }
   stat.textContent = t().unpaid;
-  const total = money(o.total_fiat, o.currency);
+  const total = money(PcPrice.text(sum), o.currency);
   stat.insertAdjacentHTML('afterend', link
-    ? `<a class="buy" href="${esc(link)}" target="_blank" rel="noopener noreferrer">${esc(t().iyziPay.replace('{n}', total))} ↗</a><p class="shop">🔒 ${esc(t().iyziSafe)}</p>`
+    ? `<a class="buy" href="${esc(link)}" rel="noopener noreferrer">${esc(t().iyziPay.replace('{n}', total))} ↗</a><p class="shop">🔒 ${esc(t().iyziSafe)}</p><p class="shop">${esc(t().iyziDone)}</p>`
     : `<p class="autopay">🔒 ${esc(t().iyziWait.replace('{n}', total))}</p>`);
 }
 function renderOrders() {
