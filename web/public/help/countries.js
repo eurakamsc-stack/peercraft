@@ -15,8 +15,10 @@ window.PC_PAY = {
     "BH IL JO KW OM QA SA AE YE CA MX PM US " +
     "AU CK FJ PF KI MH FM NR NC NZ NU NF PW PG PN WS SB TO TV VU WF " +
     "AR BO BR CL CO EC FK GF GY PY PE SR UY VE").split(" "),
-  // Countries with a PeerCraft guide of their own.
-  guides: { TR: "/turkiye/" },
+  // Countries with a PeerCraft guide of their own (cc: path). TR is marked "being tested" in the page;
+  // add TR: "/turkiye/" once that page is live.
+  guides: {},
+  testing: ["TR"],
   all: ("AF AX AL DZ AS AD AO AI AG AR AM AW AU AT AZ BS BH BD BB BY BE BZ BJ BM BT BO BA BW BR VG BN BG BF BI CV KH CM CA KY CF TD CL CN CO KM CG CD CK CR CI HR CU CW CY CZ " +
     "DK DJ DM DO EC EG SV GQ ER EE SZ ET FK FO FJ FI FR GF PF GA GM GE DE GH GI GR GL GD GP GU GT GG GN GW GY HT HN HK HU IS IN ID IR IQ IE IM IL IT JM JP JE JO KZ KE KI XK KW KG " +
     "LA LV LB LS LR LY LI LT LU MO MG MW MY MV ML MT MH MQ MR MU YT MX FM MD MC MN ME MS MA MZ MM NA NR NP NL NC NZ NI NE NG NU NF KP MK MP NO OM PK PW PS PA PG PY PE PH PN PL PT PR " +
