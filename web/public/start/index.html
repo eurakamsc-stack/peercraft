@@ -60,6 +60,7 @@ h2{font-weight:800;font-size:clamp(44px,8vw,128px);letter-spacing:-.045em;line-h
 .tag{background:#ff5b1f;color:#fff;border-radius:99px;padding:5px 14px;font-size:14px;font-weight:600;white-space:nowrap}
 .drag{display:flex;align-items:center;gap:clamp(16px,2.4vw,36px);color:#111;font-weight:600;text-align:center}.drag .ico{width:clamp(64px,7vw,96px);height:clamp(64px,7vw,96px);font-size:40px;border-radius:22px;margin:0 auto 10px}.drag .fold{background:#4a90d9}.drag em{font-style:normal;font-size:44px;font-weight:400}
 .dl p{color:#444;font-size:15px;max-width:none}
+.term{background:#111;color:#fff;border-radius:16px;padding:20px 22px;width:min(84%,440px);display:grid;gap:12px;box-shadow:0 18px 50px rgba(0,0,0,.25)}.term .mono{color:#8a8a8a}.term code{font-family:ui-monospace,"SF Mono",Menlo,monospace;font-size:clamp(13px,1.3vw,17px);color:#7ee787;word-break:break-all}.term code:before{content:"$ ";color:#8a8a8a}
 .why{background:#fff;color:#111;border-radius:20px;padding:26px 30px;font-size:18px;line-height:1.5;margin-top:10px}
 .good{background:#ff5b1f;color:#111}.good ul{list-style:none;border-top:2px solid #111}
 .good li{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:20px 40px;align-items:center;border-bottom:2px solid #111;padding:22px 0}
@@ -105,7 +106,7 @@ footer{padding:20px 3.4vw 26px;overflow:hidden}
 <section id="pay"><div class="row payrow"><b>1</b><div><h3 data-t="pH"></h3><p data-t="pL"></p></div>
 <div class="paybox"><label for="cc" data-t="pC"></label><select id="cc"></select><div id="verdict" aria-live="polite"></div>
 <div class="acts"><a class="btn w" id="payMore" hidden></a><a class="btn o2" href="#install" data-t="pN"></a></div></div></div></section>
-<section id="install" style="padding-top:0"><h2 data-t="hI"></h2><div class="acts dlacts"><a class="btn w" id="get"></a><button class="btn o2" type="button" id="swap"></button></div><div id="rowsI"></div><p class="why" data-t="why"></p></section>
+<section id="install" style="padding-top:0"><h2 data-t="hI"></h2><div class="acts dlacts"><a class="btn w" id="get"></a><span id="swap" style="display:contents"></span></div><div id="rowsI"></div><p class="why" data-t="why"></p></section>
 <section id="setup" style="padding-top:0"><h2 data-t="hS"></h2><div id="rowsS"></div></section>
 <section class="good"><h2 data-t="hK"></h2><ul id="know"></ul></section>
 <section class="ask"><h2 data-t="hQ"></h2><div><p data-t="q"></p><a class="btn w" href="mailto:info@aillo.ca?subject=PeerCraft" data-t="qb"></a></div></section>
@@ -126,6 +127,24 @@ const T={
 "dm": "Download for Mac",
 "sw": "I have a Mac",
 "sm": "I have Windows",
+"dl": "Download for Linux",
+"sl": "I have Linux",
+"whyL": "Linux shows no warning. Only run the file if you got it from peer-craft.com. If PeerCraft does not open, write to us.",
+"l1": "Terminal",
+"il": [
+[
+"Download the file",
+"Press the button. You get a file ending in .AppImage in your Downloads folder. It works on most 64-bit Linux computers (Ubuntu, Fedora, Mint and others)."
+],
+[
+"Let it run",
+"Right-click the file, open Properties, then Permissions, and turn on Allow executing file as program. Or open a terminal in that folder and type the command in the picture. On Ubuntu 22.04 or newer you may first need: sudo apt install libfuse2 (on 24.04: libfuse2t64)."
+],
+[
+"PeerCraft opens",
+"Double-click the file. The first start can take a minute or two. Keep the file in a fixed place, for example your home folder, and open PeerCraft from there."
+]
+],
 "see": "See the steps",
 "hI": "Install",
 "hS": "Set up",
@@ -216,6 +235,24 @@ const T={
 "dm": "Télécharger pour Mac",
 "sw": "J'ai un Mac",
 "sm": "J'ai Windows",
+"dl": "Télécharger pour Linux",
+"sl": "J'ai Linux",
+"whyL": "Linux n'affiche pas d'avertissement. Lancez le fichier seulement s'il vient de peer-craft.com. Si PeerCraft ne s'ouvre pas, écrivez-nous.",
+"l1": "Terminal",
+"il": [
+[
+"Téléchargez le fichier",
+"Appuyez sur le bouton. Vous obtenez un fichier qui finit par .AppImage dans votre dossier Téléchargements. Il marche sur la plupart des ordinateurs Linux 64 bits (Ubuntu, Fedora, Mint et autres)."
+],
+[
+"Autorisez-le",
+"Clic droit sur le fichier, Propriétés, puis Permissions, et cochez Autoriser l'exécution du fichier comme un programme. Ou ouvrez un terminal dans ce dossier et tapez la commande de l'image. Sur Ubuntu 22.04 ou plus récent, il faut parfois d'abord : sudo apt install libfuse2 (sur 24.04 : libfuse2t64)."
+],
+[
+"PeerCraft s'ouvre",
+"Double-cliquez sur le fichier. Le premier démarrage peut prendre une minute ou deux. Gardez le fichier à un endroit fixe, par exemple votre dossier personnel, et ouvrez PeerCraft depuis là."
+]
+],
 "see": "Voir les étapes",
 "hI": "Installer",
 "hS": "Préparer",
@@ -306,6 +343,24 @@ const T={
 "dm": "Mac için indir",
 "sw": "Mac'im var",
 "sm": "Windows kullanıyorum",
+"dl": "Linux için indir",
+"sl": "Linux kullanıyorum",
+"whyL": "Linux uyarı göstermez. Dosyayı yalnızca peer-craft.com'dan indirdiysen çalıştır. PeerCraft açılmazsa bize yaz.",
+"l1": "Terminal",
+"il": [
+[
+"Dosyayı indir",
+"Düğmeye bas. İndirilenler klasörüne sonu .AppImage ile biten bir dosya gelir. Çoğu 64 bit Linux bilgisayarda çalışır (Ubuntu, Fedora, Mint ve diğerleri)."
+],
+[
+"Çalışmasına izin ver",
+"Dosyaya sağ tıkla, Özellikler'i aç, sonra İzinler'e gir ve Dosyanın program olarak çalıştırılmasına izin ver'i aç. Ya da o klasörde bir terminal açıp resimdeki komutu yaz. Ubuntu 22.04 veya daha yenisinde önce şu gerekebilir: sudo apt install libfuse2 (24.04'te: libfuse2t64)."
+],
+[
+"PeerCraft açılır",
+"Dosyaya çift tıkla. İlk açılış bir iki dakika sürebilir. Dosyayı sabit bir yerde tut, örneğin ana klasöründe, ve PeerCraft'ı oradan aç."
+]
+],
 "see": "Adımları gör",
 "hI": "Kur",
 "hS": "Hazırla",
@@ -398,7 +453,8 @@ function verdict(){const t=PAY[lang],P=window.PC_PAY,v=document.getElementById("
  v.className=cl;v.textContent=t[k].split("{c}").join(c);m.textContent=t.pM.split("{c}").join(c);m.href="/help/#get-paid/"+cc;m.hidden=false}
 function countries(){const P=window.PC_PAY,sel=document.getElementById("cc");if(!P)return;let dn=null;try{dn=new Intl.DisplayNames([lang],{type:"region"})}catch(e){}
  const o0=new Option(PAY[lang].pS,"");sel.replaceChildren(o0,...P.all.map(x=>[x,dn?dn.of(x)||x:x]).sort((a,b)=>a[1].localeCompare(b[1],lang)).map(([x,n])=>new Option(n,x)));sel.value=cc}
-let lang="en", os=/Mac/.test(navigator.platform)?"mac":"win";
+const UA=navigator.userAgent||"",PF=navigator.platform||"";
+let lang="en", os=/Mac/.test(PF)?"mac":/Linux|X11/.test(PF+" "+UA)&&!/Android|CrOS/.test(UA)?"linux":"win";
 const el=(tag,cls,...kids)=>{const e=document.createElement(tag);if(cls)e.className=cls;e.append(...kids);return e};
 const shot=(n,alt)=>{const i=el("img");i.src="/img/start/"+(lang==="fr"&&n<4?"en":lang)+"-"+n+".jpg";i.alt=alt;i.loading="lazy";return el("div","pic",i)};
 const logo=c=>{const e=el("span","ico "+(c||"app"));if(!c){const i=el("img");i.src="/img/start/app.png";i.alt="";e.append(i)}return e};
@@ -406,14 +462,17 @@ const draw={
  win:[t=>el("div","pic p-sand",el("div","dl",el("span","mono",t.d1),el("div","",logo(),"PeerCraft.exe",el("i","",t.d2)))),
   t=>el("div","pic p-blue",el("div","win",el("strong","",t.p1),el("div","",el("u","",t.p2),el("span","tag","1 · "+t.a1)),el("div","",el("span","b",t.p3),el("span","tag","2 · "+t.a2))))],
  mac:[t=>el("div","pic p-sand",el("div","drag",el("div","",logo(),"PeerCraft"),el("em","","→"),el("div","",logo("fold"),t.m1))),
-  t=>el("div","pic p-rose",el("div","dl",el("span","mono",t.m2),el("p","",t.m3),el("div","",logo(),"PeerCraft",el("i","",t.m4))))]};
+  t=>el("div","pic p-rose",el("div","dl",el("span","mono",t.m2),el("p","",t.m3),el("div","",logo(),"PeerCraft",el("i","",t.m4))))],
+ linux:[t=>el("div","pic p-sand",el("div","dl",el("span","mono",t.d1),el("div","",logo(),"com.peercraft.app-….AppImage"))),
+  t=>el("div","pic p-blue",el("div","term",el("span","mono",t.l1),el("code","","chmod +x com.peercraft.app-*.AppImage")))]};
 const row=(n,[h,p],pic)=>el("div","row",el("b","",String(n)),el("div","",el("h3","",h),el("p","",p)),pic);
 function paint(){const t=T[lang];document.documentElement.lang=lang;document.title=t.t+" · PeerCraft";
  document.querySelectorAll("[data-t]").forEach(e=>{e.textContent=t[e.dataset.t]??PAY[lang][e.dataset.t]});
  countries();verdict();
- const g=document.getElementById("get");g.href="/download?os="+os;g.textContent=os==="mac"?t.dm:t.dw;
- document.getElementById("swap").textContent=os==="mac"?t.sm:t.sw;
- const st=os==="mac"?t.im:t.iw;
+ const g=document.getElementById("get");g.href="/download?os="+os;g.textContent={mac:t.dm,linux:t.dl,win:t.dw}[os];
+ document.getElementById("swap").replaceChildren(...["win","mac","linux"].filter(o=>o!==os).map(o=>{const b=el("button","btn o2",{win:t.sm,mac:t.sw,linux:t.sl}[o]);b.type="button";b.addEventListener("click",()=>{os=o;paint()});return b}));
+ const st={mac:t.im,linux:t.il,win:t.iw}[os];
+ document.querySelector(".why").textContent=os==="linux"?t.whyL:t.why;
  document.getElementById("rowsI").replaceChildren(...st.map((s,i)=>row(i+2,s,i<2?draw[os][i](t):el("div","pic p-green",el("div","big",logo(),"PeerCraft")))));
  document.getElementById("rowsS").replaceChildren(...t.st.map((s,i)=>row(i+5,s,shot(i===0?1:i+1,s[0]))));
  document.getElementById("know").replaceChildren(...t.k.map(([b,s])=>el("li","",el("b","",b),el("span","",s))));
@@ -422,7 +481,6 @@ function paint(){const t=T[lang];document.documentElement.lang=lang;document.tit
 }
 document.getElementById("cc").addEventListener("change",e=>{cc=e.target.value;verdict()});
 function guess(){for(const l of navigator.languages||[navigator.language]){const m=/-([A-Z]{2})$/i.exec(l||"");if(m)return m[1].toUpperCase()}return ""}
-document.getElementById("swap").addEventListener("click",()=>{os=os==="mac"?"win":"mac";paint()});
 pcHeader(document.getElementById("pchead"),"m7",l=>{lang=T[l]?l:"en";paint()});
 {const g=guess();if(window.PC_PAY&&PC_PAY.all.includes(g)){cc=g;paint()}}
 fetch("/cc",{cache:"no-store"}).then(r=>r.ok?r.json():null).then(d=>{const c=d&&d.c;if(c&&window.PC_PAY&&PC_PAY.all.includes(c)&&document.getElementById("cc").value===cc){cc=c;paint()}}).catch(()=>{});
