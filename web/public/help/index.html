@@ -252,7 +252,7 @@ const OLDA={prob:"problem",priv:"privacy",sellers:"start"};
 if(OLDA[location.hash.slice(1)])history.replaceState(null,"","#"+OLDA[location.hash.slice(1)]);
 $("sform").addEventListener("submit",e=>{e.preventDefault();const q=$("q").value.trim();if(q)location.hash="search/"+encodeURIComponent(q)});
 window.addEventListener("hashchange",()=>{route();window.scrollTo({top:document.querySelector(".tabs").offsetTop,behavior:"smooth"})});
-pcHeader(document.getElementById("pchead"),"",set);
+pcHeader(document.getElementById("pchead"),"help",set);
 </script>
 <script src="/founders.js" defer></script>
 <script src="/social.js" defer></script>
