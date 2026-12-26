@@ -928,11 +928,20 @@
     </fieldset>
     {#if isIyziLink(s.card_link)}
       <div class="iyzi">
-        <p>🔒 {$t("iyziWhat")}</p>
-        <ol><li>{$t("iyziS1")}</li><li>{$t("iyziS2")}</li><li>{$t("iyziS3")}</li><li><b>{$t("iyziS4")}</b></li></ol>
+        <p class="iyzinote">ℹ️ {$t("iyziNoField")}</p>
+        <ol class="iyzisteps">
+          <li><b>{$t("iyziS1t")}</b> {$t("iyziS1")}<br /><a class="btn small" href="https://www.iyzico.com/isim-icin/hesap-olustur" target="_blank" rel="noreferrer">{$t("iyziOpen")} ↗</a></li>
+          <li><b>{$t("iyziS2t")}</b> {$t("iyziS2")}</li>
+          <li><b>{$t("iyziS3t")}</b> {$t("iyziS3")}
+            <span class="muted small iyzicap">{$t("iyziShot")}</span>
+            <span class="iyzimock" aria-hidden="true"><b>{$t("iyziPayTitle")}</b><span class="small">{$t("iyziPayHow").replace("{n}", "$50.00")}</span><span class="row"><span class="fake">https://iyzi.link/…</span><span class="fakebtn">{$t("iyziPaySave")}</span></span></span>
+          </li>
+          <li><b>{$t("iyziS4t")}</b> {$t("iyziS4")}</li>
+          <li><b>{$t("iyziS5")}</b></li>
+        </ol>
+        <details class="small"><summary>{$t("iyziWhyQ")}</summary><p>{$t("iyziWhyA")}</p></details>
         <p class="small">🌍 {$t("iyziAbroad")}</p>
-        <p class="muted small">{$t("iyziFee")} {$t("iyziNoKlarna")}</p>
-        <a class="link" href="https://www.iyzico.com/isim-icin/link-ile-odeme-al" target="_blank" rel="noreferrer">{$t("iyziOpen")} ↗</a>
+        <p class="muted small">🔒 {$t("iyziWhat")} {$t("iyziFee")} {$t("iyziNoKlarna")}</p>
       </div>
     {:else}
     {#if store}<StripeConnect storeId={store.key} hasLink={!!s.card_link.trim()} {cardLink} />{/if}
@@ -1447,7 +1456,14 @@
   .cardway legend { font-weight: 600; padding: 0; margin-bottom: 4px; }
   .iyzi { background: var(--card); border-radius: 12px; padding: 12px 16px; display: grid; gap: 6px; }
   .iyzi p, .iyzi ol { margin: 0; }
-  .iyzi ol { padding-left: 20px; display: grid; gap: 4px; }
+  .iyzi ol { padding-left: 20px; display: grid; gap: 10px; }
+  .iyzinote { border-left: 3px solid var(--brand); padding: 6px 10px; background: var(--bg); border-radius: 6px; }
+  .iyzisteps a.btn { margin-top: 8px; min-height: 38px; text-decoration: none; }
+  .iyzicap { display: block; margin-top: 8px; }
+  .iyzimock { display: grid; gap: 4px; margin-top: 4px; padding: 10px 12px; border: 1px dashed var(--soft); border-radius: 10px; max-width: 420px; }
+  .iyzimock .row { display: flex; gap: 6px; }
+  .iyzimock .fake { flex: 1; padding: 5px 8px; border: 1px solid var(--line); border-radius: 6px; opacity: .7; }
+  .iyzimock .fakebtn { padding: 5px 10px; border-radius: 6px; background: var(--brand); color: #fff; }
   .needpay { background: var(--warnbg); border-radius: 10px; padding: 10px 14px; margin: 0; font-weight: 600; }
   .panel { display: grid; gap: 12px; max-width: 560px; border: 1px solid var(--line); border-radius: 18px; padding: 22px; align-content: start; }
   .savebar { position: sticky; bottom: 0; background: var(--bg); padding: 12px 0 4px; border-top: 1px solid var(--line); z-index: 2; }
@@ -1478,7 +1494,7 @@
   .oprow b { min-width: 110px; overflow-wrap: anywhere; }
   .opbtn { padding: 0; width: 52px; height: 52px; border: 2px solid var(--line); border-radius: 8px; overflow: hidden; background: none; cursor: pointer; }
   .opbtn img { width: 100%; height: 100%; object-fit: cover; display: block; }
-  .opbtn[aria-pressed="true"] { border-color: var(--accent, #ff5b1f); box-shadow: 0 0 0 2px var(--accent, #ff5b1f); }
+  .opbtn[aria-pressed="true"] { border-color: var(--brand); box-shadow: 0 0 0 2px var(--brand); }
   .photos { display: flex; gap: 8px; flex-wrap: wrap; }
   .ph { position: relative; }
   .ph img { width: 72px; height: 72px; object-fit: cover; border-radius: 10px; display: block; }
