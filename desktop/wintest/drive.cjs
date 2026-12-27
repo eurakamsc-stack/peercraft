@@ -57,6 +57,7 @@ async function mainWindow(b, ms) {
   const nav = async name => {
     const b = p.getByRole('button', { name, exact: true }).first();
     if (!(await b.isVisible())) await p.getByRole('button', { name: 'Menu', exact: true }).click().catch(() => {});
+    if (!(await b.isVisible())) await p.getByRole('button', { name: /^Settings/ }).first().click().catch(() => {});
     await b.click();
   };
   await sleep(8000);
