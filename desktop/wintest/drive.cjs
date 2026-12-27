@@ -51,6 +51,14 @@ async function mainWindow(b, ms) {
   }
   if (!p) throw new Error('the main window never opened');
   await p.waitForLoadState('load');
+  // The build machine's screen is small: give the page a desktop width so the Shop Manager
+  // menu is shown beside the page instead of behind the ☰ button.
+  await p.setViewportSize({ width: 1400, height: 900 }).catch(e => log('viewport:', e.message));
+  const nav = async name => {
+    const b = p.getByRole('button', { name, exact: true }).first();
+    if (!(await b.isVisible())) await p.getByRole('button', { name: 'Menu', exact: true }).click().catch(() => {});
+    await b.click();
+  };
   await sleep(8000);
   await p.screenshot({ path: `shots/${phase}-1-opened.png` });
   let v;
@@ -69,7 +77,7 @@ async function mainWindow(b, ms) {
     await p.getByRole('button', { name: 'Create shop' }).click();
     await p.getByText('✓ Saved').waitFor({ timeout: 120_000 });
     log('shop created');
-    await p.getByRole('button', { name: 'Listings', exact: true }).click();
+    await nav('Listings');
     await sleep(2000);
     await p.getByRole('button', { name: '+ Add a listing' }).first().click();
     await sleep(2000);
@@ -81,10 +89,10 @@ async function mainWindow(b, ms) {
     log('listing published');
   }
   // Both phases: the shop and its listing are in the Shop Manager.
-  await p.getByRole('button', { name: 'Listings', exact: true }).click();
+  await nav('Listings');
   await p.locator('main').getByText(ITEM).first().waitFor({ timeout: 120_000 });
   await p.screenshot({ path: `shots/${phase}-2-listings.png` });
-  await p.getByRole('button', { name: 'Info & appearance', exact: true }).click();
+  await nav('Info & appearance');
   await p.locator('main').getByText(SHOP).first().waitFor({ timeout: 60_000 });
   await p.screenshot({ path: `shots/${phase}-3-shop.png` });
   log(`OK: "${SHOP}" with "${ITEM}" is there`);
