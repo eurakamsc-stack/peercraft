@@ -10,6 +10,9 @@ name: desktop
 on:
   push:
     branches: [main]
+  # A pull request that changes the desktop app builds test installers (never published).
+  pull_request:
+    paths: [desktop/**, .github/workflows/desktop.yaml]
   workflow_dispatch:
     inputs:
       publish:
