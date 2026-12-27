@@ -25,11 +25,13 @@ jobs:
             Get-Process -ErrorAction SilentlyContinue | Where-Object { $_.ProcessName -match 'peercraft|holochain|lair' } | Stop-Process -Force
             Start-Sleep 3
           }
-          Try-Start 'no args' $null
-          Try-Start 'no args, bare PATH' $null -bare
           Try-Start 'debug port only' @('--holochain-wasm-log', '--remote-debugging-port=9222')
-          Try-Start 'debug port first' @('--remote-debugging-port=9222')
-          Try-Start 'full args' @('--network-seed', 'probe', '--bootstrap-url', 'http://127.0.0.1:9', '--relay-url', 'http://127.0.0.1:9', '--holochain-wasm-log', '--remote-debugging-port=9222')
+          Try-Start 'seed + debug' @('--network-seed', 'probe', '--holochain-wasm-log', '--remote-debugging-port=9222')
+          Try-Start 'bootstrap + debug' @('--bootstrap-url', 'http://127.0.0.1:9', '--holochain-wasm-log', '--remote-debugging-port=9222')
+          Try-Start 'relay + debug' @('--relay-url', 'http://127.0.0.1:9', '--holochain-wasm-log', '--remote-debugging-port=9222')
+          Try-Start 'debug first then seed' @('--holochain-wasm-log', '--remote-debugging-port=9222', '--network-seed', 'probe')
+          $o = & $exe --network-seed probe --holochain-wasm-log --remote-debugging-port=9222 2>&1 | Out-String; Write-Host "direct run output: $o"
+          Start-Sleep 20; Get-Process -ErrorAction SilentlyContinue | Where-Object { $_.ProcessName -match 'peercraft|holochain|lair' } | Stop-Process -Force
           Write-Host '== Application event log (errors)'
           Get-WinEvent -FilterHashtable @{LogName='Application'; Level=2; StartTime=(Get-Date).AddMinutes(-10)} -ErrorAction SilentlyContinue | Select-Object -First 10 | ForEach-Object { Write-Host "$($_.ProviderName): $($_.Message.Substring(0,[Math]::Min(400,$_.Message.Length)))" }
           Get-ChildItem "$env:APPDATA\com.peercraft.app" -Recurse -Filter *.log -ErrorAction SilentlyContinue | ForEach-Object { Write-Host "--- $($_.FullName)"; Get-Content $_.FullName -Tail 10 }
