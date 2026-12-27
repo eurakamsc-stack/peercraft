@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Türkiye'den satıcılar için PeerCraft · iyzico ile kartla ödeme</title>
+<meta name="description" content="Türkiye'den el emeği satıcıları PeerCraft'ta kart ödemesini iyzico ile alır. PeerCraft komisyon almaz.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;800&display=swap">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"Inter Tight",system-ui,sans-serif;background:#111;color:#ececec;-webkit-font-smoothing:antialiased;line-height:1.55}
+a{color:inherit}
+.wrap{max-width:980px;margin:0 auto;padding:0 22px}
+.top{display:flex;align-items:center;justify-content:space-between;padding:24px 0}
+.logo{text-decoration:none;font-weight:600;font-size:24px;letter-spacing:-.04em}.logo .lc{color:#ff5b1f}
+.mono{font-family:ui-monospace,"SF Mono",Menlo,monospace;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:#ff5b1f}
+.hero{padding:40px 0 30px}
+h1{font-size:clamp(34px,6vw,60px);line-height:1.05;letter-spacing:-.03em;font-weight:800;margin:14px 0 18px}
+h1 em{font-style:normal;color:#ff5b1f}
+.lead{font-size:20px;color:#c8c8c2;max-width:640px}
+.btn{display:inline-block;background:#ff5b1f;color:#111;font-weight:700;padding:14px 26px;border-radius:999px;text-decoration:none;margin:24px 12px 0 0;border:0;font:inherit;font-weight:700;cursor:pointer}
+.btn.o{background:transparent;color:#ececec;border:1px solid #444}
+section{padding:46px 0;border-top:1px solid #262624}
+h2{font-size:30px;letter-spacing:-.02em;margin:8px 0 18px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
+.card{background:#1b1b19;border:1px solid #2a2a27;border-radius:18px;padding:22px}
+.card h3{font-size:18px;margin-bottom:8px}
+.card p,.card li{color:#c8c8c2}
+ol.steps{list-style:none;counter-reset:s;display:grid;gap:14px}
+ol.steps li{counter-increment:s;background:#1b1b19;border:1px solid #2a2a27;border-radius:16px;padding:18px 20px 18px 66px;position:relative;color:#c8c8c2}
+ol.steps li::before{content:counter(s);position:absolute;left:20px;top:16px;width:32px;height:32px;border-radius:50%;background:#ff5b1f;color:#111;font-weight:800;display:grid;place-items:center}
+ol.steps b{color:#fff}
+.links{display:grid;gap:8px;margin-top:12px;max-width:430px}
+.links div{display:flex;justify-content:space-between;gap:12px;background:#111;border:1px solid #2f2f2c;border-radius:10px;padding:8px 12px;font-size:14px}
+.links span:last-child{color:#7fd39a}
+.big{font-size:44px;font-weight:800;letter-spacing:-.03em;color:#fff}
+.note{background:#22201a;border:1px solid #4a3f22;border-radius:18px;padding:22px}
+.note h3{margin-bottom:10px}
+.note li{margin:0 0 8px 18px;color:#d9d2bf}
+.faq details{background:#1b1b19;border:1px solid #2a2a27;border-radius:14px;padding:16px 20px;margin-bottom:10px}
+.faq summary{cursor:pointer;font-weight:600}
+.faq p{color:#c8c8c2;margin-top:10px}
+footer{padding:40px 0 60px;color:#8a8a84;font-size:14px;border-top:1px solid #262624}
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="top"><a class="logo" href="/"><span>peer</span><span class="lc">craft</span></a><a href="/shop/" style="color:#aaa;text-decoration:none">Mağazalar →</a></div>
+
+<div class="hero">
+  <p class="mono">Türkiye'den satıcılar için</p>
+  <h1>El emeğini dünyaya sat,<br>kart ödemesini <em>iyzico</em> ile al.</h1>
+  <p class="lead">Stripe ve PayPal Türkiye'de hesap açmıyor. PeerCraft'ta kart ödemesini Türkiye Cumhuriyet Merkez Bankası lisanslı iyzico ile alırsın. PeerCraft satışlarından komisyon almaz.</p>
+  <button class="btn" type="button" data-founders>Kurucu satıcı ol</button><a class="btn o" href="#nasil">Nasıl çalışır?</a>
+</div>
+
+<section>
+  <p class="mono">Neden iyzico</p>
+  <h2>Güvenilir, lisanslı, şirket şartı yok</h2>
+  <div class="grid">
+    <div class="card"><h3>🏦 Merkez Bankası lisanslı</h3><p>İyzi Ödeme ve Elektronik Para Hizmetleri A.Ş., TCMB'nin lisanslı ödeme kuruluşları listesinde yer alıyor.</p></div>
+    <div class="card"><h3>👤 Bireysel hesap</h3><p>Şirketin yoksa iyzico'da bireysel hesap açabilirsin. Onayı iyzico verir ve iyzico bireysel başvuruları iş modeline göre değerlendiriyor.</p></div>
+    <div class="card"><h3>💸 Para doğrudan sana gelir</h3><p>PeerCraft paraya hiç dokunmaz. Alıcının ödemesi senin iyzico hesabına gider, sen de bankana aktarırsın.</p></div>
+  </div>
+</section>
+
+<section id="nasil">
+  <p class="mono">Satıcı olarak</p>
+  <h2>Bir kere kur, alıcı hemen ödesin</h2>
+  <ol class="steps">
+    <li><b>iyzico hesabını aç.</b> iyzico.com'dan ya da telefondaki “iyzico İşim İçin” uygulamasından. Şirketin yoksa “Bireysel Hesap”ı seç.</li>
+    <li><b>PeerCraft'ta iyzico'yu seç.</b> Uygulamada Ödeme ayarları'nda “iyzico (Türkiye'deki satıcılar için)” seçeneği var.</li>
+    <li><b>Her fiyat için bir link yap.</b> Uygulama, ürünlerine göre hangi tutarlar için link gerektiğini kendisi listeler (fiyat + kargo). iyzico'da her tutar için bir kere link yapıp yanına yapıştırırsın. Aynı link o fiyattaki bütün ürünler ve bütün alıcılar için çalışır.
+      <div class="links"><div><span>45.00 USD · Gümüş kolye (ABD)</span><span>✓ iyzi.link/…</span></div><div><span>52.00 USD · Gümüş kolye (diğer ülkeler)</span><span>✓ iyzi.link/…</span></div><div><span>60.00 USD · Seramik kupa</span><span>✓ iyzi.link/…</span></div></div></li>
+    <li><b>Ödeme gelince kargola.</b> iyzico'da alıcının adını ve tutarı görürsün. PeerCraft'ta aynı isimli siparişte “Ödendi olarak işaretle”ye basıp kargolarsın.</li>
+    <li><b>Parayı bankana aktar.</b> Para iyzico'ya gelir gelmez bankana aktar, ödeme şirketinde bekletme.</li>
+  </ol>
+</section>
+
+<section>
+  <p class="mono">Alıcı ne görür</p>
+  <h2>Amerika'daki alıcı için üç adım</h2>
+  <div class="grid">
+    <div class="card"><h3>1. Siparişi verir</h3><p>peer-craft.com'da ürünü seçer, “Card (Visa, Mastercard) · secure iyzico page” seçeneğiyle “Place order and pay by card”a basar.</p></div>
+    <div class="card"><h3>2. iyzico'da öder</h3><p>Doğrudan iyzico'nun güvenli ödeme sayfasına gider ve tam tutarı kartıyla öder. Kart numarasını ne PeerCraft ne de sen görürsün.</p></div>
+    <div class="card"><h3>3. Siparişini takip eder</h3><p>Sipariş sayfasında durumu görür, sen kargolayınca takip numarası çıkar.</p></div>
+  </div>
+</section>
+
+<section>
+  <p class="mono">Ücretler</p>
+  <h2>PeerCraft komisyon almaz</h2>
+  <div class="grid">
+    <div class="card"><p>PeerCraft komisyonu</p><p class="big">%0</p></div>
+    <div class="card"><p>iyzico bireysel link ücreti (iyzico'nun sayfasında yazan)</p><p class="big">%4,49 <span style="font-size:20px">+ 0,25 ₺</span></p><p>Ücreti iyzico her satıştan keser. Güncel oran için iyzico'ya bak.</p></div>
+  </div>
+</section>
+
+<section>
+  <div class="note">
+    <h3>⚠️ Bilmen gerekenler</h3>
+    <ul>
+      <li>Bu yol yeni. Gerçek bir iyzico hesabıyla deneme ödemesini ilk satıcılarımızla birlikte yapıyoruz.</li>
+      <li>Başlamadan önce iyzico'ya sor: “Bireysel hesabım ABD ve Kanada kartlarından dolarla ödeme alabiliyor mu?” iyzico'nun yardım sayfası yurt dışından USD, EUR ve GBP ile ödeme alınabildiğini söylüyor, ama hesabına göre değişebilir. Kanada doları yok: Kanadalı alıcılar dolarla öder.</li>
+      <li>İndirim kodu ya da sepette birkaç ürün gibi tutarı değiştiren durumlarda uyan link olmayabilir. O zaman o sipariş için iyzico'da link yapıp siparişe yapıştırırsın, alıcı linki sipariş sayfasında görür.</li>
+      <li>Satışlarının vergisi senin sorumluluğunda. Evden el emeği satanlar için esnaf muafiyeti gibi seçenekler var; bir mali müşavire danış.</li>
+    </ul>
+  </div>
+</section>
+
+<section class="faq">
+  <p class="mono">Sık sorulanlar</p>
+  <h2>Sorular</h2>
+  <details><summary>Neden Stripe gibi tamamen otomatik değil?</summary><p>iyzico bireysel hesaplara bağlantı anahtarı (API) vermiyor ve Türkiye'de vergi levhası olmadan otomatik sanal POS alınamıyor. Bu yüzden link yöntemini kullanıyoruz. Şahıs şirketin varsa ileride otomatik bağlantı da eklenebilir.</p></details>
+  <details><summary>Her ürün için ayrı link mi yapacağım?</summary><p>Hayır. Her fiyat için bir link yeter. Aynı fiyattaki bütün ürünler aynı linki kullanır.</p></details>
+  <details><summary>Hangi ödeme hangi siparişin, nasıl anlarım?</summary><p>iyzico ödeme sayfasında alıcının adını ve e-postasını ister. iyzico'da gördüğün adı ve tutarı PeerCraft'taki siparişle eşleştirirsin.</p></details>
+  <details><summary>PeerCraft param üzerinde bekletiyor mu?</summary><p>Hayır. Para alıcıdan doğrudan senin iyzico hesabına gider.</p></details>
+</section>
+
+<section style="text-align:center">
+  <h2>İlk 100 kurucu satıcıdan biri ol</h2>
+  <p class="lead" style="margin:0 auto">Başvur, kategorindeki yerini ayıralım. Kurucu satıcılar ömür boyu ücretsiz kullanır.</p>
+  <button class="btn" type="button" data-founders>Kurucu satıcı ol</button>
+</section>
+
+<footer>PeerCraft · Groupe Aillo · <a href="/terms/">Koşullar</a> · <a href="/privacy/">Gizlilik</a></footer>
+</div>
+<script src="/founders.js" defer></script>
+</body>
+</html>
