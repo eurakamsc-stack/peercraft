@@ -26,13 +26,13 @@ jobs:
             Get-Process -ErrorAction SilentlyContinue | Where-Object { $_.ProcessName -match 'peercraft|holochain|lair' } | Stop-Process -Force
             Start-Sleep 3
           }
-          Remove-Item -Recurse -Force "$env:APPDATA\com.peercraft.app"
+          Remove-Item -Recurse -Force -ErrorAction SilentlyContinue "$env:APPDATA\com.peercraft.app"
           Try-Start 'fresh: boot + relay + debug' @('--bootstrap-url', 'http://127.0.0.1:9', '--relay-url', 'http://127.0.0.1:9', '--holochain-wasm-log', '--remote-debugging-port=9222')
-          Remove-Item -Recurse -Force "$env:APPDATA\com.peercraft.app"
+          Remove-Item -Recurse -Force -ErrorAction SilentlyContinue "$env:APPDATA\com.peercraft.app"
           Try-Start 'fresh: seed + boot + relay + debug' @('--network-seed', 'probe', '--bootstrap-url', 'http://127.0.0.1:9', '--relay-url', 'http://127.0.0.1:9', '--holochain-wasm-log', '--remote-debugging-port=9222')
-          Remove-Item -Recurse -Force "$env:APPDATA\com.peercraft.app"
+          Remove-Item -Recurse -Force -ErrorAction SilentlyContinue "$env:APPDATA\com.peercraft.app"
           Try-Start 'fresh: bare PATH, seed + boot + relay + debug' @('--network-seed', 'probe', '--bootstrap-url', 'http://127.0.0.1:9', '--relay-url', 'http://127.0.0.1:9', '--holochain-wasm-log', '--remote-debugging-port=9222') -bare
-          Remove-Item -Recurse -Force "$env:APPDATA\com.peercraft.app"
+          Remove-Item -Recurse -Force -ErrorAction SilentlyContinue "$env:APPDATA\com.peercraft.app"
           $env:ELECTRON_ENABLE_LOGGING = '1'
           $p = Start-Process $exe -PassThru -RedirectStandardOutput o.txt -RedirectStandardError e.txt -ArgumentList '--holochain-wasm-log', '--remote-debugging-port=9222'
           Start-Sleep 25; Write-Host "== redirected: exited=$($p.HasExited) code=$(if ($p.HasExited) { $p.ExitCode })"; Get-Content o.txt, e.txt -Tail 10
