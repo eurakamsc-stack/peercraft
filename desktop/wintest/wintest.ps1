@@ -48,10 +48,10 @@ function Show-AppOutput {
 }
 $script:run = 0
 function Drive($phase, $version) {
-  node $drive $phase $version
+  node $drive $phase $version 2>&1 | Out-Host
   $ok = $LASTEXITCODE -eq 0
-  Save-Screen "$phase-desktop"
-  Show-AppOutput
+  Save-Screen "$phase-desktop" | Out-Null
+  Show-AppOutput | Out-Null
   return $ok
 }
 function Save-Screen($name) {

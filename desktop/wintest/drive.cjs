@@ -53,8 +53,11 @@ async function mainWindow(b, ms) {
   await p.waitForLoadState('load');
   await sleep(8000);
   await p.screenshot({ path: `shots/${phase}-1-opened.png` });
-  const body = await p.innerText('body');
-  const v = body.match(/PeerCraft · v(\d+\.\d+\.\d+)/)?.[1];
+  let v;
+  for (let i = 0; i < 30 && !v; i++) {
+    v = (await p.innerText('body')).match(/PeerCraft\s*(?:·\s*)?v(\d+\.\d+\.\d+)/)?.[1];
+    if (!v) await sleep(2000);
+  }
   log('version shown in the app:', v);
   if (version && v !== version) throw new Error(`expected v${version}, the app shows v${v}`);
 
