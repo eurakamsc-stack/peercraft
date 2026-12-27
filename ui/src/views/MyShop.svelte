@@ -40,6 +40,7 @@
   import StripeConnect from "./StripeConnect.svelte";
   import TaxSettings from "./TaxSettings.svelte";
   import { isSitePayLink, sitePayLink } from "../lib/stripeconnect";
+  import { nameKey, takenBy } from "../lib/shopname";
   import { IYZI_LINK, isIyziLink, withIyzi, readLinks, withLinks, neededTotals, isIyziPayUrl } from "../lib/iyzico";
   import { taxProblem, type TaxInfo } from "../lib/tax";
   import ShopPage from "./ShopPage.svelte";
@@ -701,6 +702,12 @@
         vacation_note: s.vacation ? (s.vacation_note ?? "").trim().slice(0, 300) : "",
       };
       if (!v.currency) v.currency = "USD";
+      // One name, one shop: a name another seller already uses is refused (see shopname.ts).
+      // Only checked when the name is new, so a shop can always save its other settings.
+      if (!store || nameKey(v.name) !== nameKey(store.value.name)) {
+        const other = await takenBy(api, v.name, store?.key ?? "");
+        if (other) { msg = fill($t("nameTaken"), other.value.name); busy = false; return; }
+      }
       if (store) {
         const latest = await api.latestStoreRecord(store.hash);
         // Offers, sets, shipping offers, minimum order and custom orders are edited on other pages: keep the latest ones.
