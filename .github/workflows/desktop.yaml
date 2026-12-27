@@ -18,7 +18,7 @@ on:
         default: false
 
 env:
-  APP_VERSION: "0.9.4"
+  APP_VERSION: "0.9.5"
 
 jobs:
   webhapp:
@@ -178,6 +178,8 @@ jobs:
           done
           corepack enable
           yarn setup
+          # Windows: ship Microsoft's C runtime inside the app (see desktop/win-runtime.mjs).
+          if [ "$RUNNER_OS" = "Windows" ]; then node ../src/desktop/win-runtime.mjs; fi
           cp ~/.cargo/bin/kitsune2-bootstrap-srv* resources/bins/ 2>/dev/null && ls -la resources/bins || echo "no local meeting point binary"
           yarn build
           grep -q "repo: peercraft" electron-builder.yml
@@ -187,6 +189,7 @@ jobs:
           else
             yarn electron-builder ${{ matrix.target }} --publish never
           fi
+          if [ "$RUNNER_OS" = "Windows" ]; then node ../src/desktop/win-runtime.mjs --check; fi
       - uses: actions/upload-artifact@v4
         with:
           name: PeerCraft-${{ matrix.os }}
