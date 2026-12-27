@@ -13,6 +13,7 @@ import { HASH_TYPE_PREFIX, HoloHashType, dhtLocationFrom32, type ActionHash } fr
 import { b64, item, sameHash, type Api, type Item, type Store } from "./api";
 import { readShopMore } from "./iyzico";
 import { myShop } from "./backup";
+import { isBlockedWeb } from "./block";
 
 export const MSG_KIND = "web-msg", REPLY_KIND = "web-reply";
 const KEYS = "peercraft.inboxKeys";
@@ -115,7 +116,9 @@ export async function webThreads(api: Api, shop: ActionHash): Promise<WebThread[
     const last = [...t.msgs].reverse().find(m => !m.mine);
     t.name = last?.name || ""; t.email = [...t.msgs].reverse().find(m => m.email)?.email || "";
   }));
-  return [...byFrom.values()].sort((a, b) => b.msgs[b.msgs.length - 1].at - a.msgs[a.msgs.length - 1].at);
+  // People the seller blocked (lib/block.ts) stay out, also when they write again from a new browser with the same e-mail.
+  return [...byFrom.values()].filter(t => !isBlockedWeb(t.from, t.email))
+    .sort((a, b) => b.msgs[b.msgs.length - 1].at - a.msgs[a.msgs.length - 1].at);
 }
 
 /** Answer a website buyer: locked for their key, then a short "the shop answered" e-mail if they asked for one. */

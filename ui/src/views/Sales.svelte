@@ -6,7 +6,8 @@
   import { detailsLine, openOrderFile, orderDetails, type Details } from "../lib/orderdetails";
   import { parsePers } from "../lib/pers";
   import { fill, t } from "../lib/i18n";
-  import { stripePaid } from "../lib/stripeconnect";
+  import { stripePaid, stripeRefund } from "../lib/stripeconnect";
+  import { isBlockedAgent } from "../lib/block";
   import { isIyziLink } from "../lib/iyzico";
   import IyziPay from "./IyziPay.svelte";
   import { splitGift } from "../lib/gift";
@@ -15,12 +16,13 @@
   import { countryName } from "../lib/countries";
   import { packText, readOwn, skuFor } from "../lib/ownnotes";
   import type { NetSettings } from "../lib/settings";
+  import { isFreeOrder } from "../lib/free";
 
   let { api, net }: { api: Api; net: NetSettings } = $props();
 
   type Row = {
     order: Item<Order>; title: string; delivered: boolean; status: string; busy: boolean;
-    physical: boolean; paid: boolean; stripe: boolean; shipBy: number; address: string; contact: string; details: Details | null; asks: string[]; reports: Report[]; marks: OrderMarks; parcels: Shipment[]; carrier: string; tracking: string; note: string;
+    physical: boolean; paid: boolean; stripe: boolean; free: boolean; shipBy: number; address: string; contact: string; details: Details | null; asks: string[]; reports: Report[]; marks: OrderMarks; parcels: Shipment[]; carrier: string; tracking: string; note: string;
   };
   let rows: Row[] = $state([]);
   // The seller's private notes on the listing (stock code, packed weight and size, where it is kept).
@@ -70,7 +72,7 @@
         busy: false,
         physical,
         shipBy: shipByDate(order.time, product?.processing_days ?? 3),
-        paid, stripe: stripe || !!old?.stripe,
+        paid, stripe: stripe || !!old?.stripe, free: isFreeOrder(order.value, product),
         reports: reports.filter(x => sameHash(x.value.order_hash, order.hash)).map(x => x.value),
         address: old?.address || (paid && physical ? (await api.readShipTo(order.hash).catch(() => null)) ?? "" : ""),
         contact: old?.contact ?? (order.value.contact ? (await api.readContact(order.hash).catch(() => null)) ?? "" : ""),
@@ -85,6 +87,8 @@
     if (auto) for (const r of rows) if (open(r) && !r.paid && isHotOrder(r.order.value)) await verify(r);
     // Digital files paid on Stripe go out by themselves.
     if (auto) for (const r of rows) if (open(r) && !r.physical && r.stripe) await confirmPaid(r);
+    // Free downloads (lib/free.ts) have nothing to check: the file goes out by itself too.
+    if (auto) for (const r of rows) if (open(r) && !r.physical && r.free && !r.delivered) await confirmPaid(r);
   }
 
   /** The same transaction may only pay for one order. */
@@ -148,7 +152,8 @@
     : [r.order]);
   function undoPaid(r: Row) { delete handPaid[r.order.key]; saveHand(); r.paid = false; }
 
-  function amount(o: Order) {
+  function amount(o: Order, free = false) {
+    if (free) return $t("freeOrder");
     if (!isHotOrder(o)) return `${orderFiat(o)} ${o.currency ?? ""}`;
     return (o.ship_to ? orderTotal(o.price_hot, o.quantity ?? 1, o.shipping_hot ?? "") : o.price_hot) + " HOT";
   }
@@ -197,6 +202,28 @@
       else await api.markOrder(r.order.hash, f.kind === "cancel" ? "cancelled" : "refunded", f.kind === "cancel" ? "" : f.amount.trim().replace(",", "."));
       r.marks = await api.orderMarks(r.order.hash);
       form = null; r.status = "";
+    } catch (e: any) { r.status = e?.message ?? String(e); }
+    r.busy = false;
+  }
+  /** Card orders paid on the shop's Stripe page: the money goes back from the seller's own Stripe
+   *  account (web/src/stripeconnect.js refund), then the refund is noted on the order as usual. */
+  let rfOk: Record<string, string> = $state({});
+  async function refundStripe(r: Row) {
+    if (!form || r.busy || !shop || !r.order.value.web_ref) return;
+    const f = $state.snapshot(form), amt = f.amount.trim().replace(",", ".");
+    if (!(/^\d+(\.\d{1,2})?$/.test(amt) && Number(amt) > 0)) { r.status = $t("cdBadAmount"); return; }
+    const left = Math.max(0, orderCents(r.order.value) - r.marks.refunded), cents = Math.round(Number(amt) * 100);
+    const cur = r.order.value.currency ?? "";
+    if (cents > left) { r.status = fill($t("rfTooMuch"), `${(left / 100).toFixed(2)} ${cur}`); return; }
+    if (!confirm(fill($t("rfConfirm"), `${amt} ${cur}`))) return;
+    r.busy = true; r.status = "";
+    try {
+      const res = await stripeRefund(shop.key, r.order.value.web_ref, cents);
+      if (!res.ok) { r.status = fill($t("rfFailed"), res.error); r.busy = false; return; }
+      await api.markOrder(r.order.hash, "refunded", (cents / 100).toFixed(2));
+      r.marks = await api.orderMarks(r.order.hash);
+      rfOk[r.order.key] = fill($t("rfDone"), `${amt} ${cur}`) + (res.gift ? " " + fill($t("rfGift"), `${(res.gift / 100).toFixed(2)} ${cur}`) : "");
+      form = null;
     } catch (e: any) { r.status = e?.message ?? String(e); }
     r.busy = false;
   }
@@ -351,7 +378,7 @@
                 <option value="">{$t("oNoStage")}</option>{#each stages as st}<option value={st}>{st}</option>{/each}
               </select>
             {/if}</td>
-          <td>{amount(r.order.value)}
+          <td>{amount(r.order.value, r.free)}
             {#if r.physical}<div class="muted small">× {r.order.value.quantity ?? 1}</div>{/if}
             {#if r.order.value.choices?.length}<div class="choice">{r.order.value.choices.join(" · ")}</div>{/if}
             {#if r.details}
@@ -407,9 +434,11 @@
               <div class="small"><span class="muted">{new Date(e.time).toLocaleDateString()}</span> {e.value.kind === "cancelled" ? $t("evCancelled") : fill($t("evRefunded"), `${e.value.amount} ${isHotOrder(r.order.value) ? "HOT" : r.order.value.currency}`)}
                 <button class="link" onclick={() => takeBack(r, e.hash)}>{$t("undoPaid")}</button></div>
             {/each}
+            {#if rfOk[r.order.key]}<div class="small ok">✓ {rfOk[r.order.key]}</div>{/if}
+            {#if isBlockedAgent(b64(r.order.author))}<div class="small muted">🚫 {$t("blkOrder")}</div>{/if}
             <div class="acts2 small">
               {#if open(r)}<button class="link" onclick={() => openForm(r, "cancel")}>{$t("evCancel")}</button>{/if}
-              {#if !open(r)}<button class="link" onclick={() => openForm(r, "refund")}>{$t("evRefund")}</button>{/if}
+              {#if !open(r) || r.stripe}<button class="link" onclick={() => openForm(r, "refund")}>{$t("evRefund")}</button>{/if}
               {#if r.delivered && r.physical && r.order.value.method !== "cash" && r.parcels.length < 10}<button class="link" onclick={() => openForm(r, "parcel")}>{$t("evParcel")}</button>{/if}
             </div>
             {#if form?.key === r.order.key}
@@ -424,7 +453,14 @@
                   <p class="small muted">{$t(form.kind === "cancel" ? "evCancelHow" : "evRefundHow")}</p>
                   {#if form.kind === "refund"}<label>{$t("evAmount")} ({isHotOrder(r.order.value) ? "HOT" : r.order.value.currency})<input bind:value={form.amount} inputmode="decimal" maxlength="12" /></label>{/if}
                 {/if}
+                {#if form.kind === "refund" && r.stripe}
+                  <p class="small">{$t("rfStripeHow")}</p>
+                  <button class="btn" disabled={r.busy} onclick={() => refundStripe(r)}>{$t("rfStripe")}</button>
+                  <p class="small muted">{$t("rfByHand")}</p>
+                  <button class="ghost" disabled={r.busy} onclick={() => sendForm(r)}>{$t("save")}</button>
+                {:else}
                 <button class="btn" disabled={r.busy} onclick={() => sendForm(r)}>{$t(form.kind === "cancel" ? "evCancelYes" : "save")}</button>
+                {/if}
                 <button class="link" onclick={() => (form = null)}>{$t("back")}</button>
                 {#if r.status}<div class="small err">{r.status}</div>{/if}
               </div>

@@ -7,6 +7,8 @@
 //  /download    sends the visitor to the installer for their computer from the
 //               latest public GitHub release (falls back to the releases page).
 import { askSend, askAnswered, askPreflight } from "./ask.js";
+import { reviewSend, reviewPreflight } from "./review.js";
+import { giftBuy, giftCheck, giftList, giftPreflight, giftSession, releaseHeld } from "./giftcard.js";
 import { restockCheck, restockCount, restockJoin, restockPreflight, restockStop } from "./restock.js";
 import { getLook, getLookImage, owns, saveLook, saveLookImage } from "./shoplook.js";
 import { freshPreflight, overlayFromList, saveFresh, withFresh } from "./fresh.js";
@@ -26,7 +28,7 @@ import { noteShopView, shopStats, statsPreflight } from "./shopstats.js";
 import { productFeed } from "./feed.js";
 import { founderDeadlines, founderJoin, founderSeats, ownerFounders } from "./founders.js";
 import { ownerIdeas, sendIdea } from "./ideas.js";
-import { checkout, connectBegin, connectCallback, connectPreflight, connectStatus, connectStop, connectWebhook, paidOrders, paidStatus } from "./stripeconnect.js";
+import { checkout, connectBegin, connectCallback, connectPreflight, connectStatus, connectStop, connectWebhook, paidOrders, paidStatus, refund } from "./stripeconnect.js";
 import { seoPage, productImage, sitemap } from "./seo.js";
 //  /api/member/<shop>, /api/stripe-webhook, /api/owner
 //               web showcase membership (see members.js).
@@ -226,6 +228,8 @@ export default {
     // Hourly: "back in stock" e-mails. Daily (03:17): the backups below.
     if (event.cron === "*/5 * * * *") { ctx.waitUntil(warmList(env).catch(() => {}).then(() => tellNewShops(env)).catch(() => {})); return; }
     ctx.waitUntil(restockCheck(env).catch(() => {}));
+    // Gift card parts held for Stripe pages that were never paid go back on the cards.
+    ctx.waitUntil(releaseHeld(env, env.STRIPE_CONNECT_KEY).catch(() => {}));
     if (event.cron !== "17 3 * * *") return;
     ctx.waitUntil(founderDeadlines(env).catch(() => {}));
     const v = await env.MEMBERS.get("members");
@@ -308,6 +312,14 @@ export default {
     if (url.pathname === "/api/owner/ideas") return ownerIdeas(env, request, r => checkOwner(env, r));
     if (url.pathname.startsWith("/api/ai/") && request.method === "OPTIONS") return aiPreflight();
     if (url.pathname.startsWith("/api/ask") && request.method === "OPTIONS") return askPreflight();
+    if (url.pathname === "/api/review" && request.method === "OPTIONS") return reviewPreflight();
+    if (url.pathname.startsWith("/api/gift/") && request.method === "OPTIONS") return giftPreflight();
+    if (url.pathname === "/api/gift/buy" && request.method === "POST") return giftBuy(env, request, (fn, x) => nodeCall(env, fn, x), url.origin);
+    if (url.pathname.startsWith("/api/gift/session/") && request.method === "GET") return giftSession(env, decodeURIComponent(url.pathname.slice(18)));
+    if (url.pathname === "/api/gift/check" && request.method === "POST") return giftCheck(env, request);
+    if (url.pathname === "/api/gift/list" && request.method === "POST") return giftList(env, request, (st, sec) => owns(env, st, sec, id => storeExists(env, id)));
+    if (url.pathname === "/api/stripe/refund" && request.method === "POST") return refund(env, request, (st, sec) => owns(env, st, sec, id => storeExists(env, id)));
+    if (url.pathname === "/api/review" && request.method === "POST") return reviewSend(env, request);
     if (url.pathname === "/api/ask" && request.method === "POST") return askSend(env, request, ctx, id => storeExists(env, id));
     if (url.pathname === "/api/ask/answered" && request.method === "POST") return askAnswered(env, request, th => nodeCall(env, "web_notes", { id: th, kind: "web-reply" }), id => storeExists(env, id));
     if (url.pathname.startsWith("/api/notify/") && request.method === "OPTIONS") return mailPreflight();

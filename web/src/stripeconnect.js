@@ -10,13 +10,14 @@
 //   Redirect URI in Stripe: https://peer-craft.com/api/stripe/connect/callback
 //
 // KV (MEMBERS): cstate:<state> = store (15 min) · stripeacct:<store> = {acct, at} · paid:<sha(code)> = {at}
-// · paidref:<web_ref>:<acct> = {at} (what the seller's app looks up)
+// · paidref:<web_ref>:<acct> = {at, pi?, gift?, gcents?, cref?, gref?} (what the seller's app looks up:
+//   the payment, the gift card and its part of this order, and what was given back on each)
 import { verify } from "./members.js";
 import { orderRef } from "./orderref.js";
+import { findGift, giveBack, issueGift, minCents, noteUse, setUse, takeFrom, unitOf, ZERO } from "./giftcard.js";
 
 const ID = /^[A-Za-z0-9_-]{20,120}$/;
 const CODE = /^[0-9a-f]{32,128}$/;
-const ZERO = ["BIF", "CLP", "DJF", "GNF", "JPY", "KMF", "KRW", "MGA", "PYG", "RWF", "UGX", "VND", "VUV", "XAF", "XOF", "XPF"];
 const cors = { "access-control-allow-origin": "*", "access-control-allow-methods": "GET, POST, OPTIONS", "access-control-allow-headers": "content-type" };
 const json = (v, status = 200) => new Response(JSON.stringify(v), { status, headers: { "content-type": "application/json", "cache-control": "no-store", ...cors } });
 export const connectPreflight = () => new Response(null, { headers: cors });
@@ -99,6 +100,7 @@ export async function checkout(env, request, node, origin) {
   for (const code of codes) {
     const o = await node("web_order_status", code);
     if (!o || o.method !== "card" || o.cancelled || !o.total_fiat) return json({ error: "order not found" }, 404);
+    if (await env.MEMBERS.get("paid:" + (await sha(code.slice(0, 64))))) return json({ error: "already paid" }, 409);
     const p = await node("web_get_product", o.product_id);
     const sid = p && p.product && p.product.store && p.product.store.id;
     if (!sid || (store && sid !== store) || (cur && o.currency !== cur)) return json({ error: "one shop per payment" }, 400);
@@ -109,10 +111,30 @@ export async function checkout(env, request, node, origin) {
   if (!basketWhole(orders)) return json({ error: "basket incomplete" }, 409);
   const a = await env.MEMBERS.get("stripeacct:" + store, { type: "json" });
   if (!a || !a.acct) return json({ error: "shop not connected" }, 409);
-  if (cents < (ZERO.includes(cur.toUpperCase()) ? 5000 : 50)) return json({ error: "amount too small" }, 400);
-  const unit = ZERO.includes(cur.toUpperCase()) ? Math.round(cents / 100) : cents;
   const name = (titles[0] + (titles.length > 1 ? ` (+${titles.length - 1})` : "")).slice(0, 200);
   const back = `${origin}/shop/#/order/${codes[0]}`;
+  // A gift card of this shop (giftcard.js) pays what it can. Stripe can't take less than its
+  // minimum, so the card leaves that much for the Stripe page when it doesn't pay everything.
+  let gift = null, use = 0;
+  if (b.gift) {
+    gift = await findGift(env, b.gift, env.STRIPE_CONNECT_KEY);
+    if (!gift || gift.store !== store || gift.cur !== cur.toUpperCase() || gift.balance <= 0) return json({ error: "gift card not valid here" }, 409);
+    use = Math.min(gift.balance, cents);
+    if (use < cents && cents - use < minCents(cur)) use = cents - minCents(cur);
+    if (use <= 0) return json({ error: "amount too small" }, 400);
+    if (!(await takeFrom(env, gift.id, use))) return json({ error: "gift card not valid here" }, 409);
+  }
+  // Each order's part of the card, in the same order as the codes (the last one takes the rounding).
+  const shares = orders.map(o => (cents ? Math.floor((use * toCents(o.total_fiat)) / cents) : 0));
+  if (shares.length) shares[shares.length - 1] += use - shares.reduce((a, x) => a + x, 0);
+  if (gift && use === cents) {
+    const useId = "u" + crypto.randomUUID();
+    await noteUse(env, { id: useId, gift: gift.id, cents: use, state: "paid", acct: a.acct });
+    await markPaid(env, codes.map(c => c.slice(0, 64)), a.acct, { gift: gift.id, shares });
+    return json({ url: `${origin}/shop/?paid=1#/order/${codes[0]}`, paid: true });
+  }
+  if (cents - use < minCents(cur)) { if (gift) await giveBack(env, gift.id, use); return json({ error: "amount too small" }, 400); }
+  const unit = unitOf(cents - use, cur);
   const form = new URLSearchParams({
     mode: "payment", success_url: `${origin}/shop/?paid=1#/order/${codes[0]}`, cancel_url: back,
     "line_items[0][quantity]": "1", "line_items[0][price_data][currency]": cur.toLowerCase(),
@@ -120,6 +142,12 @@ export async function checkout(env, request, node, origin) {
     "metadata[peercraft]": "1", "metadata[codes]": codes.map(c => c.slice(0, 64)).join(","),
     "payment_intent_data[description]": "PeerCraft: " + name,
   });
+  const useId = gift ? "u" + crypto.randomUUID() : "";
+  if (gift) {
+    form.set("metadata[giftuse]", useId); form.set("metadata[gift]", gift.id); form.set("metadata[gshares]", shares.join(","));
+    form.set("expires_at", String(Math.floor(Date.now() / 1000) + 31 * 60));
+    form.set("line_items[0][price_data][product_data][description]", "Gift card used: " + (use / 100).toFixed(2) + " " + cur);
+  }
   // Shops registered for sales tax (e.g. GST/QST over $30k in Québec): Stripe Tax on the shop's own
   // account adds the right tax for the buyer's address (the shop's registrations, its 0.5% fee).
   const look = await env.MEMBERS.get("look:" + store, { type: "json" }).catch(() => null);
@@ -131,8 +159,25 @@ export async function checkout(env, request, node, origin) {
   const r = await fetch("https://api.stripe.com/v1/checkout/sessions", { method: "POST",
     headers: { authorization: "Bearer " + env.STRIPE_CONNECT_KEY, "stripe-account": a.acct, "content-type": "application/x-www-form-urlencoded" }, body: form });
   const j = await r.json().catch(() => ({}));
-  if (!r.ok || !j.url) return json({ error: (j.error && j.error.message) || "Stripe error" }, 502);
-  return json({ url: j.url });
+  if (!r.ok || !j.url) {
+    if (gift) await giveBack(env, gift.id, use);
+    return json({ error: (j.error && j.error.message) || "Stripe error" }, 502);
+  }
+  if (gift) await noteUse(env, { id: useId, gift: gift.id, cents: use, state: "held", acct: a.acct, session: j.id });
+  return json({ url: j.url, gift: use });
+}
+
+/** The orders of these codes are paid: for the buyer's order page and for the seller's app. */
+async function markPaid(env, codes, acct, extra = {}) {
+  const keep = { expirationTtl: 400 * 86400 };
+  for (const [i, c] of codes.entries()) {
+    await env.MEMBERS.put("paid:" + (await sha(c)), JSON.stringify({ at: Date.now(), ...(extra.gift ? { gift: true } : {}) }), keep);
+    // Per Stripe account: a payment made to some other shop's account must never mark this shop's order.
+    if (/^acct_[A-Za-z0-9]+$/.test(acct || "")) {
+      const v = { at: Date.now(), ...(extra.pi ? { pi: extra.pi } : {}), ...(extra.gift ? { gift: extra.gift, gcents: Number((extra.shares || [])[i]) || 0 } : {}) };
+      await env.MEMBERS.put(`paidref:${orderRef(c)}:${acct}`, JSON.stringify(v), keep);
+    }
+  }
 }
 
 // POST /api/stripe/connect/webhook (Connect webhook): mark the orders of a paid session as paid.
@@ -142,19 +187,81 @@ export async function connectWebhook(env, request) {
   if (!(await verify(env.STRIPE_CONNECT_WEBHOOK, request.headers.get("stripe-signature"), body))) return json({ error: "bad signature" }, 400);
   const ev = JSON.parse(body), o = (ev.data && ev.data.object) || {};
   if ((ev.type === "checkout.session.completed" || ev.type === "checkout.session.async_payment_succeeded") && o.payment_status === "paid" && o.metadata && o.metadata.peercraft) {
-    for (const c of String(o.metadata.codes || "").split(",").filter(x => /^[0-9a-f]{32,64}$/.test(x)))
-      await env.MEMBERS.put("paid:" + (await sha(c)), JSON.stringify({ at: Date.now() }), { expirationTtl: 400 * 86400 });
-    // Per Stripe account: a payment made to some other shop's account must never mark this shop's order.
-    if (/^acct_[A-Za-z0-9]+$/.test(ev.account || "")) for (const c of String(o.metadata.codes || "").split(",").filter(x => /^[0-9a-f]{32,64}$/.test(x)))
-      await env.MEMBERS.put(`paidref:${orderRef(c)}:${ev.account}`, JSON.stringify({ at: Date.now() }), { expirationTtl: 400 * 86400 });
+    const acct = /^acct_[A-Za-z0-9]+$/.test(ev.account || "") ? ev.account : "";
+    if (o.metadata.pcgift) { if (acct) await issueGift(env, o, acct, new URL(request.url).origin); return json({ ok: true }); }
+    const codes = String(o.metadata.codes || "").split(",").filter(x => /^[0-9a-f]{32,64}$/.test(x));
+    const gift = /^[0-9a-f]{64}$/.test(o.metadata.gift || "") ? o.metadata.gift : "";
+    if (gift && o.metadata.giftuse) await setUse(env, o.metadata.giftuse, { state: "paid" }).catch(() => {});
+    await markPaid(env, codes, acct, { pi: typeof o.payment_intent === "string" ? o.payment_intent : "", gift, shares: String(o.metadata.gshares || "").split(",") });
   }
   return json({ ok: true });
+}
+
+// POST /api/stripe/refund {store, secret, ref, amount (cents)} -> {ok, refunded, gift}
+// Only the seller's app (it proves the shop with its secret) gives money back, from the shop's own
+// Stripe account to the buyer's card. A part paid with a gift card goes back onto that card.
+// The app asks the seller to confirm first, and notes the refund on the order afterwards.
+export async function refund(env, request, owns) {
+  if (!ready(env)) return json({ error: "not set up" }, 503);
+  let b; try { b = await request.json(); } catch { return json({ error: "bad request" }, 400); }
+  const want = Number(b && b.amount);
+  if (!b || !ID.test(b.store || "") || !(await owns(b.store, b.secret))) return json({ error: "not your shop" }, 403);
+  if (!/^[0-9a-f]{64}$/.test(b.ref || "") || !Number.isInteger(want) || want <= 0 || want > 1e9) return json({ error: "bad request" }, 400);
+  const a = await env.MEMBERS.get("stripeacct:" + b.store, { type: "json" });
+  if (!a || !a.acct) return json({ error: "shop not connected" }, 409);
+  const key = `paidref:${b.ref}:${a.acct}`, v = await env.MEMBERS.get(key, { type: "json" });
+  if (!v) return json({ error: "this order was not paid on Stripe" }, 404);
+  const stripe = (path, init = {}) => fetch("https://api.stripe.com/v1/" + path, { ...init,
+    headers: { authorization: "Bearer " + env.STRIPE_CONNECT_KEY, "stripe-account": a.acct, "content-type": "application/x-www-form-urlencoded", ...(init.headers || {}) } });
+  // Payments marked before refunds existed did not keep their payment: look for it in the shop's Stripe.
+  if (!v.pi && !(v.gift && !v.cref && v.gcents)) v.pi = await findPayment(stripe, b.ref);
+  let card = 0, cur = "", pi = null;
+  if (v.pi) {
+    const r = await stripe("payment_intents/" + encodeURIComponent(v.pi) + "?expand[]=latest_charge");
+    pi = await r.json().catch(() => null);
+    if (!r.ok || !pi) return json({ error: "Stripe did not find the payment" }, 502);
+    cur = String(pi.currency || "").toUpperCase();
+    // Stripe counts zero-decimal currencies (like JPY) in whole units; here everything is in cents.
+    const whole = ZERO.includes(cur), c = u => (whole ? u * 100 : u), ch = pi.latest_charge || {};
+    card = Math.max(0, Math.min(want, c(ch.amount_captured || pi.amount_received || 0) - c(ch.amount_refunded || 0)));
+    if (whole) card -= card % 100;
+  }
+  const giftLeft = v.gift ? Math.max(0, (v.gcents || 0) - (v.gref || 0)) : 0;
+  const onGift = Math.min(giftLeft, want - card);
+  if (card + onGift < want) return json({ error: "more than this order can give back" }, 409);
+  if (card) {
+    const r = await stripe("refunds", { method: "POST", headers: { "idempotency-key": `pc-refund-${b.ref}-${(v.cref || 0)}-${card}` },
+      body: new URLSearchParams({ payment_intent: v.pi, amount: String(unitOf(card, cur)), "metadata[peercraft_ref]": b.ref }) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok || !j.id) return json({ error: (j.error && j.error.message) || "Stripe error" }, 502);
+  }
+  if (onGift) await giveBack(env, v.gift, onGift);
+  await env.MEMBERS.put(key, JSON.stringify({ ...v, cref: (v.cref || 0) + card, gref: (v.gref || 0) + onGift }), { expirationTtl: 400 * 86400 });
+  return json({ ok: true, refunded: card, gift: onGift });
+}
+
+/** The payment of an order (by its web_ref) among the shop's last Stripe pages, or "". */
+async function findPayment(stripe, ref) {
+  let after = "";
+  for (let page = 0; page < 5; page++) {
+    const r = await stripe("checkout/sessions?limit=100&status=complete" + (after ? "&starting_after=" + encodeURIComponent(after) : ""));
+    const j = await r.json().catch(() => null);
+    if (!r.ok || !j || !Array.isArray(j.data)) return "";
+    for (const s of j.data) {
+      const codes = String((s.metadata && s.metadata.codes) || "").split(",").filter(x => /^[0-9a-f]{32,64}$/.test(x));
+      if (codes.some(c => orderRef(c) === ref) && typeof s.payment_intent === "string") return s.payment_intent;
+    }
+    if (!j.has_more || !j.data.length) return "";
+    after = j.data[j.data.length - 1].id;
+  }
+  return "";
 }
 
 // GET /api/stripe/paid/<code> -> {paid}
 export async function paidStatus(env, code) {
   if (!CODE.test(code || "")) return json({ error: "bad request" }, 400);
-  return json({ paid: !!(await env.MEMBERS.get("paid:" + (await sha(code.slice(0, 64))))) });
+  const v = await env.MEMBERS.get("paid:" + (await sha(code.slice(0, 64))), { type: "json" });
+  return json({ paid: !!v, gift: !!(v && v.gift) });
 }
 
 // POST /api/stripe/paid-orders {store, secret, refs:[web_ref]} -> {connected, paid:[web_ref]}

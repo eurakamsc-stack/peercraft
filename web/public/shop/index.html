@@ -198,6 +198,7 @@ header{position:sticky}.top{position:relative}
 .co .msg{color:#b3261e;font-size:14px;margin:0}
 .buy[disabled]{opacity:.5;cursor:default}
 .order{max-width:640px;margin:0 auto 48px;display:grid;gap:14px}
+.rvstars{display:flex;gap:4px;border:0;padding:0;margin:0}.rvstar{cursor:pointer;font-size:30px;color:#c9c4bb;line-height:1}.rvstar input{position:absolute;opacity:0;width:1px;height:1px}.rvstar.on{color:#e8a317}.rvstar:focus-within{outline:3px solid #1b66d1;border-radius:6px}.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 .order .stat{font-size:20px;font-weight:700}.order .stat.ok{color:#1d7a3a}
 .order dl{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;margin:0}.order dt{color:var(--soft)}.order dd{margin:0;font-weight:600;overflow-wrap:anywhere}
 .order .keep{background:var(--tint);border-radius:12px;padding:12px 14px;font-size:14px}
@@ -258,7 +259,7 @@ footer.big{background:#1f3b33;color:#f3efe6;margin-top:56px}.fin{display:grid;gr
   <div class="w fin">
     <div><p class="slogan" data-t="slogan"></p><p class="ssub" data-t="sloganSub"></p></div>
     <nav class="fcols" aria-label="Footer">
-      <div><h2 data-t="fShop"></h2><ul><li><a href="#/" data-t="all"></a></li><li><a href="#/orders" data-t="myOrders"></a></li><li><a href="#/messages" data-t="myMsgs"></a></li><li><a href="#/favorites" data-t="favs"></a></li></ul></div>
+      <div><h2 data-t="fShop"></h2><ul><li><a href="#/" data-t="all"></a></li><li><a href="#/orders" data-t="myOrders"></a></li><li><a href="#/messages" data-t="myMsgs"></a></li><li><a href="#/favorites" data-t="favs"></a></li><li><a href="#/gift" data-t="gcBal"></a></li></ul></div>
       <div><h2 data-t="fAbout"></h2><ul><li><a href="/#how" data-t="fHow"></a></li><li><a href="https://github.com/eurakamsc-stack/peercraft" data-t="fCode"></a></li><li><a href="https://www.holochain.org/">Holochain</a></li></ul></div>
       <div><h2 data-t="fHelp"></h2><ul><li><a href="/help/" data-t="fFaq"></a></li><li><a href="https://forum.holochain.org/" data-t="fForum"></a></li><li><a href="#founders" data-founders></a></li></ul></div>
     </nav>
@@ -270,6 +271,7 @@ footer.big{background:#1f3b33;color:#f3efe6;margin-top:56px}.fin{display:grid;gr
 <script src="/shop/price.js"></script>
 <script src="/shop/nacl.min.js"></script>
 <script src="/shop/ask.js"></script>
+<script src="/shop/gift.js"></script>
 <script>
 // Where the "Get the app" buttons point. The promo site's download section.
 const DOWNLOAD_URL = '/#sellers';
@@ -490,6 +492,20 @@ const T9 = {keys: ["upT", "upStd", "wrapQ", "cAmt", "cFree", "cEarly", "cEnded",
   pl: ["Szybkość wysyłki", "Standardowa", "Pakowanie na prezent", "Kod zastosowany: {n} zniżki", "Kod zastosowany: darmowa wysyłka", "Ten kod zaczyna działać {d}.", "Ten kod już wygasł.", "Ten kod został już wykorzystany.", "Ten kod wymaga produktów za co najmniej {n}.", "Oferta sklepu daje większą zniżkę, więc użyliśmy jej zamiast kodu.", "Darmowa wysyłka od {n}", "Dodaj jeszcze {n}, aby mieć darmową wysyłkę.", "Kup razem i oszczędź {n}%", "Anulowane", "Zwrócono", "Paczka {n}", "Gotowe pliki: {n} z {m}.", "To zamówienie jest częścią koszyka. Zapłać na urządzeniu, na którym je złożono."],
   ja: ["配送スピード", "通常", "ギフト包装", "コード適用：{n}引き", "コード適用：送料無料", "このコードは{d}から使えます。", "このコードは終了しました。", "このコードは使用上限に達しました。", "このコードは{n}以上の商品で使えます。", "ショップの割引のほうがお得なので、コードの代わりに適用しました。", "{n}以上のお買い上げで送料無料", "あと{n}で送料無料になります。", "一緒に買うと{n}%オフ", "キャンセル済み", "返金済み", "荷物{n}", "{m}件中{n}件のファイルが準備できました。", "この注文はカートの一部です。注文した端末でお支払いください。"]};
 for (const l in T9) if (l !== 'keys') T9.keys.forEach((k, i) => { T[l][k] = T9[l][i]; });
+// Free downloads, reviews from the order page, gift card balance (Dec 27).
+const T10 = {keys: ["freeP", "freeGet", "freeHow", "rvT", "rvP", "rvStars", "rvMsgPh", "rvSend", "rvThanks", "rvLater", "rvDone", "rvErr", "rvNeed", "gcBal"],
+  en: ["Free", "Get it free", "Free download. Leave your e-mail: the file appears on your order page as soon as the shop's app is open.", "How was it?", "Your review helps other buyers and the shop. It shows on the listing without your name.", "Your rating", "What did you like? (optional)", "Send review", "Thank you! Your review is on the listing.", "You can leave a review once your item is on its way or your file is ready.", "You reviewed this order. Thank you!", "The review could not be sent. Please try again later.", "Pick 1 to 5 stars.", "Gift card balance"],
+  tr: ["Ücretsiz", "Ücretsiz al", "Ücretsiz indirme. E-postanı bırak: dükkânın uygulaması açılır açılmaz dosya sipariş sayfanda görünür.", "Nasıldı?", "Yorumun diğer alıcılara ve dükkâna yardım eder. İlanda adın olmadan görünür.", "Puanın", "Neyi beğendin? (isteğe bağlı)", "Yorumu gönder", "Teşekkürler! Yorumun ilanda.", "Ürünün yola çıkınca ya da dosyan hazır olunca yorum bırakabilirsin.", "Bu siparişe yorum yaptın. Teşekkürler!", "Yorum gönderilemedi. Lütfen biraz sonra tekrar dene.", "1 ile 5 arasında yıldız seç.", "Hediye kartı bakiyesi"],
+  de: ["Kostenlos", "Kostenlos holen", "Kostenloser Download. Gib deine E-Mail an: Die Datei erscheint auf deiner Bestellseite, sobald die App des Shops offen ist.", "Wie war es?", "Deine Bewertung hilft anderen Käufern und dem Shop. Sie erscheint ohne deinen Namen.", "Deine Bewertung", "Was hat dir gefallen? (optional)", "Bewertung senden", "Danke! Deine Bewertung ist jetzt beim Artikel.", "Du kannst bewerten, sobald dein Artikel unterwegs oder deine Datei bereit ist.", "Du hast diese Bestellung bewertet. Danke!", "Die Bewertung konnte nicht gesendet werden. Bitte später erneut versuchen.", "Wähle 1 bis 5 Sterne.", "Guthaben einer Geschenkkarte"],
+  fr: ["Gratuit", "L'obtenir gratuitement", "Téléchargement gratuit. Laissez votre e-mail : le fichier apparaît sur votre page de commande dès que l'app de la boutique est ouverte.", "Comment était-ce?", "Votre avis aide les autres acheteurs et la boutique. Il s'affiche sans votre nom.", "Votre note", "Qu'avez-vous aimé? (facultatif)", "Envoyer l'avis", "Merci! Votre avis est sur l'annonce.", "Vous pourrez laisser un avis dès que l'article est en route ou que le fichier est prêt.", "Vous avez donné votre avis sur cette commande. Merci!", "L'avis n'a pas pu être envoyé. Réessayez plus tard.", "Choisissez de 1 à 5 étoiles.", "Solde d'une carte-cadeau"],
+  es: ["Gratis", "Conseguirlo gratis", "Descarga gratuita. Deja tu e-mail: el archivo aparece en tu página de pedido en cuanto la app de la tienda esté abierta.", "¿Qué tal fue?", "Tu reseña ayuda a otros compradores y a la tienda. Aparece sin tu nombre.", "Tu valoración", "¿Qué te gustó? (opcional)", "Enviar reseña", "¡Gracias! Tu reseña ya está en el anuncio.", "Podrás dejar una reseña cuando tu artículo esté en camino o tu archivo listo.", "Ya dejaste una reseña de este pedido. ¡Gracias!", "No se pudo enviar la reseña. Inténtalo más tarde.", "Elige de 1 a 5 estrellas.", "Saldo de tarjeta regalo"],
+  it: ["Gratis", "Ottienilo gratis", "Download gratuito. Lascia la tua e-mail: il file appare nella pagina dell'ordine appena l'app del negozio è aperta.", "Com'è andata?", "La tua recensione aiuta altri acquirenti e il negozio. Appare senza il tuo nome.", "Il tuo voto", "Cosa ti è piaciuto? (facoltativo)", "Invia recensione", "Grazie! La tua recensione è nell'annuncio.", "Potrai lasciare una recensione quando l'articolo è in viaggio o il file è pronto.", "Hai già recensito questo ordine. Grazie!", "Impossibile inviare la recensione. Riprova più tardi.", "Scegli da 1 a 5 stelle.", "Saldo carta regalo"],
+  pt: ["Grátis", "Obter grátis", "Download gratuito. Deixe o seu e-mail: o ficheiro aparece na página do pedido assim que a app da loja estiver aberta.", "Como foi?", "A sua avaliação ajuda outros compradores e a loja. Aparece sem o seu nome.", "A sua nota", "Do que gostou? (opcional)", "Enviar avaliação", "Obrigado! A sua avaliação está no anúncio.", "Pode avaliar quando o artigo estiver a caminho ou o ficheiro pronto.", "Já avaliou este pedido. Obrigado!", "Não foi possível enviar a avaliação. Tente mais tarde.", "Escolha de 1 a 5 estrelas.", "Saldo do cartão-presente"],
+  nl: ["Gratis", "Gratis ophalen", "Gratis download. Laat je e-mail achter: het bestand verschijnt op je bestelpagina zodra de app van de winkel open is.", "Hoe was het?", "Je review helpt andere kopers en de winkel. Hij verschijnt zonder je naam.", "Je beoordeling", "Wat vond je goed? (optioneel)", "Review versturen", "Bedankt! Je review staat bij het artikel.", "Je kunt een review geven zodra je artikel onderweg is of je bestand klaarstaat.", "Je hebt deze bestelling beoordeeld. Bedankt!", "De review kon niet worden verstuurd. Probeer het later opnieuw.", "Kies 1 tot 5 sterren.", "Tegoed cadeaukaart"],
+  pl: ["Za darmo", "Pobierz za darmo", "Darmowe pobranie. Zostaw e-mail: plik pojawi się na stronie zamówienia, gdy aplikacja sklepu będzie otwarta.", "Jak było?", "Twoja opinia pomaga innym kupującym i sklepowi. Pojawi się bez twojego imienia.", "Twoja ocena", "Co ci się podobało? (opcjonalnie)", "Wyślij opinię", "Dziękujemy! Twoja opinia jest przy produkcie.", "Opinię możesz dodać, gdy przedmiot będzie w drodze lub plik gotowy.", "Ocena tego zamówienia została już dodana. Dziękujemy!", "Nie udało się wysłać opinii. Spróbuj później.", "Wybierz od 1 do 5 gwiazdek.", "Saldo karty podarunkowej"],
+  ja: ["無料", "無料で入手", "無料ダウンロード。メールアドレスを入力してください。ショップのアプリが開くと、注文ページにファイルが表示されます。", "いかがでしたか？", "レビューは他の購入者とショップの役に立ちます。名前は表示されません。", "評価", "良かった点（任意）", "レビューを送信", "ありがとうございます！レビューが商品ページに掲載されました。", "商品が発送されるか、ファイルの準備ができるとレビューを書けます。", "この注文はレビュー済みです。ありがとうございます！", "レビューを送信できませんでした。しばらくしてからお試しください。", "星を1〜5つ選んでください。", "ギフトカード残高"],
+};
+for (const l in T10) if (l !== 'keys') T10.keys.forEach((k, i) => { if (T[l]) T[l][k] = T10[l][i]; });
 // "Translate" on listings: done by the visitor's own browser (Chrome's built-in translator), free for everyone.
 const TR = {
   en: {trTo: 'Translate to {l}', trOrig: 'Show original', trWait: 'Translating…', trNote: 'Translated by your browser'},
@@ -886,6 +902,8 @@ async function showAttrs(p) {
 // Facts the app keeps in a listing's `more` text (ui/src/lib/more.ts): the part of the cover
 // photo to show in square pictures, and the seller's own translations.
 const MORE = new WeakMap();
+// Free downloads: the hApp wants a positive price, so a free listing keeps 0.01 and says "free" in `more` (ui/src/lib/free.ts).
+const isFreeP = p => !!p && p.kind !== 'physical' && moreOf(p).free === 1 && p.price_fiat === '0.01' && !Number(p.price_hot || 0);
 function moreOf(p) {
   let o = MORE.get(p);
   if (!o) { try { o = JSON.parse(p.more || '{}'); } catch {} if (!o || typeof o !== 'object') o = {}; MORE.set(p, o); }
@@ -942,7 +960,7 @@ const t = () => Object.assign({}, T.en, T[lang]);
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 // For ask.js (website messages to shops).
-window.PCShop = {call: (fn, payload) => call(fn, payload), lang: () => lang, esc};
+window.PCShop = {call: (fn, payload) => call(fn, payload), lang: () => lang, esc, money: (v, cur) => money(v, cur)};
 
 // ---- gateway calls -------------------------------------------------------
 function b64url(json) {
@@ -1069,6 +1087,7 @@ const unitPrice = (p, choices, answered) => { const base = choicePrice(p, choice
 const comboGone = (p, choices) => { if (p.price_fiat && !choicePrice(p, choices)) return true; const s = p.option_stock && p.option_stock.length ? comboAt(p, p.stock_on, choices) : -1; return s >= 0 && p.option_stock[s] === 0; };
 const varies = p => p.option_prices && new Set(p.option_prices.filter(Boolean).map(Number)).size > 1;
 function price(p, choices, answered, country) {
+  if (isFreeP(p)) return esc(t().freeP);
   const cur = p.store.currency || '', choice = priceAt(p, choices) >= 0 && !!choicePrice(p, choices), extra = v => ((Math.round(Number(v) * 100) + persCents(p, answered)) / 100).toFixed(2);
   if (p.price_fiat && cur) {
     let base = extra(choice ? choicePrice(p, choices) : lowPrice(p)), sale = saleFor(p, country);
@@ -1313,7 +1332,7 @@ function renderShop(note) {
     <div class="shead2"><div class="slogo2">${logo}</div><div class="who"><h1>${esc(st.name)}</h1>
       ${st.tagline ? `<p class="stag">${esc(st.tagline)}</p>` : ''}${st.location ? `<p class="sloc">${esc(st.location)}</p>` : ''}
       <p class="sstats">${n ? `<span><b>★ ${avg.toFixed(1)}</b> (${n})</span>` : ''}<span>${t().count(all.length)}</span></p>${sample ? '' : shopLinks(look)}</div>
-      <div class="sacts">${st.custom_orders ? `<a class="ghostbtn" href="${DOWNLOAD_URL}">✎ ${esc(T_.customReq)}</a>` : ''}${(window.PCAsk && PCAsk.button(st)) || `<a class="ghostbtn" href="${DOWNLOAD_URL}">${esc(T_.contactApp)}</a>`}</div></div>
+      <div class="sacts">${st.custom_orders ? `<a class="ghostbtn" href="${DOWNLOAD_URL}">✎ ${esc(T_.customReq)}</a>` : ''}${(window.PCAsk && PCAsk.button(st)) || `<a class="ghostbtn" href="${DOWNLOAD_URL}">${esc(T_.contactApp)}</a>`}${!sample && window.PCGift ? PCGift.shopButton(st, look) : ''}</div></div>
     ${st.vacation ? `<div class="vacnote"><b>${esc(T_.vacation)}</b>${st.vacation_note ? `<p>${esc(st.vacation_note)}</p>` : ''}</div>` : ''}
     ${saleOf(st) ? `<div class="sannounce2"><b>${esc(T_.saleShop.replace('{n}', saleOf(st)))}</b></div>` : ''}
     ${st.announcement ? `<div class="sannounce2"><b>${esc(T_.announcement)}</b><p>${esc(st.announcement)}</p></div>` : ''}
@@ -1427,7 +1446,7 @@ async function renderProduct(id) {
       <h1 class="ptitle${titleOf(p).length > 70 ? " long" : ""}">${esc(titleOf(p))}</h1>
       <p class="trrow"><button class="trbtn" id="trBtn" type="button" hidden></button><small id="trNote" hidden>${esc(T_.trNote)}</small></p>
       ${st.vacation ? `<div class="vacnote"><b>${esc(T_.vacation)}</b>${st.vacation_note ? `<p>${esc(st.vacation_note)}</p>` : ''}</div>` : ''}
-      <div class="price" id="ppPrice">${price(p)}</div>${p.price_fiat && st.currency && conv(1, st.currency) != null ? `<p class="fxnote">${esc(T_.fxNote.replace('{c}', viewCur()).replace('{s}', st.currency))}</p>` : ''}
+      <div class="price" id="ppPrice">${price(p)}</div>${p.price_fiat && !isFreeP(p) && st.currency && conv(1, st.currency) != null ? `<p class="fxnote">${esc(T_.fxNote.replace('{c}', viewCur()).replace('{s}', st.currency))}</p>` : ''}
       <div class="seller"><a class="slink" href="#/s/${encodeURIComponent(st.id)}">${esc(st.name)}</a>${sn ? `<span class="stars">${'★'.repeat(Math.round(savg))}${'☆'.repeat(5 - Math.round(savg))}</span>` : ''}</div>
       <ul class="facts">${facts}</ul>
       ${buyArea(p)}
@@ -1574,6 +1593,10 @@ function buyArea(p) {
     ${boxesOf(p).map((x, i) => `<label>${persLabel(p, x)}${persField('pers' + (i || ''), x.prompt, x.required)}</label>`).join('')}
     ${phys ? `<label><span>${t().qty}</span><select name="qty" form="co">${Array.from({length: 10}, (_, i) => `<option value="${i + 1}">${i + 1}</option>`).join('')}</select></label>` : ''}
   </div>`;
+  if (isFreeP(p)) return `${pick}<form class="co" id="co" data-free="${esc(ms.includes('card') ? 'card' : 'paypal')}" novalidate>
+    <p class="shop" style="margin:0">${esc(t().freeHow)}</p>
+    <label><span>${t().email}</span><input type="email" name="email" autocomplete="email" required maxlength="200"></label>
+    <p class="msg" id="coMsg" role="alert" hidden></p><button class="buy" type="submit" id="coPlace">${esc(t().freeGet)}</button></form>`;
   const st = p.store;
   const fav = favs.has(p.id) && (st.offers || []).find(o => o.kind === 'favorite');
   const offers = `${fav ? `<p class="offer">♥ ${esc(t().favOffer.replace('{n}', fav.percent))} <code>${esc(fav.code)}</code></p>` : ''}
@@ -1592,7 +1615,7 @@ function buyArea(p) {
     ${phys ? extrasHtml(st) : ''}
     <p class="shop" id="bundleMsg" style="margin:0" hidden></p><p class="msg" id="minMsg" hidden></p>
     ${sumHtml(t())}
-    <div class="step" id="payStep"><h3>${t().step1}</h3><div class="payamt"><span>${esc(t().enterAmt)}</span><b class="amt"></b><button type="button" class="copyamt" data-copyamt="">${esc(t().copyAmt)}</button></div><a class="paylink" id="payLink" target="_blank" rel="noopener noreferrer"></a><p class="step1n">${t().step1note}</p><p class="prot" id="payProt"></p></div>
+    <div class="step" id="payStep"><h3>${t().step1}</h3>${window.PCGift ? PCGift.field() : ''}<div class="payamt"><span>${esc(t().enterAmt)}</span><b class="amt"></b><button type="button" class="copyamt" data-copyamt="">${esc(t().copyAmt)}</button></div><a class="paylink" id="payLink" target="_blank" rel="noopener noreferrer"></a><p class="step1n">${t().step1note}</p><p class="prot" id="payProt"></p></div>
     <div class="step" id="pickStep" hidden><p>${esc(t().pickupAt.replace('{p}', p.store.pickup || ''))}</p><p class="prot">${t().protCash}</p></div>
     <div class="step"><h3>${t().step2}</h3>
       <label><span>${t().email}</span><input type="email" name="email" autocomplete="email" required maxlength="200"></label>
@@ -1618,11 +1641,16 @@ function stripeOn(storeId) {
 }
 async function goPay(codes) {
   state.payFail = 'other';
+  // A gift card code typed at checkout (gift.js) pays all or part of it.
+  const gift = window.PCGift ? PCGift.typed() : '';
   try {
-    const r = await fetch('/api/stripe/checkout', {method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify({codes})});
+    const r = await fetch('/api/stripe/checkout', {method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify(gift ? {codes, gift} : {codes})});
     const j = await r.json();
-    state.payFail = j.error === 'amount too small' ? 'small' : j.error === 'basket incomplete' ? 'whole' : 'other';
-    if (r.ok && j.url && /^https:\/\/checkout\.stripe\.com\//.test(j.url)) { location.href = j.url; return true; }
+    state.payFail = j.error === 'amount too small' ? 'small' : j.error === 'basket incomplete' ? 'whole' : j.error === 'gift card not valid here' ? 'gift' : 'other';
+    if (state.payFail === 'gift' && window.PCGift) PCGift.forget();
+    if (r.ok && j.url && /^https:\/\/checkout\.stripe\.com\//.test(j.url)) { if (window.PCGift) PCGift.forget(); location.href = j.url; return true; }
+    // The gift card paid everything: no Stripe page, straight to the order.
+    if (r.ok && j.paid && j.url && j.url.startsWith(location.origin + '/shop/')) { if (window.PCGift) PCGift.forget(); const same = j.url === location.href; location.href = j.url; if (same) route(); return true; }
   } catch {}
   return false;
 }
@@ -1656,8 +1684,28 @@ function klarnaNote(storeId, el) {
   if (storeId in state.looks && state.looks[storeId]) return show(state.looks[storeId]);
   fetch(LOOK(storeId)).then(r => r.json()).then(j => { state.looks[storeId] = j.look || null; show(j.look); }).catch(() => {});
 }
+// "Get it free": one order with no payment; the shop's app sends the file when it is open.
+function wireFree(p, f) {
+  const picked = () => (p.options || []).map((_, i) => f['opt' + i] ? f['opt' + i].value : '');
+  const texts = () => boxesOf(p).map((x, i) => { const el = f['pers' + (i || '')]; return el && !persOf(x.prompt).file ? el.value.trim() : ''; });
+  f.addEventListener('submit', async e => {
+    e.preventDefault();
+    const msg = $('#coMsg'); msg.hidden = true;
+    const bad = [...f.elements].filter(el => el.required).find(el => !el.value.trim() || !el.checkValidity());
+    if (bad) { msg.textContent = t().err; msg.hidden = false; bad.focus(); return; }
+    const code = [...crypto.getRandomValues(new Uint8Array(24))].map(b => b.toString(16).padStart(2, '0')).join('');
+    const btn = $('#coPlace'); btn.disabled = true; btn.textContent = t().placing;
+    try {
+      await call('web_place_order', {_lang: lang, product_id: p.id, method: f.dataset.free, quantity: 1, pay_note: 'Free', address: '', email: f.email.value.trim(), code,
+        choices: picked(), ...sealable(p, texts(), []), basket: 'w' + code.slice(0, 16), basket_items: 1, basket_total: p.price_fiat, basket_products: [p.id]});
+      saveOrder({code, title: p.title, at: Date.now(), store: p.store.id, basket: 'w' + code.slice(0, 16)});
+      location.hash = '#/order/' + code;
+    } catch (err) { msg.textContent = err.message === 'long' ? t().txtLong : t().err; msg.hidden = false; btn.disabled = false; btn.textContent = t().freeGet; }
+  });
+}
 function wireCheckout(p) {
   const f = $('#co'); if (!f) return;
+  if (f.dataset.free) return wireFree(p, f);
   if (webMethods(p).includes('card')) klarnaNote(p.store.id, $('#pick'));
   const cur = p.store.currency, phys = p.kind === 'physical';
   // Files the buyer picked for the personalization boxes, already sent (see sendFile).
@@ -1709,13 +1757,14 @@ function wireCheckout(p) {
     const rl = iz ? iyziReady(p.store, total) : ''; f.dataset.iyzi = rl;
     setAuto($('#payStep'), auto || iz || (m === 'card' && sitePay(p.store.card_link)), $('#noteLbl'), f.note, iz ? (rl ? t().iyziNow : t().iyziAfter).replace('{n}', money(total, cur)) : '');
     if (auto && pb && !pb.disabled) pb.textContent = t().placePay;
+    if (window.PCGift) PCGift.show(f, auto);
     if (iz && pb && !pb.disabled) pb.textContent = rl ? t().placeIyziNow : t().placeIyzi;
     { const h = $('#payStep h3'); if (h) h.textContent = iz ? t().stepIyzi : t().step1; }
     $('#payProt').textContent = m === 'paypal' ? t().protPaypal : iz ? t().protIyzi : t().protCard;
     return qty;
   };
   update();
-  if (webMethods(p).includes('card')) stripeOn(p.store.id).then(() => { update(); klarnaNote(p.store.id, $('#pick')); });
+  if (webMethods(p).includes('card')) stripeOn(p.store.id).then(() => { update(); klarnaNote(p.store.id, $('#pick')); if (window.PCGift) PCGift.offer(f, p.store.id); });
   f.addEventListener('input', update);
   const pk = $('#pick');
   if (pk) pk.addEventListener('change', e => { const el = e.target; el.classList.remove('bad'); const n = el.parentElement.querySelector('.need'); if (n) n.hidden = true; update(); });
@@ -1775,6 +1824,7 @@ function wireCheckout(p) {
         basket: 'w' + code.slice(0, 16)});
       const method = f.querySelector('[name=m]:checked').value;
       saveOrder({code, title: p.title, at: Date.now(), store: p.store.id, basket: 'w' + code.slice(0, 16)});
+      if (window.PCGift) PCGift.keep(f);
       if (method === 'card' && state.sconn && state.sconn[p.store.id]) { btn.textContent = t().toPay; if (await goPay([code])) return; }
       if (method === 'card' && iyziShop(p.store) && f.dataset.iyzi) { btn.textContent = t().toPay; return iyziGo(code, f.dataset.iyzi); }
       location.hash = '#/order/' + code;
@@ -1844,7 +1894,7 @@ function cartGroupHtml(g, gi) {
     ${phys ? extrasHtml(st) : ''}
     ${sumHtml(T_)}
     <p class="msg cmin" hidden></p>
-    <div class="step cpay"><h3>${T_.step1}</h3><div class="payamt"><span>${esc(t().enterAmt)}</span><b class="amt"></b><button type="button" class="copyamt" data-copyamt="">${esc(t().copyAmt)}</button></div><a class="paylink" target="_blank" rel="noopener noreferrer"></a><p class="step1n">${T_.step1note}</p><p class="prot"></p></div>
+    <div class="step cpay"><h3>${T_.step1}</h3>${window.PCGift ? PCGift.field() : ''}<div class="payamt"><span>${esc(t().enterAmt)}</span><b class="amt"></b><button type="button" class="copyamt" data-copyamt="">${esc(t().copyAmt)}</button></div><a class="paylink" target="_blank" rel="noopener noreferrer"></a><p class="step1n">${T_.step1note}</p><p class="prot"></p></div>
     <div class="step cpick" hidden><p>${esc(T_.pickupAt.replace('{p}', st.pickup || ''))}</p><p class="prot">${T_.protCash}</p></div>
     <div class="step"><h3>${T_.step2}</h3>
       <label><span>${T_.email}</span><input type="email" name="email" autocomplete="email" required maxlength="200"></label>
@@ -1891,6 +1941,7 @@ function wireCartGroup(g, gi) {
     setAmt(q('.cpay'), m !== 'paypal' && !auto && !sitePay(st.card_link) && !iz, total, cur);
     const rl = iz ? iyziReady(st, total) : ''; f.dataset.iyzi = rl;
     setAuto(q('.cpay'), auto || iz || (m === 'card' && sitePay(st.card_link)), q('.cnoteLbl'), f.note, iz ? (rl ? t().iyziNow : t().iyziAfter).replace('{n}', money(total, cur)) : '');
+    if (window.PCGift) PCGift.show(f, auto);
     const sb = f.querySelector('button[type=submit]'); if (sb && !sb.disabled) { const lbl = sb.dataset.lbl || (sb.dataset.lbl = sb.textContent); sb.textContent = auto ? t().placePay : iz ? (rl ? t().placeIyziNow : t().placeIyzi) : lbl; }
     { const h = q('.cpay h3'); if (h) h.textContent = iz ? t().stepIyzi : t().step1; }
     q('.cpay .prot').textContent = m === 'paypal' ? t().protPaypal : iz ? t().protIyzi : t().protCard;
@@ -1905,7 +1956,7 @@ function wireCartGroup(g, gi) {
   };
   const sb0 = f.querySelector('button[type=submit]'); if (sb0) sb0.dataset.lbl = sb0.textContent;
   update();
-  if (commonMethods(g.lines).includes('card')) stripeOn(st.id).then(() => { update(); klarnaNote(st.id, f.querySelector('fieldset')); });
+  if (commonMethods(g.lines).includes('card')) stripeOn(st.id).then(() => { update(); klarnaNote(st.id, f.querySelector('fieldset')); if (window.PCGift) PCGift.offer(f, st.id); });
   f.addEventListener('input', update);
   if (f.dcode) { f.dcode.addEventListener('change', checkCode); f.dcode.addEventListener('blur', checkCode); }
   f.addEventListener('submit', async e => {
@@ -1942,6 +1993,7 @@ function wireCartGroup(g, gi) {
     if (!done.length) return;
     cart = cart.filter(x => !done.some(d => sameLine(d.l, x))); cartSave();
     if (done.length < g.lines.length) return renderCart();
+    if (window.PCGift) PCGift.keep(f);
     if (method === 'card' && state.sconn && state.sconn[st.id]) { btn.textContent = t().toPay; if (await goPay(done.map(d => d.code))) return; }
     if (method === 'card' && iyziShop(st) && f.dataset.iyzi) { btn.textContent = t().toPay; return iyziGo(done[0].code, f.dataset.iyzi); }
     $('#main').innerHTML = `<div class="order"><h1>${esc(t().placedT)}</h1><p>${esc(t().placedP)}</p><div class="olist">${done.map(d => `<a href="#/order/${esc(d.code)}"><span>${esc(d.title)}</span><span class="shop">→</span></a>`).join('')}</div>
@@ -1980,7 +2032,7 @@ async function renderOrder(code) {
     ${files.length === 1 && o.files_of < 2 ? `<button class="buy" data-dl="${files[0].place}">${t().download}</button>` : files.map(x => `<button class="buy dlone" data-dl="${x.place}">⬇ ${esc(x.file_name)}</button>`).join('')}
     ${files.length && files.length < o.files_of ? `<p class="shop">${esc(t().filesN.replace('{n}', files.length).replace('{m}', o.files_of))}</p>` : ''}
     <p class="keep">${t().keepLink}</p>
-    <div id="sellerNote"></div><div id="askSlot"></div>
+    <div id="sellerNote"></div><div id="revSlot"></div><div id="askSlot"></div>
     ${o.thanks_code ? `<p class="offer">🎁 ${esc(t().thanksOffer.replace('{n}', o.thanks_percent))} <code>${esc(o.thanks_code)}</code></p>` : ''}
     ${o.reported ? `<p class="keep">${t().repDone}</p>` : `<button class="paylink" id="repBtn" type="button">${t().rep}</button>
     <form class="co" id="repForm" hidden novalidate><h2 style="margin:0">${t().repTitle}</h2>
@@ -1990,6 +2042,7 @@ async function renderOrder(code) {
       <button class="buy" type="submit">${t().repSend}</button></form>`}`;
   if (o.method === 'card' && o.status === 'placed' && !o.cancelled) orderPay(code, o, box);
   sellerNote(code, o);
+  reviewBox(code, o);
   if (window.PCAsk) call('web_get_product', o.product_id).then(pg => { const st = pg && (pg.product || pg).store, slot = $('#askSlot'); if (st && slot) slot.innerHTML = PCAsk.button(st, {id: o.product_id, title: o.title}, true); }).catch(() => {});
   const rb = $('#repBtn'), rf = $('#repForm');
   if (rb) rb.addEventListener('click', () => { rf.hidden = false; rb.hidden = true; rf.querySelector('input').focus(); });
@@ -2013,6 +2066,33 @@ async function renderOrder(code) {
     } catch {} dl.disabled = false;
   }));
 }
+// "Leave a review" for website orders (web/src/review.js): the node writes it, because it placed the order.
+const REVIEWED = 'pc-reviewed';
+const reviewedHere = () => { try { return JSON.parse(localStorage.getItem(REVIEWED) || '[]'); } catch { return []; } };
+function reviewBox(code, o) {
+  const slot = $('#revSlot'); if (!slot || o.cancelled) return;
+  if (reviewedHere().includes(code)) { slot.innerHTML = `<p class="keep">★ ${esc(t().rvDone)}</p>`; return; }
+  if (o.status === 'placed') { slot.innerHTML = `<p class="shop">☆ ${esc(t().rvLater)}</p>`; return; }
+  slot.innerHTML = `<form class="co" id="revForm" novalidate><h2 style="margin:0">${esc(t().rvT)}</h2><p class="shop" style="margin:0">${esc(t().rvP)}</p>
+    <fieldset class="rvstars" aria-label="${esc(t().rvStars)}">${[1, 2, 3, 4, 5].map(n => `<label class="rvstar"><input type="radio" name="rating" value="${n}"><span aria-hidden="true">★</span><b class="sr">${n}</b></label>`).join('')}</fieldset>
+    <label><span>${esc(t().rvMsgPh)}</span><textarea name="comment" rows="4" maxlength="2000"></textarea></label>
+    <p class="msg" id="revMsg" role="alert" hidden></p><button class="buy" type="submit">${esc(t().rvSend)}</button></form>`;
+  const f = $('#revForm');
+  f.addEventListener('change', () => { const v = Number((f.querySelector('[name=rating]:checked') || {}).value || 0); f.querySelectorAll('.rvstar').forEach((l, i) => l.classList.toggle('on', i < v)); });
+  f.addEventListener('submit', async e => {
+    e.preventDefault();
+    const m = $('#revMsg'), r = f.querySelector('[name=rating]:checked'); m.hidden = true;
+    if (!r) { m.textContent = t().rvNeed; m.hidden = false; return; }
+    const btn = f.querySelector('button'); btn.disabled = true;
+    let st = 0;
+    try { const res = await fetch('/api/review', {method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify({code, rating: Number(r.value), comment: f.comment.value.trim()})}); st = res.status; } catch {}
+    if (st === 200 || st === 409) {
+      try { localStorage.setItem(REVIEWED, JSON.stringify([...reviewedHere(), code].slice(-200))); } catch {}
+      slot.innerHTML = `<p class="keep">★ ${esc(st === 200 ? t().rvThanks : t().rvDone)}</p>`; return;
+    }
+    m.textContent = t().rvErr; m.hidden = false; btn.disabled = false;
+  });
+}
 // What the shop wants to tell everyone who buys (set in the app, kept with the shop's look).
 async function sellerNote(code, o) {
   try {
@@ -2026,10 +2106,10 @@ async function sellerNote(code, o) {
 // Card order on a shop with Stripe connected: "Paid" mark, or a "Pay now" button (same basket together).
 async function orderPay(code, o, box) {
   try { const pg = await call('web_get_product', o.product_id), st = pg && pg.product && pg.product.store; if (iyziShop(st)) return iyziPay(o, box, st); } catch {}
-  let paid = false;
-  try { paid = !!(await (await fetch('/api/stripe/paid/' + code)).json()).paid; } catch {}
+  let paid = false, byGift = false;
+  try { const j = await (await fetch('/api/stripe/paid/' + code)).json(); paid = !!j.paid; byGift = !!j.gift; } catch {}
   const stat = box.querySelector('.stat'); if (!stat) return;
-  if (paid) { stat.insertAdjacentHTML('afterend', `<div class="stat ok">${esc(t().paidCard)}</div>`); return; }
+  if (paid) { stat.insertAdjacentHTML('afterend', `<div class="stat ok">${esc(byGift && window.PCGift ? PCGift.S().paidGift : t().paidCard)}</div>`); return; }
   const mine = myOrders().find(x => x.code === code) || {};
   let store = mine.store;
   if (!store) { try { const pg = await call('web_get_product', o.product_id); store = pg && pg.product && pg.product.store && pg.product.store.id; } catch {} }
@@ -2037,11 +2117,13 @@ async function orderPay(code, o, box) {
   const codes = mine.basket ? myOrders().filter(x => x.basket === mine.basket).map(x => x.code) : [code];
   // Just back from Stripe (?paid=1): the payment notice may still be on its way, so keep "waiting".
   if (!/[?&]paid=1/.test(location.search)) stat.textContent = t().unpaid;
-  stat.insertAdjacentHTML('afterend', `<button class="buy" id="payNow" type="button">${esc(t().payNow)}</button><p class="msg" id="payNowMsg" role="alert" hidden></p>`);
-  const b = $('#payNow'), failed = () => { const m = $('#payNowMsg'), small = state.payFail === 'small'; b.hidden = small; m.textContent = small ? t().cardMinO.replace('{n}', money(cardMin(o.currency), o.currency)) : state.payFail === 'whole' ? t().payWhole : t().payErr; m.hidden = false; };
+  stat.insertAdjacentHTML('afterend', `<form class="gcform" id="gcPay" onsubmit="return false">${window.PCGift ? PCGift.field() : ''}</form><button class="buy" id="payNow" type="button">${esc(t().payNow)}</button><p class="msg" id="payNowMsg" role="alert" hidden></p>`);
+  if (window.PCGift) { PCGift.show($('#gcPay'), true); PCGift.offer($('#gcPay'), store); }
+  const b = $('#payNow'), failed = () => { const m = $('#payNowMsg'), small = state.payFail === 'small'; b.hidden = small; m.textContent = small ? t().cardMinO.replace('{n}', money(cardMin(o.currency), o.currency)) : state.payFail === 'whole' ? t().payWhole : state.payFail === 'gift' && window.PCGift ? PCGift.S().fieldBad : t().payErr; m.hidden = false; };
   // Came here because the card page did not open: say why.
   if (state.payFail) { failed(); state.payFail = ''; }
   b.addEventListener('click', async () => {
+    if (window.PCGift) PCGift.keep($('#gcPay'));
     b.disabled = true; b.textContent = t().toPay;
     if (await goPay(codes.includes(code) ? codes : [code, ...codes])) return;
     b.disabled = false; b.textContent = t().payNow; failed(); state.payFail = '';
@@ -2075,6 +2157,7 @@ function route() {
   document.body.classList.toggle('paying', /^#\/(cart|order\/)/.test(location.hash));
   state.fav = location.hash === '#/favorites';
   if (window.PCAsk && PCAsk.route($('#main'), location.hash)) return;
+  if (window.PCGift && PCGift.route($('#main'), location.hash)) return;
   $('#favBtn').setAttribute('aria-current', state.fav ? 'page' : 'false');
   const o = location.hash.match(/^#\/order\/([0-9a-f]{32,128})$/);
   if (o && API) return renderOrder(o[1]);

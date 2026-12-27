@@ -24,6 +24,7 @@
   import { focusOf, titleOf as titleIn, translationOf } from "../lib/more";
   import Heart from "./Heart.svelte";
   import { addToCart } from "../lib/cart";
+  import { FREE_PRICE, isFree } from "../lib/free";
 
   let { api, net, product, back, ordered, openShop = () => {}, open = () => {}, search = () => {}, edit = () => {}, stats = () => {}, viewCart = () => {} }: {
     api: Api; net: NetSettings; product: Item<Product>; back: () => void; ordered: () => void; openShop?: (key: string) => void;
@@ -197,6 +198,26 @@
     busy = false;
   }
 
+  // A free download (lib/free.ts): no payment step; the seller's app sends the file when it is open.
+  let gratis = $derived(isFree(product.value) && !!store && (!!store.value.card_link || !!store.value.paypal_me));
+  async function getFree() {
+    msg = "";
+    if (!choicesOk || !persOk || vacation) { msg = $t("errors"); return; }
+    busy = true;
+    try {
+      const latest = await api.latestProduct(product.hash);
+      const revision = latest!.signed_action.hashed.hash;
+      const sent = { answers: boxes.map((_, i) => answers[i] ?? ""), files: $state.snapshot(files) as BuyerFile[] };
+      await api.placeOrder({
+        product_hash: revision, seller: product.author, price_hot: "", buyer_wallet: "", tx_hash: "",
+        method: store!.value.card_link ? "card" : "paypal", price_fiat: FREE_PRICE, currency: cur, answered, pay_note: "Free",
+        ship_country: "", choices: options.map((_, i) => choices[i]), basket: basketId(), basket_items: 1, basket_total: FREE_PRICE,
+      }, null, sent);
+      ordered();
+    } catch (e: any) { msg = e?.message ?? String(e); }
+    busy = false;
+  }
+
   async function placeOrder() {
     msg = "";
     if (!canOrder) { msg = $t("errors"); return; }
@@ -277,7 +298,7 @@
     {#if ownTr}<p class="small muted trl">{$t("trByShop")} · <button class="link" onclick={() => (original = !original)}>{original ? $t("trBack") : $t("trOrig")}</button></p>{/if}
     {#if vacation}<div class="vac"><b>{$t("vacationBadge")}</b>{#if store?.value.vacation_note}<p>{store.value.vacation_note}</p>{/if}</div>{/if}
     {#if sale && product.value.price_fiat}<p class="saleline"><span class="salepct">{fill($t("salePct"), sale)}</span>{#if store?.value.sale_until}<span class="muted small"> · {fill($t("saleEnds"), new Date(store.value.sale_until).toLocaleDateString(undefined, { day: "numeric", month: "long" }))}</span>{/if}</p>{/if}
-    <p class="big">{#if product.value.price_fiat}{#if range && priced < 0}{$t("from")} {/if}{#if sale}<span class="now">{money({ ...product.value, price_hot: "", price_fiat: saleMoney(range && priced < 0 ? range[0] : unitFiat) })}</span> <s class="was">{money({ ...product.value, price_hot: "", price_fiat: range && priced < 0 ? range[0] : unitFiat })}</s>{:else}{money({ ...product.value, price_hot: "", price_fiat: range && priced < 0 ? range[0] : unitFiat })}{#if single} <s class="was">{money({ ...product.value, price_hot: "", price_fiat: single.was })}</s> <span class="salepct">−{single.pct}%</span>{/if}{/if}{/if}{#if product.value.price_fiat && product.value.price_hot}<span class="or"> · </span>{/if}{#if product.value.price_hot}{product.value.price_hot} HOT{/if}</p>
+    <p class="big">{#if isFree(product.value)}{$t("freePrice")}{:else if product.value.price_fiat}{#if range && priced < 0}{$t("from")} {/if}{#if sale}<span class="now">{money({ ...product.value, price_hot: "", price_fiat: saleMoney(range && priced < 0 ? range[0] : unitFiat) })}</span> <s class="was">{money({ ...product.value, price_hot: "", price_fiat: range && priced < 0 ? range[0] : unitFiat })}</s>{:else}{money({ ...product.value, price_hot: "", price_fiat: range && priced < 0 ? range[0] : unitFiat })}{#if single} <s class="was">{money({ ...product.value, price_hot: "", price_fiat: single.was })}</s> <span class="salepct">−{single.pct}%</span>{/if}{/if}{/if}{#if product.value.price_fiat && product.value.price_hot}<span class="or"> · </span>{/if}{#if product.value.price_hot}{product.value.price_hot} HOT{/if}</p>
     {#if product.value.price_fiat && cur && $approxPrice(1, cur)}<p class="small muted fxnote">{$t("fxNote").replace("{c}", $viewCur).replace("{s}", cur)}</p>{/if}
     {#if store}
       <p class="seller"><button class="slink" onclick={() => openShop(store!.key)}>{store.value.name}</button>
@@ -304,6 +325,13 @@
         </div>
       {/if}
       {#if sent}<p class="ok">{$t("msgSent")}</p>{/if}
+    {:else if gratis}
+      {#each options as o, i}
+        <label class="field">{o.name}<select bind:value={choices[i]}><option value={undefined}>{$t("choose")}</option>{#each o.values as v}<option value={v}>{v}</option>{/each}</select></label>
+      {/each}
+      <PersAsk product={product.value} {cur} bind:answers bind:files />
+      <button class="btn cta" onclick={getFree} disabled={busy || !choicesOk || !persOk}>{$t("freeGet")}</button>
+      {#if msg}<p class="err">{msg}</p>{/if}
     {:else if !buying}
       {#each options as o, i}
         <label class="field">{o.name}<select bind:value={choices[i]}><option value={undefined}>{$t("choose")}</option>{#each o.values as v}<option value={v}>{v}</option>{/each}</select></label>
