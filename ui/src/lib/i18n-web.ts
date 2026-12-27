@@ -17,7 +17,6 @@ export const EN4 = {
   wmWebBuyer: "Website buyer",
   wmOff: "Website messages are turning on…",
   nameTaken: "The name \"{n}\" is already taken by another shop. Choose another name for your shop.",
-  nameSame: "Another shop opened earlier with the same name. To avoid confusion, buyers on the website see a note on your shop. Changing your shop name removes it.",
 };
 export const TR4: Record<keyof typeof EN4, string> = {
   wmApp: "Uygulamadan",
@@ -37,5 +36,4 @@ export const TR4: Record<keyof typeof EN4, string> = {
   wmWebBuyer: "Siteden alıcı",
   wmOff: "Siteden mesajlar açılıyor…",
   nameTaken: "\"{n}\" adı başka bir dükkânda kullanılıyor. Dükkânın için başka bir ad seç.",
-  nameSame: "Aynı adla daha önce başka bir dükkân açılmış. Karışıklık olmasın diye sitedeki alıcılar dükkânında bir not görür. Dükkânının adını değiştirince not kalkar.",
 };

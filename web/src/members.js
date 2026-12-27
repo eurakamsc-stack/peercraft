@@ -2,10 +2,9 @@
 // peer-craft.com costs $5/month (or a yearly price) after a free trial.
 //
 // Everything lives in one KV value (binding MEMBERS, key "members"):
-//   { stores: { <storeId>: { name, first, named, paid_until, sub, cust, plan, status, note, front_until } },
+//   { stores: { <storeId>: { name, first, paid_until, sub, cust, plan, status, note, front_until } },
 //     subs: { <stripeSubscriptionId>: <storeId> } }
 // first       ms when the shop was first seen on the site (trial starts then)
-// named       ms since when the site has seen it under its current name (samename.js)
 // paid_until  ms until which the shop is paid (0 = never paid)
 // front_until ms until which the shop's items stand in the "Featured" row of the site
 //
@@ -17,8 +16,6 @@
 // Secrets (Cloudflare dashboard > Worker > Settings > Variables, type Secret):
 //   STRIPE_WEBHOOK_SECRET  signing secret of the Stripe webhook to /api/stripe-webhook
 //   OWNER_KEY              password of the owner page /owner/
-import { markSame, nameKey, sameNow } from "./samename.js";
-
 const KEY = "members";
 const DAY = 86_400_000;
 const GRACE = 3 * DAY;
@@ -56,16 +53,12 @@ export async function filterList(env, list) {
     const st = p && p.store;
     if (!st || !st.id) continue;
     const rec = m.stores[st.id];
-    if (!rec) { m.stores[st.id] = { name: st.name || "", first: now, named: now, paid_until: 0 }; changed = true; }
-    else if (st.name && rec.name !== st.name) {
-      // `named`: since when the shop has this name (only a real change counts, see samename.js).
-      if (nameKey(rec.name) !== nameKey(st.name)) rec.named = now;
-      rec.name = st.name; changed = true;
-    }
+    if (!rec) { m.stores[st.id] = { name: st.name || "", first: now, paid_until: 0 }; changed = true; }
+    else if (st.name && rec.name !== st.name) { rec.name = st.name; changed = true; }
   }
   if (changed) await saveMembers(env, m);
   for (const p of list) if (p && p.store && m.stores[p.store.id]?.front_until > now) p.store.front = true;
-  return markSame(list.filter(p => !p || !p.store || shown(env, m.stores[p.store.id])), m.stores);
+  return list.filter(p => !p || !p.store || shown(env, m.stores[p.store.id]));
 }
 
 const json = (v, status = 200, extra = {}) => new Response(JSON.stringify(v), {
@@ -166,9 +159,7 @@ export async function ownerApi(env, request) {
     else return json({ error: "bad action" }, 400);
     await saveMembers(env, m);
   }
-  const same = await sameNow(env);
-  const rows = Object.entries(m.stores).map(([id, r]) => ({ id, name: r.name, first: r.first, plan: r.plan || "", sub: !!r.sub, ...statusOf(env, r),
-    ...(same[id] ? { same: same[id].same } : {}) }));
+  const rows = Object.entries(m.stores).map(([id, r]) => ({ id, name: r.name, first: r.first, plan: r.plan || "", sub: !!r.sub, ...statusOf(env, r) }));
   return json({ enforce: !!env.MEMBERSHIP_ENFORCE && env.MEMBERSHIP_ENFORCE !== "0", trial_days: trialDays(env),
     links: { month: !!env.MEMBER_LINK_MONTH, year: !!env.MEMBER_LINK_YEAR, portal: !!env.MEMBER_PORTAL, webhook: !!env.STRIPE_WEBHOOK_SECRET }, rows });
 }

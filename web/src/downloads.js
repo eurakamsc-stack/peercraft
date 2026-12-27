@@ -1,6 +1,5 @@
 import { send } from "./mail.js";
 import { loadMembers } from "./members.js";
-import { tellSameNames } from "./samename.js";
 
 // Tells the owner about new downloads and new shops (var OWNER_EMAIL, secret RESEND_API_KEY).
 // KV (binding MEMBERS):
@@ -8,7 +7,6 @@ import { tellSameNames } from "./samename.js";
 //   rl:dl:<hash>     the same visitor counts once an hour
 //   dlmail:<day>     how many download e-mails went out that day
 //   newshop:<store>  the owner was told about this shop
-// Also tells about two shops with the same name (samename.js).
 //   GET /api/owner/downloads  totals for the owner page (Bearer OWNER_KEY)
 const HOUR = 3600, DAY = 86400_000, MAILS_PER_DAY = 10;
 const OS = { win: "Windows", mac: "Mac", linux: "Linux" };
@@ -61,7 +59,6 @@ export async function tellNewShops(env) {
     await send(env, env.OWNER_EMAIL, `Yeni dükkân: ${String(r.name || "isimsiz").replace(/[\r\n]+/g, " ").slice(0, 80)}`,
       mail("PeerCraft'ta yeni bir dükkân açıldı", `<b>${esc(r.name || "İsimsiz dükkân")}</b> ilk ürününü siteye koydu.<br><a href="https://peer-craft.com/shop/#/s/${encodeURIComponent(id)}" style="color:#ff5b1f">Dükkâna bak</a><br><br>Kurucu satıcılardan birinin dükkânıysa <a href="https://peer-craft.com/owner/" style="color:#ff5b1f">yönetim panelinde</a> "Kurucu satıcılar" bölümünden seç: ömür boyu ücretsiz olur.`));
   }
-  await tellSameNames(env, mail);
 }
 
 export async function ownerDownloads(env, request, checkOwner) {

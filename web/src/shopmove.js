@@ -18,7 +18,6 @@
 // The owner approves each move, so nobody can hide someone else's shop by registering first.
 // KV (binding MEMBERS): "carried" = { old product: new product }, "pub:before" = { old product: its shop }, shopkey:<store>, "moved" = { old: new }, "moverequests" = [{ old, new, match, at, oldName, newName, status }].
 import { loadMembers } from "./members.js";
-import { nameKey, nameSince } from "./samename.js";
 import { send } from "./mail.js";
 import { carryStats } from "./shopstats.js";
 import { lookImages } from "./shoplook.js";
@@ -96,9 +95,6 @@ async function doMove(env, oldId, newId, keepLinks = false) {
   if (rec) {
     const cur = m.stores[newId];
     m.stores[newId] = { ...rec, ...(cur && cur.name ? { name: cur.name } : {}), first: Math.min(rec.first || Date.now(), cur?.first || Date.now()) };
-    // The name keeps its place too (samename.js), unless the new shop took another name.
-    const keepsName = !cur || !cur.name || nameKey(cur.name) === nameKey(rec.name);
-    m.stores[newId].named = keepsName ? Math.min(nameSince(rec), nameSince(cur)) : nameSince(cur);
     delete m.stores[newId].moved_to;
     rec.moved_to = newId;
     for (const [sub, id] of Object.entries(m.subs || {})) if (id === oldId) m.subs[sub] = newId;

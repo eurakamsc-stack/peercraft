@@ -1,9 +1,8 @@
 // One shop name, one shop: a name somebody else already uses is refused when a shop
 // opens or changes its name. "Name Necklace", "name-necklace", "NAMENECKLACE" and
 // "Námé Necklace" count as the same name. There is no central register: two apps that
-// pick the same name at the same moment (or offline) can still both save it. The
-// website then keeps the name for the shop it saw first and marks the other one
-// (web/src/samename.js uses the same rule).
+// pick the same name at the same moment (or offline) can still both save it. Marking
+// such a pair on the website is kept on branch claude/shop-names-collision for later.
 import { sameHash, type Api, type Item, type Store } from "./api";
 
 /** The name with case, accents, spaces, dashes and other signs left out. */
