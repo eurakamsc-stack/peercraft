@@ -1,0 +1,102 @@
+# Windows test of a new PeerCraft installer (run by the desktop workflow on pull requests).
+#   1. Old release, Microsoft C runtime present: install, open, make a test shop with a listing.
+#   2. Take the runtime away (like a fresh Windows): the old release must fail to open
+#      (shows the test really reproduces the bug people saw).
+#   3. Install the new version over the old one: it must open, and the shop and listing are still there.
+#   4. Fresh start of the new version (no earlier data): it must open and can make a shop.
+# Every run uses its own network seed and an unreachable meeting point, so nothing reaches
+# the real PeerCraft network.
+param([string]$OldSetup, [string]$NewSetup, [string]$OldVersion, [string]$NewVersion)
+$ErrorActionPreference = 'Stop'
+$exe = Join-Path $env:LOCALAPPDATA 'Programs\com.peercraft.app\com.peercraft.app.exe'
+$data = Join-Path $env:APPDATA 'com.peercraft.app'
+$seed = "wintest-$env:GITHUB_RUN_ID-$env:GITHUB_RUN_ATTEMPT"
+$drive = Join-Path $PSScriptRoot 'drive.cjs'
+$fullPath = $env:PATH
+
+function Stop-PeerCraft {
+  Get-Process -ErrorAction SilentlyContinue | Where-Object { $_.ProcessName -match 'com\.peercraft\.app|holochain|lair-keystore|kitsune2' } | Stop-Process -Force -ErrorAction SilentlyContinue
+  Start-Sleep 5
+}
+function Install($setup) {
+  Write-Host "installing $setup"
+  $p = Start-Process $setup -ArgumentList '/S' -Wait -PassThru
+  if ($p.ExitCode -ne 0) { throw "installer exit code $($p.ExitCode)" }
+  if (-not (Test-Path $exe)) { throw "not installed: $exe" }
+  Write-Host "installed: $((Get-Item $exe).VersionInfo.ProductVersion)"
+}
+function Start-PeerCraft {
+  # A bare PATH, so no copy of the runtime in a tool folder of this build machine is found.
+  $env:PATH = 'C:\Windows\system32;C:\Windows;C:\Windows\System32\WindowsPowerShell\v1.0'
+  # --holochain-wasm-log takes the next word as its value, so Kangaroo accepts the
+  # Chromium switch that follows; Chromium reads it as the DevTools port.
+  Start-Process $exe -ArgumentList '--network-seed', $seed, '--bootstrap-url', 'http://127.0.0.1:9', '--relay-url', 'http://127.0.0.1:9', '--holochain-wasm-log', '--remote-debugging-port=9222'
+  $env:PATH = $fullPath
+}
+function Drive($phase, $version) {
+  node $drive $phase $version
+  $ok = $LASTEXITCODE -eq 0
+  Save-Screen "$phase-desktop"
+  return $ok
+}
+function Save-Screen($name) {
+  Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+  $r = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+  $bmp = New-Object System.Drawing.Bitmap $r.Width, $r.Height
+  [System.Drawing.Graphics]::FromImage($bmp).CopyFromScreen($r.Location, [System.Drawing.Point]::Empty, $r.Size)
+  New-Item -ItemType Directory -Force shots | Out-Null
+  $bmp.Save("shots\$name.png")
+}
+function Show-Runtime($label) {
+  Write-Host "--- vcruntime140.dll on this machine ($label):"
+  Get-ChildItem C:\Windows\System32 -Filter 'vcruntime140*.dll' -ErrorAction SilentlyContinue | ForEach-Object { Write-Host "  System32\$($_.Name)" }
+  Get-ChildItem (Split-Path $exe) -Recurse -Filter 'vcruntime140*.dll' -ErrorAction SilentlyContinue | ForEach-Object { Write-Host "  app: $($_.FullName)" }
+}
+$results = [ordered]@{}
+
+# 1. Old version with the runtime present.
+Remove-Item -Recurse -Force $data -ErrorAction SilentlyContinue
+Install $OldSetup
+Show-Runtime 'start'
+Start-PeerCraft
+$results["1. v$OldVersion opens with the runtime, test shop + listing created"] = Drive 'create' $OldVersion
+Stop-PeerCraft
+
+# 2. Take the Microsoft C runtime away.
+foreach ($n in 'vcruntime140.dll', 'vcruntime140_1.dll', 'msvcp140.dll', 'msvcp140_1.dll', 'msvcp140_2.dll') {
+  $f = "C:\Windows\System32\$n"
+  if (Test-Path $f) {
+    takeown /f $f /a | Out-Null
+    icacls $f /grant '*S-1-5-32-544:F' | Out-Null
+    Rename-Item $f "$n.wintest-removed"
+  }
+}
+Show-Runtime 'after removing it'
+if (Test-Path C:\Windows\System32\vcruntime140.dll) { throw 'could not remove vcruntime140.dll' }
+Start-PeerCraft
+$results["2. v$OldVersion does NOT open without the runtime (the reported bug)"] = Drive 'fails' ''
+Stop-PeerCraft
+
+# 3. New version installed over the old one, still without the runtime.
+Install $NewSetup
+Show-Runtime 'new version installed'
+Start-PeerCraft
+$results["3. v$NewVersion over v$OldVersion opens without the runtime, shop + listing still there"] = Drive 'check' $NewVersion
+Stop-PeerCraft
+
+# 4. New version on a computer with no earlier PeerCraft data.
+Rename-Item $data "$data.from-update-test"
+$seed = "$seed-fresh"
+Start-PeerCraft
+$results["4. v$NewVersion fresh start without the runtime, makes a shop + listing"] = Drive 'create' $NewVersion
+Stop-PeerCraft
+
+$md = "## Windows test (no Microsoft C runtime)`n`n"
+$failed = $false
+foreach ($k in $results.Keys) {
+  $md += "- $(if ($results[$k]) { 'PASS' } else { 'FAIL' }): $k`n"
+  if (-not $results[$k]) { $failed = $true }
+  Write-Host "$(if ($results[$k]) { 'PASS' } else { 'FAIL' }): $k"
+}
+if ($env:GITHUB_STEP_SUMMARY) { Add-Content $env:GITHUB_STEP_SUMMARY $md }
+if ($failed) { exit 1 }

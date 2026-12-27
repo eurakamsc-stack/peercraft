@@ -203,6 +203,44 @@ jobs:
             kangaroo/dist/*.deb
           if-no-files-found: warn
 
+  wintest:
+    # Pull requests: install and open the new Windows app on a machine without Microsoft's
+    # C runtime, over the last release (shop and listing must survive) and fresh.
+    # See desktop/wintest/wintest.ps1.
+    needs: installer
+    if: ${{ github.event_name == 'pull_request' && !cancelled() }}
+    runs-on: windows-latest
+    timeout-minutes: 60
+    env:
+      OLD_VERSION: "0.9.4"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: src
+      - uses: actions/download-artifact@v4
+        with:
+          name: PeerCraft-windows-latest
+          path: new
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Get the last release and the test driver
+        shell: bash
+        run: |
+          curl -fsSL -o old-setup.exe "https://github.com/$GITHUB_REPOSITORY/releases/download/v$OLD_VERSION/com.peercraft.app-$OLD_VERSION-setup.exe"
+          ls -la new old-setup.exe
+          cd src/desktop/wintest && npm init -y >/dev/null && npm i --no-audit --no-fund playwright-core@1
+      - name: Windows test
+        shell: pwsh
+        run: |
+          $new = (Get-ChildItem new -Filter '*-setup.exe' | Select-Object -First 1).FullName
+          ./src/desktop/wintest/wintest.ps1 -OldSetup (Resolve-Path old-setup.exe) -NewSetup $new -OldVersion $env:OLD_VERSION -NewVersion $env:APP_VERSION
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: wintest-screens
+          path: shots
+
   release:
     # All installers uploaded: make the release public.
     # Runs even if one installer (often the Mac one, whose runners queue for long)
