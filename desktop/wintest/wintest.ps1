@@ -30,13 +30,28 @@ function Start-PeerCraft {
   $env:PATH = 'C:\Windows\system32;C:\Windows;C:\Windows\System32\WindowsPowerShell\v1.0'
   # --holochain-wasm-log takes the next word as its value, so Kangaroo accepts the
   # Chromium switch that follows; Chromium reads it as the DevTools port.
-  Start-Process $exe -ArgumentList '--network-seed', $seed, '--bootstrap-url', 'http://127.0.0.1:9', '--relay-url', 'http://127.0.0.1:9', '--holochain-wasm-log', '--remote-debugging-port=9222'
+  $env:ELECTRON_ENABLE_LOGGING = '1'
+  $script:run++
+  $script:proc = Start-Process $exe -PassThru -RedirectStandardOutput "app-out-$script:run.txt" -RedirectStandardError "app-err-$script:run.txt" `
+    -ArgumentList '--network-seed', $seed, '--bootstrap-url', 'http://127.0.0.1:9', '--relay-url', 'http://127.0.0.1:9', '--holochain-wasm-log', '--remote-debugging-port=9222'
   $env:PATH = $fullPath
+  Start-Sleep 15
+  Write-Host "app process $($script:proc.Id) exited: $($script:proc.HasExited) $(if ($script:proc.HasExited) { $script:proc.ExitCode })"
+  Get-Process -ErrorAction SilentlyContinue | Where-Object { $_.ProcessName -match 'peercraft|holochain|lair' } | ForEach-Object { Write-Host "  running: $($_.ProcessName) $($_.Id)" }
 }
+function Show-AppOutput {
+  foreach ($f in "app-out-$script:run.txt", "app-err-$script:run.txt") {
+    if (Test-Path $f) { Write-Host "--- $f (last lines)"; Get-Content $f -Tail 25 | ForEach-Object { Write-Host "  $_" } }
+  }
+  $logs = Get-ChildItem $data -Recurse -Filter '*.log' -ErrorAction SilentlyContinue | Where-Object { $_.FullName -match '\\logs\\' }
+  foreach ($l in $logs) { Write-Host "--- $($l.FullName) (last lines)"; Get-Content $l.FullName -Tail 15 | ForEach-Object { Write-Host "  $($_.Substring(0, [Math]::Min(300, $_.Length)))" } }
+}
+$script:run = 0
 function Drive($phase, $version) {
   node $drive $phase $version
   $ok = $LASTEXITCODE -eq 0
   Save-Screen "$phase-desktop"
+  Show-AppOutput
   return $ok
 }
 function Save-Screen($name) {
@@ -85,7 +100,7 @@ $results["3. v$NewVersion over v$OldVersion opens without the runtime, shop + li
 Stop-PeerCraft
 
 # 4. New version on a computer with no earlier PeerCraft data.
-Rename-Item $data "$data.from-update-test"
+if (Test-Path $data) { Rename-Item $data "$data.from-update-test" }
 $seed = "$seed-fresh"
 Start-PeerCraft
 $results["4. v$NewVersion fresh start without the runtime, makes a shop + listing"] = Drive 'create' $NewVersion
