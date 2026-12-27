@@ -3,7 +3,8 @@
 // for a while, so right after a save the app sends the new details here too:
 //   POST /api/shop/fresh {store, secret, fields, banner?}            -> shop details
 //   POST /api/shop/fresh {store, secret, product, fields}            -> one listing
-// They are kept for 15 minutes (KV "fresh:<store>:s" / "fresh:<store>:p:<id>") and laid over
+// They are kept for 15 minutes (KV "fresh:<store>:s" / "fresh:<store>:p:<id>", listed in
+// "freshidx") and laid over
 // whatever the node sends, and this Cloudflare location's copies are repainted right away.
 // Signed with the shop's move secret, like the shop look.
 
@@ -38,17 +39,32 @@ const productFields = f => pick(f, PRODUCT_KEYS, { featured: "bool", tags: "strs
 
 const enc = id => btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(id)))).replace(/\+/g, "-").replace(/\//g, "_");
 
+// Which "fresh:" keys exist, with when they run out: KV "freshidx" = {key: expiry ms}.
+// The free Cloudflare plan allows only 1,000 KV list calls a day but 100,000 reads, and this
+// is looked at on every node fetch (the 5-minute cron alone is 288 a day), so it is read
+// from this one key instead of listing the "fresh:" keys.
+const IDX = "freshidx";
+async function noteFresh(env, key) {
+  const now = Date.now(), idx = {};
+  const had = (await env.MEMBERS.get(IDX, { type: "json" }).catch(() => null)) || {};
+  for (const [k, until] of Object.entries(had)) if (until > now) idx[k] = until;
+  idx[key] = now + TTL * 1000;
+  await env.MEMBERS.put(IDX, JSON.stringify(idx), { expirationTtl: TTL });
+}
+
 /** All fresh changes now kept: {stores: {id: {fields, banner?}}, products: {id: fields}}. */
 async function loadFresh(env) {
   const out = { stores: {}, products: {} };
   if (!env.MEMBERS) return out;
-  const { keys } = await env.MEMBERS.list({ prefix: "fresh:", limit: 200 });
+  const now = Date.now();
+  const idx = (await env.MEMBERS.get(IDX, { type: "json" }).catch(() => null)) || {};
+  const keys = Object.keys(idx).filter(k => idx[k] > now && k.startsWith("fresh:")).slice(0, 200);
   if (!keys.length) return out;
-  const vals = await Promise.all(keys.map(k => env.MEMBERS.get(k.name, { type: "json" }).catch(() => null)));
-  keys.forEach((k, i) => {
+  const vals = await Promise.all(keys.map(k => env.MEMBERS.get(k, { type: "json" }).catch(() => null)));
+  keys.forEach((name, i) => {
     const v = vals[i];
     if (!v) return;
-    const [, store, kind, id] = k.name.split(":");
+    const [, store, kind, id] = name.split(":");
     if (kind === "s") out.stores[store] = v;
     else if (kind === "p" && id) out.products[id] = v;
   });
@@ -157,10 +173,12 @@ export async function saveFresh(env, request, owns) {
   if (b.product !== undefined) {
     if (!ID.test(b.product || "")) return json({ error: "bad request" }, 400);
     await env.MEMBERS.put(`fresh:${b.store}:p:${b.product}`, JSON.stringify(productFields(b.fields)), { expirationTtl: TTL });
+    await noteFresh(env, `fresh:${b.store}:p:${b.product}`);
   } else {
     const v = { fields: storeFields(b.fields) };
     if (typeof b.banner === "string" && b.banner.length < 900000 && (b.banner === "" || b.banner.startsWith("data:image/"))) v.banner = b.banner;
     await env.MEMBERS.put(`fresh:${b.store}:s`, JSON.stringify(v), { expirationTtl: TTL });
+    await noteFresh(env, `fresh:${b.store}:s`);
   }
   if (env.NODE_ORIGIN) await (async () => {
     const dna = (await (await fetch(new URL("/dna_hash", env.NODE_ORIGIN))).text()).trim();
