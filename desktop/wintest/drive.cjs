@@ -1,0 +1,113 @@
+// Drives the installed PeerCraft app through its DevTools port (see wintest.ps1).
+//   node drive.cjs create  <version>   wait for the app, open a test shop with one listing
+//   node drive.cjs check   <version>   wait for the app, the test shop and listing must be there
+//   node drive.cjs fails               the app must NOT reach its main window (old version, no runtime)
+// Screenshots go to ./shots. Exit code 0 = as expected.
+const { chromium } = require('playwright-core');
+const fs = require('fs');
+const [phase, version] = process.argv.slice(2);
+const SHOP = 'Wintest Shop';
+const ITEM = 'Wintest silver ring';
+fs.mkdirSync('shots', { recursive: true });
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const log = (...a) => console.log(`[${phase}]`, ...a);
+let page = null; // the main window, to show what it says if a step fails
+
+async function connect(ms) {
+  const end = Date.now() + ms;
+  while (Date.now() < end) {
+    try { return await chromium.connectOverCDP('http://127.0.0.1:9222', { timeout: 5000 }); } catch { await sleep(2000); }
+  }
+  return null;
+}
+
+async function mainWindow(b, ms) {
+  const end = Date.now() + ms;
+  let clicked = false;
+  while (Date.now() < end) {
+    const pages = b.contexts().flatMap(c => c.pages());
+    const main = pages.find(p => p.url().startsWith('webhapp'));
+    if (main) return main;
+    const setup = pages.find(p => p.url().includes('setupPasswordOptional'));
+    if (setup && !clicked) {
+      await setup.screenshot({ path: `shots/${phase}-0-setup.png` }).catch(() => {});
+      await setup.click('#without-password-btn').then(() => { clicked = true; log('first start: chose "without password"'); }).catch(() => {});
+    }
+    await sleep(2000);
+  }
+  return null;
+}
+
+(async () => {
+  const b = await connect(phase === 'fails' ? 60_000 : 180_000);
+  if (!b) {
+    if (phase === 'fails') { log('as expected: the app never opened its DevTools port'); process.exit(0); }
+    throw new Error('could not reach the app (DevTools port)');
+  }
+  const p = await mainWindow(b, phase === 'fails' ? 90_000 : 600_000);
+  if (phase === 'fails') {
+    if (p) throw new Error('the old version opened its main window although the runtime was removed: the test does not reproduce the bug');
+    log('as expected: no main window');
+    process.exit(0);
+  }
+  if (!p) throw new Error('the main window never opened');
+  page = p;
+  await p.waitForLoadState('load');
+  // The build machine's screen is small: give the page a desktop width so the Shop Manager
+  // menu is shown beside the page instead of behind the ☰ button.
+  await p.setViewportSize({ width: 1400, height: 900 }).catch(e => log('viewport:', e.message));
+  const nav = async name => {
+    const b = p.getByRole('button', { name, exact: true }).first();
+    if (!(await b.isVisible())) await p.getByRole('button', { name: 'Menu', exact: true }).click().catch(() => {});
+    if (!(await b.isVisible())) await p.getByRole('button', { name: /^Settings/ }).first().click().catch(() => {});
+    await b.click();
+  };
+  await sleep(8000);
+  await p.screenshot({ path: `shots/${phase}-1-opened.png` });
+  let v;
+  for (let i = 0; i < 30 && !v; i++) {
+    v = (await p.innerText('body')).match(/PeerCraft\s*(?:·\s*)?v(\d+\.\d+\.\d+)/)?.[1];
+    if (!v) await sleep(2000);
+  }
+  log('version shown in the app:', v);
+  if (version && v !== version) throw new Error(`expected v${version}, the app shows v${v}`);
+
+  if (phase === 'create') {
+    await p.getByRole('button', { name: 'Open your shop' }).click();
+    await sleep(2000);
+    await p.getByLabel('Shop name', { exact: true }).fill(SHOP);
+    await p.getByLabel('PayPal.me name').fill('wintestshop');
+    await p.getByRole('button', { name: 'Create shop' }).click();
+    await p.getByText('✓ Saved').waitFor({ timeout: 120_000 });
+    log('shop created');
+    await nav('Listings');
+    await sleep(2000);
+    await p.getByRole('button', { name: '+ Add a listing' }).first().click();
+    await sleep(2000);
+    await p.getByLabel('Title', { exact: true }).fill(ITEM);
+    await p.getByLabel('Description', { exact: true }).fill('A test listing made by the Windows update test.');
+    await p.getByLabel('Price for card & PayPal (USD)').fill('25');
+    await p.getByRole('button', { name: 'Publish', exact: true }).click();
+    await p.locator('main').getByText(ITEM).first().waitFor({ timeout: 120_000 });
+    log('listing published');
+  }
+  // Both phases: the shop and its listing are in the Shop Manager.
+  await nav('Listings');
+  await p.locator('main').getByText(ITEM).first().waitFor({ timeout: 120_000 });
+  await p.screenshot({ path: `shots/${phase}-2-listings.png` });
+  await nav('Info & appearance');
+  await p.locator('main').getByText(SHOP).first().waitFor({ timeout: 60_000 });
+  await p.screenshot({ path: `shots/${phase}-3-shop.png` });
+  log(`OK: "${SHOP}" with "${ITEM}" is there`);
+  process.exit(0);
+})().catch(async e => {
+  console.error(`[${phase}] FAILED:`, e.message);
+  if (page) {
+    await page.screenshot({ path: `shots/${phase}-9-failed.png` }).catch(() => {});
+    const text = await page.innerText('body').catch(() => '');
+    console.error(`[${phase}] the window says:\n` + text.slice(0, 2500));
+    const buttons = await page.getByRole('button').allInnerTexts().catch(() => []);
+    console.error(`[${phase}] buttons:`, JSON.stringify(buttons.map(t => t.trim()).filter(Boolean).slice(0, 60)));
+  }
+  process.exit(1);
+});

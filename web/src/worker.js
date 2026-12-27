@@ -6,6 +6,7 @@
 //               page shows its sample products.
 //  /download    sends the visitor to the installer for their computer from the
 //               latest public GitHub release (falls back to the releases page).
+import { askSend, askAnswered, askPreflight } from "./ask.js";
 import { restockCheck, restockCount, restockJoin, restockPreflight, restockStop } from "./restock.js";
 import { getLook, getLookImage, owns, saveLook, saveLookImage } from "./shoplook.js";
 import { freshPreflight, overlayFromList, saveFresh, withFresh } from "./fresh.js";
@@ -306,6 +307,9 @@ export default {
     if (url.pathname === "/api/ideas" && request.method === "POST") return sendIdea(env, request);
     if (url.pathname === "/api/owner/ideas") return ownerIdeas(env, request, r => checkOwner(env, r));
     if (url.pathname.startsWith("/api/ai/") && request.method === "OPTIONS") return aiPreflight();
+    if (url.pathname.startsWith("/api/ask") && request.method === "OPTIONS") return askPreflight();
+    if (url.pathname === "/api/ask" && request.method === "POST") return askSend(env, request, ctx, id => storeExists(env, id));
+    if (url.pathname === "/api/ask/answered" && request.method === "POST") return askAnswered(env, request, th => nodeCall(env, "web_notes", { id: th, kind: "web-reply" }), id => storeExists(env, id));
     if (url.pathname.startsWith("/api/notify/") && request.method === "OPTIONS") return mailPreflight();
     if (url.pathname === "/api/notify/start" && request.method === "POST") return notifyStart(env, request, id => storeExists(env, id), url.origin);
     if (url.pathname === "/api/notify/confirm" && request.method === "GET") return notifyConfirm(env, url);

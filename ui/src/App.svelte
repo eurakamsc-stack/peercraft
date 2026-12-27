@@ -34,6 +34,7 @@
   import Team from "./views/Team.svelte";
   import Helping from "./views/Helping.svelte";
   import { helping, teamCheck } from "./lib/team";
+  import { webInbox } from "./lib/webinbox";
   import { startAiBridge } from "./lib/ai-bridge";
 
   const clientStore = createClientStore();
@@ -137,7 +138,8 @@
       if (vacReply().on) myShop(api).then(async s => answerOnVacation(api!, s ? (await api!.getStore(s.hash))?.value ?? null : null, msgs, $t("vacReplyPh"))).catch(() => {});
       else forgetVacation();
       teamCheck(api).catch(e => console.warn("team", e));
-      const inbox = msgs.filter(m => !sameHash(m.from, me)).map(m => b64(m.hash));
+      const web = await webInbox(api).catch(() => [] as string[]);
+      const inbox = [...msgs.filter(m => !sameHash(m.from, me)).map(m => b64(m.hash)), ...web];
       const oldS: string[] | null = seen("peercraft.seenSales"), oldM: string[] | null = seen("peercraft.seenMsgs");
       if (oldS === null) mark("peercraft.seenSales", saleKeys);
       if (oldM === null) mark("peercraft.seenMsgs", inbox);
