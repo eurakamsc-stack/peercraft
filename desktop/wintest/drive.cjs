@@ -11,6 +11,7 @@ const ITEM = 'Wintest silver ring';
 fs.mkdirSync('shots', { recursive: true });
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const log = (...a) => console.log(`[${phase}]`, ...a);
+let page = null; // the main window, to show what it says if a step fails
 
 async function connect(ms) {
   const end = Date.now() + ms;
@@ -50,6 +51,7 @@ async function mainWindow(b, ms) {
     process.exit(0);
   }
   if (!p) throw new Error('the main window never opened');
+  page = p;
   await p.waitForLoadState('load');
   // The build machine's screen is small: give the page a desktop width so the Shop Manager
   // menu is shown beside the page instead of behind the ☰ button.
@@ -98,4 +100,14 @@ async function mainWindow(b, ms) {
   await p.screenshot({ path: `shots/${phase}-3-shop.png` });
   log(`OK: "${SHOP}" with "${ITEM}" is there`);
   process.exit(0);
-})().catch(async e => { console.error(`[${phase}] FAILED:`, e.message); process.exit(1); });
+})().catch(async e => {
+  console.error(`[${phase}] FAILED:`, e.message);
+  if (page) {
+    await page.screenshot({ path: `shots/${phase}-9-failed.png` }).catch(() => {});
+    const text = await page.innerText('body').catch(() => '');
+    console.error(`[${phase}] the window says:\n` + text.slice(0, 2500));
+    const buttons = await page.getByRole('button').allInnerTexts().catch(() => []);
+    console.error(`[${phase}] buttons:`, JSON.stringify(buttons.map(t => t.trim()).filter(Boolean).slice(0, 60)));
+  }
+  process.exit(1);
+});
