@@ -4,13 +4,13 @@
 #      (shows the test really reproduces the bug people saw).
 #   3. Install the new version over the old one: it must open, and the shop and listing are still there.
 #   4. Fresh start of the new version (no earlier data): it must open and can make a shop.
-# Every run uses its own network seed and an unreachable meeting point, so nothing reaches
-# the real PeerCraft network.
+# The app is pointed at an unreachable meeting point (bootstrap), so it finds no other PeerCraft
+# and the test shop never reaches the real network. (On the build machine the app quits at once
+# when both --bootstrap-url and --relay-url are given, so only the bootstrap is changed.)
 param([string]$OldSetup, [string]$NewSetup, [string]$OldVersion, [string]$NewVersion)
 $ErrorActionPreference = 'Stop'
 $exe = Join-Path $env:LOCALAPPDATA 'Programs\com.peercraft.app\com.peercraft.app.exe'
 $data = Join-Path $env:APPDATA 'com.peercraft.app'
-$seed = "wintest-$env:GITHUB_RUN_ID-$env:GITHUB_RUN_ATTEMPT"
 $drive = Join-Path $PSScriptRoot 'drive.cjs'
 $fullPath = $env:PATH
 
@@ -33,7 +33,7 @@ function Start-PeerCraft {
   $env:ELECTRON_ENABLE_LOGGING = '1'
   $script:run++
   $script:proc = Start-Process $exe -PassThru -RedirectStandardOutput "app-out-$script:run.txt" -RedirectStandardError "app-err-$script:run.txt" `
-    -ArgumentList '--network-seed', $seed, '--bootstrap-url', 'http://127.0.0.1:9', '--relay-url', 'http://127.0.0.1:9', '--holochain-wasm-log', '--remote-debugging-port=9222'
+    -ArgumentList '--holochain-wasm-log', '--remote-debugging-port=9222', '--bootstrap-url', 'http://127.0.0.1:9'
   $env:PATH = $fullPath
   Start-Sleep 15
   Write-Host "app process $($script:proc.Id) exited: $($script:proc.HasExited) $(if ($script:proc.HasExited) { $script:proc.ExitCode })"
@@ -101,7 +101,6 @@ Stop-PeerCraft
 
 # 4. New version on a computer with no earlier PeerCraft data.
 if (Test-Path $data) { Rename-Item $data "$data.from-update-test" }
-$seed = "$seed-fresh"
 Start-PeerCraft
 $results["4. v$NewVersion fresh start without the runtime, makes a shop + listing"] = Drive 'create' $NewVersion
 Stop-PeerCraft
