@@ -100,7 +100,11 @@ $results["3. v$NewVersion over v$OldVersion opens without the runtime, shop + li
 Stop-PeerCraft
 
 # 4. New version on a computer with no earlier PeerCraft data.
+# The app also keeps a copy of the shop outside its data folder, to bring it back by itself
+# after a big update (desktop/pc-carry.ts): put that aside too, or the shop comes back.
 if (Test-Path $data) { Rename-Item $data "$data.from-update-test" }
+Get-ChildItem $env:APPDATA -Filter 'peercraft-shop-carry*.json' -ErrorAction SilentlyContinue |
+  ForEach-Object { Rename-Item $_.FullName ($_.Name + '.from-update-test') }
 Start-PeerCraft
 $results["4. v$NewVersion fresh start without the runtime, makes a shop + listing"] = Drive 'create' $NewVersion
 Stop-PeerCraft
