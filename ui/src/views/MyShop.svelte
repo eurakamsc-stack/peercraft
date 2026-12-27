@@ -38,6 +38,7 @@
   import StripeConnect from "./StripeConnect.svelte";
   import TaxSettings from "./TaxSettings.svelte";
   import { isSitePayLink, sitePayLink } from "../lib/stripeconnect";
+  import { nameKey, takenBy } from "../lib/shopname";
   import { IYZI_LINK, isIyziLink, withIyzi, readLinks, withLinks, neededTotals, isIyziPayUrl } from "../lib/iyzico";
   import { taxProblem, type TaxInfo } from "../lib/tax";
   import ShopPage from "./ShopPage.svelte";
@@ -317,12 +318,16 @@
     try { await api.removeFile(f.hash); files[pr.key] = await api.fileList(pr.hash); } catch (e: any) { msg = e?.message ?? String(e); }
   }
   let busy = $state(false);
+  /** Another seller's shop opened earlier with the same name (see shopname.ts). */
+  let sameName = $state(false);
   let msg = $state("");
   let okMsg = $state("");
 
   async function load() {
-    const mine = (await api.allStores()).filter(x => sameHash(x.author, api.me()));
+    const all = await api.allStores(), mine = all.filter(x => sameHash(x.author, api.me()));
     store = mine.sort((a, b) => a.time - b.time)[0] ?? null;
+    if (store) { const k = nameKey(store.value.name), me = store;
+      sameName = !!k && all.some(x => !sameHash(x.author, api.me()) && x.time < me.time && nameKey(x.value.name) === k); }
     if (store) {
       const latest = await api.getStore(store.hash);
       if (latest) store = latest;
@@ -693,6 +698,12 @@
         vacation_note: s.vacation ? (s.vacation_note ?? "").trim().slice(0, 300) : "",
       };
       if (!v.currency) v.currency = "USD";
+      // One name, one shop: a name another seller already uses is refused (see shopname.ts).
+      // Only checked when the name is new, so a shop can always save its other settings.
+      if (!store || nameKey(v.name) !== nameKey(store.value.name)) {
+        const other = await takenBy(api, v.name, store?.key ?? "");
+        if (other) { msg = fill($t("nameTaken"), other.value.name); busy = false; return; }
+      }
       if (store) {
         const latest = await api.latestStoreRecord(store.hash);
         // Offers, sets, shipping offers, minimum order and custom orders are edited on other pages: keep the latest ones.
@@ -900,6 +911,7 @@
     {#if !store}<h1>{$t("openShop")}</h1>{:else if part === "sales"}<h2 class="sub">{$t("pYourCodes")}</h2>{:else if partTitle[part]}<h1>{$t(partTitle[part] as any)}</h1>{/if}
     {#if show("basics") && store && part === "basics"}
     <p class="muted">{$t("ysIntro")}</p>
+    {#if sameName}<p class="err">{$t("nameSame")}</p>{/if}
     {#each [["name", "shopName", s.name], ["tagline", "tagline", s.tagline], ["logo", "logo", ""], ["location", "location", s.location], ["currency", "currency", s.currency]] as [f, label, val]}
       <div class="frow">
         <div class="fhead"><b>{$t(label as any)}</b>
