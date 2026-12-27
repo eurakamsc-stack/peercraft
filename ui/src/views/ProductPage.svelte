@@ -27,7 +27,7 @@
   import { FREE_PRICE, isFree } from "../lib/free";
 
   let { api, net, product, back, ordered, openShop = () => {}, open = () => {}, search = () => {}, edit = () => {}, stats = () => {}, viewCart = () => {} }: {
-    api: Api; net: NetSettings; product: Item<Product>; back: () => void; ordered: () => void; openShop?: (key: string) => void;
+    api: Api; net: NetSettings; product: Item<Product>; back: () => void; ordered: (free?: boolean) => void; openShop?: (key: string) => void;
     open?: (p: Item<Product>) => void; search?: (q: string) => void; edit?: () => void; stats?: () => void; viewCart?: () => void;
   } = $props();
 
@@ -213,7 +213,7 @@
         method: store!.value.card_link ? "card" : "paypal", price_fiat: FREE_PRICE, currency: cur, answered, pay_note: "Free",
         ship_country: "", choices: options.map((_, i) => choices[i]), basket: basketId(), basket_items: 1, basket_total: FREE_PRICE,
       }, null, sent);
-      ordered();
+      ordered(true);
     } catch (e: any) { msg = e?.message ?? String(e); }
     busy = false;
   }

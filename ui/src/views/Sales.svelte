@@ -392,7 +392,7 @@
             <td><code>{short(r.order.value.buyer_wallet)}</code></td>
             <td>HOT · <a href={net.explorer + r.order.value.tx_hash} target="_blank" rel="noreferrer"><code>{short(r.order.value.tx_hash)}</code></a></td>
           {:else}
-            <td class="small">{r.order.value.pay_note || "—"}
+            <td class="small">{r.free ? $t("freePrice") : r.order.value.pay_note || "—"}
               {#if r.contact}<div><a href={"mailto:" + r.contact}>{r.contact}</a></div>{/if}
               {#if r.order.value.web_ref}<div class="muted">{$t("webOrder")}</div>{/if}</td>
             <td>{$t(methodKey(r.order.value.method) as any)}
@@ -432,13 +432,13 @@
               {#if r.status}<div class="small err">{r.status}</div>{/if}{/if}
             {#each r.marks.events as e}
               <div class="small"><span class="muted">{new Date(e.time).toLocaleDateString()}</span> {e.value.kind === "cancelled" ? $t("evCancelled") : fill($t("evRefunded"), `${e.value.amount} ${isHotOrder(r.order.value) ? "HOT" : r.order.value.currency}`)}
-                <button class="link" onclick={() => takeBack(r, e.hash)}>{$t("undoPaid")}</button></div>
+                {#if !(r.stripe && e.value.kind === "refunded")}<button class="link" onclick={() => takeBack(r, e.hash)}>{$t("undoPaid")}</button>{/if}</div>
             {/each}
             {#if rfOk[r.order.key]}<div class="small ok">✓ {rfOk[r.order.key]}</div>{/if}
             {#if isBlockedAgent(b64(r.order.author))}<div class="small muted">🚫 {$t("blkOrder")}</div>{/if}
             <div class="acts2 small">
               {#if open(r)}<button class="link" onclick={() => openForm(r, "cancel")}>{$t("evCancel")}</button>{/if}
-              {#if !open(r) || r.stripe}<button class="link" onclick={() => openForm(r, "refund")}>{$t("evRefund")}</button>{/if}
+              {#if !r.free && (!open(r) || r.stripe)}<button class="link" onclick={() => openForm(r, "refund")}>{$t("evRefund")}</button>{/if}
               {#if r.delivered && r.physical && r.order.value.method !== "cash" && r.parcels.length < 10}<button class="link" onclick={() => openForm(r, "parcel")}>{$t("evParcel")}</button>{/if}
             </div>
             {#if form?.key === r.order.key}
@@ -450,7 +450,7 @@
                   <input placeholder={$t("note")} bind:value={form.note} maxlength="1000" />
                 {:else}
                   <b>{$t(form.kind === "cancel" ? "evCancel" : "evRefund")}</b>
-                  <p class="small muted">{$t(form.kind === "cancel" ? "evCancelHow" : "evRefundHow")}</p>
+                  {#if !(form.kind === "refund" && r.stripe)}<p class="small muted">{$t(form.kind === "cancel" ? "evCancelHow" : "evRefundHow")}</p>{/if}
                   {#if form.kind === "refund"}<label>{$t("evAmount")} ({isHotOrder(r.order.value) ? "HOT" : r.order.value.currency})<input bind:value={form.amount} inputmode="decimal" maxlength="12" /></label>{/if}
                 {/if}
                 {#if form.kind === "refund" && r.stripe}
