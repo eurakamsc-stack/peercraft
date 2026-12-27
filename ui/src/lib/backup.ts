@@ -57,7 +57,17 @@ export function renameIds(ids: [string, string][]) {
 }
 /** Settings from a backup: those this computer doesn't have yet, or (`all`) in place of its own. */
 export function restoreSettings(b: ShopBackup, all = false) {
-  for (const [k, v] of Object.entries(b.local ?? {})) if (k.startsWith("peercraft.") && (all || localStorage.getItem(k) === null)) localStorage.setItem(k, v);
+  for (const [k, v] of Object.entries(b.local ?? {})) {
+    // Website mailbox keys (webinbox.ts) join the ones here: each opens its own messages.
+    if (k === "peercraft.inboxKeys") {
+      try {
+        const have = JSON.parse(localStorage.getItem(k) || "[]"), add = JSON.parse(v);
+        if (Array.isArray(have) && Array.isArray(add)) localStorage.setItem(k, JSON.stringify([...have, ...add.filter(x => x && !have.some((h: { pub?: string }) => h?.pub === x.pub))]));
+      } catch {}
+      continue;
+    }
+    if (k.startsWith("peercraft.") && (all || localStorage.getItem(k) === null)) localStorage.setItem(k, v);
+  }
 }
 
 const toText = (d: Uint8Array) => { let s = ""; for (let i = 0; i < d.length; i += 0x8000) s += String.fromCharCode(...d.subarray(i, i + 0x8000)); return btoa(s); };
