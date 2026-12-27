@@ -9,6 +9,15 @@
 		uri strip_prefix /gw
 		reverse_proxy node:8090
 	}
+	# Sealed website messages for shops (postbox.py): POST only, small bodies.
+	handle /postbox {
+		@notpost not method POST
+		respond @notpost 405
+		request_body {
+			max_size 16KB
+		}
+		reverse_proxy node:8092
+	}
 	handle /api-health {
 		rewrite * /health
 		reverse_proxy node:8090
