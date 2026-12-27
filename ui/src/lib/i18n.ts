@@ -1,5 +1,6 @@
 import { EN2, TR2 } from "./i18n-mgr";
 import { EN3, TR3 } from "./i18n-iyzi";
+import { EN4, TR4 } from "./i18n-web";
 import { derived, writable } from "svelte/store";
 
 const en = {
@@ -140,7 +141,7 @@ const en = {
   priceRange: "Price", min: "Min", max: "Max", shipsToCountry: "Ships to", clearFilters: "Clear filters", nResults: "{n} results",
   notifSale: "You have a new order.", notifMsg: "You have a new message.",
 };
-type Dict = typeof en & typeof EN2 & typeof EN3;
+type Dict = typeof en & typeof EN2 & typeof EN3 & typeof EN4;
 const tr: typeof en = {
   discover: "Keşfet", myShop: "Mağazam", orders: "Siparişlerim", sales: "Satışlarım", settings: "Ödeme ayarları",
   search: "Takı, seramik, şablon, müzik ara…", all: "Tümü",
@@ -291,8 +292,8 @@ export const lang = writable<"en" | "tr">(start as "en" | "tr");
 lang.subscribe(l => {
   try { localStorage.setItem("peercraft.lang", l); } catch {}
 });
-const enAll: Dict = { ...en, ...EN2, ...EN3 };
-const trAll: Dict = { ...tr, ...TR2, ...TR3 };
+const enAll: Dict = { ...en, ...EN2, ...EN3, ...EN4 };
+const trAll: Dict = { ...tr, ...TR2, ...TR3, ...TR4 };
 export const t = derived(lang, l => (k: keyof Dict) => (l === "tr" ? trAll : enAll)[k]);
 
 /** Fill "{n}" in a translated text. */

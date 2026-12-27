@@ -4,6 +4,7 @@
   import type { Api, ChatMessage } from "../lib/api";
   import { b64, sameHash } from "../lib/api";
   import { t } from "../lib/i18n";
+  import WebMessages from "./WebMessages.svelte";
 
   let { api }: { api: Api } = $props();
 
@@ -15,6 +16,8 @@
   let busy = $state(false);
   let msg = $state("");
   let q = $state("");
+  // Conversations in the app, or with buyers who wrote on peer-craft.com.
+  let source = $state<"app" | "web">("app");
   let folder = $state<"inbox" | "starred" | "unread" | "sent" | "all" | "archive" | "trash">("inbox");
 
   // Starred conversations and saved replies stay on this computer.
@@ -126,7 +129,12 @@
 </script>
 
 <h1>{$t("messages")}</h1>
-{#if !loaded}<p class="muted">…</p>
+<div class="srcs" role="tablist">
+  <button role="tab" aria-selected={source === "app"} class:on={source === "app"} onclick={() => (source = "app")}>{$t("wmApp")}</button>
+  <button role="tab" aria-selected={source === "web"} class:on={source === "web"} onclick={() => (source = "web")}>{$t("wmSite")}</button>
+</div>
+{#if source === "web"}<WebMessages {api} />
+{:else if !loaded}<p class="muted">…</p>
 {:else if !convs.length}<div class="empty">{$t("noMessages")}</div>
 {:else}
   <div class="box">
@@ -209,6 +217,9 @@
 {/if}
 
 <style>
+  .srcs { display: flex; gap: 6px; margin: 0 0 14px; }
+  .srcs button { all: unset; cursor: pointer; padding: 8px 16px; border-radius: 999px; border: 1px solid var(--line, #e6e6e3); font-weight: 600; }
+  .srcs button.on { background: var(--ink, #111); color: var(--bg, #fff); border-color: transparent; }
   .empty { border: 1px dashed var(--line); border-radius: 16px; padding: 28px; color: var(--soft); }
   .box { display: grid; grid-template-columns: 170px 320px minmax(0, 1fr); gap: 20px; }
   @media (max-width: 1100px) { .box { grid-template-columns: 150px minmax(0, 1fr); } .box .thread { grid-column: 1 / -1; } }
