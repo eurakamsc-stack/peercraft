@@ -94,10 +94,28 @@ export HC_GW_PAYLOAD_LIMIT_BYTES="${HC_GW_PAYLOAD_LIMIT_BYTES:-16384}"
 RUST_LOG="${GW_LOG:-warn}" hc-http-gw &
 GATEWAY=$!
 
+# The postbox (postbox.py) leaves sealed website messages on the network. It reaches add_note
+# through a second gateway that listens on this container only and allows nothing else that
+# writes: Caddy never forwards to it, so add_note is not open to the internet.
+# Both run in their own restart loop and are not waited on: if one fails, the shop pages and
+# orders keep working and only website messages pause.
+( while true; do
+    HC_GW_ADDRESS=127.0.0.1 HC_GW_PORT=8093 HC_GW_ALLOWED_FNS_peercraft="marketplace/add_note,marketplace/web_get_store" \
+      RUST_LOG="${GW_LOG:-warn}" hc-http-gw
+    echo "[peercraft] message gateway stopped, restarting in 10 s"; sleep 10
+  done ) &
+
 # The web server needs the DNA hash to build gateway URLs.
 DNA=$(hc client call -p $ADMIN list-apps | jq -r --arg id "$APP_ID" '.[] | select(.installed_app_id == $id) | .cell_info | to_entries[0].value[0].value.cell_id.dna_hash // empty' | head -1)
 echo "[peercraft] node is up. DNA hash: $DNA"
 mkdir -p /public && echo "$DNA" > /public/dna_hash
+
+if command -v python3 >/dev/null; then
+  ( while true; do
+      POSTBOX_DNA_FILE=/public/dna_hash python3 /opt/peercraft/postbox.py
+      echo "[peercraft] postbox stopped, restarting in 10 s"; sleep 10
+    done ) &
+fi
 
 # Watch for a new app release; stop so the container restarts and installs it.
 if [ -n "$HAPP_URL" ]; then
