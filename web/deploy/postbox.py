@@ -161,10 +161,13 @@ class Handler(BaseHTTPRequestHandler):
             return self.answer(status, {"error": "bad envelope"})
         store, body = ok
         try:
-            if shop_key(store) != env["to"]:
-                return self.answer(404, {"error": "this shop takes no website messages"})
+            key = shop_key(store)
+        except urllib.error.HTTPError:
+            key = ""  # the node knows no such shop
         except Exception:
             return self.answer(502, {"error": "node"})
+        if key != env["to"]:
+            return self.answer(404, {"error": "this shop takes no website messages"})
         # The site passes the visitor's address in X-PC-Client (Caddy sets X-Forwarded-For).
         client = (self.headers.get("x-pc-client") or self.headers.get("x-forwarded-for") or self.client_address[0]).split(",")[0].strip()
         keys = [("client", client), ("sender", env["from"]), ("store", store), ("all", "")]
