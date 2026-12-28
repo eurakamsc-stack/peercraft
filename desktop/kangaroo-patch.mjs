@@ -15,6 +15,7 @@ function edit(file, anchor, replacement) {
 fs.copyFileSync(path.join(here, 'pc-network.ts'), 'src/main/pc-network.ts');
 fs.copyFileSync(path.join(here, 'pc-ai.ts'), 'src/main/pc-ai.ts');
 fs.copyFileSync(path.join(here, 'pc-carry.ts'), 'src/main/pc-carry.ts');
+fs.copyFileSync(path.join(here, 'pc-history.ts'), 'src/main/pc-history.ts');
 fs.copyFileSync(path.join(here, 'pc-update.ts'), 'src/main/pc-update.ts');
 
 // Holochain engine: Kangaroo pins 0.7.0; ship the current 0.7 release instead. The keystore
@@ -71,6 +72,14 @@ for (const page of ['loading', 'enterPassword', 'setupPassword', 'setupPasswordO
   edit(file, '</body>', () => `<script>\n${splashJs}</script>\n  </body>`);
 }
 edit('src/main/windows.ts', "backgroundColor: '#fbf9f7',", "backgroundColor: '#111111',");
+// launch.ts: keep the opening window until the app window is on screen. Kangaroo closes it first and
+// shows the app window only once its page has loaded, so for a while (minutes after an update)
+// nothing or a black window was visible. The app page then says "Opening, please wait" itself.
+// (Anchors without line breaks: Windows checkouts have CRLF.)
+edit('src/main/launch.ts', '  if (splashscreenWindow) splashscreenWindow.close();', '');
+edit('src/main/windows.ts', '    title: KANGAROO_CONFIG.productName,', "    title: KANGAROO_CONFIG.productName,\n    backgroundColor: '#111111',");
+edit('src/main/launch.ts', '  return {',
+  '  if (splashscreenWindow && !splashscreenWindow.isDestroyed()) splashscreenWindow.close();\n  return {');
 
 // const.ts: export the binaries folder.
 edit('src/main/const.ts', "const BINARIES_DIRECTORY = path.join(RESOURCES_DIRECTORY, 'bins');",
@@ -103,6 +112,7 @@ edit('src/main/holochainManager.ts', "    conductorConfig.network.relay_url = re
 edit('src/main/index.ts', "  ipcMain.handle('get-name-and-version', () => ({",
   `  registerPcAi();
   registerPcCarry();
+  registerPcHistory();
   ipcMain.handle('pc-net-get', () => pcNetInfo(BINARIES_DIRECTORY));
   ipcMain.handle('pc-net-set', (_e, n: PcNet) => {
     writePcNet(n);
@@ -134,7 +144,7 @@ edit('src/main/filesystem.ts', 'fs.rmdirSync(defaultLogsPath);',
   'try { fs.rmdirSync(defaultLogsPath); } catch (e) { console.warn("Default logs folder not removed: ", e); }');
 const idx = fs.readFileSync('src/main/index.ts', 'utf-8');
 fs.writeFileSync('src/main/index.ts',
-  "import { pcNetInfo, writePcNet, PcNet } from './pc-network';\nimport { registerPcAi } from './pc-ai';\nimport { registerPcCarry } from './pc-carry';\nimport { offerBigUpdate } from './pc-update';\nimport { BINARIES_DIRECTORY as PC_BINARIES_DIRECTORY } from './const';\n" +
+  "import { pcNetInfo, writePcNet, PcNet } from './pc-network';\nimport { registerPcAi } from './pc-ai';\nimport { registerPcCarry } from './pc-carry';\nimport { registerPcHistory } from './pc-history';\nimport { offerBigUpdate } from './pc-update';\nimport { BINARIES_DIRECTORY as PC_BINARIES_DIRECTORY } from './const';\n" +
   idx.replaceAll('pcNetInfo(BINARIES_DIRECTORY)', 'pcNetInfo(PC_BINARIES_DIRECTORY)'));
 
 // preload: expose the two calls to the PeerCraft UI.
@@ -149,6 +159,16 @@ fs.appendFileSync('src/preload/happ.ts', `
 contextBridge.exposeInMainWorld('__PEERCRAFT_CARRY__', {
   get: () => ipcRenderer.invoke('pc-carry-get'),
   save: (text: string) => ipcRenderer.invoke('pc-carry-save', text),
+});
+`);
+// preload: orders, messages and reviews kept between big versions (see pc-history.ts and ui/src/lib/history.ts).
+fs.appendFileSync('src/preload/happ.ts', `
+contextBridge.exposeInMainWorld('__PEERCRAFT_HISTORY__', {
+  save: (text: string) => ipcRenderer.invoke('pc-history-save', text),
+  lockable: () => ipcRenderer.invoke('pc-history-lockable'),
+  list: () => ipcRenderer.invoke('pc-history-list'),
+  get: (version: string) => ipcRenderer.invoke('pc-history-get', version),
+  remove: (version: string) => ipcRenderer.invoke('pc-history-delete', version),
 });
 `);
 // preload: the AI assistants bridge (see pc-ai.ts and ui/src/lib/ai-bridge.ts).

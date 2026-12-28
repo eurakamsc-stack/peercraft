@@ -17,6 +17,10 @@ const MAX_LIST: usize = 200;
 #[derive(Serialize, Deserialize, Debug, Clone)]
 pub struct WebStore {
     pub id: String,
+    /// Who made the shop (the author of its first version): the website checks the shop's
+    /// "shop-key" note against this key.
+    #[serde(default)]
+    pub owner: String,
     pub name: String,
     pub description: String,
     pub logo: String,
@@ -194,6 +198,10 @@ fn web_store(store_hash: &ActionHash) -> ExternResult<Option<WebStore>> {
     let Some(record) = get_latest_store(store_hash.clone())? else {
         return Ok(None);
     };
+    // The first version's author, never a later one's.
+    let owner = get(store_hash.clone(), GetOptions::default())?
+        .map(|r| r.action().author().to_string())
+        .unwrap_or_default();
     let Some(store) = record.entry().to_app_option::<Store>().ok().flatten() else {
         return Ok(None);
     };
@@ -202,6 +210,7 @@ fn web_store(store_hash: &ActionHash) -> ExternResult<Option<WebStore>> {
     let sale_percent = if over { 0 } else { store.sale_percent };
     Ok(Some(WebStore {
         id: store_hash.to_string(),
+        owner,
         name: store.name,
         description: store.description,
         methods,

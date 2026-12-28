@@ -12,6 +12,7 @@
 //   pages from the sitemap, which the app then reads one by one with /api/link).
 // GET /api/link/img?store=&u= -> a photo from a website that shop has just had read.
 // Only public https pages, asked for by the seller; DAILY requests a day per shop.
+import { photoHeaders } from "./imagetype.js";
 import { loadMembers } from "./members.js";
 
 const cors = { "access-control-allow-origin": "*", "access-control-allow-headers": "content-type", "access-control-allow-methods": "POST, OPTIONS" };
@@ -208,7 +209,7 @@ export async function linkImage(env, url) {
   try { u = new URL(url.searchParams.get("u") || ""); } catch { return no(400); }
   if (!ID.test(store) || linkProblem(u) || !((await env.MEMBERS.get("linkhosts:" + store, { type: "json" })) || []).includes(u.hostname)) return no(403);
   const x = await photo(u, u);
-  return x ? new Response(x.b, { headers: { "content-type": x.type, "cache-control": "public, max-age=86400", ...cors } }) : no(415);
+  return x ? new Response(x.b, { headers: { ...photoHeaders(x.type), "cache-control": "public, max-age=86400", ...cors } }) : no(415);
 }
 
 async function data(u) {

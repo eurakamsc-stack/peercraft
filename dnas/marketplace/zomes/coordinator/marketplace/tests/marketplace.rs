@@ -1,6 +1,7 @@
 //! End-to-end marketplace flow between a seller (Alice) and a buyer (Bob).
 use holochain::prelude::*;
 use holochain::sweettest::*;
+use holochain_keystore::AgentPubKeyExt;
 use marketplace::sales::*;
 use marketplace::order::PlaceOrderInput;
 use marketplace::web::*;
@@ -282,6 +283,31 @@ async fn buy_deliver_and_review() {
         .call_fallible(&bob, "web_get_product", "not-a-hash".to_string())
         .await;
     assert!(missing.is_err());
+
+    // What the next big version needs from this one's history copy (ui/src/lib/history.ts): the
+    // seller's app reads the buyer's order and review and its own carry-key note with get_order,
+    // signatures included, and each one still checks out after a trip through MessagePack.
+    let bob_key = cells[1].agent_pubkey().clone();
+    let carry: ActionHash = alice_c
+        .call(&alice, "add_note", Note { about: None, kind: "carry-key".into(), body: r#"{"key":"x"}"#.into() })
+        .await;
+    await_consistency(&cells).await.unwrap();
+    let review_hash = reviews[0].target.clone().into_action_hash().unwrap();
+    for (hash, author) in [(order_hash.clone(), &bob_key), (review_hash, &bob_key), (carry, &alice_key)] {
+        let rec: Option<Record> = alice_c.call(&alice, "get_order", hash.clone()).await;
+        let rec = rec.expect("readable by its hash");
+        let bytes = holochain_serialized_bytes::encode(&rec).unwrap();
+        let back: Record = holochain_serialized_bytes::decode(&bytes).unwrap();
+        assert_eq!(back, rec);
+        assert_eq!(back.action().author(), author);
+        assert!(author.verify_signature(back.signature(), back.action().clone()).await.unwrap());
+        // Someone else's key, or a changed action, does not pass.
+        let other = if author == &bob_key { &alice_key } else { &bob_key };
+        assert!(!other.verify_signature(back.signature(), back.action().clone()).await.unwrap());
+        if let Ok(dir) = std::env::var("PC_HISTORY_DUMP") {
+            std::fs::write(format!("{dir}/{hash}.msgpack"), &bytes).unwrap();
+        }
+    }
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -1800,7 +1826,16 @@ async fn room_for_later_features() {
     let web: Vec<WebNote> = bob_c.call(&bob, "web_notes", WebNotesInput { id: listing.to_string(), kind: "tip".into() }).await;
     assert_eq!(web[0].body, "Lovely");
     let shown: Option<WebStore> = bob_c.call(&bob, "web_get_store", shop.to_string()).await;
-    assert_eq!(shown.unwrap().more, r#"{"theme":"dark"}"#);
+    let shown = shown.unwrap();
+    assert_eq!(shown.more, r#"{"theme":"dark"}"#);
+    // The website knows who made the shop, and whose "shop-key" note is whose.
+    assert_eq!(shown.owner, cells[0].agent_pubkey().to_string());
+    let _: ActionHash = alice_c.call(&alice, "add_note", note(Some(shop.clone()), "shop-key", &"a".repeat(64))).await;
+    let _: ActionHash = bob_c.call(&bob, "add_note", note(Some(shop.clone()), "shop-key", &"b".repeat(64))).await;
+    await_consistency(&cells).await.unwrap();
+    let keys: Vec<WebNote> = bob_c.call(&bob, "web_notes", WebNotesInput { id: shop.to_string(), kind: "shop-key".into() }).await;
+    let owners: Vec<&WebNote> = keys.iter().filter(|n| n.author == shown.owner).collect();
+    assert_eq!((keys.len(), owners.len(), owners[0].body.as_str()), (2, 1, "a".repeat(64).as_str()));
 
     let not_yours: Result<(), _> = bob_c.call_fallible(&bob, "delete_note", mine.clone()).await;
     assert!(not_yours.is_err());
@@ -1808,4 +1843,39 @@ async fn room_for_later_features() {
     await_consistency(&cells).await.unwrap();
     let left: Vec<NoteView> = bob_c.call(&bob, "get_notes", about("")).await;
     assert_eq!(left.len(), 1);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn only_the_owners_versions_are_read() {
+    let (conductors, cells) = setup().await;
+    let (alice_c, bob_c) = (conductors.get(0).unwrap(), conductors.get(1).unwrap());
+    let (alice, bob) = (cells[0].zome("marketplace"), cells[1].zome("marketplace"));
+    let alice_key = cells[0].agent_pubkey().clone();
+    let shop: Record = alice_c.call(&alice, "create_store", store()).await;
+    let item: Record = alice_c.call(&alice, "create_product", product(shop.action_address().clone())).await;
+    let bob_shop: Record = bob_c.call(&bob, "create_store", Store { name: "Other".into(), ..store() }).await;
+    let bob_item: Record = bob_c.call(&bob, "create_product", product(bob_shop.action_address().clone())).await;
+    await_consistency(&cells).await.unwrap();
+    // Someone else's "newest version" of Alice's shop and listing is ignored by every reader.
+    let _: Result<Record, _> = bob_c.call_fallible(&bob, "update_store", marketplace::store::UpdateStoreInput {
+        original_store_hash: shop.action_address().clone(),
+        previous_store_hash: bob_shop.action_address().clone(),
+        updated_store: Store { name: "Taken".into(), ..store() },
+    }).await;
+    let mut taken = product(bob_shop.action_address().clone());
+    taken.title = "Taken".into();
+    let _: Result<Record, _> = bob_c.call_fallible(&bob, "update_product", marketplace::product::UpdateProductInput {
+        original_product_hash: item.action_address().clone(),
+        previous_product_hash: bob_item.action_address().clone(),
+        updated_product: taken,
+    }).await;
+    await_consistency(&cells).await.unwrap();
+    for c in [(alice_c, &alice), (bob_c, &bob)] {
+        let s: Option<Record> = c.0.call(c.1, "get_latest_store", shop.action_address().clone()).await;
+        assert_eq!(s.unwrap().action().author(), &alice_key);
+        let p: Option<Record> = c.0.call(c.1, "get_latest_product", item.action_address().clone()).await;
+        assert_eq!(p.unwrap().action().author(), &alice_key);
+        let page: Option<WebProductPage> = c.0.call(c.1, "web_get_product", item.action_address().to_string()).await;
+        assert_ne!(page.map(|p| p.product.title), Some("Taken".to_string()));
+    }
 }

@@ -6,6 +6,7 @@
 import { b64, type Api } from "./api";
 import { isBackup, makeCarry, myShop, renameIds, restoreBackup, restoreSettings, type ShopBackup } from "./backup";
 import { carryShop, requestMove } from "./movekey";
+import { saveHistory } from "./history";
 
 type Bridge = { get: () => Promise<string | null>; save: (text: string) => Promise<boolean> };
 const bridge = () => (window as any).__PEERCRAFT_CARRY__ as Bridge | undefined;
@@ -19,7 +20,8 @@ const DONE = "peercraft.carryDone";
 const TELL = "peercraft.carryTell";
 type Tell = { old: string; new: string; secret: string; products: [string, string][] };
 
-let timer: ReturnType<typeof setInterval> | undefined;
+let historyAt = 0;
+let timer: ReturnType<typeof setInterval> | undefined, historyTimer: ReturnType<typeof setInterval> | undefined;
 let saved = "", saving = false;
 
 async function saveNow(api: Api) {
@@ -109,5 +111,13 @@ export async function startCarry(api: Api, restored: (n: number, shop: string) =
   setTimeout(() => { saveNow(api); tellSite(); }, 15_000);
   clearInterval(timer);
   timer = setInterval(() => { saveNow(api); tellSite(); }, 10 * 60_000);
-  document.addEventListener("visibilitychange", () => { if (document.hidden) saveNow(api); });
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) return;
+    saveNow(api);
+    if (Date.now() - historyAt > 5 * 60_000) { historyAt = Date.now(); saveHistory(api); }
+  });
+  // Orders, messages and reviews for later big versions (history.ts): reads every order, so less often.
+  setTimeout(() => saveHistory(api), 60_000);
+  clearInterval(historyTimer);
+  historyTimer = setInterval(() => saveHistory(api), 30 * 60_000);
 }
