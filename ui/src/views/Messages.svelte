@@ -1,4 +1,5 @@
 <script lang="ts">
+  import PastHistory from "./PastHistory.svelte";
   // Private buyer–seller conversations, newest first; only the two people can read them.
   import type { AgentPubKey } from "@holochain/client";
   import type { Api, ChatMessage } from "../lib/api";
@@ -236,6 +237,7 @@
     {/if}
   </div>
 {/if}
+{#if source === "app"}<PastHistory part="messages" />{/if}
 
 <style>
   .srcs { display: flex; gap: 6px; margin: 0 0 14px; }
