@@ -22,6 +22,7 @@ import { movePreflight, movedMap, ownerMoves, shopCarried, shopCarry, shopKey, s
 import { fx } from "./fx.js";
 import { aiListing, aiPreflight, aiStatus } from "./ai.js";
 import { mailPreflight, notifyConfirm, notifyInfo, notifyStart, notifyStop, orderMails } from "./mail.js";
+import { ownerModerate } from "./moderate.js";
 import { checkOwner, filterList, loadMembers, memberInfo, ownerApi, shown, stripeWebhook } from "./members.js";
 import { noteDownload, ownerDownloads, tellNewShops } from "./downloads.js";
 import { noteOrder, ownerOverview } from "./overview.js";
@@ -228,6 +229,17 @@ async function nodeCall(env, fn, input) {
     return res.ok ? await res.json() : null;
   } catch { return null; }
 }
+/** Like nodeCall, but keeps the node's answer when it refuses (the owner panel shows why). */
+async function nodeCallRaw(env, fn, input) {
+  if (!env.NODE_ORIGIN) return { ok: false, text: "No node" };
+  try {
+    const dna = (await (await fetch(new URL("/dna_hash", env.NODE_ORIGIN))).text()).trim();
+    const bytes = new TextEncoder().encode(JSON.stringify(input));
+    const payload = btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_");
+    const res = await fetch(new URL(`/gw/${dna}/peercraft/marketplace/${fn}?payload=${encodeURIComponent(payload)}`, env.NODE_ORIGIN));
+    return { ok: res.ok, text: await res.text() };
+  } catch (e) { return { ok: false, text: String(e) }; }
+}
 // nodeCall for card payment and gift cards: a hidden listing or shop is not found.
 async function shownCall(env, fn, input) {
   const id = typeof input === "string" ? input : input && (input.product_id || input.id);
@@ -375,6 +387,7 @@ async function route(request, env, ctx, url) {
     if (url.pathname === "/api/guard/report" && request.method === "POST") return reportSend(env, request);
     if (url.pathname === "/api/owner/guard") return ownerGuard(env, request, (fn, x) => nodeCall(env, fn, x));
     if (url.pathname === "/api/guard/nodehash" && request.method === "GET") return nodeHashPage(env);
+    if (url.pathname === "/api/owner/moderate") return ownerModerate(env, request, async path => env.NODE_ORIGIN ? (await (await fetch(new URL(path, env.NODE_ORIGIN))).text()).trim() : "", (fn, x) => nodeCallRaw(env, fn, x));
     if (url.pathname === "/api/owner/guard/view") return ownerView(env, request, (fn, x) => nodeCall(env, fn, x));
     if (url.pathname === "/api/owner/guard/photo") return ownerPhoto(env, request, (fn, x) => nodeCall(env, fn, x));
     if (url.pathname === "/api/owner/overview") return ownerOverview(env, request, r => checkOwner(env, r));

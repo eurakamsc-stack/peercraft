@@ -56,6 +56,8 @@ Bu anahtarla bir ilanı, dükkânı ya da yorumu herkesten <b>gizleyebilir</b> v
 
 <section class="noprint">
 <h2>2. Gizle ya da yeniden göster</h2>
+<label for="req">Sahibi panelinden kopyalanan satır (varsa buraya yapıştır, aşağısı kendiliğinden dolar)</label>
+<input id="req" placeholder="peercraft-gizle:1:...">
 <label for="file">Anahtar dosyası</label>
 <input id="file" type="file" accept=".json,application/json">
 <label for="pw">Şifre</label>
@@ -118,6 +120,12 @@ $("make").onclick = async () => {
   }
 };
 $("print").onclick = () => window.print();
+$("req").oninput = () => {
+  const m = $("req").value.trim().match(/^peercraft-gizle:1:(uhC0k[A-Za-z0-9_-]{48}):(uhCkk[A-Za-z0-9_-]{48}):(hide|show):([a-z]+)$/);
+  if (!m) return;
+  $("dna").value = m[1]; $("item").value = m[2]; $("act").value = m[3];
+  if ([...$("reason").options].some(o => o.value === m[4])) $("reason").value = m[4];
+};
 
 $("sign").onclick = async () => {
   const msg = $("signMsg");
