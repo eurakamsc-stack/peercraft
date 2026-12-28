@@ -13,6 +13,7 @@ import { get } from "svelte/store";
 import { t } from "./i18n";
 import { join, realInfo, split, type PartStore } from "./parts";
 import { isTeam } from "./team";
+import { isBlockedAgent } from "./block";
 
 export type Store = {
   name: string; description: string; wallet_address: string; logo: string; currency?: string; card_link?: string; paypal_me?: string;
@@ -458,7 +459,9 @@ export function api(client: AppClient) {
     sendMessage: async (to: AgentPubKey, text: string, about: ActionHash | null = null) => {
       try { return await call<ActionHash>("send_message", { to, about, text }); } finally { inbox = undefined; }
     },
-    myMessages: async () => (await allMessages()).filter(m => !isTeam(m.text)),
+    /** Messages for the inbox: not between team apps, and nothing from people the seller blocked
+     *  (lib/block.ts). The notifications, counters and automatic answers all read this. */
+    myMessages: async () => (await allMessages()).filter(m => !isTeam(m.text) && !isBlockedAgent(encodeHashToBase64(m.from))),
     /** Hidden messages between the apps of people who run a shop together (lib/team.ts). */
     teamMessages: async () => (await allMessages()).filter(m => isTeam(m.text)),
     /** Keeps a locked file; whoever has its key can open it with openOrderFile. */

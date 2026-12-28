@@ -23,6 +23,8 @@
   import { guessSub, subName, subOfTags, subsOf } from "../lib/subcats";
   import Cover from "./Cover.svelte";
   import { focusOf, MAX_MORE, moreSize, withMore } from "../lib/more";
+  import { FREE_PRICE, isFree } from "../lib/free";
+  import GiftCards from "./GiftCards.svelte";
   import CoverFocus from "./CoverFocus.svelte";
   import Translations from "./Translations.svelte";
   import Gaps from "./Gaps.svelte";
@@ -38,6 +40,7 @@
   import StripeConnect from "./StripeConnect.svelte";
   import TaxSettings from "./TaxSettings.svelte";
   import { isSitePayLink, sitePayLink } from "../lib/stripeconnect";
+  import { nameKey, takenBy } from "../lib/shopname";
   import { IYZI_LINK, isIyziLink, withIyzi, readLinks, withLinks, neededTotals, isIyziPayUrl } from "../lib/iyzico";
   import { taxProblem, type TaxInfo } from "../lib/tax";
   import ShopPage from "./ShopPage.svelte";
@@ -116,6 +119,7 @@
   }
   function priceText(x: Item<Product>) {
     const cur = store?.value.currency;
+    if (isFree(x.value)) return $t("freePrice");
     if (x.value.price_fiat && cur) { try { return Number(x.value.price_fiat).toLocaleString(undefined, { style: "currency", currency: cur }); } catch { return `${x.value.price_fiat} ${cur}`; } }
     return x.value.price_hot ? `${x.value.price_hot} HOT` : "";
   }
@@ -284,6 +288,9 @@
   /** The product being edited (original hash), or null when adding. */
   let editingProduct = $state<Item<Product> | null>(null);
   let kind = $state<"digital" | "physical">("physical");
+  // A free digital listing (lib/free.ts): the smallest card price is kept and "free" goes in `more`.
+  let free = $state(false);
+  let canFree = $derived(!!store && (!!store.value.card_link || !!store.value.paypal_me));
   let ship = $state({ shipping_hot: "0", shipping_fiat: "0", stock: "", ships_to: "", processing_days: "3", shipping_extra_fiat: "0", rates: [] as { country: string; price: string; extra: string }[] });
   // Up to two listing videos (data URLs). They and photos 6 to 20 are kept apart from the
   // listing, so they arrive a moment after the form opens; saving waits for them.
@@ -623,6 +630,8 @@
     kind = isPhysical(v) ? "physical" : "digital";
     p = { title: v.title, description: v.description, price_hot: v.price_hot, price_fiat: v.price_fiat ?? "", category: v.category, more: v.more ?? "",
       cover_image: v.cover_image, images: [...(v.images ?? [])], section: v.section ?? "", featured: !!v.featured };
+    free = isFree(v);
+    if (free) p.price_fiat = "";
     ship = { shipping_hot: v.shipping_hot || "0", shipping_fiat: v.shipping_fiat || "0", stock: v.stock == null ? "" : String(v.stock),
       ships_to: (v.ships_to ?? []).join(", "), processing_days: String(v.processing_days ?? 3),
       shipping_extra_fiat: v.shipping_extra_fiat || "0", rates: (v.ship_rates ?? []).map(r => ({ ...r })) };
@@ -639,7 +648,7 @@
 
   function cancelEdit() {
     editingProduct = null;
-    p = { ...emptyProduct(), category: p.category };
+    p = { ...emptyProduct(), category: p.category }; free = false;
     opts = emptyOpts();
     more = emptyMore(); sub = ""; attrs = {}; optPics = null; own = emptyOwn(); formTurn++;
     videos = []; loadingMedia = false;
@@ -693,6 +702,12 @@
         vacation_note: s.vacation ? (s.vacation_note ?? "").trim().slice(0, 300) : "",
       };
       if (!v.currency) v.currency = "USD";
+      // One name, one shop: a name another seller already uses is refused (see shopname.ts).
+      // Only checked when the name is new, so a shop can always save its other settings.
+      if (!store || nameKey(v.name) !== nameKey(store.value.name)) {
+        const other = await takenBy(api, v.name, store?.key ?? "");
+        if (other) { msg = fill($t("nameTaken"), other.value.name); busy = false; return; }
+      }
       if (store) {
         const latest = await api.latestStoreRecord(store.hash);
         // Offers, sets, shipping offers, minimum order and custom orders are edited on other pages: keep the latest ones.
@@ -759,7 +774,11 @@
       Object.assign(value, await placePhotos(api, [p.cover_image, ...$state.snapshot(p.images)].filter(Boolean)));
       value.videos = await placeVideos(api, $state.snapshot(videos));
       const ch = value.options?.[0]?.values ?? [];
-      if (value.price_fiat) { const c = packChoices(more.prices, (v, off) => (off ? "" : v || value.price_fiat!)); value.price_on = c.on; value.option_prices = c.list; }
+      const gratis = free && kind === "digital";
+      value.more = withMore(value.more, { free: gratis ? 1 : undefined });
+      if (gratis) Object.assign(value, { price_fiat: FREE_PRICE, price_hot: "", personalization_price: "",
+        extra_personalization: (value.extra_personalization ?? []).map(f => ({ ...f, price: "" })) });
+      if (value.price_fiat && !gratis) { const c = packChoices(more.prices, (v, off) => (off ? "" : v || value.price_fiat!)); value.price_on = c.on; value.option_prices = c.list; }
       if (kind === "physical") { const c = packChoices(more.stocks, v => v); value.stock_on = c.on; value.option_stock = c.list.map(v => Math.max(0, Math.round(Number(v) || 0))); }
       // Remember which shipping profile this listing uses (Settings > Shipping profiles updates them together).
       const prof = profiles.find(x => x.name === profilePick);
@@ -826,7 +845,7 @@
   let shipValid = $derived(
     (!takesHot || amountOk(ship.shipping_hot || "0")) && (!takesFiat || /^\d+(\.\d{1,2})?$/.test(ship.shipping_fiat.trim() || "0")) && (ship.stock.trim() === "" || /^\d+$/.test(ship.stock.trim())) && /^\d*$/.test(ship.processing_days.trim()),
   );
-  let productValid = $derived(
+  let productValid = $derived(free && kind === "digital" ? p.title.trim().length > 0 && canFree && !tooMany && !loadingMedia && (pFiles.length > 0 || !!editingProduct) :
     p.title.trim().length > 0 &&
     (p.price_hot.trim() === "" || (amountOk(p.price_hot) && Number(p.price_hot) > 0)) &&
     (p.price_fiat.trim() === "" || fiatOk(p.price_fiat)) &&
@@ -976,7 +995,8 @@
         <p class="muted small">🔒 {$t("iyziWhat")} {$t("iyziFee")} {$t("iyziNoKlarna")}</p>
       </div>
     {:else}
-    {#if store}<StripeConnect storeId={store.key} hasLink={!!s.card_link.trim()} {cardLink} />{/if}
+    {#if store}<StripeConnect storeId={store.key} hasLink={!!s.card_link.trim()} {cardLink} />
+      <GiftCards storeId={store.key} currency={store.value.currency ?? ""} />{/if}
     <label>{$t("cardLink")}<input value={isSitePayLink(s.card_link) ? "" : s.card_link} oninput={e => (s.card_link = e.currentTarget.value || (store && isSitePayLink(store.value.card_link) ? store.value.card_link! : ""))} placeholder="https://buy.stripe.com/…" spellcheck="false" /></label>
     {/if}
     {#if store && !isIyziLink(s.card_link)}
@@ -1356,10 +1376,16 @@
     </section>
     <section class="fcard" id="f-price">
       <h2>{$t("tabPrice")}</h2>
+      {#if kind === "digital"}
+        <label class="check"><input type="checkbox" bind:checked={free} disabled={!canFree && !free} /> {$t("freeOn")}</label>
+        <p class="small muted">{canFree ? $t("freeHelp") : $t("freeNeedMethod")}</p>
+      {/if}
+      {#if !(free && kind === "digital")}
       <div class="two">
         {#if takesFiat}<label>{$t("priceFiat")} ({store.value.currency})<input bind:value={p.price_fiat} inputmode="decimal" placeholder="25.00" /></label>{/if}
         {#if takesHot}<label>{takesFiat ? $t("priceHotOpt") : $t("price")}<input bind:value={p.price_hot} inputmode="decimal" placeholder="1200" /></label>{/if}
       </div>
+      {/if}
       {#if kind === "physical"}<label class="half">{$t("stock")}<input bind:value={ship.stock} inputmode="numeric" placeholder="10" /></label>{/if}
     </section>
     <section class="fcard" id="f-ship">

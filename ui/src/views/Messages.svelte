@@ -3,8 +3,9 @@
   import type { AgentPubKey } from "@holochain/client";
   import type { Api, ChatMessage } from "../lib/api";
   import { b64, sameHash } from "../lib/api";
-  import { t } from "../lib/i18n";
+  import { fill, t } from "../lib/i18n";
   import WebMessages from "./WebMessages.svelte";
+  import { blockAgent, blocked, unblockAgent } from "../lib/block";
 
   let { api }: { api: Api } = $props();
 
@@ -90,6 +91,16 @@
     newName = "";
   }
 
+  // People the seller blocked (lib/block.ts): their conversations leave every folder.
+  let bl = $state(blocked());
+  let showBlocked = $state(false);
+  function block(c: Conv) {
+    if (!confirm(fill($t("blkAsk"), nameOf(c)))) return;
+    blockAgent(c.key, nameOf(c));
+    bl = blocked(); open = ""; msg = $t("blkDone");
+  }
+  function unblock(k: string) { unblockAgent(k); bl = blocked(); load(); }
+
   type Conv = { key: string; other: AgentPubKey; msgs: ChatMessage[] };
   let convs = $derived.by(() => {
     const me = api.me();
@@ -100,7 +111,7 @@
       if (!map.has(key)) map.set(key, { key, other, msgs: [] });
       map.get(key)!.msgs.push(m);
     }
-    return [...map.values()].sort((a, b) => b.msgs[b.msgs.length - 1].time - a.msgs[a.msgs.length - 1].time);
+    return [...map.values()].filter(c => !bl.app.includes(c.key)).sort((a, b) => b.msgs[b.msgs.length - 1].time - a.msgs[a.msgs.length - 1].time);
   });
   let shown = $derived(convs.filter(c =>
     inFolder(c, folder) && (!byLabel || labelOf[c.key]?.includes(byLabel)) &&
@@ -135,7 +146,8 @@
 </div>
 {#if source === "web"}<WebMessages {api} />
 {:else if !loaded}<p class="muted">…</p>
-{:else if !convs.length}<div class="empty">{$t("noMessages")}</div>
+{:else if !convs.length}<div class="empty">{$t("noMessages")}</div>{#if msg}<p class="small muted">{msg}</p>{/if}
+  {#if bl.app.length}<p class="small">{$t("blkList")}: {#each bl.app as k (k)}<span>{bl.names[k] || k.slice(-6)} <button class="link small" onclick={() => unblock(k)}>{$t("blkUndo")}</button></span> {/each}</p>{/if}
 {:else}
   <div class="box">
     <div class="side">
@@ -154,6 +166,14 @@
         {/each}
         {#if editLabels || !labels.length}
           <form class="addl" onsubmit={e => { e.preventDefault(); addLabel(); }}><input bind:value={newLabel} maxlength="24" placeholder={$t("mNewLabel")} aria-label={$t("mNewLabel")} /><button class="ghost sm" disabled={!newLabel.trim()}>+</button></form>
+        {/if}
+      </div>
+      <div class="labels">
+        <div class="lh"><b class="small">{$t("blkList")}</b><button class="link small" aria-expanded={showBlocked} onclick={() => (showBlocked = !showBlocked)}>{showBlocked ? $t("done") : bl.app.length || ""}</button></div>
+        {#if showBlocked}
+          {#each bl.app as k (k)}<div class="lb"><span class="small">{bl.names[k] || k.slice(-6)}</span><button class="link small" onclick={() => unblock(k)}>{$t("blkUndo")}</button></div>{/each}
+          {#if !bl.app.length}<p class="small muted">{$t("blkNone")}</p>{/if}
+          <p class="small muted">{$t("blkHelp")}</p>
         {/if}
       </div>
     </div>
@@ -186,7 +206,8 @@
       <div class="thread">
         <div class="th"><h2>{nameOf(current)}</h2>
           <button class="ghost" aria-pressed={starred.includes(current.key)} onclick={() => toggleStar(current!.key)}>{starred.includes(current.key) ? "★ " + $t("unstar") : "☆ " + $t("star")}</button>
-          <button class="ghost" onclick={() => archive([current!.key], !isArchived(current!))}>{isArchived(current) ? $t("mUnarchive") : $t("mArchiveDo")}</button></div>
+          <button class="ghost" onclick={() => archive([current!.key], !isArchived(current!))}>{isArchived(current) ? $t("mUnarchive") : $t("mArchiveDo")}</button>
+          <button class="ghost danger" onclick={() => block(current!)}>{$t("blkDo")}</button></div>
         {#if labels.length}<div class="tolab">{#each labels as l}<button class="lab" style="--lc:{l.color}" aria-pressed={!!labelOf[current.key]?.includes(l.id)} onclick={() => toggleLabel([current!.key], l.id)}>{l.name}</button>{/each}</div>{/if}
         <div class="msgs">
           {#each current.msgs as m (b64(m.hash))}

@@ -6,12 +6,19 @@ leaves the browser. This little server only checks the envelope (sizes, the shop
 website messages, spam limits) and leaves it on the PeerCraft network as a note about the
 shop, written by this node. It cannot open the envelope and keeps nothing on disk.
 
+It also writes reviews for website orders (POST /review), because a review must come from
+the order's author and the node placed those orders for the buyer.
+
 POST /postbox  {"store": "uhCkk...", "to": b64, "from": b64, "n": b64, "c": b64}
   -> 200 {"thread": "uhCkk..."}  where the shop's answers to this buyer hang (see thread_id)
   -> 400 bad envelope, 404 the shop takes no website messages, 429 too many, 502 node trouble
 
+POST /review   {"code": order code, "rating": 1-5, "comment": "..."}
+  -> 200 {"ok": true}, 404 no such order, 409 not shipped yet / cancelled / already reviewed
+
 Calls go to a gateway on 127.0.0.1 that only this program can reach and that allows only
-add_note and web_get_store (see entrypoint.sh): add_note is never open to the internet.
+add_note, create_review and the reads they need (see entrypoint.sh): neither is ever open
+to the internet.
 """
 import base64
 import hashlib
@@ -40,7 +47,12 @@ LIMITS = {
     "sender": [(3_600, 10)],                 # one conversation key
     "store": [(3_600, 20), (86_400, 60)],    # one shop
     "all": [(3_600, 300)],                   # the whole site
+    "review": [(3_600, 10), (86_400, 30)],   # reviews from one visitor
+    "order": [(86_400, 5)],                  # tries for one order
+    "reviews": [(3_600, 200)],               # reviews on the whole site
 }
+CODE = re.compile(r"^[0-9a-f]{32,128}$")
+MAX_REVIEW_CHARS = 2000  # the same limit as the hApp's review rule
 _seen = defaultdict(deque)
 _lock = threading.Lock()
 
@@ -103,17 +115,24 @@ def call(fn, payload):
         return json.loads(res.read())
 
 
-def shop_key(store):
-    """The mailbox key the shop's app put on the shop, or ""."""
+def shop_more(store):
+    """The shop's `more` settings (a dict), or {} when the node knows no such shop."""
     st = call("web_get_store", store)
     if not st or st.get("id") != store:
-        return ""
+        return {}
     try:
         more = json.loads(st.get("more") or "{}")
     except ValueError:
-        return ""
-    key = more.get("inbox") if isinstance(more, dict) else None
-    return key if isinstance(key, str) else ""
+        return {}
+    return more if isinstance(more, dict) else {}
+
+
+def shop_inbox(store):
+    """(mailbox key or "", conversation keys the shop blocked)."""
+    more = shop_more(store)
+    key = more.get("inbox")
+    blk = more.get("blk")
+    return (key if isinstance(key, str) else ""), ({k for k in blk if isinstance(k, str)} if isinstance(blk, list) else set())
 
 
 def check(env):
@@ -131,6 +150,44 @@ def check(env):
     return None, (store, body)
 
 
+def check_review(body):
+    """(error status, None) or (None, (order code, rating, comment))."""
+    if not isinstance(body, dict):
+        return 400, None
+    code, rating, comment = body.get("code"), body.get("rating"), body.get("comment", "")
+    if not isinstance(code, str) or not CODE.match(code):
+        return 400, None
+    if not isinstance(rating, int) or isinstance(rating, bool) or not 1 <= rating <= 5:
+        return 400, None
+    if not isinstance(comment, str):
+        return 400, None
+    comment = comment.strip()
+    if len(comment) > MAX_REVIEW_CHARS:
+        return 400, None
+    return None, (code, rating, comment)
+
+
+def leave_review(code, rating, comment):
+    """Writes the review of a website order as its buyer: the node placed the order, so the node
+    is the order's author and the hApp's rule "only the buyer reviews" holds. -> (status, answer)."""
+    order = call("web_order_status", code)
+    if not order:
+        return 404, {"error": "no such order"}
+    if order.get("cancelled"):
+        return 409, {"error": "cancelled"}
+    if order.get("status") not in ("shipped", "delivered"):
+        return 409, {"error": "not yet"}  # the item must be on its way, or the file ready
+    order_hash = order.get("order_id") or ""
+    product = order.get("product_id") or ""
+    if not HASH.match(order_hash) or not HASH.match(product):
+        return 502, {"error": "node"}
+    if call("get_reviews_for_order", hash_bytes(order_hash)):
+        return 409, {"error": "already reviewed"}
+    call("create_review", {"product_hash": hash_bytes(product), "order_hash": hash_bytes(order_hash),
+                           "rating": rating, "comment": comment, "photos": []})
+    return 200, {"ok": True}
+
+
 class Handler(BaseHTTPRequestHandler):
     server_version = "postbox"
 
@@ -146,7 +203,34 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(data)
 
+    def review(self):
+        size = int(self.headers.get("content-length") or 0)
+        if size <= 0 or size > MAX_BODY:
+            return self.answer(400, {"error": "size"})
+        try:
+            body = json.loads(self.rfile.read(size))
+        except ValueError:
+            return self.answer(400, {"error": "bad request"})
+        status, ok = check_review(body)
+        if status:
+            return self.answer(status, {"error": "bad review"})
+        code, rating, comment = ok
+        client = (self.headers.get("x-pc-client") or self.headers.get("x-forwarded-for") or self.client_address[0]).split(",")[0].strip()
+        if not allowed([("review", client), ("order", hashlib.sha256(code.encode()).hexdigest()), ("reviews", "")]):
+            return self.answer(429, {"error": "too many"})
+        try:
+            status, answer = leave_review(code, rating, comment)
+        except urllib.error.HTTPError as e:
+            print(f"[postbox] review failed: {e.code}", file=sys.stderr)
+            return self.answer(502, {"error": "node"})
+        except Exception as e:
+            print(f"[postbox] review failed: {type(e).__name__}", file=sys.stderr)
+            return self.answer(502, {"error": "node"})
+        return self.answer(status, answer)
+
     def do_POST(self):
+        if self.path == "/review":
+            return self.review()
         if self.path != "/postbox":
             return self.answer(404, {"error": "not found"})
         size = int(self.headers.get("content-length") or 0)
@@ -161,12 +245,16 @@ class Handler(BaseHTTPRequestHandler):
             return self.answer(status, {"error": "bad envelope"})
         store, body = ok
         try:
-            key = shop_key(store)
+            key, blocked = shop_inbox(store)
         except urllib.error.HTTPError:
-            key = ""  # the node knows no such shop
+            key, blocked = "", set()  # the node knows no such shop
         except Exception:
             return self.answer(502, {"error": "node"})
         if key != env["to"]:
+            return self.answer(404, {"error": "this shop takes no website messages"})
+        # The shop blocked this conversation (its app put the buyer's key in `blk`): the same
+        # answer as a shop without website messages, so the sender learns nothing more.
+        if env["from"] in blocked:
             return self.answer(404, {"error": "this shop takes no website messages"})
         # The site passes the visitor's address in X-PC-Client (Caddy sets X-Forwarded-For).
         client = (self.headers.get("x-pc-client") or self.headers.get("x-forwarded-for") or self.client_address[0]).split(",")[0].strip()
