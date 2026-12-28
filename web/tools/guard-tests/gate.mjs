@@ -4,7 +4,7 @@ const require = createRequire(import.meta.url);
 crypto.subtle.timingSafeEqual ||= (a, b) => a.every((x, i) => x === b[i]);
 globalThis.caches = { default: { match: async () => null, put: async () => {} } };
 const seen = [];
-globalThis.fetch = async (input, init) => { const req = new Request(input, init); seen.push([new URL(req.url).pathname, req.headers.get("authorization"), req.headers.get("x-pc-gate")]);
+globalThis.fetch = async (input, init) => { const req = new Request(input, init); seen.push([new URL(req.url).pathname, req.headers.get("authorization"), req.headers.get("x-pc-gate"), new URL(req.url).search]);
   return new Response("null", { headers: { "content-type": "application/json" } }); };
 const W = (await import("../../src/worker.js")).default;
 const kv = new Map();
@@ -42,3 +42,19 @@ env.VISITS._db.exec("INSERT INTO anon_writes (day, n) VALUES ('" + new Date().to
 ok((await post("/api/ideas", { text: "more" })).status === 429, "past the day's visitor budget: refused");
 const child = await post("/api/guard/report", { kind: "item", id: "uhCkk" + "Z".repeat(48), reason: "child", text: "x" });
 ok(child.status !== 429, "a child-abuse report still goes through: " + child.status);
+// Public reads: the node and the cache see only ?payload= (written one way); misses are limited per visitor.
+const keys = [];
+caches.default.match = async k => { keys.push(new URL(k.url).search); return null; };
+const enc = j => { const b = new TextEncoder().encode(JSON.stringify(j)); let s = ""; b.forEach(c => s += String.fromCharCode(c)); return btoa(s).replace(/\+/g, "-").replace(/\//g, "_"); };
+let miss = 0;
+env.PUBLIC_MISS = { limit: async () => ({ success: ++miss <= 3 }) };
+seen.length = 0;
+const idp = "uhCkk" + "Q".repeat(48);
+await get("/gw/uhC0kAAA/peercraft/marketplace/web_product_photo?payload=" + enc({ product_id: idp, index: 1 }) + "&x=1");
+await get("/gw/uhC0kAAA/peercraft/marketplace/web_product_photo?payload=" + enc({ index: 1, product_id: idp }) + "&x=2");
+ok(keys.length === 2 && keys[0] === keys[1] && !keys[0].includes("x="), "extra query text and key order give one cache key");
+const third = await get("/gw/uhC0kAAA/peercraft/marketplace/web_get_store?payload=" + enc(idp));
+const fourth = await get("/gw/uhC0kAAA/peercraft/marketplace/web_get_store?payload=" + enc(idp + "x"));
+ok(third.status === 200 && fourth.status === 429, "4th node read a minute from one visitor refused: " + third.status + "," + fourth.status);
+ok((await get("/gw/uhC0kAAA/peercraft/marketplace/web_get_store?payload=%21%21")).status === 400, "unreadable payload refused");
+ok(seen.length >= 2 && seen.every(s => !s[3].includes("x=")), "node never gets extra query text");

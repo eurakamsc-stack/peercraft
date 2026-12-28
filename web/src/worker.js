@@ -95,6 +95,16 @@ async function fromNode(target, fn, env) {
     "cache-control": "public, max-age=86400", "x-pc-fetched": String(Date.now()) } });
 }
 // The id a public call was asked about (web_get_store / web_store_banner), or "".
+export function canonPayload(raw) {
+  try {
+    const bin = atob(raw.replace(/-/g, "+").replace(/_/g, "/"));
+    const v = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(Uint8Array.from(bin, c => c.charCodeAt(0))));
+    const sort = x => Array.isArray(x) ? x.map(sort) : x && typeof x === "object" ? Object.fromEntries(Object.keys(x).sort().map(k => [k, sort(x[k])])) : x;
+    const bytes = new TextEncoder().encode(JSON.stringify(sort(v)));
+    let b = ""; for (const c of bytes) b += String.fromCharCode(c);
+    return btoa(b).replace(/\+/g, "-").replace(/\//g, "_");
+  } catch { return null; }
+}
 function payloadOf(target) {
   try { const p = target.searchParams.get("payload"); return p ? JSON.parse(atob(p.replace(/-/g, "+").replace(/_/g, "/"))) : ""; } catch { return ""; }
 }
@@ -150,7 +160,8 @@ export async function warmList(env) {
 }
 async function cachedPublic(request, target, fn, ctx, env) {
   const cache = caches.default;
-  const key = new Request(new URL(request.url).toString(), { method: "GET" });
+  // Keyed by what the node is asked (path + payload), never by the visitor's own query text.
+  const key = new Request(new URL(target.pathname + target.search, new URL(request.url).origin).toString(), { method: "GET" });
   let hit = await cache.match(key);
   const refresh = async () => {
     const r = await fromNode(target, fn, env);
@@ -180,6 +191,11 @@ async function cachedPublic(request, target, fn, ctx, env) {
   if (hit) {
     if (Date.now() - fetched > FRESH_MS) ctx.waitUntil(refresh().catch(() => {}));
   } else {
+    // A cache miss costs a node call: each visitor gets a share (a whole shop page is far below it).
+    if (env.PUBLIC_MISS) {
+      const ok = await env.PUBLIC_MISS.limit({ key: request.headers.get("cf-connecting-ip") || "" }).then(r => r.success, () => true);
+      if (!ok) return new Response("Too many requests", { status: 429, headers: { "retry-after": "60", "cache-control": "no-store" } });
+    }
     res = await refresh();
     if (!res) return new Response("Node error", { status: 502, headers: { "cache-control": "no-store" } });
   }
@@ -435,8 +451,13 @@ async function route(request, env, ctx, url) {
       const seg = url.pathname.split("/");
       if (url.pathname.startsWith("/gw/") && (url.pathname.includes("%") || seg.length !== 6 || !/^[A-Za-z0-9_-]+$/.test(seg[2]) || seg[3] !== "peercraft" || seg[4] !== "marketplace" || !GW_FNS.has(seg[5])))
         return new Response("Not found", { status: 404 });
-      const target = new URL(url.pathname + url.search, env.NODE_ORIGIN);
       const fn = url.pathname.split("/").pop();
+      // The node gets only ?payload=; for public reads it is written one way (sorted keys), so
+      // extra query text or a respelled payload cannot dodge the cache below.
+      const raw = url.searchParams.get("payload");
+      let pay = raw;
+      if (raw !== null && PUBLIC_FNS.includes(fn)) { pay = canonPayload(raw); if (pay === null) return new Response("Bad payload", { status: 400 }); }
+      const target = new URL(url.pathname + (pay !== null ? "?payload=" + encodeURIComponent(pay) : ""), env.NODE_ORIGIN);
       if (PUBLIC_FNS.includes(fn) || fn === "web_place_order") {
         // Safety check (guard.js): hidden listings and shops are not served, ordered or shown.
         const p = payloadOf(target);
