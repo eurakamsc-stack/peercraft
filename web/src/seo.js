@@ -167,7 +167,7 @@ export async function productImage(env, id) {
   const type = mm ? photoType(mm[1]) : "";
   if (!type) return new Response("Not found", { status: 404 });
   const bin = Uint8Array.from(atob(mm[2]), c => c.charCodeAt(0));
-  const out = new Response(bin, { headers: { ...photoHeaders(type), "cache-control": "public, max-age=86400" } });
+  const out = new Response(bin, { headers: { ...photoHeaders(type), "cache-control": "public, max-age=3600" } });
   await cache.put(key, out.clone());
   return out;
 }
