@@ -142,7 +142,12 @@ def main(version):
         reviews, skipped = set(), 0
         for p in products:
             # Orders hang off the version that was bought, so every version of the listing.
-            versions = {raw39(r["signed_action"]["hashed"]["hash"]) for r in call(dna, "get_all_revisions_for_product", list(p)) or []}
+            # Only versions the listing's own seller made (an older node may also return versions
+            # someone else linked to the listing).
+            revs = call(dna, "get_all_revisions_for_product", list(p)) or []
+            first = next((r for r in revs if raw39(r["signed_action"]["hashed"]["hash"]) == p), None)
+            owner = first and first["signed_action"]["hashed"]["content"]["author"]
+            versions = {raw39(r["signed_action"]["hashed"]["hash"]) for r in revs if owner and r["signed_action"]["hashed"]["content"]["author"] == owner}
             versions.add(p)
             for v in versions:
                 for o in targets(call(dna, "get_orders_for_product", list(v))):
