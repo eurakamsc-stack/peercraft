@@ -455,6 +455,8 @@ export function api(client: AppClient) {
     readShipTo: (h: ActionHash) => call<string | null>("read_ship_to", h),
     getOrder: async (h: ActionHash) => { const r = await call<Record | null>("get_order", h); return r ? item<Order>(r) : null; },
     readContact: (h: ActionHash) => call<string | null>("read_contact", h),
+    /** Any record by its hash, signature included (get_order reads whatever the hash names). */
+    record: (h: ActionHash) => call<Record | null>("get_order", h),
     // messages
     sendMessage: async (to: AgentPubKey, text: string, about: ActionHash | null = null) => {
       try { return await call<ActionHash>("send_message", { to, about, text }); } finally { inbox = undefined; }

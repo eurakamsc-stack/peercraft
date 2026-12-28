@@ -2,6 +2,7 @@
   import type { Api, Item, Order, OrderMarks, Product, Report, Shipment, Store } from "../lib/api";
   import { b64, boxesOf, isHotOrder, item, methodKey, NO_MARKS, orderCents, orderFiat, sameHash, isPhysical, shipByDate, markShippedAt } from "../lib/api";
   import { checkPayment, orderTotal } from "../lib/eth";
+  import PastHistory from "./PastHistory.svelte";
   import { saveBytes, short } from "../lib/files";
   import { detailsLine, openOrderFile, orderDetails, type Details } from "../lib/orderdetails";
   import { parsePers } from "../lib/pers";
@@ -472,6 +473,7 @@
     {/each}
   </table></div>
 {/if}
+{#if hasShop}<PastHistory part="sales" />{/if}
 
 <style>
   .giftm { border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; }
