@@ -6,6 +6,7 @@
   import { detailsLine, orderDetails } from "../lib/orderdetails";
   import { fill, t } from "../lib/i18n";
   import Cover from "./Cover.svelte";
+  import PastHistory from "./PastHistory.svelte";
   import { focusOf } from "../lib/more";
   import { isFreeOrder } from "../lib/free";
 
@@ -184,6 +185,7 @@
     </div>
   {/each}
 {/if}
+<PastHistory part="purchases" />
 
 <style>
   .dls { display: flex; gap: 8px; flex-wrap: wrap; }

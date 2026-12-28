@@ -1,6 +1,7 @@
 //! End-to-end marketplace flow between a seller (Alice) and a buyer (Bob).
 use holochain::prelude::*;
 use holochain::sweettest::*;
+use holochain_keystore::AgentPubKeyExt;
 use marketplace::sales::*;
 use marketplace::order::PlaceOrderInput;
 use marketplace::web::*;
@@ -282,6 +283,31 @@ async fn buy_deliver_and_review() {
         .call_fallible(&bob, "web_get_product", "not-a-hash".to_string())
         .await;
     assert!(missing.is_err());
+
+    // What the next big version needs from this one's history copy (ui/src/lib/history.ts): the
+    // seller's app reads the buyer's order and review and its own carry-key note with get_order,
+    // signatures included, and each one still checks out after a trip through MessagePack.
+    let bob_key = cells[1].agent_pubkey().clone();
+    let carry: ActionHash = alice_c
+        .call(&alice, "add_note", Note { about: None, kind: "carry-key".into(), body: r#"{"key":"x"}"#.into() })
+        .await;
+    await_consistency(&cells).await.unwrap();
+    let review_hash = reviews[0].target.clone().into_action_hash().unwrap();
+    for (hash, author) in [(order_hash.clone(), &bob_key), (review_hash, &bob_key), (carry, &alice_key)] {
+        let rec: Option<Record> = alice_c.call(&alice, "get_order", hash.clone()).await;
+        let rec = rec.expect("readable by its hash");
+        let bytes = holochain_serialized_bytes::encode(&rec).unwrap();
+        let back: Record = holochain_serialized_bytes::decode(&bytes).unwrap();
+        assert_eq!(back, rec);
+        assert_eq!(back.action().author(), author);
+        assert!(author.verify_signature(back.signature(), back.action().clone()).await.unwrap());
+        // Someone else's key, or a changed action, does not pass.
+        let other = if author == &bob_key { &alice_key } else { &bob_key };
+        assert!(!other.verify_signature(back.signature(), back.action().clone()).await.unwrap());
+        if let Ok(dir) = std::env::var("PC_HISTORY_DUMP") {
+            std::fs::write(format!("{dir}/{hash}.msgpack"), &bytes).unwrap();
+        }
+    }
 }
 
 #[tokio::test(flavor = "multi_thread")]

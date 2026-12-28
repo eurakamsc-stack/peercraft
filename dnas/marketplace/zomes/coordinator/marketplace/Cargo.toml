@@ -21,3 +21,4 @@ holochain = { workspace = true, features = ["wasmer-sys-cranelift", "test_utils"
 iroh = "=1.4"
 iroh-relay = "=1.4"
 tokio = { workspace = true }
+holochain_keystore = "=0.7.2"
