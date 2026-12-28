@@ -13,11 +13,15 @@ POST /postbox  {"store": "uhCkk...", "to": b64, "from": b64, "n": b64, "c": b64}
   -> 200 {"thread": "uhCkk..."}  where the shop's answers to this buyer hang (see thread_id)
   -> 400 bad envelope, 404 the shop takes no website messages, 429 too many, 502 node trouble
 
+POST /hide     {"store": "uhCkk...", "hide": true|false}, header X-Guard-Key = GUARD_NODE_KEY
+  -> the owner hid (or showed again) a whole shop in the site's safety panel: the node stops
+     serving it through its own gateway too (hide_store / unhide_store). 403 without the key.
+
 POST /review   {"code": order code, "rating": 1-5, "comment": "..."}
   -> 200 {"ok": true}, 404 no such order, 409 not shipped yet / cancelled / already reviewed
 
 Calls go to a gateway on 127.0.0.1 that only this program can reach and that allows only
-add_note, create_review and the reads they need (see entrypoint.sh): neither is ever open
+add_note, create_review, hide_store / unhide_store and the reads they need (see entrypoint.sh): neither is ever open
 to the internet.
 """
 import base64
@@ -36,6 +40,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 GATEWAY = os.environ.get("POSTBOX_GATEWAY", "http://127.0.0.1:8093")
 DNA_FILE = os.environ.get("POSTBOX_DNA_FILE", "/public/dna_hash")
 PORT = int(os.environ.get("POSTBOX_PORT", "8092"))
+GUARD_KEY = os.environ.get("GUARD_NODE_KEY", "")
 KIND = "web-msg"
 HASH = re.compile(r"^uhCkk[A-Za-z0-9_-]{48}$")
 MAX_BODY = 16_000      # request bytes
@@ -228,9 +233,32 @@ class Handler(BaseHTTPRequestHandler):
             return self.answer(502, {"error": "node"})
         return self.answer(status, answer)
 
+    def hide(self):
+        import hmac
+        if not GUARD_KEY or not hmac.compare_digest(self.headers.get("x-guard-key") or "", GUARD_KEY):
+            return self.answer(403, {"error": "forbidden"})
+        size = int(self.headers.get("content-length") or 0)
+        if size <= 0 or size > 1024:
+            return self.answer(400, {"error": "size"})
+        try:
+            body = json.loads(self.rfile.read(size))
+        except ValueError:
+            return self.answer(400, {"error": "bad request"})
+        store = body.get("store") if isinstance(body, dict) else None
+        if not isinstance(store, str) or not HASH.match(store) or not isinstance(body.get("hide"), bool):
+            return self.answer(400, {"error": "bad request"})
+        try:
+            call("hide_store" if body["hide"] else "unhide_store", hash_bytes(store))
+        except Exception as e:
+            print(f"[postbox] hide failed: {type(e).__name__}", file=sys.stderr)
+            return self.answer(502, {"error": "node"})
+        return self.answer(200, {"ok": True})
+
     def do_POST(self):
         if self.path == "/review":
             return self.review()
+        if self.path == "/hide":
+            return self.hide()
         if self.path != "/postbox":
             return self.answer(404, {"error": "not found"})
         size = int(self.headers.get("content-length") or 0)

@@ -24,10 +24,17 @@
     "AI_TOTAL": "300",
     // Order e-mails (web/src/mail.js): need the secret RESEND_API_KEY.
     "MAIL_FROM": "PeerCraft <orders@peer-craft.com>",
-    "OWNER_EMAIL": "info@aillo.ca"
+    "OWNER_EMAIL": "info@aillo.ca",
+    // Safety check (src/guard.js): "2" = new or changed listings are checked before the site shows
+    // them, doubtful ones wait for the owner, and each new shop waits once for the owner's OK.
+    // GUARD_AI "1" also lets Cloudflare Workers AI look at photos and text (costs Neurons).
+    "GUARD_MODE": "2",
+    "GUARD_AI": "1",
+    "GUARD_AI_PER_RUN": "8"
   },
   // Daily backup of the membership records (see scheduled() in worker.js).
   "triggers": { "crons": ["17 3 * * *", "23 * * * *", "*/5 * * * *"] },
+  "ai": { "binding": "AI" },
   "kv_namespaces": [{ "binding": "MEMBERS", "id": "cf680bd06cb34b75882692c31ea9d4a4" }],
   // Visit counts for the owner page (web/src/visits.js).
   // Website orders: at most 60 a minute from one visitor to one shop (web/src/orderlimit.js).

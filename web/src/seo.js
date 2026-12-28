@@ -6,6 +6,7 @@
 // app opens the matching "#/" view. /sitemap.xml lists all of them; /shop/img/<id>.jpg is the
 // first photo of a listing as a normal image file (for previews and Google Images).
 
+import { guardList } from "./guard.js";
 import { carriedTo, movedMap } from "./shopmove.js";
 
 const SITE = "https://peer-craft.com";
@@ -40,6 +41,7 @@ export async function listing(env) {
   let moved = {};
   try { moved = JSON.parse((await env.MEMBERS.get("moved")) || "{}") || {}; } catch {}
   items = (Array.isArray(items) ? items : []).filter(p => p && p.id && p.store && p.store.id && !(p.store.id in moved));
+  items = await guardList(env, items);
   return { dna: kept.dna, items, at: kept.at };
 }
 
@@ -173,7 +175,7 @@ export async function sitemap(env) {
   const day = new Date(at || Date.now()).toISOString().slice(0, 10);
   const u = (loc, pri, mod) => `<url><loc>${esc(loc)}</loc>${mod ? `<lastmod>${mod}</lastmod>` : ""}<priority>${pri}</priority></url>`;
   const rows = [
-    u(SITE + "/", "1.0"), u(SITE + "/shop/", "0.9", day), u(SITE + "/start/", "0.8"), u(SITE + "/pricing/", "0.7"), u(SITE + "/faq/", "0.7"), u(SITE + "/help/", "0.6"), u(SITE + "/ideas/", "0.4"), u(SITE + "/terms/", "0.3"), u(SITE + "/privacy/", "0.3"),
+    u(SITE + "/", "1.0"), u(SITE + "/shop/", "0.9", day), u(SITE + "/start/", "0.8"), u(SITE + "/pricing/", "0.7"), u(SITE + "/faq/", "0.7"), u(SITE + "/help/", "0.6"), u(SITE + "/ideas/", "0.4"), u(SITE + "/roadmap/", "0.4"), u(SITE + "/terms/", "0.3"), u(SITE + "/privacy/", "0.3"), u(SITE + "/prohibited/", "0.3"),
   ];
   const groups = new Set(), subs = new Set(), stores = new Set();
   for (const p of items) {
