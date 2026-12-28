@@ -338,8 +338,14 @@ export function api(client: AppClient) {
     const k = b64(h);
     if (!owners.has(k)) owners.set(k, rawCall<Record | null>(fn_name.replace("latest", "original"), h).catch(() => null));
     const first = await owners.get(k)!;
-    if (!first) return r;
-    return sameHash(first.signed_action.hashed.content.header.author, r.signed_action.hashed.content.header.author) ? r : first;
+    if (!first) return null;
+    const owner = first.signed_action.hashed.content.header.author;
+    if (sameHash(owner, r.signed_action.hashed.content.header.author)) return r;
+    // Someone else's version: the owner's own newest one instead (never simply the first).
+    const all = await rawCall<Record[]>(fn_name.replace("latest", "all_revisions_for"), h).catch(() => null);
+    if (!all) return null;
+    const mine = all.filter(x => sameHash(x.signed_action.hashed.content.header.author, owner));
+    return mine.reduce((a, x) => (x.signed_action.hashed.content.header.timestamp > a.signed_action.hashed.content.header.timestamp ? x : a), first);
   };
   const call = async <T>(fn_name: string, payload: unknown = null): Promise<T> =>
     (fn_name === "get_latest_store" || fn_name === "get_latest_product") && payload instanceof Uint8Array
