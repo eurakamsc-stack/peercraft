@@ -18,6 +18,23 @@ jobs:
     timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      # The node runs the release hApp named in the server's docker-compose.yml (v0.9.0). If the
+      # data rules (integrity zome and its hdi version) are the same as in that release, the node
+      # may swap in the newer functions from this build; otherwise it keeps the release's own.
+      - name: Can the node take this build's functions?
+        id: swap
+        run: |
+          TAG=$(sed -nE 's#.*releases/download/(v[0-9.]+)/peercraft\.happ.*#\1#p' web/deploy/server/docker-compose.yml | head -1)
+          git fetch --tags --quiet origin || true
+          if [ -n "$TAG" ] && git rev-parse -q --verify "refs/tags/$TAG" >/dev/null \
+             && git diff --quiet "$TAG" HEAD -- dnas/marketplace/zomes/integrity \
+             && [ "$(git show "$TAG:Cargo.toml" | grep -E '^hdi ')" = "$(grep -E '^hdi ' Cargo.toml)" ]; then
+            echo "for=$TAG" >> "$GITHUB_OUTPUT"; echo "data rules unchanged since $TAG: the node will use this build's functions"
+          else
+            echo "for=" >> "$GITHUB_OUTPUT"; echo "data rules changed since ${TAG:-?} (or no tag): the node keeps the release's functions"
+          fi
       - uses: docker/setup-buildx-action@v3
       - uses: docker/login-action@v3
         if: github.event_name != 'pull_request'
@@ -33,6 +50,7 @@ jobs:
           push: ${{ github.event_name != 'pull_request' }}
           load: ${{ github.event_name == 'pull_request' }}
           tags: ghcr.io/eurakamsc-stack/peercraft-node:latest
+          build-args: SWAP_FOR=${{ steps.swap.outputs.for }}
           labels: org.opencontainers.image.source=https://github.com/eurakamsc-stack/peercraft
           cache-from: type=gha
           cache-to: type=gha,mode=max
@@ -57,6 +75,12 @@ jobs:
           echo "--- shop gateway (8090): health and shop list"
           docker exec pc curl -fsS http://127.0.0.1:8090/health; echo
           docker exec pc curl -fsS "http://127.0.0.1:8090/$DNA/peercraft/marketplace/web_list_products"; echo
+          echo "--- node functions swapped in from this build (same DNA as the release)"
+          docker logs pc 2>&1 | grep -F "node functions updated" || echo "(not swapped: data rules changed since the release)"
+          docker logs pc 2>&1 | grep -F "going back to the release" && exit 1
+          echo "--- an order with a bad code is refused by the zome (not by a cap)"
+          bad=$(printf '{"product_id":"x","method":"card","quantity":1,"pay_note":"","address":"","email":"a@b.c","code":"short","data_base64":"","mime":""}' | base64 -w0 | tr '+/' '-_')
+          docker exec pc curl -s "http://127.0.0.1:8090/$DNA/peercraft/marketplace/web_place_order?payload=$bad"; echo
           echo "--- shop gateway must refuse add_note"
           code=$(docker exec pc curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:8090/$DNA/peercraft/marketplace/add_note")
           echo "$code"; [ "$code" != 200 ]

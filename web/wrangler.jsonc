@@ -30,6 +30,9 @@
   "triggers": { "crons": ["17 3 * * *", "23 * * * *", "*/5 * * * *"] },
   "kv_namespaces": [{ "binding": "MEMBERS", "id": "cf680bd06cb34b75882692c31ea9d4a4" }],
   // Visit counts for the owner page (web/src/visits.js).
+  // Website orders: at most 60 a minute from one visitor to one shop (web/src/orderlimit.js).
+  // Any number of different buyers can order at once; there is no cap for a shop or the site.
+  "ratelimits": [{ "name": "ORDER_BURST", "namespace_id": "4101", "simple": { "limit": 60, "period": 60 } }],
   "d1_databases": [{ "binding": "VISITS", "database_name": "peercraft-visits", "database_id": "b003c2d6-33fb-492f-98b9-8a2ae0d30e8f" }],
   // Keep secrets set in the dashboard when deploying.
   "keep_vars": true,

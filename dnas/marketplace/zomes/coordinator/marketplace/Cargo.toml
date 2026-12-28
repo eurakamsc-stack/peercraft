@@ -21,3 +21,4 @@ holochain = { workspace = true, features = ["wasmer-sys-cranelift", "test_utils"
 iroh = "=1.4"
 iroh-relay = "=1.4"
 tokio = { workspace = true }
+futures = "0.3"

@@ -13,9 +13,15 @@ use marketplace_integrity::*;
 
 use crate::product::get_latest_product;
 
-/// At most this many browser orders per ten minutes, for the whole node.
-const MAX_WEB_ORDERS_PER_10_MIN: usize = 30;
-const TEN_MIN_MICROS: i64 = 10 * 60 * 1_000_000;
+/// A repeated order code (the same order sent twice) is looked for among this many of the
+/// node's latest chain actions: a repeat comes within seconds, and the check stays as fast
+/// with a million orders on the chain as with ten.
+///
+/// There is no cap on how many orders the node takes: many buyers at once in one shop is a
+/// good day, never a reason to refuse a sale. One visitor flooding a shop with orders is
+/// stopped before the node, on peer-craft.com (web/src/orderlimit.js), which knows who is
+/// asking; the node only lets orders in through peer-craft.com (web/deploy/server/Caddyfile).
+const RECENT_ACTIONS: u32 = 5_000;
 
 fn guest(msg: &str) -> WasmError {
     wasm_error!(WasmErrorInner::Guest(msg.to_string()))
@@ -180,9 +186,20 @@ fn web_ref(code: &str) -> ExternResult<String> {
 
 /// Orders this node placed for web buyers, newest first.
 fn my_web_orders() -> ExternResult<Vec<(Record, Order)>> {
+    web_orders_in(ChainQueryFilterRange::Unbounded)
+}
+
+/// Web orders among the node's latest RECENT_ACTIONS chain actions, newest first.
+fn recent_web_orders() -> ExternResult<Vec<(Record, Order)>> {
+    let head = agent_info()?.chain_head.1;
+    web_orders_in(ChainQueryFilterRange::ActionSeqRange(head.saturating_sub(RECENT_ACTIONS), head))
+}
+
+fn web_orders_in(range: ChainQueryFilterRange) -> ExternResult<Vec<(Record, Order)>> {
     let order_type: EntryType = UnitEntryTypes::Order.try_into()?;
     let records = query(
         ChainQueryFilter::new()
+            .sequence_range(range)
             .entry_type(order_type)
             .include_entries(true),
     )?;
@@ -210,16 +227,7 @@ fn is_email(s: &str) -> bool {
 #[hdk_extern]
 pub fn web_place_order(input: WebOrderInput) -> ExternResult<WebOrderPlaced> {
     let reference = web_ref(&input.code)?;
-    let recent = my_web_orders()?;
-    let now = sys_time()?.as_micros();
-    let last_ten = recent
-        .iter()
-        .take_while(|(r, _)| now - r.action().timestamp().as_micros() < TEN_MIN_MICROS)
-        .count();
-    if last_ten >= MAX_WEB_ORDERS_PER_10_MIN {
-        return Err(guest("Too many orders right now. Please try again in a few minutes."));
-    }
-    if recent.iter().any(|(_, o)| o.web_ref == reference) {
+    if recent_web_orders()?.iter().any(|(_, o)| o.web_ref == reference) {
         return Err(guest("This order code was already used"));
     }
     if input.method != rules::METHOD_CARD && input.method != rules::METHOD_PAYPAL && input.method != rules::METHOD_CASH {

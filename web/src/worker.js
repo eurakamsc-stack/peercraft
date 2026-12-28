@@ -6,6 +6,7 @@
 //               page shows its sample products.
 //  /download    sends the visitor to the installer for their computer from the
 //               latest public GitHub release (falls back to the releases page).
+import { orderLimit, forgetOrderCounts } from "./orderlimit.js";
 import { askSend, askAnswered, askPreflight } from "./ask.js";
 import { reviewSend, reviewPreflight } from "./review.js";
 import { giftBuy, giftCheck, giftList, giftPreflight, giftSession, releaseHeld } from "./giftcard.js";
@@ -228,6 +229,7 @@ export default {
     // Hourly: "back in stock" e-mails. Daily (03:17): the backups below.
     if (event.cron === "*/5 * * * *") { ctx.waitUntil(warmList(env).catch(() => {}).then(() => tellNewShops(env)).catch(() => {})); return; }
     ctx.waitUntil(restockCheck(env).catch(() => {}));
+    ctx.waitUntil(forgetOrderCounts(env).catch(() => {}));
     // Gift card parts held for Stripe pages that were never paid go back on the cards.
     ctx.waitUntil(releaseHeld(env, env.STRIPE_CONNECT_KEY).catch(() => {}));
     if (event.cron !== "17 3 * * *") return;
@@ -342,6 +344,7 @@ export default {
       const target = new URL(url.pathname + url.search, env.NODE_ORIGIN);
       const fn = url.pathname.split("/").pop();
       if (PUBLIC_FNS.includes(fn)) return cachedPublic(request, target, fn, ctx, env);
+      if (fn === "web_place_order") { const wait = await orderLimit(env, request, url); if (wait) return wait; }
       const res = await fetch(target, { headers: { accept: request.headers.get("accept") || "*/*" }, cf: { cacheTtl: 0 } });
       if (fn === "web_place_order" && res.ok) ctx.waitUntil(afterOrder(env, url, target, lang).catch(() => {}));
       const out = new Response(res.body, res);

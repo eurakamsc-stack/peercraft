@@ -819,6 +819,20 @@ async fn web_order_in_browser() {
     let _: () = node_c.call(&node, "unhide_store", store_rec.action_address().clone()).await;
     let listed: Vec<WebProduct> = node_c.call(&node, "web_list_products", ()).await;
     assert!(!listed.is_empty(), "shown again");
+
+    // A busy day: 100 buyers order from the same shop at the same moment. The node used to
+    // refuse every order after the 30th in ten minutes; now every one of them goes through.
+    let codes: Vec<String> = (0..100).map(|i| format!("crowd{:035}", i)).collect();
+    let crowd = codes.iter().map(|code| {
+        node_c.call_fallible::<_, WebOrderPlaced>(&node, "web_place_order", input(planner_id, "paypal", code, ""))
+    });
+    let placed = futures::future::join_all(crowd).await;
+    let refused: Vec<String> = placed.iter().filter_map(|r| r.as_ref().err().map(|e| format!("{e:?}"))).collect();
+    assert!(refused.is_empty(), "{} of 100 orders refused, first: {:?}", refused.len(), refused.first());
+    let st: Option<WebOrderStatus> = node_c.call(&node, "web_order_status", codes[99].clone()).await;
+    assert!(st.is_some(), "the 100th buyer finds the order");
+    let res: Result<WebOrderPlaced, _> = node_c.call_fallible(&node, "web_place_order", input(planner_id, "paypal", &codes[0], "")).await;
+    assert!(res.is_err(), "a code is still used once after 100 orders");
 }
 
 #[tokio::test(flavor = "multi_thread")]
