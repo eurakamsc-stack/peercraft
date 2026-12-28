@@ -17,10 +17,20 @@ COPY workdir/happ.yaml workdir/happ.yaml
 RUN RUSTFLAGS='--cfg getrandom_backend="custom"' cargo build --release --target wasm32-unknown-unknown \
  && hc app pack workdir --recursive
 
+FROM tools AS swap
+WORKDIR /swap
+COPY web/deploy/swap-coordinators ./
+RUN cargo build --release --locked
+
 FROM debian:bookworm-slim
 RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates curl jq procps python3 && rm -rf /var/lib/apt/lists/*
 COPY --from=tools /usr/local/cargo/bin/holochain /usr/local/cargo/bin/hc /usr/local/cargo/bin/hc-http-gw /usr/local/cargo/bin/kitsune2-bootstrap-srv /usr/local/bin/
 COPY --from=happ /src/workdir/peercraft.happ /happ/peercraft.happ
+COPY --from=swap /swap/target/release/swap-coordinators /usr/local/bin/
+# The release tag whose data rules (integrity zome) this image's zomes share, or empty
+# (node-image.yaml checks it with git). Only then does the node swap in this image's functions.
+ARG SWAP_FOR=""
+RUN printf '%s' "$SWAP_FOR" > /happ/swap-for
 COPY web/deploy/conductor-config.yaml web/deploy/entrypoint.sh web/deploy/postbox.py /opt/peercraft/
 RUN chmod +x /opt/peercraft/entrypoint.sh
 VOLUME /data
