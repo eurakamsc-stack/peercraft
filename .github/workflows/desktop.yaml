@@ -65,7 +65,11 @@ jobs:
 
   draft:
     # Publishing: open a draft release the installer jobs upload into.
+    # The "release" environment (repo Settings > Environments) makes this job wait until the
+    # owner presses "Approve and deploy". Nothing is published to sellers before that: the
+    # installer and release jobs below only publish after this job succeeded.
     if: ${{ inputs.publish || contains(github.event.head_commit.message, '[release]') }}
+    environment: release
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -193,7 +197,7 @@ jobs:
           cp ~/.cargo/bin/kitsune2-bootstrap-srv* resources/bins/ 2>/dev/null && ls -la resources/bins || echo "no local meeting point binary"
           yarn build
           grep -q "repo: peercraft" electron-builder.yml
-          if [[ "${{ inputs.publish || contains(github.event.head_commit.message, '[release]') }}" == "true" ]]; then
+          if [[ "${{ (inputs.publish || contains(github.event.head_commit.message, '[release]')) && needs.draft.result == 'success' }}" == "true" ]]; then
             # Upload installers + update files (latest*.yml) into the draft release.
             GH_TOKEN="${{ secrets.GITHUB_TOKEN }}" yarn electron-builder ${{ matrix.target }} --publish always
           else
@@ -219,7 +223,7 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 60
     env:
-      OLD_VERSION: "0.9.6"
+      OLD_VERSION: "0.9.7"
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -252,8 +256,8 @@ jobs:
     # All installers uploaded: make the release public.
     # Runs even if one installer (often the Mac one, whose runners queue for long)
     # was cancelled or failed: publish as soon as the Windows installer is there.
-    needs: installer
-    if: ${{ !cancelled() && (inputs.publish || contains(github.event.head_commit.message, '[release]')) }}
+    needs: [draft, installer]
+    if: ${{ !cancelled() && needs.draft.result == 'success' && (inputs.publish || contains(github.event.head_commit.message, '[release]')) }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
