@@ -1370,12 +1370,12 @@ document.addEventListener('change', e => { if (e.target.id === 'shopSort') { sta
 document.addEventListener('input', e => { if (e.target.id === 'shopQ') { state.shopQ = e.target.value; state.shopPage = 0; const pos = e.target.selectionStart; renderShop(''); const q = $('#shopQ'); q.focus(); q.setSelectionRange(pos, pos); } });
 // Files for the seller (a photo to print…): locked in this browser with a fresh key, then kept
 // locked on the site (web/src/orderfile.js). The key goes to the seller inside the order.
-async function sendFile(box, f) {
+async function sendFile(box, f, pid) {
   const raw = crypto.getRandomValues(new Uint8Array(32)), iv = crypto.getRandomValues(new Uint8Array(12));
   const key = await crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['encrypt']);
   const locked = new Uint8Array(await crypto.subtle.encrypt({name: 'AES-GCM', iv}, key, await f.arrayBuffer()));
   const body = new Uint8Array(12 + locked.length); body.set(iv); body.set(locked, 12);
-  const r = await fetch('/api/orderfile', {method: 'POST', headers: {'content-type': 'application/octet-stream'}, body});
+  const r = await fetch('/api/orderfile?p=' + encodeURIComponent(pid), {method: 'POST', headers: {'content-type': 'application/octet-stream'}, body});
   const j = await r.json(); if (!r.ok || !j.id) throw new Error('file');
   return {b: box, n: f.name.slice(0, 100), m: f.type.slice(0, 60), w: j.id, k: btoa(String.fromCharCode(...raw))};
 }
@@ -1786,7 +1786,7 @@ function wireCheckout(p) {
     if (file && (file.size > 3000000 || !file.size)) { stat.textContent = t().fBig; inp.value = ''; }
     else if (file) {
       sending++; inp.disabled = true; stat.textContent = t().fUp;
-      try { files.push(await sendFile(box, file)); hid.value = '1'; stat.textContent = '✓ ' + file.name; }
+      try { files.push(await sendFile(box, file, p.id)); hid.value = '1'; stat.textContent = '✓ ' + file.name; }
       catch { stat.textContent = t().fErr; inp.value = ''; }
       sending--; inp.disabled = false;
     }

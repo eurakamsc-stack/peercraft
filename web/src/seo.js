@@ -7,6 +7,7 @@
 // first photo of a listing as a normal image file (for previews and Google Images).
 
 import { guardList, guardValue } from "./guard.js";
+import { photoHeaders, photoType } from "./imagetype.js";
 import { carriedTo, movedMap } from "./shopmove.js";
 
 const SITE = "https://peer-craft.com";
@@ -155,17 +156,18 @@ export async function productImage(env, id) {
   const { dna } = await listing(env);
   if (!dna || !env.NODE_ORIGIN || !/^uhCkk[A-Za-z0-9_-]+$/.test(id)) return new Response("Not found", { status: 404 });
   const cache = caches.default;
-  const key = new Request(`${SITE}/shop/img/${id}.jpg`);
+  const key = new Request(`${SITE}/shop/img/${id}.jpg?v=2`);
   const hit = await cache.match(key);
   if (hit) return hit;
   const payload = btoa(JSON.stringify(id)).replace(/\+/g, "-").replace(/\//g, "_");
   const r = await fetch(new URL(`/gw/${dna}/peercraft/marketplace/web_product_image?payload=${payload}`, env.NODE_ORIGIN));
   if (!r.ok) return new Response("Not found", { status: 404 });
   const data = String(await guardValue(env, "web_product_image", id, String(await r.json())));
-  const mm = data.match(/^data:(image\/[a-z+]+);base64,(.+)$/);
-  if (!mm) return new Response("Not found", { status: 404 });
+  const mm = data.match(/^data:(image\/[a-z0-9.+-]+);base64,(.+)$/);
+  const type = mm ? photoType(mm[1]) : "";
+  if (!type) return new Response("Not found", { status: 404 });
   const bin = Uint8Array.from(atob(mm[2]), c => c.charCodeAt(0));
-  const out = new Response(bin, { headers: { "content-type": mm[1], "cache-control": "public, max-age=86400" } });
+  const out = new Response(bin, { headers: { ...photoHeaders(type), "cache-control": "public, max-age=86400" } });
   await cache.put(key, out.clone());
   return out;
 }
