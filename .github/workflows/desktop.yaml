@@ -113,7 +113,11 @@ jobs:
         shell: bash
         run: command -v kitsune2-bootstrap-srv || cargo install kitsune2_bootstrap_srv --version 0.5.4 --locked
       - name: Get Kangaroo (Holochain 0.7 line)
-        run: git clone --depth 1 --branch main https://github.com/holochain/kangaroo-electron.git kangaroo
+        # Pinned to the commit kangaroo-patch.mjs was last tested on, so a change in Kangaroo
+        # cannot enter a signed installer unseen. Move it on purpose, after testing.
+        run: |
+          git clone --branch main https://github.com/holochain/kangaroo-electron.git kangaroo
+          git -C kangaroo checkout --detach 68019666ad5c09e2dcdbe1a78e8ac4cdff1537c8
       - uses: actions/download-artifact@v4
         with:
           name: webhapp
