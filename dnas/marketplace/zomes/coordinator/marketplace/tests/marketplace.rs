@@ -1,6 +1,7 @@
 //! End-to-end marketplace flow between a seller (Alice) and a buyer (Bob).
 use holochain::prelude::*;
 use holochain::sweettest::*;
+use holochain_keystore::AgentPubKeyExt;
 use marketplace::sales::*;
 use marketplace::order::PlaceOrderInput;
 use marketplace::web::*;
