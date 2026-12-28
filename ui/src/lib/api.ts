@@ -329,7 +329,23 @@ export function api(client: AppClient) {
     const r = await call<Record | null>(latest, original);
     return { ...v, more: (r ? item<T>(r)?.value.more : "") ?? "" };
   };
-  const call = async <T>(fn_name: string, payload: unknown = null): Promise<T> => {
+  // A shop's or listing's "newest version" counts only when its owner made it: anything else
+  // falls back to the first version (the 1.0 network refuses such versions outright).
+  const owners = new Map<string, Promise<Record | null>>();
+  const ownLatest = async (fn_name: string, h: ActionHash): Promise<Record | null> => {
+    const r = await rawCall<Record | null>(fn_name, h);
+    if (!r || sameHash(r.signed_action.hashed.hash, h)) return r;
+    const k = b64(h);
+    if (!owners.has(k)) owners.set(k, rawCall<Record | null>(fn_name.replace("latest", "original"), h).catch(() => null));
+    const first = await owners.get(k)!;
+    if (!first) return r;
+    return sameHash(first.signed_action.hashed.content.header.author, r.signed_action.hashed.content.header.author) ? r : first;
+  };
+  const call = async <T>(fn_name: string, payload: unknown = null): Promise<T> =>
+    (fn_name === "get_latest_store" || fn_name === "get_latest_product") && payload instanceof Uint8Array
+      ? ((await ownLatest(fn_name, payload)) as T)
+      : rawCall<T>(fn_name, payload);
+  const rawCall = async <T>(fn_name: string, payload: unknown = null): Promise<T> => {
     payload = plain(payload);
     for (let i = 0; ; i++) {
       try {
