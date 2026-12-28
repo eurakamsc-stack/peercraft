@@ -95,8 +95,6 @@ async function mainWindow(b, ms) {
     log('listing published');
     // A setting kept on this computer (the app keeps its settings in the window's storage).
     await p.evaluate(() => localStorage.setItem('peercraft.wintest', 'kept'));
-    // The window writes its storage to disk a few seconds later; the test stops the app hard.
-    await sleep(20_000);
   }
   if (phase === 'check') {
     const kept = await p.evaluate(() => localStorage.getItem('peercraft.wintest'));
@@ -111,6 +109,11 @@ async function mainWindow(b, ms) {
   await p.locator('main').getByText(SHOP).first().waitFor({ timeout: 60_000 });
   await p.screenshot({ path: `shots/${phase}-3-shop.png` });
   log(`OK: "${SHOP}" with "${ITEM}" is there`);
+  // Close the app the way a person does, so the window's storage is written to disk (the test
+  // stops whatever is left by force afterwards, which would lose it).
+  await sleep(5000);
+  try { const s = await b.newBrowserCDPSession(); await s.send('Browser.close'); log('app closed'); } catch (e) { log('close:', e.message); }
+  await sleep(15_000);
   process.exit(0);
 })().catch(async e => {
   console.error(`[${phase}] FAILED:`, e.message);
