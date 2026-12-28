@@ -114,8 +114,15 @@ def call(dna, fn, payload):
             time.sleep(3)
 
 
+def raw39(x):
+    # The gateway gives hashes as JSON byte arrays; anything else means the tool would guess wrong.
+    if not (isinstance(x, list) and len(x) == 39 and all(isinstance(b, int) for b in x)):
+        sys.exit(f"unexpected hash from the gateway: {str(x)[:80]}")
+    return bytes(x)
+
+
 def targets(links):
-    return [bytes(l["target"]) for l in links or []]
+    return [raw39(l["target"]) for l in links or []]
 
 
 def main(version):
@@ -135,7 +142,7 @@ def main(version):
         reviews, skipped = set(), 0
         for p in products:
             # Orders hang off the version that was bought, so every version of the listing.
-            versions = {bytes(r["signed_action"]["hashed"]["hash"]) for r in call(dna, "get_all_revisions_for_product", list(p)) or []}
+            versions = {raw39(r["signed_action"]["hashed"]["hash"]) for r in call(dna, "get_all_revisions_for_product", list(p)) or []}
             versions.add(p)
             for v in versions:
                 for o in targets(call(dna, "get_orders_for_product", list(v))):
