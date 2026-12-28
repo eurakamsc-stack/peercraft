@@ -3,6 +3,7 @@
   // peer-craft.com (web/src/mail.js). The address is confirmed by a link.
   import { b64, sameHash, type Api, type Item, type Store } from "../lib/api";
   import { fill, lang, t } from "../lib/i18n";
+  import { moveSecret } from "../lib/movekey";
 
   let { api }: { api: Api } = $props();
   const SITE = "https://peer-craft.com";
@@ -25,7 +26,7 @@
     busy = true; note = "";
     try {
       const r = await fetch(`${SITE}/api/notify/start`, { method: "POST", headers: { "content-type": "application/json" },
-        body: JSON.stringify({ store: b64(store.hash), email: email.trim(), lang: $lang }) });
+        body: JSON.stringify({ store: b64(store.hash), secret: moveSecret(), email: email.trim(), lang: $lang }) });
       note = r.ok ? fill($t("omSent"), email.trim()) : r.status === 429 ? $t("omWait") : $t("omFail");
     } catch { note = $t("omFail"); }
     busy = false;

@@ -1827,7 +1827,16 @@ async fn room_for_later_features() {
     let web: Vec<WebNote> = bob_c.call(&bob, "web_notes", WebNotesInput { id: listing.to_string(), kind: "tip".into() }).await;
     assert_eq!(web[0].body, "Lovely");
     let shown: Option<WebStore> = bob_c.call(&bob, "web_get_store", shop.to_string()).await;
-    assert_eq!(shown.unwrap().more, r#"{"theme":"dark"}"#);
+    let shown = shown.unwrap();
+    assert_eq!(shown.more, r#"{"theme":"dark"}"#);
+    // The website knows who made the shop, and whose "shop-key" note is whose.
+    assert_eq!(shown.owner, cells[0].agent_pubkey().to_string());
+    let _: ActionHash = alice_c.call(&alice, "add_note", note(Some(shop.clone()), "shop-key", &"a".repeat(64))).await;
+    let _: ActionHash = bob_c.call(&bob, "add_note", note(Some(shop.clone()), "shop-key", &"b".repeat(64))).await;
+    await_consistency(&cells).await.unwrap();
+    let keys: Vec<WebNote> = bob_c.call(&bob, "web_notes", WebNotesInput { id: shop.to_string(), kind: "shop-key".into() }).await;
+    let owners: Vec<&WebNote> = keys.iter().filter(|n| n.author == shown.owner).collect();
+    assert_eq!((keys.len(), owners.len(), owners[0].body.as_str()), (2, 1, "a".repeat(64).as_str()));
 
     let not_yours: Result<(), _> = bob_c.call_fallible(&bob, "delete_note", mine.clone()).await;
     assert!(not_yours.is_err());
@@ -2104,6 +2113,8 @@ async fn only_the_owner_changes_a_shop_or_listing_and_one_review_per_order() {
     assert!(err_text(res).contains("owner"));
     let latest: Option<Record> = bob_c.call(&bob, "get_latest_store", shop.action_address().clone()).await;
     assert_eq!(latest.unwrap().action().author(), &alice_key);
+    let page: Option<WebProductPage> = bob_c.call(&bob, "web_get_product", item.action_address().to_string()).await;
+    assert_ne!(page.map(|p| p.product.title), Some("Taken".to_string()));
     // Alice's own updates still work and are read.
     let mut changed = product(shop.action_address().clone());
     changed.title = "Planner v2".into();

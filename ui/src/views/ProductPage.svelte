@@ -140,7 +140,7 @@
     const load = (list: Uint8Array[] | undefined, put: (x: string[]) => void) =>
       Promise.all((list ?? []).map(h => api.media(h).catch(() => null))).then(x => { if (product === p) put(x.map(v => v ?? "")); });
     load(p.value.more_photos, x => (laterPhotos = x));
-    load(p.value.videos, x => (videos = x.filter(Boolean)));
+    load(p.value.videos, x => (videos = x.filter(v => typeof v === "string" && v.startsWith("data:"))));
     api.productsForStore(p.value.store_hash).then(async list => {
       shopItems = list.filter(x => !sameHash(x.hash, p.hash)).sort((a, b) => Number(!!b.value.featured) - Number(!!a.value.featured) || b.time - a.time);
       shopReviews = (await Promise.all(list.map(x => api.reviewsForProduct(x.hash).catch(() => [])))).flat().sort((a, b) => b.time - a.time);
@@ -477,7 +477,7 @@
     <div class="first"><b>{$t("firstReview")}</b><p class="muted">{$t("firstReviewP")}</p></div>
   {/if}
   {#each shopReviews.slice(0, 6) as r (r.key)}
-    <div class="rev"><b class="stars">{stars(r.value.rating)}</b><p>{r.value.comment}</p>{#if r.value.photos?.length}<div class="rphotos">{#each r.value.photos as ph}<img src={ph} alt="" loading="lazy" />{/each}</div>{/if}
+    <div class="rev"><b class="stars">{stars(r.value.rating)}</b><p>{r.value.comment}</p>{#if r.value.photos?.length}<div class="rphotos">{#each r.value.photos.filter(x => typeof x === "string" && x.startsWith("data:image/")) as ph}<img src={ph} alt="" loading="lazy" />{/each}</div>{/if}
       <span class="muted small">{new Date(r.time).toLocaleDateString()}{#if sameHash(r.value.product_hash, product.hash)} · {$t("thisItem")}{/if}</span>
       {#if replies[r.key]}<div class="reply"><b>{fill($t("replyFrom"), store?.value.name ?? "")}</b><p>{replies[r.key]}</p></div>{/if}
       {#if mine && !r.value.carried}

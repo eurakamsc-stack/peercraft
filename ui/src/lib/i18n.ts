@@ -2,8 +2,8 @@ import { EN2, TR2 } from "./i18n-mgr";
 import { EN3, TR3 } from "./i18n-iyzi";
 import { EN4, TR4 } from "./i18n-web";
 import { EN5, TR5 } from "./i18n-five";
-import { EN6, TR6 } from "./i18n-history";
-import { EN6 as EN7, TR6 as TR7 } from "./i18n-safety";
+import { EN6, TR6 } from "./i18n-safety";
+import { EN7, TR7 } from "./i18n-history";
 import { derived, writable } from "svelte/store";
 
 const en = {

@@ -77,11 +77,11 @@ async function mainWindow(b, ms) {
     await sleep(2000);
     await p.getByLabel('Shop name', { exact: true }).fill(SHOP);
     await p.getByLabel('PayPal.me name').fill('wintestshop');
-    // Newer versions ask a new shop to confirm the banned items list.
-    const rules = p.getByLabel(/banned items list/);
+    // From 0.9.7 a new shop must confirm the banned items list (older versions have no box).
+    const rules = p.getByRole('checkbox', { name: /I have read the banned items list/ });
     if (await rules.count()) await rules.first().check();
     await p.getByRole('button', { name: 'Create shop' }).click();
-    await p.getByText('✓ Saved').waitFor({ timeout: 120_000 });
+    await p.getByText('✓ Saved').first().waitFor({ timeout: 120_000 });
     log('shop created');
     await nav('Listings');
     await sleep(2000);
@@ -93,6 +93,13 @@ async function mainWindow(b, ms) {
     await p.getByRole('button', { name: 'Publish', exact: true }).click();
     await p.locator('main').getByText(ITEM).first().waitFor({ timeout: 120_000 });
     log('listing published');
+    // A setting kept on this computer (the app keeps its settings in the window's storage).
+    await p.evaluate(() => localStorage.setItem('peercraft.wintest', 'kept'));
+  }
+  if (phase === 'check') {
+    const kept = await p.evaluate(() => localStorage.getItem('peercraft.wintest'));
+    if (version && kept !== 'kept') throw new Error(`settings on this computer were lost (got ${kept})`);
+    log('settings on this computer kept:', kept);
   }
   // Both phases: the shop and its listing are in the Shop Manager.
   await nav('Listings');
@@ -113,6 +120,11 @@ async function mainWindow(b, ms) {
     await sleep(10_000);
     log('shop copy saved for a big update');
   }
+  // Close the app the way a person does, so the window's storage is written to disk (the test
+  // stops whatever is left by force afterwards, which would lose it).
+  await sleep(5000);
+  try { const s = await b.newBrowserCDPSession(); await s.send('Browser.close'); log('app closed'); } catch (e) { log('close:', e.message); }
+  await sleep(15_000);
   process.exit(0);
 })().catch(async e => {
   console.error(`[${phase}] FAILED:`, e.message);

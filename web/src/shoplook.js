@@ -3,18 +3,23 @@
 // tab adds to the shop's text: a video, workshop photos and the people behind the shop.
 // Kept here (not in the shop entry) so it works without a breaking app update.
 // The seller proves the shop is theirs with the same secret used for moving shops
-// (see shopmove.js): only its SHA-256 is stored, as KV shopkey:<store>.
+// (see shopmove.js): only its SHA-256 is stored, as KV shopkey:<store>, and checked against
+// the key the shop's owner put on the network (provenKey).
 //
 //   GET  /api/shop/look/<store>             -> { look } (public)
 //   GET  /api/shop/look/<store>/img/<id>     -> the image (public, cached)
 //   POST /api/shop/look        { store, secret, look }      -> saves; unused images are removed
 //   POST /api/shop/look/img    { store, secret, data }      -> { id } (a data:image/jpeg|png|webp URL, max 900 KB)
 // KV (binding MEMBERS): look:<store> = look JSON, lookimg:<store>:<id> = image bytes (metadata type).
+import { cleanLookText, lookImageCheck } from "./guard.js";
+import { photoHeaders, photoType } from "./imagetype.js";
+
 const ID = /^[A-Za-z0-9_-]{20,120}$/;
 const IMG = /^[a-z0-9]{8,20}$/;
 // 4 banner photos, 5 workshop photos, 10 people, and some room for pictures being replaced.
 const MAX_IMAGES = 30;
 const COLOR = /^#[0-9a-f]{6}$/;
+const HEX = /^[0-9a-f]{64}$/;
 const cors = { "access-control-allow-origin": "*", "access-control-allow-headers": "content-type", "access-control-allow-methods": "GET, POST, OPTIONS" };
 const json = (v, status = 200, cache = "no-store") => new Response(JSON.stringify(v), { status, headers: { "content-type": "application/json", "cache-control": cache, ...cors } });
 
@@ -24,17 +29,51 @@ async function sha(s) {
 }
 async function body(request) { try { return await request.json(); } catch { return null; } }
 
-// True when the secret belongs to the shop. A shop with no key yet registers this one
-// (first come, first served, only for shops the node knows), like /api/shop/key.
+// The shop's key as its owner put it on the network: a "shop-key" note about the shop, written
+// by the shop's own author (the app does this, see ui/src/lib/movekey.ts). Notes by anyone else
+// are ignored. "" when the node does not know one (yet), or cannot be asked.
+// Kept for 10 minutes in the edge cache, so sellers' pages do not ask the node each time.
+export async function provenKey(env, store) {
+  if (!env.NODE_ORIGIN || !ID.test(store || "")) return "";
+  const cache = typeof caches !== "undefined" ? caches.default : null;
+  const ck = new Request("https://peer-craft.com/_cache/shopkey/" + store);
+  const hit = cache && (await cache.match(ck).catch(() => null));
+  if (hit) return await hit.text();
+  let key = "";
+  try {
+    const call = async (fn, x) => {
+      const dna = (await (await fetch(new URL("/dna_hash", env.NODE_ORIGIN))).text()).trim();
+      const payload = btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(x)))).replace(/\+/g, "-").replace(/\//g, "_");
+      const r = await fetch(new URL(`/gw/${dna}/peercraft/marketplace/${fn}?payload=${encodeURIComponent(payload)}`, env.NODE_ORIGIN));
+      if (!r.ok) throw new Error("node");
+      return r.json();
+    };
+    const st = await call("web_get_store", store);
+    const owner = st && st.id === store && typeof st.owner === "string" ? st.owner : "";
+    if (!owner) return ""; // an older node, or a shop it does not show: nothing proven
+    const notes = await call("web_notes", { id: store, kind: "shop-key" });
+    const mine = (Array.isArray(notes) ? notes : []).filter(n => n && n.author === owner && n.kind === "shop-key" && HEX.test(String(n.body || "").trim()))
+      .sort((a, b) => (b.created_at || 0) - (a.created_at || 0));
+    key = mine.length ? String(mine[0].body).trim() : "";
+  } catch { return ""; }
+  if (cache) await cache.put(ck, new Response(key, { headers: { "cache-control": "max-age=600" } })).catch(() => {});
+  return key;
+}
+
+// True when the secret belongs to the shop. The key the owner put on the network (provenKey)
+// decides, and replaces any other key kept for the shop. Without one, a key kept from before is
+// still accepted, so existing shops keep working. A shop with neither gets no key here: the
+// seller's app proves it first (see shopKey in shopmove.js).
 export async function owns(env, store, secret, storeExists) {
   if (!ID.test(store || "") || typeof secret !== "string" || secret.length < 20) return false;
   const hash = await sha(secret);
   const k = "shopkey:" + store;
-  const have = await env.MEMBERS.get(k);
-  if (have) return have === hash;
-  if (!(await storeExists(store))) return false;
-  await env.MEMBERS.put(k, hash);
-  return true;
+  const [have, proof] = await Promise.all([env.MEMBERS.get(k), provenKey(env, store)]);
+  if (proof) {
+    if (proof !== have) await env.MEMBERS.put(k, proof);
+    return proof === hash;
+  }
+  return !!have && have === hash;
 }
 
 const str = (v, max) => (typeof v === "string" ? v.slice(0, max) : "");
@@ -113,7 +152,17 @@ export async function getLookImage(env, store, id) {
   if (!env.MEMBERS || !ID.test(store) || !IMG.test(id)) return new Response("Not found", { status: 404, headers: cors });
   const { value, metadata } = await env.MEMBERS.getWithMetadata("lookimg:" + store + ":" + id, { type: "arrayBuffer" });
   if (!value) return new Response("Not found", { status: 404, headers: cors });
-  return new Response(value, { headers: { "content-type": (metadata && metadata.type) || "image/jpeg", "cache-control": "public, max-age=31536000, immutable", ...cors } });
+  const type = photoType((metadata && metadata.type) || "image/jpeg");
+  if (!type) return new Response("Not found", { status: 404, headers: cors });
+  // Safety check (guard.js): served only once the AI has looked at it. Images saved before the
+  // check existed are looked at on their first request, and the answer is kept with them.
+  let seen = metadata && metadata.ai;
+  if (!seen) {
+    seen = await lookImageCheck(env, value, type);
+    if (seen) await env.MEMBERS.put("lookimg:" + store + ":" + id, value, { metadata: { ...(metadata || {}), ai: seen } }).catch(() => {});
+  }
+  if (seen !== "ok") return new Response("Not found", { status: 404, headers: { ...cors, "cache-control": "no-store" } });
+  return new Response(value, { headers: { ...photoHeaders(type), "cache-control": "public, max-age=31536000, immutable", ...cors } });
 }
 
 export async function saveLook(env, request, storeExists) {
@@ -122,6 +171,8 @@ export async function saveLook(env, request, storeExists) {
   if (!b || !(await owns(env, b.store, b.secret, storeExists))) return json({ error: "not your shop" }, 403);
   const look = clean(b.look);
   if (!look) return json({ error: "bad request" }, 400);
+  // Texts that touch a banned topic are left out (the site shows the look without the 5-minute check).
+  cleanLookText(look);
   // Apps before 0.8.7 do not know the links and the note to buyers, those before 0.9.1 the
   // video, photos and people: keep what is there.
   if (b.look.links === undefined || b.look.thanks === undefined || b.look.about === undefined) {
@@ -155,7 +206,11 @@ export async function saveLookImage(env, request, storeExists) {
   if (bytes.length > 900_000) return json({ error: "too big" }, 413);
   const list = await env.MEMBERS.list({ prefix: "lookimg:" + b.store + ":" });
   if (list.keys.length >= MAX_IMAGES) return json({ error: "too many images: save first" }, 429);
+  // Safety check first: a refused image is not kept; if the AI does not answer, try again later.
+  const seen = await lookImageCheck(env, bytes.buffer, m[1]);
+  if (seen === "bad") return json({ error: "This picture is not allowed on PeerCraft." }, 400);
+  if (!seen) return json({ error: "The picture could not be checked right now. Please try again in a few minutes." }, 503);
   const id = [...crypto.getRandomValues(new Uint8Array(6))].map(x => x.toString(36)).join("").slice(0, 12).padEnd(8, "0");
-  await env.MEMBERS.put("lookimg:" + b.store + ":" + id, bytes, { metadata: { type: m[1] } });
+  await env.MEMBERS.put("lookimg:" + b.store + ":" + id, bytes, { metadata: { type: m[1], ai: seen } });
   return json({ ok: true, id });
 }

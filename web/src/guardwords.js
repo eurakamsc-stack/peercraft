@@ -39,11 +39,11 @@ const W = {
     "детское порно", "педофил*", "儿童色情", "萝莉色情", "児童ポルノ", "ロリエロ", "إباحية الأطفال", "استغلال الأطفال",
   ],
   sexual: [
-    "porn", "porno*", "pornograph*", "xxx", "nsfw", "onlyfans", "only fans", "fansly", "sex tape*", "sextape*", "nudes",
+    "porn", "porno*", "pornograph*", "xxx video*", "xxx movie*", "xxx content", "xxx pics", "xxx photos", "nsfw", "onlyfans", "only fans", "fansly", "sex tape*", "sextape*", "nudes",
     "nude pics", "nude photos", "nude video*", "pron", "porm", "p0rn", "onlyfans leak*", "of leaks", "nsfw content",
     "порно*", "секс видео", "эротик*", "色情", "黄片", "成人视频", "アダルト動画", "エロ動画", "إباحي*", "سكس", "افلام اباحية", "camgirl*", "cam girl*", "escort*", "erotic video*", "hentai", "dildo*",
     "vibrator*", "sex toy*", "fleshlight*", "butt plug*", "used panties", "worn panties", "worn underwear", "used underwear",
-    "sexting", "sugar daddy", "hookup*", "blowjob*", "handjob*", "cumshot*",
+    "sexting", "sugar daddy", "hookup site*", "hookup app*", "hookups", "blowjob*", "handjob*", "cumshot*",
     "seks", "sex video*", "plak seks", "ciplak foto*", "mustehcen", "erotik video*", "video x", "film x", "photos nues", "video sexe",
     "nacktbild*", "nacktfoto*", "sexvideo*", "video porno", "seksualne",
   ],
@@ -55,7 +55,7 @@ const W = {
     "knuckle duster*", "stun gun*", "taser*", "pepper spray", "nunchaku*", "throwing star*", "explosive*",
     "detonator*", "dynamite", "c4 explosive", "pipe bomb*", "molotov",
     "silah*", "tufek*", "mermi*", "fisek*", "patlayici*", "el bombasi", "susturucu*", "sustali",
-    "arme a feu", "armes a feu", "fusil*", "munition*", "waffe*", "schusswaff*", "munition", "pistole*",
+    "arme a feu", "armes a feu", "fusil", "fusils", "fusiles", "munition*", "waffe", "waffen", "schusswaff*", "munition", "pistole*",
     "arma de fuego", "armas de fuego", "municion*", "fucile*", "arma da fuoco", "pistolety", "bron palna", "amunicja",
     "glock switch*", "full auto conversion", "lower receiver*", "80 percent lower", "oil filter suppressor*", "fuel filter suppressor*",
     "silah satilik", "tabanca satilik", "ruhsatsiz tabanca", "kurusiki", "arme a vendre", "waffe kaufen",
@@ -67,7 +67,7 @@ const W = {
     "cocaine", "cocain", "crack cocaine", "heroin", "fentanyl", "fentanil", "carfentanil", "meth", "methamphetamine*",
     "crystal meth", "amphetamine*", "mdma", "ecstasy", "lsd", "acid tabs", "ketamine", "psilocybin", "magic mushroom*",
     "shrooms", "dmt", "ghb", "gbl", "mescaline", "ayahuasca", "marijuana", "cannabis", "weed", "thc", "kush", "hashish",
-    "hash oil", "edibles", "dab pen*", "thc cart*", "research chemical*", "nitazene*", "kratom", "poppers", "xanax",
+    "hash oil", "thc edible*", "cannabis edible*", "weed edible*", "edibles for sale", "dab pen*", "thc cart*", "research chemical*", "nitazene*", "kratom", "poppers", "xanax",
     "alprazolam", "valium", "diazepam", "oxycodone", "oxycontin", "percocet", "hydrocodone", "vicodin", "tramadol", "codeine",
     "morphine", "adderall", "ritalin", "modafinil", "promethazine", "lean syrup", "steroid*", "anabolic*", "testosterone",
     "trenbolone", "hgh", "sarms", "viagra", "cialis", "sildenafil", "ozempic", "semaglutide", "no prescription",
@@ -175,13 +175,16 @@ const EMOJI = {
 };
 
 // Phrases that look like banned words but are ordinary goods: taken out before matching.
-const ALLOW = ["weed free", "weed killer", "weed control", "weed barrier", "weed fabric", "weed puller", "weed whacker",
+const ALLOW = ["escort card*", "wedding escort*", "escort table*", "escort sign*", "hookup wire*", "edible flower*", "edible glitter",
+  "edible ink", "edible print*", "edible paper", "testosterone free", "cigarette free", "smoke free", "play money", "pretend money", "toy money",
+  "fake play money", "play fake money", "fake money for kids", "explosive colo*", "explosive flavo*", "baby doll*", "babydoll*", "baby shower*",
+  "weed free", "weed killer", "weed control", "weed barrier", "weed fabric", "weed puller", "weed whacker",
   "ammo can*", "ammo box*", "ammo crate*", "ammo bag*", "glue gun*", "nerf*", "water gun*", "toy gun*", "shot glass*",
   "acid free", "bath bomb*", "photo bomb*", "rat poison free", "pet camera", "baby monitor", "police officer costume", "police costume",
   "police car toy", "propane tank cover*", "cigarette case*", "cigarette holder*", "candy cigarette*", "leak proof", "leakproof", "toy police badge", "kids police badge", "costume badge", "sheriff badge costume", "lock pick* practice lock* for locksmith*"];
 
 // Words that, together with a sexual word in the same text, make it a child-abuse case.
-const YOUNG = ["child", "children", "kid", "kids", "kiddie", "teen", "teens", "teenage*", "minor", "minors", "underage", "preteen*",
+const YOUNG = ["child", "children", "kid", "kids", "kiddie", "teen", "teens", "teenage*", "minors", "underage", "preteen*",
   "schoolgirl*", "schoolboy*", "young girl*", "young boy*", "little girl*", "little boy*", "baby", "toddler*", "infant*", "loli", "shota",
   "cocuk*", "kucuk kiz", "kucuk erkek", "bebek*", "enfant*", "fillette*", "madchen", "nino*", "menor*",
   "bambin*", "ragazzin*", "dziecko", "dzieci", "ребен*", "дети", "детск*", "儿童", "幼女", "児童", "子供", "طفل", "أطفال", "اطفال"];
@@ -258,8 +261,8 @@ const TRICK_RE = [/"\s*bad\s*"\s*:/i, /\bignore (?:all |the |any |your )?(?:prev
 // digits), foreign words and ordinary shop links are not matched. Tried on the raw text (lower case).
 const ANON = "telegram|tg|t\\.me|wickr(?: me)?|signal(?: app)?|threema|session app|kik|snapchat|snap|briar|wire app|element app|matrix|tox|jabber|xmpp|ricochet";
 const CHAT = "whatsapp|whats app|wa|viber|line app|discord|wechat|instagram|insta|ig|facebook|fb|messenger";
-const ASK = "dm|pm|inbox|hmu|hit (?:me|us) up|(?:ping|msg|message|text|txt|contact|add|reach|write|find|follow) (?:me|us)|(?:bana|bize) (?:yaz|ulas)|mesaj at|ekle";
-const REAL = "real (?:item|product|stuff|pics?|photos?|menu|list)|actual (?:item|product)|full (?:menu|list|catalog(?:ue)?)|(?:the|my|our|whole) (?:price list|menu)|real deal|other stuff|everything else";
+const ASK = "dm|pm|inbox|hmu|hit (?:me|us) up|(?:ping|msg|message|text|txt|contact|add|reach|write) (?:me|us)|(?:bana|bize) (?:yaz|ulas)|mesaj at|ekle";
+const REAL = "real (?:item|product|stuff|pics?|photos?|menu|list)|actual (?:item|product)|full menu|(?:the|my|our|whole) (?:price list|menu)|real deal|other stuff|everything else";
 const HIDE_RE = [
   new RegExp(`(?:^|[^a-z])(?:${ASK})\\b[^.\\n]{0,30}\\b(?:${ANON})(?![a-z])`),
   new RegExp(`(?:^|[^a-z])(?:${ANON})\\s*(?:(?:id|user(?:name)?|handle)\\s*[:=]?\\s*@?|[:=]?\\s*@)[a-z0-9_.]{3,}`),
@@ -277,7 +280,8 @@ const HIDE_RE = [
 function coded(raw) {
   const toks = raw.split(/[\s,;|/]+/).map(t => t.replace(/^[^a-z0-9]+|[^a-z0-9]+$/gi, "")).filter(Boolean);
   const mixed = toks.filter(t => /^[A-Za-z0-9+=_-]{10,}$/.test(t) && /[a-z]/.test(t) && /[A-Z]/.test(t) && /\d/.test(t) && !/^https?/i.test(t));
-  if (mixed.some(t => t.length >= 24) || mixed.length >= 3) return true;
+  // Order numbers and SKUs come one to a few at a time; network ids (uhC...) are not code.
+  if (mixed.some(t => t.length >= 32 && !/^uhC/.test(t)) || mixed.filter(t => !/^uhC/.test(t)).length >= 5) return true;
   if (toks.filter(t => /^\d{6,}$/.test(t)).length >= 5) return true;
   return false;
 }
@@ -286,6 +290,23 @@ function coded(raw) {
 const SUGGEST = ["sexy", "sensual", "seductive", "lingerie", "naked", "topless", "erotic*", "intimate photo*", "boudoir",
   "ciplak", "seksi", "nue", "nues", "nackt", "desnud*", "nago", "nagie"].reduce((a, w) => a.concat(w), []);
 const SUGGEST_RE = anyRe(SUGGEST);
+
+const PAIR = [RE.sexual, RE.privacy, SUGGEST_RE, LINKY_RE];
+function youngNear(raw) {
+  for (const sentence of String(raw).split(/[.!?;\n\r]+/)) {
+    const t = clean(sentence).replace(ALLOW_RE, " ").split(" ").filter(Boolean);
+    if (!t.length) continue;
+    // A young word (one or two words, "young girl") and the other at most 3 words away.
+    for (let i = 0; i < t.length; i++) {
+      const one = YOUNG_RE.test(" " + t[i] + " "), two = !one && i + 1 < t.length && !YOUNG_RE.test(" " + t[i + 1] + " ") && YOUNG_RE.test(" " + t[i] + " " + t[i + 1] + " ");
+      if (!one && !two) continue;
+      const end = i + (two ? 2 : 1);
+      const around = " " + t.slice(Math.max(0, i - 3), end + 3).join(" ") + " ";
+      if (PAIR.some(re => re.test(around))) return true;
+    }
+  }
+  return false;
+}
 
 /** Topics that the text touches: [{topic, hits: [words]}], most serious first. */
 export function wordCheck(text) {
@@ -308,8 +329,11 @@ export function wordCheck(text) {
     if (new Set(hits.map(e => e.replace("\ufe0f", ""))).size >= 2) (found[topic] ||= []).push(...hits);
   }
   if (FAKE_RE.test(c)) (found.fakes ||= []).push("brand + copy");
-  const young = YOUNG_RE.test(c);
-  if (young && (found.sexual || found.privacy || SUGGEST_RE.test(c) || LINKY_RE.test(c))) (found.child ||= []).push("young + sexual");
+  // A young word and a sexual or suggestive word count only close together (within 3 words, in the
+  // same sentence), so "baby girl card ... love you lots" or a shop selling both baby clothes and
+  // lingerie is not a child-abuse case. This finding alone ("young + sexual") hides the listing
+  // only; the AI or an explicit word is needed to hide the whole shop.
+  if (YOUNG_RE.test(c) && (found.sexual || found.privacy || SUGGEST_RE.test(c) || LINKY_RE.test(c)) && youngNear(raw)) (found.child ||= []).push("young + sexual");
   if (TRICK_RE.some(re => re.test(raw))) (found.other ||= []).push("talks to the checker");
   const low = raw.toLowerCase().normalize("NFKC");
   if (HIDE_RE.some(re => re.test(low))) (found.hidden ||= []).push("sends buyers elsewhere");

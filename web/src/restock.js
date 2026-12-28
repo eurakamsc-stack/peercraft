@@ -7,6 +7,7 @@
 //   GET  /api/restock/stop?p=<product>&t=<token>       -> unsubscribe page
 // KV (binding MEMBERS): restock:<product> = [{ e, lang, t, at }] (max 300, kept 180 days).
 import { send } from "./mail.js";
+import { guardList } from "./guard.js";
 
 const ID = /^[A-Za-z0-9_-]{20,120}$/;
 const EMAIL = /^[^\s@<>"]{1,64}@[^\s@<>"]{1,190}\.[A-Za-z]{2,24}$/;
@@ -79,7 +80,8 @@ export async function restockCheck(env, origin = "https://peer-craft.com") {
   const dna = (await (await fetch(new URL("/dna_hash", env.NODE_ORIGIN))).text()).trim();
   const res = await fetch(new URL(`/gw/${dna}/peercraft/marketplace/web_list_products`, env.NODE_ORIGIN));
   if (!res.ok) return;
-  const byId = new Map((await res.json()).map(p => [p.id, p]));
+  // Only what the site shows (the safety check, guard.js): a hidden listing sends no mail.
+  const byId = new Map((await guardList(env, await res.json())).map(p => [p.id, p]));
   for (const k of keys) {
     const id = k.name.slice(8), p = byId.get(id);
     if (!p || !p.in_stock) continue;

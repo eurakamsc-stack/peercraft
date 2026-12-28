@@ -160,6 +160,9 @@ export async function issueGift(env, session, acct, origin) {
   const m = session.metadata || {}, amount = Number(m.amount);
   if (!m.pcgift || !ID.test(m.store || "") || !okAmount(amount) || !SESSION.test(session.id || "")) return;
   if (Number(session.amount_total) !== unitOf(amount, session.currency)) return; // paid what the card is worth
+  // Only a payment into the shop's own connected Stripe account makes a card for that shop.
+  const shopAcct = await env.MEMBERS.get("stripeacct:" + m.store, { type: "json" }).catch(() => null);
+  if (!shopAcct || !shopAcct.acct || shopAcct.acct !== acct) return;
   const d = await db(env);
   if (!d || await d.prepare("SELECT id FROM gifts WHERE session = ?").bind(session.id).first()) return; // Stripe may send twice
   const code = newCode(), plain = cleanCode(code), cur = String(session.currency || "").toUpperCase();

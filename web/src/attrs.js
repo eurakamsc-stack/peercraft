@@ -9,7 +9,13 @@
 // Signed with the shop's move secret. A listing's details can only be written by the shop that
 // wrote them first.
 
+import { idShown } from "./guard.js";
+import { wordCheck } from "./guardwords.js";
+
 const ID = /^[A-Za-z0-9_-]{20,120}$/;
+// Free text in the details goes through the same banned-words list as listings: a value that
+// touches a banned topic is left out (the details are shown on the site without the 5-minute check).
+const okText = t => !wordCheck(t).length;
 const KEY = /^[a-z_]{2,30}$/;
 const cors = { "access-control-allow-origin": "*", "access-control-allow-methods": "GET, POST, OPTIONS", "access-control-allow-headers": "content-type" };
 const json = (v, status = 200) => new Response(JSON.stringify(v), { status, headers: { "content-type": "application/json", "cache-control": "no-store", ...cors } });
@@ -28,10 +34,10 @@ function clean(a) {
   for (const [k, v] of Object.entries(a).slice(0, 60)) {
     if (!KEY.test(k)) continue;
     if (k === "optph") { const m = photoMap(v); if (m) out[k] = m; continue; }
-    if (typeof v === "string" && v.trim()) out[k] = v.trim().slice(0, 200);
+    if (typeof v === "string" && v.trim()) { const t = v.trim().slice(0, 200); if (okText(t)) out[k] = t; }
     else if (typeof v === "boolean") out[k] = v;
     else if (typeof v === "number" && isFinite(v) && v >= 0) out[k] = Math.round(v * 100) / 100;
-    else if (Array.isArray(v)) { const l = v.filter(x => typeof x === "string" && x.trim()).slice(0, 25).map(x => x.trim().slice(0, 60)); if (l.length) out[k] = l; }
+    else if (Array.isArray(v)) { const l = v.filter(x => typeof x === "string" && x.trim()).slice(0, 25).map(x => x.trim().slice(0, 60)).filter(okText); if (l.length) out[k] = l; }
     else if (v && typeof v === "object" && typeof v.n === "number" && isFinite(v.n) && v.n > 0 && /^[a-z]{1,4}$/.test(v.u || "")) out[k] = { n: Math.round(v.n * 100) / 100, u: v.u };
   }
   return out;
@@ -80,6 +86,7 @@ async function fillAttrs(env, b) {
 
 export async function getAttrs(env, product) {
   if (!ID.test(product || "")) return json({ error: "bad request" }, 400);
+  if (!(await idShown(env, product))) return json({ a: null });
   const v = await env.MEMBERS.get("attr:" + product, { type: "json" });
   return json(v ? { store: v.store, a: v.a } : { a: null });
 }
