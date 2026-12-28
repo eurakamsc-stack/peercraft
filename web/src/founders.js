@@ -4,9 +4,10 @@ import { loadMembers, saveMembers } from "./members.js";
 // Founding sellers: the first 100 sellers use PeerCraft free for life.
 // Seats are split by category; a full category takes a waitlist.
 // One KV value (binding MEMBERS, key "founders"): { list: [{ id, name, email, category, link, lang, at, status, store?, front?, invited? }] }
-//   status: "new" | "accepted" | "rejected" | "wait" | "late" (did not open the shop in time)
+//   status: "check" (e-mail not confirmed yet: holds no seat, gone after 3 days) | "new" | "accepted" | "rejected" | "wait" | "late" (did not open the shop in time)
+//   GET  /api/founders/confirm?t=  the link in the confirmation e-mail: "check" becomes "new" (or "wait")
 //   GET  /api/founders/seats      seats per category: { seats: { cat: { total, left } } }
-//   POST /api/founders            { name, email, category, link, lang } -> { ok, waitlist }
+//   POST /api/founders            { name, email, category, link, lang } -> { ok, check } (or { ok, waitlist } without e-mail)
 //   store   the shop they opened, chosen by the owner: it becomes free for life
 //   front   the owner promised them a year in the "Featured" row (starts when the shop is chosen)
 //   invited ms when the invitation e-mail was last sent
@@ -258,25 +259,74 @@ export async function founderJoin(env, request) {
     await env.MEMBERS.put(rk, String(n + 1), { expirationTtl: 3600 });
   }
   const f = await load(env);
+  // Applications whose e-mail was never confirmed go away after CHECK_DAYS.
+  f.list = f.list.filter(r => r.status !== "check" || Date.now() - r.at < CHECK_DAYS * DAY);
   const old = f.list.find(r => r.email === email);
+  const lang = MAIL[b.lang] ? b.lang : "en";
+  if (old && old.status === "check") {
+    // Asked again before confirming: the same link once more (at most every 10 minutes).
+    if (Date.now() - (old.sent || 0) > 10 * 60_000) { old.sent = Date.now(); await save(env, f); await checkMail(env, old, request).catch(() => {}); }
+    return json({ ok: true, check: true });
+  }
   if (old) return json({ ok: true, again: true, waitlist: old.status === "wait" });
   if (f.list.length >= MAX_LIST) return json({ error: "full" }, 429);
+  // With e-mail set up, an application holds a seat only once its address is confirmed.
+  if (env.RESEND_API_KEY) {
+    const r = { id: crypto.randomUUID().slice(0, 8), name, email, category, link, lang: clean(b.lang, 5), at: Date.now(), status: "check", tok: token(), sent: Date.now() };
+    f.list.push(r);
+    await save(env, f);
+    await checkMail(env, r, request).catch(() => {});
+    return json({ ok: true, check: true });
+  }
   const waitlist = seats(f)[category].left === 0;
   f.list.push({ id: crypto.randomUUID().slice(0, 8), name, email, category, link, lang: clean(b.lang, 5), at: Date.now(), status: waitlist ? "wait" : "new" });
   await save(env, f);
-  // E-mails, when sending is set up: a welcome to the applicant in their language,
-  // and a note to the owner (var OWNER_EMAIL).
+  return json({ ok: true, waitlist });
+}
+
+const CHECK_DAYS = 3;
+const token = () => [...crypto.getRandomValues(new Uint8Array(24))].map(x => x.toString(16).padStart(2, "0")).join("");
+const CHECK = {
+  en: { subj: "Confirm your PeerCraft application", badge: "One last step", lead: "Please confirm your e-mail to send your application.", btn: "Confirm my application",
+    foot: "You get this e-mail because someone entered this address on peer-craft.com. If it wasn't you, just ignore it.", done: "Thank you! Your application is in.", doneWait: "Thank you! You're on the waitlist for this category.", bad: "This link is no longer valid. Please apply again on peer-craft.com." },
+  tr: { subj: "PeerCraft başvurunu onayla", badge: "Son bir adım", lead: "Başvurunu göndermek için lütfen e-postanı onayla.", btn: "Başvurumu onayla",
+    foot: "Bu e-postayı biri peer-craft.com'da bu adresi yazdığı için aldın. Sen değilsen bu e-postayı yok sayabilirsin.", done: "Teşekkürler! Başvurun alındı.", doneWait: "Teşekkürler! Bu kategorinin bekleme listesindesin.", bad: "Bu bağlantı artık geçerli değil. Lütfen peer-craft.com'da yeniden başvur." },
+  fr: { subj: "Confirmez votre demande PeerCraft", badge: "Dernière étape", lead: "Merci de confirmer votre e-mail pour envoyer votre demande.", btn: "Confirmer ma demande",
+    foot: "Vous recevez cet e-mail car quelqu'un a saisi cette adresse sur peer-craft.com. Si ce n'est pas vous, ignorez-le.", done: "Merci ! Votre demande est envoyée.", doneWait: "Merci ! Vous êtes sur la liste d'attente de cette catégorie.", bad: "Ce lien n'est plus valable. Merci de refaire votre demande sur peer-craft.com." },
+};
+async function checkMail(env, r, request) {
+  const c = CHECK[r.lang] || CHECK.en, m = MAIL[r.lang] || MAIL.en;
+  const link = new URL("/api/founders/confirm?t=" + r.tok, request.url).toString();
+  await send(env, r.email, c.subj, shell(c.badge, `<p style="margin:0 0 6px;font-size:15px;color:#6b6660">${esc(m.hi(r.name))}</p>
+<h1 style="margin:0 0 20px;font-size:22px;line-height:1.3;color:#141414">${esc(c.lead)}</h1><p style="margin:0 0 20px">${btn(link, c.btn)}</p>`, esc(c.foot)));
+}
+const donePage = (title, text) => new Response(`<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>PeerCraft</title>
+<body style="font-family:system-ui,sans-serif;display:grid;place-items:center;min-height:90vh;margin:0;background:#f3eee7"><div style="max-width:440px;text-align:center;padding:24px"><h1 style="font-size:24px">${esc(title)}</h1><p><a href="/" style="color:#ff5b1f">peer-craft.com</a></p></div></body>`,
+  { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" } });
+
+// GET /api/founders/confirm?t=  (the link in the confirmation e-mail): the application now counts.
+export async function founderConfirm(env, url) {
+  const t = url.searchParams.get("t") || "";
+  const f = await load(env);
+  const r = /^[0-9a-f]{48}$/.test(t) ? f.list.find(x => x.status === "check" && x.tok === t && Date.now() - x.at < CHECK_DAYS * DAY) : null;
+  const c = CHECK[r ? r.lang : "en"] || CHECK.en;
+  if (!r) return donePage(c.bad);
+  const waitlist = seats(f)[r.category].left === 0;
+  r.status = waitlist ? "wait" : "new";
+  r.at = Date.now();
+  delete r.tok; delete r.sent;
+  await save(env, f);
   if (env.RESEND_API_KEY) {
-    const lang = MAIL[b.lang] ? b.lang : "en";
-    try { await send(env, email, MAIL[lang].subj(waitlist), applicantMail(lang, name, category, waitlist), env.OWNER_EMAIL); } catch (err) {}
+    const lang = MAIL[r.lang] ? r.lang : "en";
+    try { await send(env, r.email, MAIL[lang].subj(waitlist), applicantMail(lang, r.name, r.category, waitlist), env.OWNER_EMAIL); } catch (err) {}
     if (env.OWNER_EMAIL) {
       try {
-        await send(env, env.OWNER_EMAIL, `Yeni kurucu satıcı başvurusu: ${name}`,
-          ownerMail({ name, email, category, link, lang, waitlist, left: seats(f)[category].left }));
+        await send(env, env.OWNER_EMAIL, `Yeni kurucu satıcı başvurusu: ${r.name}`,
+          ownerMail({ name: r.name, email: r.email, category: r.category, link: r.link, lang, waitlist, left: seats(f)[r.category].left }));
       } catch (err) {}
     }
   }
-  return json({ ok: true, waitlist });
+  return donePage(waitlist ? c.doneWait : c.done);
 }
 
 export async function ownerFounders(env, request, checkOwner) {
@@ -325,7 +375,7 @@ export async function ownerFounders(env, request, checkOwner) {
 }
 
 function ownerList(f, m) {
-  const list = f.list.map(r => { const id = nowAt(m, r.store); return { ...r, store: id, front_until: m.stores[id]?.front_until || 0 }; });
+  const list = f.list.map(({ tok, sent, ...r }) => { const id = nowAt(m, r.store); return { ...r, store: id, front_until: m.stores[id]?.front_until || 0 }; });
   const taken = new Set(list.map(r => r.store));
   const shops = Object.entries(m.stores).filter(([id, s]) => !s.moved_to).map(([id, s]) => ({ id, name: s.name || "", first: s.first, taken: taken.has(id) }));
   return json({ seats: seats(f), list, shops });

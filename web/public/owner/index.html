@@ -160,7 +160,7 @@ $('#rows').onclick = async e => {
 };
 
 const CAT = {jewelry:'Takı',clothing:'Giyim',home:'Ev ve yaşam',handmade_art:'El yapımı sanat',bags:'Çanta ve cüzdan',accessories:'Aksesuar',bath:'Banyo ve güzellik',ceramics:'Seramik',candles:'Mum',textiles:'Tekstil',craft:'Hobi malzemeleri',paper:'Kırtasiye ve parti',wedding:'Düğün',kids:'Çocuk ve bebek',vintage:'Vintage',toys:'Oyun ve oyuncak',pets:'Evcil hayvan',shoes:'Ayakkabı',books:'Kitap, film ve müzik',electronics:'Elektronik',other:'Diğer el yapımı',digital:'Dijital ürünler'};
-const FS = {new:'Yeni',accepted:'Kabul edildi',rejected:'Reddedildi',wait:'Bekleme listesi',late:'Süresi doldu'};
+const FS = {check:'E-posta onayı bekliyor',new:'Yeni',accepted:'Kabul edildi',rejected:'Reddedildi',wait:'Bekleme listesi',late:'Süresi doldu'};
 async function fapi(body) {
   const r = await fetch('/api/owner/founders', {method: body ? 'POST' : 'GET', headers: {authorization: 'Bearer ' + key, 'content-type': 'application/json'}, body: body ? JSON.stringify(body) : undefined});
   const j = await r.json().catch(() => ({}));
