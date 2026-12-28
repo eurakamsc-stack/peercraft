@@ -21,8 +21,11 @@ import { detailsLine, orderDetails } from "./orderdetails";
 
 type Bridge = {
   save: (text: string) => Promise<boolean>;
+  /** False where the system has no key store: then the copy leaves private details out. */
+  lockable: () => Promise<boolean>;
   list: () => Promise<{ version: string; now: boolean; size: number }[]>;
   get: (version: string) => Promise<string | null>;
+  remove: (version: string) => Promise<boolean>;
 };
 const bridge = () => (window as any).__PEERCRAFT_HISTORY__ as Bridge | undefined;
 export const hasHistory = () => !!bridge();
@@ -47,6 +50,8 @@ export type PastOrder = {
 export type PastChat = { id: string; time: number; mine: boolean; with: string; name: string; about: string; text: string };
 export type History = {
   kind: "peercraft-history"; version: 1; saved: number;
+  /** false: addresses, e-mails, personalization and message texts were left out (no key store to lock them). */
+  private?: boolean;
   /** This computer's key on that network, and its shop. */
   me: string; shop: { id: string; name: string } | null;
   sales: PastOrder[]; purchases: PastOrder[]; messages: PastChat[];
@@ -151,11 +156,21 @@ export async function saveHistory(api: Api) {
   busy = true;
   try {
     const h = await makeHistory(api);
+    // Without a key store, nothing private goes in: the order's signed record still proves the sale.
+    if (!(await b.lockable().catch(() => false))) {
+      h.private = false;
+      for (const o of [...h.sales, ...h.purchases]) { o.address = ""; o.contact = ""; o.personalization = ""; }
+      for (const m of h.messages) m.text = "";
+      h.carry_key = h.carry_key && { ...h.carry_key, secret: "" };
+    }
     const text = JSON.stringify(h), mark = JSON.stringify({ ...h, saved: 0 });
     if (mark !== last && (await b.save(text))) last = mark;
   } catch (e) { console.error("[peercraft] history copy", e); }
   finally { busy = false; }
 }
+
+/** Removes the copy of an earlier version from this computer (its reviews should be back by then). */
+export const removeHistory = async (version: string) => !!(await bridge()?.remove(version).catch(() => false));
 
 /** Copies from earlier big versions, newest first. */
 export async function olderHistories(): Promise<(History & { from: string })[]> {

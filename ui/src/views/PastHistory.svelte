@@ -2,7 +2,7 @@
   // Orders, messages and reviews from earlier big versions, kept on this computer (lib/history.ts).
   // Shows nothing in the browser, or when there is no older copy.
   import { onMount } from "svelte";
-  import { hasHistory, olderHistories, type History, type PastOrder } from "../lib/history";
+  import { hasHistory, olderHistories, removeHistory, type History, type PastOrder } from "../lib/history";
   import { fill, t } from "../lib/i18n";
 
   let { part }: { part: "sales" | "purchases" | "messages" } = $props();
@@ -12,13 +12,21 @@
   const total = (o: PastOrder) => [o.price, o.currency].filter(Boolean).join(" ");
   const title = { sales: "phSales", purchases: "phPurchases", messages: "phMessages" } as const;
   const rows = (h: History) => (part === "messages" ? h.messages : h[part]);
+  // Two presses: the first asks, the second removes the whole copy of that version.
+  let asking = $state("");
+  async function remove(v: string) {
+    if (asking !== v) { asking = v; return; }
+    if (await removeHistory(v)) list = list.filter(h => h.from !== v);
+    asking = "";
+  }
 </script>
 
 {#each list as h (h.from)}
   {#if rows(h).length}
     <details class="past">
       <summary>{fill($t(title[part]), h.from, rows(h).length)}</summary>
-      <p class="muted small">{$t("phNote")}</p>
+      <p class="muted small">{$t("phNote")}{#if h.private === false} {$t("phNoPrivate")}{/if}</p>
+      <p class="small"><button class="link" onclick={() => remove(h.from)}>{asking === h.from ? $t("phDeleteSure") : $t("phDelete")}</button></p>
       {#if part === "messages"}
         <div class="scroll"><table>
           <thead><tr><th>{$t("fDate")}</th><th>{$t("phWith")}</th><th></th></tr></thead>
@@ -67,4 +75,5 @@
   th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line, #e6e6e3); vertical-align: top; }
   .addr, .txt { white-space: pre-wrap; }
   .rev { margin-top: 4px; }
+  .link { background: none; border: 0; padding: 0; text-decoration: underline; color: inherit; cursor: pointer; font: inherit; }
 </style>

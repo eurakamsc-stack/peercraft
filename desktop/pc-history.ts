@@ -8,7 +8,9 @@
 //
 // The copy holds buyers' addresses, so it is locked (AES-256-GCM) with a key that the operating
 // system keeps for this user (Electron safeStorage: Windows DPAPI, macOS Keychain, Linux secret
-// service). Where the system has no such store, the file is still readable only by this user.
+// service). It is never written unlocked with private details in it: where the system has no real
+// key store (or its key can't be opened), the app leaves addresses, e-mails and personalization
+// out of the copy (`private: false`), and a copy that still holds them is refused.
 import { app, ipcMain, safeStorage } from 'electron';
 import crypto from 'crypto';
 import fs from 'fs';
@@ -23,12 +25,17 @@ const MAX = 400_000_000;
 // File start: "PCH1" then 1 = locked with the system key, 0 = not locked.
 const MAGIC = Buffer.from('PCH1');
 
+// null: no usable key store, or this computer's key can't be opened (then it is never replaced, so
+// older copies stay readable once the key store works again).
 function systemKey(): Buffer | null {
   if (!safeStorage.isEncryptionAvailable()) return null;
+  // Linux without a keyring: Electron falls back to a fixed built-in password, which locks nothing.
+  const backend = (safeStorage as any).getSelectedStorageBackend?.();
+  if (process.platform === 'linux' && (!backend || backend === 'basic_text' || backend === 'unknown')) return null;
   try {
     if (fs.existsSync(keyFile())) return Buffer.from(safeStorage.decryptString(fs.readFileSync(keyFile())), 'base64');
     const key = crypto.randomBytes(32);
-    fs.writeFileSync(keyFile(), safeStorage.encryptString(key.toString('base64')), { mode: 0o600 });
+    fs.writeFileSync(keyFile(), safeStorage.encryptString(key.toString('base64')), { mode: 0o600, flag: 'wx' });
     return key;
   } catch (e) {
     console.error('History key: ', e);
@@ -36,9 +43,14 @@ function systemKey(): Buffer | null {
   }
 }
 
-function lock(text: string): Buffer {
+/** A copy with buyers' private details in it: those may only be written locked. */
+function hasPrivate(text: string) {
+  try { return JSON.parse(text)?.private !== false; } catch { return true; }
+}
+
+function lock(text: string): Buffer | null {
   const key = systemKey(), data = Buffer.from(text, 'utf-8');
-  if (!key) return Buffer.concat([MAGIC, Buffer.from([0]), data]);
+  if (!key) return hasPrivate(text) ? null : Buffer.concat([MAGIC, Buffer.from([0]), data]);
   const iv = crypto.randomBytes(12), c = crypto.createCipheriv('aes-256-gcm', key, iv);
   const body = Buffer.concat([c.update(data), c.final()]);
   return Buffer.concat([MAGIC, Buffer.from([1]), iv, c.getAuthTag(), body]);
@@ -62,11 +74,17 @@ export function registerPcHistory() {
   // This version's copy: always this version's file, so a new version never overwrites an old one.
   ipcMain.handle('pc-history-save', (_e, text: unknown) => {
     if (typeof text !== 'string' || text.length > MAX) return false;
+    // This computer's key exists but can't be opened: keep the copy there is, write nothing.
+    if (fs.existsSync(keyFile()) && !systemKey()) return false;
+    const body = lock(text);
+    if (!body) return false;
     const tmp = fileOf(big()) + '.tmp';
-    fs.writeFileSync(tmp, lock(text), { mode: 0o600 });
+    fs.writeFileSync(tmp, body, { mode: 0o600 });
     fs.renameSync(tmp, fileOf(big()));
     return true;
   });
+  // Whether private details (addresses...) can go in the copy: only when it can be locked.
+  ipcMain.handle('pc-history-lockable', () => !!systemKey());
   // The big versions with a copy, this one included (marked `now`).
   ipcMain.handle('pc-history-list', () => {
     try {
@@ -77,6 +95,11 @@ export function registerPcHistory() {
     } catch {
       return [];
     }
+  });
+  // The person removes a copy from an EARLIER version (this version's own is kept up to date).
+  ipcMain.handle('pc-history-delete', (_e, v: unknown) => {
+    if (typeof v !== 'string' || !/^\d+\.\d+$/.test(v) || v === big()) return false;
+    try { fs.rmSync(fileOf(v), { force: true }); return true; } catch { return false; }
   });
   ipcMain.handle('pc-history-get', (_e, v: unknown) => {
     if (typeof v !== 'string' || !/^\d+\.\d+$/.test(v)) return null;
