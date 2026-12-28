@@ -101,7 +101,7 @@ GATEWAY=$!
 # Both run in their own restart loop and are not waited on: if one fails, the shop pages and
 # orders keep working and only website messages pause.
 ( while true; do
-    HC_GW_ADDRESS=127.0.0.1 HC_GW_PORT=8093 HC_GW_ALLOWED_FNS_peercraft="marketplace/add_note,marketplace/web_get_store,marketplace/create_review,marketplace/get_reviews_for_order,marketplace/web_order_status" \
+    HC_GW_ADDRESS=127.0.0.1 HC_GW_PORT=8093 HC_GW_ALLOWED_FNS_peercraft="marketplace/add_note,marketplace/web_get_store,marketplace/create_review,marketplace/get_reviews_for_order,marketplace/web_order_status,marketplace/hide_store,marketplace/unhide_store" \
       RUST_LOG="${GW_LOG:-warn}" hc-http-gw
     echo "[peercraft] message gateway stopped, restarting in 10 s"; sleep 10
   done ) &

@@ -96,7 +96,7 @@ footer .big{font-weight:800;font-size:clamp(60px,17.5vw,300px);letter-spacing:-.
 <div class="hero"><h1 id="h1">__TITLE__</h1><p><span id="lead">__LEAD__</span><small id="date">__DATE__</small></p></div>
 </div>
 <main id="body">__STATIC__</main>
-<footer><div class="big" aria-hidden="true">PeerCraft</div><div class="foot"><span>Built on Holochain</span><a href="/help/">Help</a><a href="/ideas/">Ideas</a><a href="/terms/">Terms</a><a href="/privacy/">Privacy</a><span>© 2026 PeerCraft</span></div></footer>
+<footer><div class="big" aria-hidden="true">PeerCraft</div><div class="foot"><span>Built on Holochain</span><a href="/help/">Help</a><a href="/ideas/">Ideas</a><a href="/terms/">Terms</a><a href="/privacy/">Privacy</a><a href="/prohibited/">Banned items</a><span>© 2026 PeerCraft</span></div></footer>
 <script src="/nav.js"></script>
 <script src="/social.js" defer></script>
 <script src="/visit.js" defer></script>
