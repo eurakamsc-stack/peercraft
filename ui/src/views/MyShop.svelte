@@ -20,6 +20,7 @@
   import { dayEnd, dayStart, dayText } from "../lib/dates";
   import { countryName, readCountries } from "../lib/countries";
   import { fill, lang, t } from "../lib/i18n";
+  import { publicText, textTopics } from "../lib/safety";
   import { guessSub, subName, subOfTags, subsOf } from "../lib/subcats";
   import Cover from "./Cover.svelte";
   import { focusOf, MAX_MORE, moreSize, withMore } from "../lib/more";
@@ -324,6 +325,15 @@
     try { await api.removeFile(f.hash); files[pr.key] = await api.fileList(pr.hash); } catch (e: any) { msg = e?.message ?? String(e); }
   }
   let busy = $state(false);
+  // A new shop confirms the banned items list once (lib/safety.ts).
+  let rulesOk = $state(false);
+  /** The same banned-words check as the website, before anything is published. */
+  function okToPublish(v: unknown): boolean {
+    const topics = textTopics(publicText(v as Record<string, unknown>));
+    if (topics.includes("child")) { msg = $t("sfChild"); return false; }
+    if (topics.length) return confirm(fill($t("sfAsk"), $t("sfTopics")));
+    return true;
+  }
   let msg = $state("");
   let okMsg = $state("");
 
@@ -685,6 +695,7 @@
     const wrong = discs.map(codeError).find(Boolean) || (sale.on && sale.from && sale.until && sale.from > sale.until ? "cdBadDates" : "");
     if (wrong) { msg = $t(wrong as any); return; }
     if (store && part === "pay") { const tp = taxProblem(taxInfo); if (tp) { msg = $t(tp as any); return; } }
+    if (!store && !rulesOk) { msg = $t("sfRulesNeed"); return; }
     busy = true;
     try {
       const v = {
@@ -702,6 +713,7 @@
         vacation_note: s.vacation ? (s.vacation_note ?? "").trim().slice(0, 300) : "",
       };
       if (!v.currency) v.currency = "USD";
+      if (!okToPublish(v)) { busy = false; return; }
       // One name, one shop: a name another seller already uses is refused (see shopname.ts).
       // Only checked when the name is new, so a shop can always save its other settings.
       if (!store || nameKey(v.name) !== nameKey(store.value.name)) {
@@ -789,6 +801,7 @@
         writeLS("peercraft.shipProfileOf", m);
       };
       const ownNote = $state.snapshot(own);
+      if (!okToPublish(value)) { busy = false; return; }
       if (editingProduct) {
         rememberProfile(editingProduct.hash);
         writeOwn(b64(editingProduct.hash), ownNote, ch);
@@ -1064,6 +1077,7 @@
     {/if}
     <div class="row savebar">
       {#if storeMissing}<span class="small muted miss">{storeMissing}</span>{/if}
+      {#if !store}<label class="small"><input type="checkbox" bind:checked={rulesOk} /> {$t("sfRules")} (<a href="https://peer-craft.com/prohibited/" target="_blank" rel="noopener">{$t("sfRulesLink")}</a>)</label>{/if}
       <button class="btn" onclick={saveStore} disabled={busy || !storeValid}>{busy ? $t("saving") : store ? $t("save") : $t("create")}</button>
       {#if store && part !== "pay" && part !== "sales"}<button class="ghost" onclick={() => (livePrev = true)}>👁 {$t("lkLive")}</button>{/if}
       {#if okMsg}<span class="okm">✓ {okMsg}</span>{/if}

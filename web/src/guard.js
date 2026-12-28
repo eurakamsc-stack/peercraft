@@ -441,6 +441,22 @@ export async function guardStatus(env) {
     nodeGate: !!env.GUARD_NODE_KEY && String(globalThis.fetch).includes("x-pc-gate") }, 200, { "access-control-allow-origin": "*" });
 }
 
+/** GET /api/guard/hidden: public, ids only (no reasons): listings and shops the site hides
+ *  (waiting for the owner or hidden by the owner). The PeerCraft app hides them too and does not
+ *  let buyers order them (ui/src/lib/safety.ts). Cached for 5 minutes. */
+export async function guardHidden(env, ctx) {
+  const cache = caches.default, key = new Request(SITE + "/api/guard/hidden");
+  const hit = await cache.match(key).catch(() => null);
+  if (hit) return hit;
+  const g = await loadGuard(env);
+  const pick = bag => Object.entries(bag).filter(([, r]) => r.s === "block" || r.s === "wait").map(([id]) => id).sort();
+  const out = json({ v: 1, at: Date.now(), items: pick(g.items), shops: pick(g.shops) }, 200,
+    { "access-control-allow-origin": "*", "cache-control": "public, max-age=300" });
+  const put = cache.put(key, out.clone()).catch(() => {});
+  if (ctx) ctx.waitUntil(put);
+  return out;
+}
+
 // ---- owner panel --------------------------------------------------------------------------------
 /** GET /api/owner/guard, POST {kind, id, action: "ok"|"block"|"wait"} or {report, done: true}. */
 export async function ownerGuard(env, request, node) {
