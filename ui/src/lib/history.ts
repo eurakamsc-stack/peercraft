@@ -188,6 +188,19 @@ export async function olderHistories(): Promise<(History & { from: string })[]> 
   return out.sort((a, b) => b.saved - a.saved);
 }
 
+/** The proof that an old review is in the node's list of the earlier network's reviews (made
+ *  at release, see web/tools for the list tool): sibling hashes up to the root in the network
+ *  settings. Null when the node has no proof for it. */
+async function reviewProof(version: string, review: string): Promise<string[] | null> {
+  const big = version.split(".").slice(0, 2).join(".");
+  try {
+    const r = await fetch(`https://peer-craft.com/carry/${encodeURIComponent(big)}/${encodeURIComponent(review)}.json`, { cache: "no-store" });
+    if (!r.ok) return null;
+    const j = await r.json();
+    return Array.isArray(j?.proof) && j.proof.every((x: unknown) => typeof x === "string") ? j.proof : null;
+  } catch { return null; }
+}
+
 /** Old listing id -> new listing id, written when the shop is put back (carry.ts). */
 export const CARRY_IDS = "peercraft.carryIds";
 const CARRIED = "peercraft.carriedDone";
@@ -208,7 +221,8 @@ export async function carryReviews(api: Api): Promise<number> {
   let n = 0;
   for (const h of await olderHistories()) {
     const note = fromRaw(h.carry_note ?? "");
-    if (!h.shop || !note || !h.carry_key) continue;
+    // A copy made without the computer's key store has no carry key secret: nothing to sign with.
+    if (!h.shop || !note || !h.carry_key?.secret) continue;
     const sig = nacl.sign.detached(api.me(), toBytes(h.carry_key.secret));
     for (const o of h.sales) for (const r of o.reviews) {
       if (r.by_me || done.has(r.id)) continue;
@@ -217,8 +231,12 @@ export async function carryReviews(api: Api): Promise<number> {
       const old = b64(item<Review>(review).value.product_hash);
       const now = ids.get(old) ?? byTitle.get(o.product);
       if (!now) continue;
+      // The network only takes reviews that are in the node's list of the old network's reviews
+      // (integrity carry.rs); the node publishes each review's proof for that list.
+      const proof = await reviewProof(h.from, b64(review.signed_action.hashed.hash));
+      if (!proof) continue;
       try {
-        await api.carryReview({ review, order, carry_note: note, new_key_sig: sig, product_hash: decodeHashFromBase64(now) });
+        await api.carryReview({ review, order, carry_note: note, new_key_sig: sig, product_hash: decodeHashFromBase64(now), proof });
         done.add(r.id); n++;
         localStorage.setItem(CARRIED, JSON.stringify([...done]));
       } catch (e) { console.error("[peercraft] carry review", r.id, e); }

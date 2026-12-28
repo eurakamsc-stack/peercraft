@@ -516,7 +516,7 @@ export function api(client: AppClient) {
         value: { ...c.review, product_hash: p, carried: true } }))] as Item<Review>[];
     },
     /** Puts back a review from an earlier network with its original signed records (see lib/history.ts). */
-    carryReview: (c: { review: Record; order: Record; carry_note: Record; new_key_sig: Uint8Array; product_hash: ActionHash }) =>
+    carryReview: (c: { review: Record; order: Record; carry_note: Record; new_key_sig: Uint8Array; product_hash: ActionHash; proof: string[] }) =>
       call<ActionHash>("carry_review", c),
     replyToReview: (review_hash: ActionHash, text: string) => call<null>("reply_to_review", { review_hash, text }),
     reviewReply: (review_hash: ActionHash) => call<string | null>("get_review_reply", review_hash),
