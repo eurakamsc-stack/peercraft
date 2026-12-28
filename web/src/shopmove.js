@@ -5,8 +5,9 @@
 // membership moves over.
 //
 // Proof: when a shop starts, the app makes a random secret, keeps it (and puts it in
-// every backup) and registers only its SHA-256 here, first come first served:
-//   POST /api/shop/key   { store, hash }          -> KV shopkey:<store> = hash
+// every backup), puts its SHA-256 on the network as a "shop-key" note about the shop (signed by
+// the shop's own key, see provenKey in shoplook.js) and registers the same hash here:
+//   POST /api/shop/key   { store, hash }          -> KV shopkey:<store> = hash, once the network shows it
 //   POST /api/shop/move  { old, new, secret }     -> a move request; the owner approves it
 //                                                    (owner page), seeing whether the secret matches
 //   GET  /api/shop/moved                          -> { moved: { old: new } } (apps hide old shops)
@@ -20,7 +21,7 @@
 import { loadMembers } from "./members.js";
 import { send } from "./mail.js";
 import { carryStats } from "./shopstats.js";
-import { lookImages } from "./shoplook.js";
+import { lookImages, provenKey } from "./shoplook.js";
 
 const ID = /^[A-Za-z0-9_-]{20,120}$/;
 const HEX = /^[0-9a-f]{64}$/;
@@ -43,11 +44,14 @@ export async function shopKey(env, request, storeExists) {
   const b = await body(request);
   if (!b || !ID.test(b.store || "") || !HEX.test(b.hash || "")) return json({ error: "bad request" }, 400);
   const k = "shopkey:" + b.store;
-  const have = await env.MEMBERS.get(k);
+  const [have, proof] = await Promise.all([env.MEMBERS.get(k), provenKey(env, b.store)]);
+  if (proof) {
+    if (proof !== have) await env.MEMBERS.put(k, proof);
+    return json({ ok: proof === b.hash });
+  }
   if (have) return json({ ok: have === b.hash });
-  if (!(await storeExists(b.store))) return json({ error: "unknown shop" }, 404);
-  await env.MEMBERS.put(k, b.hash);
-  return json({ ok: true });
+  // Nothing on the network yet: the app writes its "shop-key" note and asks again later.
+  return json({ error: "not proven yet" }, 409);
 }
 
 export async function shopMove(env, request, storeExists) {

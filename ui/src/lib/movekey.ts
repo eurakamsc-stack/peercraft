@@ -2,8 +2,13 @@
 // Each shop gets a random secret, kept on this computer and in every full backup; the site
 // only stores its SHA-256. After a restore on a new computer, the backup's secret asks the
 // site to put the new shop in place of the old one (the PeerCraft owner approves it).
+import { b64, sameHash, type Api } from "./api";
+import type { ActionHash } from "@holochain/client";
+
 const SITE = "https://peer-craft.com";
-const KEY = "peercraft.moveSecret", FOR = "peercraft.moveSecretFor";
+// FOR: the shop whose secret the site has accepted ("...For2": proven on the network; apps before
+// that registered without a proof, so they register once more).
+const KEY = "peercraft.moveSecret", FOR = "peercraft.moveSecretFor2";
 
 async function sha(s: string) {
   const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s));
@@ -17,14 +22,23 @@ export function moveSecret(): string {
   }
   return s;
 }
-/** Tells the site this shop's secret hash once (first come, first served). */
-export async function registerShop(storeId: string) {
+/** Proves this shop's secret to the site: the hash goes on the network as a "shop-key" note
+ *  about the shop (signed with the shop's own key; the site trusts only the shop author's note,
+ *  see provenKey in web/src/shoplook.js), then the site is told. The site may need a few
+ *  minutes to see the note, so this asks again a few times. */
+export async function registerShop(api: Api, store: ActionHash, tries = 4) {
+  const storeId = b64(store);
   if (localStorage.getItem(FOR) === storeId) return;
   try {
+    const hash = await sha(moveSecret());
+    const notes = await api.notesAbout(store, "shop-key");
+    if (!notes.some(n => sameHash(n.author, api.me()) && n.body.trim() === hash)) await api.addNote(store, "shop-key", hash);
     const r = await fetch(`${SITE}/api/shop/key`, { method: "POST", headers: { "content-type": "application/json" },
-      body: JSON.stringify({ store: storeId, hash: await sha(moveSecret()) }) });
-    if (r.ok) localStorage.setItem(FOR, storeId);
+      body: JSON.stringify({ store: storeId, hash }) });
+    if (r.ok && (await r.json()).ok) { localStorage.setItem(FOR, storeId); return; }
+    if (r.status !== 409) return;
   } catch {}
+  if (tries > 1) setTimeout(() => registerShop(api, store, tries - 1), 4 * 60_000);
 }
 /** After restoring on a new computer: ask the site to replace the old shop with this one. */
 export async function requestMove(oldId: string, newId: string, secret: string): Promise<boolean> {

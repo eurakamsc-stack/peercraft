@@ -14,7 +14,7 @@
 //   the payment, the gift card and its part of this order, and what was given back on each)
 import { verify } from "./members.js";
 import { orderRef } from "./orderref.js";
-import { findGift, giveBack, issueGift, minCents, noteUse, setUse, takeFrom, unitOf, ZERO } from "./giftcard.js";
+import { db, findGift, giveBack, issueGift, minCents, noteUse, setUse, takeFrom, unitOf, ZERO } from "./giftcard.js";
 
 const ID = /^[A-Za-z0-9_-]{20,120}$/;
 const CODE = /^[0-9a-f]{32,128}$/;
@@ -26,6 +26,29 @@ const sha = async s => [...new Uint8Array(await crypto.subtle.digest("SHA-256", 
 const page = (title, text) => new Response(`<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>${title}</title>
 <body style="font-family:system-ui,sans-serif;display:grid;place-items:center;min-height:90vh;margin:0;background:#f7f4ef"><div style="max-width:440px;text-align:center;padding:24px"><h1 style="font-size:26px">${title}</h1><p style="font-size:17px;line-height:1.5">${text}</p></div></body>`,
   { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" } });
+
+// "Paid" marks are kept in D1 as well as KV: KV's free daily writes can run out, and a payment
+// must never go unmarked because of that. D1 is read first; marks from before are only in KV.
+const PAID_DDL = "CREATE TABLE IF NOT EXISTS paid_marks (k TEXT PRIMARY KEY, v TEXT NOT NULL, until INTEGER NOT NULL)";
+let paidMade = false;
+async function paidDb(env) {
+  const d = await db(env).catch(() => null);
+  if (d && !paidMade) { await d.prepare(PAID_DDL).run(); paidMade = true; }
+  return d;
+}
+async function getPaid(env, key) {
+  const d = await paidDb(env).catch(() => null);
+  const row = d && (await d.prepare("SELECT v FROM paid_marks WHERE k = ? AND until > ?").bind(key, Date.now()).first().catch(() => null));
+  if (row) return JSON.parse(row.v);
+  return await env.MEMBERS.get(key, { type: "json" }).catch(() => null);
+}
+async function putPaid(env, key, value, ttl) {
+  const v = JSON.stringify(value);
+  let saved = false;
+  const d = await paidDb(env).catch(() => null);
+  if (d) saved = await d.prepare("INSERT OR REPLACE INTO paid_marks (k, v, until) VALUES (?, ?, ?)").bind(key, v, Date.now() + ttl * 1000).run().then(() => true, () => false);
+  try { await env.MEMBERS.put(key, v, { expirationTtl: ttl }); saved = true; } catch (e) { if (!saved) throw e; }
+}
 
 // POST /api/stripe/connect/begin {store, secret} -> {url} to open in the browser.
 export async function connectBegin(env, request, owns, origin) {
@@ -100,7 +123,7 @@ export async function checkout(env, request, node, origin) {
   for (const code of codes) {
     const o = await node("web_order_status", code);
     if (!o || o.method !== "card" || o.cancelled || !o.total_fiat) return json({ error: "order not found" }, 404);
-    if (await env.MEMBERS.get("paid:" + (await sha(code.slice(0, 64))))) return json({ error: "already paid" }, 409);
+    if (await getPaid(env, "paid:" + (await sha(code.slice(0, 64))))) return json({ error: "already paid" }, 409);
     const p = await node("web_get_product", o.product_id);
     const sid = p && p.product && p.product.store && p.product.store.id;
     if (!sid || (store && sid !== store) || (cur && o.currency !== cur)) return json({ error: "one shop per payment" }, 400);
@@ -118,7 +141,7 @@ export async function checkout(env, request, node, origin) {
   let gift = null, use = 0;
   if (b.gift) {
     gift = await findGift(env, b.gift, env.STRIPE_CONNECT_KEY);
-    if (!gift || gift.store !== store || gift.cur !== cur.toUpperCase() || gift.balance <= 0) return json({ error: "gift card not valid here" }, 409);
+    if (!gift || gift.store !== store || gift.acct !== a.acct || gift.cur !== cur.toUpperCase() || gift.balance <= 0) return json({ error: "gift card not valid here" }, 409);
     use = Math.min(gift.balance, cents);
     if (use < cents && cents - use < minCents(cur)) use = cents - minCents(cur);
     if (use <= 0) return json({ error: "amount too small" }, 400);
@@ -169,13 +192,13 @@ export async function checkout(env, request, node, origin) {
 
 /** The orders of these codes are paid: for the buyer's order page and for the seller's app. */
 async function markPaid(env, codes, acct, extra = {}) {
-  const keep = { expirationTtl: 400 * 86400 };
+  const keep = 400 * 86400;
   for (const [i, c] of codes.entries()) {
-    await env.MEMBERS.put("paid:" + (await sha(c)), JSON.stringify({ at: Date.now(), ...(extra.gift ? { gift: true } : {}) }), keep);
+    await putPaid(env, "paid:" + (await sha(c)), { at: Date.now(), ...(extra.gift ? { gift: true } : {}) }, keep);
     // Per Stripe account: a payment made to some other shop's account must never mark this shop's order.
     if (/^acct_[A-Za-z0-9]+$/.test(acct || "")) {
       const v = { at: Date.now(), ...(extra.pi ? { pi: extra.pi } : {}), ...(extra.gift ? { gift: extra.gift, gcents: Number((extra.shares || [])[i]) || 0 } : {}) };
-      await env.MEMBERS.put(`paidref:${orderRef(c)}:${acct}`, JSON.stringify(v), keep);
+      await putPaid(env, `paidref:${orderRef(c)}:${acct}`, v, keep);
     }
   }
 }
@@ -209,7 +232,7 @@ export async function refund(env, request, owns) {
   if (!/^[0-9a-f]{64}$/.test(b.ref || "") || !Number.isInteger(want) || want <= 0 || want > 1e9) return json({ error: "bad request" }, 400);
   const a = await env.MEMBERS.get("stripeacct:" + b.store, { type: "json" });
   if (!a || !a.acct) return json({ error: "shop not connected" }, 409);
-  const key = `paidref:${b.ref}:${a.acct}`, v = await env.MEMBERS.get(key, { type: "json" });
+  const key = `paidref:${b.ref}:${a.acct}`, v = await getPaid(env, key);
   if (!v) return json({ error: "this order was not paid on Stripe" }, 404);
   const stripe = (path, init = {}) => fetch("https://api.stripe.com/v1/" + path, { ...init,
     headers: { authorization: "Bearer " + env.STRIPE_CONNECT_KEY, "stripe-account": a.acct, "content-type": "application/x-www-form-urlencoded", ...(init.headers || {}) } });
@@ -236,7 +259,7 @@ export async function refund(env, request, owns) {
     if (!r.ok || !j.id) return json({ error: (j.error && j.error.message) || "Stripe error" }, 502);
   }
   if (onGift) await giveBack(env, v.gift, onGift);
-  await env.MEMBERS.put(key, JSON.stringify({ ...v, cref: (v.cref || 0) + card, gref: (v.gref || 0) + onGift }), { expirationTtl: 400 * 86400 });
+  await putPaid(env, key, { ...v, cref: (v.cref || 0) + card, gref: (v.gref || 0) + onGift }, 400 * 86400);
   return json({ ok: true, refunded: card, gift: onGift });
 }
 
@@ -260,7 +283,7 @@ async function findPayment(stripe, ref) {
 // GET /api/stripe/paid/<code> -> {paid}
 export async function paidStatus(env, code) {
   if (!CODE.test(code || "")) return json({ error: "bad request" }, 400);
-  const v = await env.MEMBERS.get("paid:" + (await sha(code.slice(0, 64))), { type: "json" });
+  const v = await getPaid(env, "paid:" + (await sha(code.slice(0, 64))));
   return json({ paid: !!v, gift: !!(v && v.gift) });
 }
 
@@ -272,6 +295,6 @@ export async function paidOrders(env, request, owns) {
   const refs = (Array.isArray(b.refs) ? b.refs : []).filter(x => /^[0-9a-f]{64}$/.test(x)).slice(0, 40);
   const a = await env.MEMBERS.get("stripeacct:" + b.store, { type: "json" });
   if (!a || !a.acct) return json({ connected: false, paid: [] });
-  const hit = await Promise.all(refs.map(r => env.MEMBERS.get(`paidref:${r}:${a.acct}`)));
+  const hit = await Promise.all(refs.map(r => getPaid(env, `paidref:${r}:${a.acct}`)));
   return json({ connected: true, paid: refs.filter((_, i) => hit[i]) });
 }
