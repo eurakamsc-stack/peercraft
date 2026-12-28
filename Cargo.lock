@@ -4385,6 +4385,7 @@ dependencies = [
  "ed25519-dalek 2.2.0",
  "hdk",
  "holochain",
+ "holochain_keystore",
  "holochain_serialized_bytes",
  "iroh",
  "iroh-relay",
