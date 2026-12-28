@@ -81,7 +81,7 @@ async function mainWindow(b, ms) {
     const rules = p.getByRole('checkbox', { name: /I have read the banned items list/ });
     if (await rules.count()) await rules.first().check();
     await p.getByRole('button', { name: 'Create shop' }).click();
-    await p.getByText('✓ Saved').waitFor({ timeout: 120_000 });
+    await p.getByText('✓ Saved').first().waitFor({ timeout: 120_000 });
     log('shop created');
     await nav('Listings');
     await sleep(2000);
