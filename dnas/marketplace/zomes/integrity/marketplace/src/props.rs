@@ -1,8 +1,10 @@
 //! Settings fixed when a network starts (the DNA's properties in dnas/marketplace/workdir/dna.yaml).
 //! Changing them makes a new network, so they are chosen once per big release.
 //!
-//! - `moderators`: keys that may HIDE a shop, listing, review or note for everyone (never delete,
-//!   never touch orders, money or messages). Empty means nobody can: the network has no moderator.
+//! - `moderators`: Ed25519 public keys (32 bytes, base64) that may sign a HIDE of a shop, listing,
+//!   review or note for everyone (never delete, never touch orders, money or messages); see
+//!   moderation.rs. Usually two: the owner's everyday key and a backup kept on paper. Empty means
+//!   nobody can: the network has no moderator.
 //! - `nodes`: keys of PeerCraft's always-on website nodes. When set, only they may place website
 //!   orders (orders with a `web_ref`), and the "one person, too many orders" rule leaves them out,
 //!   because a node places the orders of every website buyer.
@@ -10,9 +12,10 @@ use hdi::prelude::*;
 
 #[derive(Serialize, Deserialize, SerializedBytes, Debug, Default, Clone)]
 pub struct NetworkProps {
-    /// Agent keys written as text ("uhCAk...").
+    /// Moderator signing keys, base64 (not agent keys: no computer on the network holds them).
     #[serde(default)]
     pub moderators: Vec<String>,
+    /// Agent keys written as text ("uhCAk...").
     #[serde(default)]
     pub nodes: Vec<String>,
 }
@@ -35,10 +38,6 @@ fn in_list(list: &[String], agent: &AgentPubKey) -> bool {
     !list.is_empty() && list.iter().any(|k| k.trim() == agent_text(agent))
 }
 
-pub fn is_moderator(agent: &AgentPubKey) -> ExternResult<bool> {
-    Ok(in_list(&network_props()?.moderators, agent))
-}
-
 pub fn is_node(agent: &AgentPubKey) -> ExternResult<bool> {
     Ok(in_list(&network_props()?.nodes, agent))
 }
@@ -50,7 +49,7 @@ pub fn nodes_named() -> ExternResult<bool> {
 const STD: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
 const URL: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
 
-fn encode_base64_url(data: &[u8]) -> String {
+pub fn encode_base64_url(data: &[u8]) -> String {
     let mut out = String::with_capacity(data.len() * 4 / 3 + 4);
     for chunk in data.chunks(3) {
         let b = [chunk[0], *chunk.get(1).unwrap_or(&0), *chunk.get(2).unwrap_or(&0)];

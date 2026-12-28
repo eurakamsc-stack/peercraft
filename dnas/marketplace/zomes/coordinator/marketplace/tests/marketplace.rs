@@ -1956,14 +1956,28 @@ async fn one_person_cannot_flood_orders_and_sellers_hear_at_once() {
     assert!(e.contains("Too many orders"), "{e}");
 }
 
-/// Two people on a network whose settings name Bob as moderator and website node.
+/// The moderator's two signing keys in the tests (everyday and backup); no computer holds them.
+fn moderator_key(backup: bool) -> ed25519_dalek::SigningKey {
+    ed25519_dalek::SigningKey::from_bytes(&[if backup { 10u8 } else { 9u8 }; 32])
+}
+
+/// A hide or "show again" signed with a moderator key, ready for `web_moderate`.
+fn signed(cell: &SweetCell, key: &ed25519_dalek::SigningKey, item: &ActionHash, act: &str, at: i64) -> marketplace::catalogue::ModerateInput {
+    use ed25519_dalek::Signer;
+    let text = marketplace_integrity::moderation::moderation_text(cell.cell_id().dna_hash(), item, act, "sale", at);
+    let sig = key.sign(text.as_bytes()).to_bytes();
+    marketplace::catalogue::ModerateInput { item: item.to_string(), act: act.into(), reason: "sale".into(), at, sig: marketplace_integrity::props::encode_base64_url(&sig) }
+}
+
+/// Two people on a network whose settings name the moderator keys, and Bob as website node.
 async fn setup_with_settings() -> (SweetConductorBatch, Vec<SweetCell>) {
     let mut config = SweetConductorConfig::standard();
     config.admin_interfaces = None;
     let mut conductors = SweetConductorBatch::from_config_rendezvous(2, config).await;
     let bob = SweetAgents::one(conductors[1].keystore()).await;
     let bob_text = marketplace_integrity::props::agent_text(&bob);
-    let settings = marketplace_integrity::props::NetworkProps { moderators: vec![bob_text.clone()], nodes: vec![bob_text] };
+    let pub_text = |b: bool| marketplace_integrity::props::encode_base64_url(moderator_key(b).verifying_key().as_bytes());
+    let settings = marketplace_integrity::props::NetworkProps { moderators: vec![pub_text(false), pub_text(true)], nodes: vec![bob_text] };
     let dna_path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../workdir/marketplace.dna");
     let dna = SweetDnaFile::from_bundle(&dna_path).await.unwrap();
     let dna = dna.with_properties(SerializedBytes::try_from(settings).unwrap()).await;
@@ -2000,13 +2014,22 @@ async fn moderator_hides_and_only_the_node_takes_web_orders() {
     let shops: Vec<Link> = bob_c.call(&bob, "get_all_stores", ()).await;
     assert_eq!(shops.len(), 6);
 
-    // Only the moderator can hide, and a hide removes the listing everywhere.
-    let hide = marketplace::catalogue::ModerateInput { item: listings[0].clone(), reason: "sale".into() };
-    let res: Result<(), _> = alice_c.call_fallible(&alice, "moderate_hide", hide.clone()).await;
-    assert!(res.is_err(), "a seller is not a moderator");
-    let _: () = bob_c.call(&bob, "moderate_hide", hide).await;
+    // Only the moderator KEY can hide (no app or computer holds it), and a hide removes the
+    // listing everywhere. Anyone may publish what the key signed.
+    let now = Timestamp::now().as_micros();
+    let stranger = ed25519_dalek::SigningKey::from_bytes(&[3u8; 32]);
+    let res: Result<(), _> = alice_c.call_fallible(&alice, "web_moderate", signed(&cells[0], &stranger, &listings[0], "hide", now)).await;
+    assert!(err_text(res).contains("moderator key"), "a key that is not in the settings can't hide");
+    // A signature for one listing can't be moved to another.
+    let mut moved = signed(&cells[0], &moderator_key(false), &listings[0], "hide", now);
+    moved.item = listings[1].to_string();
+    let res: Result<(), _> = alice_c.call_fallible(&alice, "web_moderate", moved).await;
+    assert!(res.is_err(), "a signature only covers its own item");
+    let res: Result<(), _> = alice_c.call_fallible(&alice, "web_moderate", signed(&cells[0], &moderator_key(false), &listings[0], "hide", now + 3_600_000_000)).await;
+    assert!(err_text(res).contains("future"));
+    let _: () = alice_c.call(&alice, "web_moderate", signed(&cells[0], &moderator_key(false), &listings[0], "hide", now)).await;
     await_consistency(&cells).await.unwrap();
-    let all: Vec<Link> = alice_c.call(&alice, "get_all_products", ()).await;
+    let all: Vec<Link> = bob_c.call(&bob, "get_all_products", ()).await;
     assert_eq!(all.len(), 5);
     let web: Vec<WebProduct> = alice_c.call(&alice, "web_list_products", ()).await;
     assert!(web.iter().all(|p| p.id != listings[0].to_string()));
@@ -2014,12 +2037,15 @@ async fn moderator_hides_and_only_the_node_takes_web_orders() {
     assert!(page.is_none());
     let hidden: Vec<marketplace::catalogue::HiddenItem> = alice_c.call(&alice, "get_moderated", ()).await;
     assert_eq!((hidden.len(), hidden[0].reason.as_str()), (1, "sale"));
-    let res: Result<(), _> = alice_c.call_fallible(&alice, "moderate_unhide", listings[0].clone()).await;
-    assert!(res.is_err(), "only a moderator takes a hide back");
-    let _: () = bob_c.call(&bob, "moderate_unhide", listings[0].clone()).await;
+    // The backup key works too, and a newer signed "show" takes the hide back for everyone.
+    let _: () = bob_c.call(&bob, "web_moderate", signed(&cells[1], &moderator_key(true), &listings[0], "show", now + 1)).await;
     await_consistency(&cells).await.unwrap();
     let all: Vec<Link> = alice_c.call(&alice, "get_all_products", ()).await;
     assert_eq!(all.len(), 6);
+    // Publishing the old hide again changes nothing: the newest word counts.
+    let _: () = alice_c.call(&alice, "web_moderate", signed(&cells[0], &moderator_key(false), &listings[0], "hide", now)).await;
+    let hidden: Vec<marketplace::catalogue::HiddenItem> = alice_c.call(&alice, "get_moderated", ()).await;
+    assert!(hidden.is_empty());
 
     // A website order (with a web_ref) from anyone but the named node is refused.
     let bob_shop: Record = bob_c.call(&bob, "create_store", store()).await;

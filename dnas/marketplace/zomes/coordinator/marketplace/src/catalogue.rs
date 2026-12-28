@@ -55,15 +55,38 @@ pub fn is_listed(list: &str, item: &ActionHash, link_type: LinkTypes) -> ExternR
     Ok(listed && !moderated()?.contains(item))
 }
 
-/// What a moderator hid (only moderators can make these links: the network checks it).
-pub fn moderated() -> ExternResult<HashSet<ActionHash>> {
+/// Every moderation link, decoded (the network only accepts ones the moderator key signed).
+fn moderation_links() -> ExternResult<Vec<(ActionHash, ModerationTag, Link)>> {
     Ok(get_links(
         LinkQuery::try_new(Path::from(MODERATION_ANCHOR).path_entry_hash()?, LinkTypes::Moderation)?,
         GetStrategy::default(),
     )?
     .into_iter()
-    .filter_map(|l| l.target.into_action_hash())
+    .filter_map(|l| Some((l.target.clone().into_action_hash()?, moderation_tag(&l.tag)?, l)))
     .collect())
+}
+
+/// For each item, the newest signed word ("hide" or "show"); only hidden items are returned.
+fn current_hides() -> ExternResult<Vec<HiddenItem>> {
+    let mut newest: std::collections::HashMap<ActionHash, (ModerationTag, Link)> = Default::default();
+    for (item, tag, link) in moderation_links()? {
+        let newer = newest.get(&item).map_or(true, |(t, _)| (tag.at, tag.act == "show") > (t.at, t.act == "show"));
+        if newer {
+            newest.insert(item, (tag, link));
+        }
+    }
+    let mut out: Vec<HiddenItem> = newest
+        .into_iter()
+        .filter(|(_, (t, _))| t.act == "hide")
+        .map(|(item, (t, l))| HiddenItem { item, reason: t.reason, by: l.author, time: t.at })
+        .collect();
+    out.sort_by(|a, b| b.time.cmp(&a.time));
+    Ok(out)
+}
+
+/// What the moderator hid and has not shown again.
+pub fn moderated() -> ExternResult<HashSet<ActionHash>> {
+    Ok(current_hides()?.into_iter().map(|h| h.item).collect())
 }
 
 #[derive(Serialize, Deserialize, Debug)]
@@ -71,69 +94,68 @@ pub struct HiddenItem {
     pub item: ActionHash,
     /// Short topic, like "child" or "sale".
     pub reason: String,
+    /// Who published the signed hide (the website node or an app; not the moderator).
     pub by: AgentPubKey,
-    /// Microseconds since 1970.
+    /// When the moderator signed it, microseconds since 1970.
     pub time: i64,
 }
 
-/// Everything hidden by a moderator, newest first (for apps and the website to leave out).
+/// Everything the moderator hid, newest first (for apps and the website to leave out).
 #[hdk_extern]
 pub fn get_moderated(_: ()) -> ExternResult<Vec<HiddenItem>> {
-    let mut out: Vec<HiddenItem> = get_links(
-        LinkQuery::try_new(Path::from(MODERATION_ANCHOR).path_entry_hash()?, LinkTypes::Moderation)?,
-        GetStrategy::default(),
-    )?
-    .into_iter()
-    .filter_map(|l| {
-        Some(HiddenItem {
-            item: l.target.into_action_hash()?,
-            reason: String::from_utf8(l.tag.0).unwrap_or_default(),
-            by: l.author,
-            time: l.timestamp.as_micros(),
-        })
-    })
-    .collect();
-    out.sort_by(|a, b| b.time.cmp(&a.time));
-    Ok(out)
+    current_hides()
+}
+
+#[derive(Serialize, Deserialize, Debug, Clone)]
+pub struct ModerationTextInput {
+    pub item: ActionHash,
+    /// "hide" or "show".
+    pub act: String,
+    pub reason: String,
+    /// Microseconds since 1970.
+    pub at: i64,
+}
+
+/// The exact text the moderator key must sign for this network (the key tool can also build it
+/// itself from the network code).
+#[hdk_extern]
+pub fn web_moderation_text(input: ModerationTextInput) -> ExternResult<String> {
+    Ok(moderation_text(&dna_info()?.hash, &input.item, &input.act, &input.reason, input.at))
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone)]
 pub struct ModerateInput {
-    /// First version of a shop or listing, or a review or note.
-    pub item: ActionHash,
+    /// First version of a shop or listing, or a review or note, as text ("uhCkk...").
+    pub item: String,
+    /// "hide" or "show".
+    pub act: String,
     pub reason: String,
+    /// When it was signed, microseconds since 1970.
+    pub at: i64,
+    /// The moderator key's signature of `web_moderation_text`, as base64 text (what the key tool
+    /// gives, so it can travel as JSON through the website gateway).
+    pub sig: String,
 }
 
-/// Moderator only (the network refuses it from anyone else): hide an item for everyone.
+/// Publishes a hide (or a "show again") that the moderator signed away from the network. Anyone may
+/// call it, the website node included: without the key's signature the network refuses it.
 #[hdk_extern]
-pub fn moderate_hide(input: ModerateInput) -> ExternResult<()> {
-    if catalogue_hidden(&input.item)? {
+pub fn web_moderate(input: ModerateInput) -> ExternResult<()> {
+    let sig: [u8; 64] = marketplace_integrity::props::decode_base64(&input.sig)
+        .and_then(|b| b.try_into().ok())
+        .ok_or(wasm_error!(WasmErrorInner::Guest("The signature is not valid text".into())))?;
+    let item = ActionHash::try_from(input.item.clone())
+        .map_err(|_| wasm_error!(WasmErrorInner::Guest("Unknown item".into())))?;
+    let tag = ModerationTag { act: input.act, reason: input.reason, at: input.at, sig: Signature::from(sig) };
+    if moderation_links()?.iter().any(|(i, t, _)| i == &item && t == &tag) {
         return Ok(());
     }
-    let reason: String = input.reason.chars().take(60).collect();
+    let bytes = SerializedBytes::try_from(tag).map_err(|e| wasm_error!(e))?;
     create_link(
         Path::from(MODERATION_ANCHOR).path_entry_hash()?,
-        input.item,
+        item,
         LinkTypes::Moderation,
-        LinkTag::new(reason.into_bytes()),
+        LinkTag::new(bytes.bytes().to_vec()),
     )?;
     Ok(())
-}
-
-/// Moderator only: take every hide of an item back.
-#[hdk_extern]
-pub fn moderate_unhide(item: ActionHash) -> ExternResult<()> {
-    for link in get_links(
-        LinkQuery::try_new(Path::from(MODERATION_ANCHOR).path_entry_hash()?, LinkTypes::Moderation)?,
-        GetStrategy::default(),
-    )? {
-        if link.target.clone().into_action_hash().as_ref() == Some(&item) {
-            delete_link(link.create_link_hash, GetOptions::default())?;
-        }
-    }
-    Ok(())
-}
-
-fn catalogue_hidden(item: &ActionHash) -> ExternResult<bool> {
-    Ok(moderated()?.contains(item))
 }
