@@ -219,7 +219,7 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 60
     env:
-      OLD_VERSION: "0.9.6"
+      OLD_VERSION: "0.9.7"
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
