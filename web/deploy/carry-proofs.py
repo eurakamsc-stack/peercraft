@@ -12,7 +12,7 @@ Run it on the node, inside the container, while it is still on the OLD network:
     docker cp pc:/tmp/carry/. web/public/carry/
 Then put the printed root into dna.yaml (carried_reviews) and commit web/public/carry/<version>/.
 
-It reads through a gateway of its own on this container only (127.0.0.1), allowed two read
+It reads through a gateway of its own on this container only (127.0.0.1), allowed only read
 functions, and stops it when done. Nothing on the network is changed.
 
 The tree is the one in integrity carry.rs: leaf = blake2b-256("pc-review:" + the review's 39 hash
@@ -124,15 +124,31 @@ def main(version):
     dna = open(DNA_FILE).read().strip()
     env = dict(os.environ, HC_GW_ADMIN_WS_URL=f"ws://127.0.0.1:{ADMIN}", HC_GW_ALLOWED_APP_IDS=APP_ID,
                HC_GW_ADDRESS="127.0.0.1", HC_GW_PORT=str(PORT), HC_GW_ZOME_CALL_TIMEOUT_MS="120000",
-               HC_GW_ALLOWED_FNS_peercraft="marketplace/get_all_products,marketplace/get_reviews_for_product",
+               HC_GW_ALLOWED_FNS_peercraft="marketplace/get_all_products,marketplace/get_all_revisions_for_product,"
+                                                   "marketplace/get_orders_for_product,marketplace/is_order_delivered,"
+                                                   "marketplace/get_reviews_for_order",
                RUST_LOG="warn")
     gw = subprocess.Popen(["hc-http-gw"], env=env)
     try:
         time.sleep(3)
         products = targets(call(dna, "get_all_products", None))
-        reviews = set()
+        reviews, skipped = set(), 0
         for p in products:
-            reviews.update(targets(call(dna, "get_reviews_for_product", list(p))))
+            # Orders hang off the version that was bought, so every version of the listing.
+            versions = {bytes(r["signed_action"]["hashed"]["hash"]) for r in call(dna, "get_all_revisions_for_product", list(p)) or []}
+            versions.add(p)
+            for v in versions:
+                for o in targets(call(dna, "get_orders_for_product", list(v))):
+                    found = sorted(targets(call(dna, "get_reviews_for_order", list(o))))
+                    if not found:
+                        continue
+                    # Only orders the seller delivered or shipped: anyone could write reviews on
+                    # unpaid orders on the old network. One review per order.
+                    if not call(dna, "is_order_delivered", list(o)):
+                        skipped += len(found)
+                        continue
+                    reviews.add(found[0])
+                    skipped += len(found) - 1
     finally:
         gw.terminate()
     leaves = {leaf(r): r for r in reviews}
@@ -145,7 +161,7 @@ def main(version):
             json.dump({"proof": [b64(s) for s in proofs[l]]}, f)
     with open(os.path.join(folder, "root.json"), "w") as f:
         json.dump({"carried_reviews": b64(root), "reviews": len(leaves), "listings": len(products), "at": int(time.time())}, f)
-    print(f"{len(leaves)} reviews on {len(products)} listings. carried_reviews: {b64(root)}")
+    print(f"{len(leaves)} reviews on {len(products)} listings ({skipped} left out: order not delivered, or a second review). carried_reviews: {b64(root)}")
     print(f"files in {folder}")
 
 

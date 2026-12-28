@@ -2231,8 +2231,13 @@ async fn reviews_carried_from_an_earlier_network() {
     assert!(res.is_err());
 
     let first: ActionHash = alice_c.call(&alice, "carry_review", carried.clone()).await;
-    let again: ActionHash = alice_c.call(&alice, "carry_review", carried).await;
+    let again: ActionHash = alice_c.call(&alice, "carry_review", carried.clone()).await;
     assert_eq!(first, again, "carried once");
+    // The same old review can't go onto another listing as well.
+    let other: Record = alice_c.call(&alice, "create_product", product(new_shop.action_address().clone())).await;
+    let twice = CarriedReview { product_hash: other.action_address().clone(), ..carried.clone() };
+    let res: Result<ActionHash, _> = alice_c.call_fallible(&alice, "carry_review", twice).await;
+    assert!(err_text(res).contains("already carried"));
     await_consistency(&cells).await.unwrap();
     let shown: Vec<marketplace::carry::CarriedView> = bob_c.call(&bob, "get_carried_reviews", listing.clone()).await;
     assert_eq!((shown.len(), shown[0].review.rating, shown[0].review.comment.as_str()), (1, 4, "Nice planner"));

@@ -196,6 +196,29 @@ pub fn validate_create_carried_review(
     if !matches!(product_record.action().data, ActionData::Create(_)) {
         return invalid("Use the listing's first version");
     }
+    carried_once(&action, &carried)
+}
+
+/// An old review (and an old order) goes onto one listing only, once. Every carried review is on
+/// the seller's own chain, so every validator reads the same earlier ones.
+fn carried_once(action: &TypedAction<EntryCreationData>, carried: &CarriedReview) -> ExternResult<ValidateCallbackResult> {
+    let Some(prev) = action.prev_action().cloned() else {
+        return Ok(ValidateCallbackResult::Valid);
+    };
+    let def = ScopedEntryDefIndex::try_from(crate::UnitEntryTypes::CarriedReview)?;
+    for a in must_get_agent_activity(action.author().clone(), ChainFilter::new(prev))? {
+        let act = &a.action.hashed.content;
+        let same_type = matches!(act.data, ActionData::Create(_))
+            && matches!(act.entry_type(), Some(EntryType::App(d)) if d.zome_index == def.zome_index && d.entry_index == def.zome_type);
+        let Some(hash) = act.entry_hash().filter(|_| same_type) else { continue };
+        let Entry::App(bytes) = must_get_entry(hash.clone())?.content else { continue };
+        let Ok(earlier) = CarriedReview::try_from(bytes.into_sb()) else { continue };
+        if earlier.review.action_address() == carried.review.action_address()
+            || earlier.order.action_address() == carried.order.action_address()
+        {
+            return invalid("This review was already carried over");
+        }
+    }
     Ok(ValidateCallbackResult::Valid)
 }
 
