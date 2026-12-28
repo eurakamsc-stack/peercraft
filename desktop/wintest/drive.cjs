@@ -77,6 +77,9 @@ async function mainWindow(b, ms) {
     await sleep(2000);
     await p.getByLabel('Shop name', { exact: true }).fill(SHOP);
     await p.getByLabel('PayPal.me name').fill('wintestshop');
+    // From 0.9.7 a new shop must confirm the banned items list (older versions have no box).
+    const rules = p.getByRole('checkbox', { name: /I have read the banned items list/ });
+    if (await rules.count()) await rules.first().check();
     await p.getByRole('button', { name: 'Create shop' }).click();
     await p.getByText('✓ Saved').waitFor({ timeout: 120_000 });
     log('shop created');
@@ -92,6 +95,8 @@ async function mainWindow(b, ms) {
     log('listing published');
     // A setting kept on this computer (the app keeps its settings in the window's storage).
     await p.evaluate(() => localStorage.setItem('peercraft.wintest', 'kept'));
+    // The window writes its storage to disk a few seconds later; the test stops the app hard.
+    await sleep(20_000);
   }
   if (phase === 'check') {
     const kept = await p.evaluate(() => localStorage.getItem('peercraft.wintest'));
