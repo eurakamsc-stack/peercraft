@@ -23,7 +23,7 @@ th{font-weight:600;color:#555}.st{font-weight:600;border-radius:99px;padding:2px
 .ok{color:#167a3a}.no{color:#b91c1c}.kpis{display:flex;gap:26px;flex-wrap:wrap}.kpis b{font-size:24px;display:block}
 td button{padding:4px 8px;font-size:12px;margin:1px}dialog{width:min(640px,94vw);max-height:94vh;box-sizing:border-box;background:#1d1b19;color:#d9d4cd;border:1px solid #3b3631;border-radius:18px;padding:20px 22px}dialog::backdrop{background:rgba(0,0,0,.65)}dialog h2{margin:0}dialog iframe{width:100%;height:min(52vh,560px);border:0;border-radius:12px;background:#f3eee7;color-scheme:light}.chk{display:block;margin:10px 0 14px}.chk input{width:18px;height:18px;vertical-align:-3px;margin-right:6px}.acts{display:flex;justify-content:flex-end;gap:10px}.fshop{margin-top:8px;font-size:13px;line-height:1.7}.fshop select{font:inherit;padding:6px 8px;border-radius:8px;background:#262320;color:#d9d4cd;border:1px solid #3b3631;max-width:240px}
 nav{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 18px}nav button{border-radius:999px;padding:9px 16px}nav button.on{background:#141414;color:#fff;border-color:#141414}
-nav i{font-style:normal;background:#ff5b1f;color:#fff;border-radius:99px;font-size:12px;font-weight:700;padding:1px 7px;margin-left:7px}nav i:empty{display:none}
+nav i{font-style:normal;background:#ff5b1f;color:#fff;border-radius:99px;font-size:12px;font-weight:700;padding:1px 7px;margin-left:7px}nav i:empty{display:none}#lkind{margin:0 0 8px}#lkind i{font-style:normal;font-size:12px;font-weight:700;margin-left:7px;opacity:.85}#lkind i:empty{display:none}
 h2{font-size:18px;margin:24px 0 0}.state{border-radius:14px;padding:12px 16px;font-weight:600;background:#e3f6ea;color:#167a3a}.state.bad{background:#fde8e8;color:#b91c1c}
 .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin:14px 0 0}.tile{background:#fff;border:1px solid #e9e2d8;border-radius:16px;padding:16px 18px;text-align:left;cursor:pointer}
 .tile b{display:block;font-size:30px;line-height:1.1;margin:4px 0}.tile span{font-size:13px;color:#666}.card{overflow-x:auto}
@@ -41,6 +41,10 @@ nav button.on{background:#3a2419;color:#ff9a6e;border-color:#d9501f}.logo{color:
 .canceled,.wait{background:#33260f;color:#e8b860}.late{background:#341a1a;color:#f29b9b}.expired{background:#341a1a;color:#f29b9b}.rejected{background:#2b2825;color:#aaa39a}
 .bars{display:flex;align-items:flex-end;gap:3px;height:140px;margin-top:18px;border-bottom:1px solid #3b3631}.bars i{flex:1;max-width:60px;background:#d9501f;border-radius:3px 3px 0 0;min-height:0}.bax{display:flex;justify-content:space-between;font-size:12px;color:#9b948b;padding-top:6px}
 .gchild{border:2px solid #b91c1c!important}.gchild h2{margin-top:0;color:#f29b9b}.gchild ol{line-height:1.7}
+.lead{background:#1d1b19;border:1px solid #302c28;border-radius:16px;padding:14px 16px;margin:12px 0}.lead .h{display:flex;gap:10px;flex-wrap:wrap;align-items:center;font-size:14px}.lead .h b{font-size:15px}
+.lead .sum{margin:8px 0;font-size:15px}.lead details{font-size:13px;color:#9b948b;margin:6px 0}.lead details p{white-space:pre-wrap;overflow-wrap:anywhere;margin:6px 0}
+.lead textarea{width:100%;box-sizing:border-box;min-height:84px;font:inherit;font-size:14px;background:#262320;color:#d9d4cd;border:1px solid #3b3631;border-radius:10px;padding:9px 12px}
+.lead .b{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.stars{color:#e8b860;letter-spacing:1px}.lbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.lbar select{font:inherit;padding:8px 10px;border-radius:10px;background:#262320;color:#d9d4cd;border:1px solid #3b3631}.lbar input{flex:1;min-width:220px}
 .vcols{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:0 14px}.vcols h2{margin:0 0 6px}.vcols td:last-child{text-align:right;font-weight:600}
 </style></head><body><main>
 <div class="top"><span class="logo">peer<b>craft</b></span><span class="tag">Yönetim</span></div>
@@ -54,7 +58,7 @@ nav button.on{background:#3a2419;color:#ff9a6e;border-color:#d9501f}.logo{color:
   <p class="muted small">Bu bilgisayar şifreni hatırlar, bir dahaki sefere tekrar yazman gerekmez. Bu sayfa sadece senin için; başka kimseyle paylaşma.</p>
 </div>
 <div id="out" hidden>
-<nav id="nav"><button data-p="home">Genel bakış</button><button data-p="shops">Dükkânlar</button><button data-p="founders">Kurucu satıcılar<i id="nf"></i></button><button data-p="ideas">İstekler<i id="ni"></i></button><button data-p="visits">Ziyaretçiler</button><button data-p="downloads">İndirmeler</button><button data-p="plans">Üyelik ve taşıma<i id="nm"></i></button><button data-p="guard">Güvenlik<i id="ng"></i></button></nav>
+<nav id="nav"><button data-p="home">Genel bakış</button><button data-p="shops">Dükkânlar</button><button data-p="founders">Kurucu satıcılar<i id="nf"></i></button><button data-p="ideas">İstekler<i id="ni"></i></button><button data-p="leads">Marketing Automation<i id="nl"></i></button><button data-p="visits">Ziyaretçiler</button><button data-p="downloads">İndirmeler</button><button data-p="plans">Üyelik ve taşıma<i id="nm"></i></button><button data-p="guard">Güvenlik<i id="ng"></i></button></nav>
 <section id="p-home">
   <div class="state" id="state"></div>
   <div class="tiles" id="tiles"></div>
@@ -103,6 +107,16 @@ nav button.on{background:#3a2419;color:#ff9a6e;border-color:#d9501f}.logo{color:
   <div class="card"><table><thead><tr><th>İstek</th><th>Kimden</th><th>Tarih</th><th>Durum</th><th></th></tr></thead><tbody id="irows"></tbody></table>
   <p class="muted" style="font-size:13px"><a href="/ideas/" target="_blank">peer-craft.com/ideas</a> sayfasından gelenler. Sitede görünmezler.</p></div>
 </section>
+<section id="p-leads" hidden>
+  <div class="lbar" id="lkind"><button class="p" data-k="seller">Satıcı adayları<i id="nls"></i></button><button data-k="buyer">Alıcı adayları<i id="nlb"></i></button></div>
+  <p class="muted small" id="lexp"></p>
+  <div class="card" id="lsetup"></div>
+  <div class="card kpis" id="lk"></div>
+  <div class="card lbar"><button class="p" id="lrun">Şimdi ara</button>
+    <select id="lf"><option value="new">Yeni adaylar</option><option value="sent">Gönderilenler</option><option value="answered">Cevap verenler</option><option value="shop">Dükkân açanlar</option><option value="skip">Geçilenler</option><option value="">Hepsi</option></select>
+    <input id="ladd" placeholder="Threads bağlantısı yapıştır, elle ekle"><button id="laddb">Ekle</button></div>
+  <div id="lrows"></div>
+</section>
 <section id="p-visits" hidden>
   <div class="card"><div class="kpis" id="vk"></div>
   <div class="bars" id="vbars" role="img"></div><div class="bax" id="vax"></div></div>
@@ -150,7 +164,7 @@ function show(j) {
     <td>${r.status === 'free' ? `<button data-a="unfree" data-s="${esc(r.id)}">Ücretsizi kaldır</button>` : `<button data-a="free" data-s="${esc(r.id)}">Ücretsiz yap</button>`}
     <button data-a="extend" data-n="30" data-s="${esc(r.id)}">+30 gün</button><button data-a="extend" data-n="365" data-s="${esc(r.id)}">+1 yıl</button></td></tr>`).join('') || '<tr><td colspan="6" class="muted">Henüz mağaza yok.</td></tr>';
 }
-async function load() { try { const [a, f, m, l, o, v] = await Promise.all([api(), fapi(), mapi(), get('downloads'), get('overview'), get('visits').catch(() => null)]); iapi().then(ishow).catch(() => {}); gapi().then(gshow).catch(() => {}); show(a); fshow(f); mshow(m); dshow(l); vshow(v); home(o, l, v); } catch (e) { $('#err').textContent = e.message === 'wrong key' ? 'Şifre yanlış' : e.message; $('#login').hidden = false; } }
+async function load() { try { const [a, f, m, l, o, v] = await Promise.all([api(), fapi(), mapi(), get('downloads'), get('overview'), get('visits').catch(() => null)]); iapi().then(ishow).catch(() => {}); lapi().then(lshow).catch(() => {}); gapi().then(gshow).catch(() => {}); show(a); fshow(f); mshow(m); dshow(l); vshow(v); home(o, l, v); } catch (e) { $('#err').textContent = e.message === 'wrong key' ? 'Şifre yanlış' : e.message; $('#login').hidden = false; } }
 $('#go').onclick = () => { key = $('#key').value.trim(); localStorage.setItem('pc-owner', key); load(); };
 $('#key').onkeydown = e => { if (e.key === 'Enter') $('#go').click(); };
 $('#rows').onclick = async e => {
@@ -357,11 +371,71 @@ async function get(what) {
   if (!r.ok) throw new Error(j.error || r.status);
   return j;
 }
-const waiting = {founders: 0, shops: 0, plans: 0, ideas: 0, guard: 0, child: 0};
+
+// Satıcı adayları (web/src/leads.js)
+const LS = {new: ['Yeni', 'new'], sent: ['Gönderildi', 'trial'], answered: ['Cevap verdi', 'accepted'], shop: ['Dükkân açtı', 'free'], skip: ['Geçildi', 'rejected']};
+const LK = {seller: 'Satacak yer arayan üreticileri her gün kendiliğinden bulur, Türkçe özetini ve İngilizce cevabını yazar. Gönderme düğmesine sen basarsın.', buyer: 'El yapımı, vintage veya dijital bir şey arayan kişileri bulur. Sadece peer-craft.com\'da gerçekten satılan bir ürüne uyuyorsa listeye koyar ve o ürünü gösterir. Cevapta ürün bağlantısı yoktur, istersen "Ürün bağlantısını ekle" ile sen eklersin.'};
+let lkind = 'seller';
+const LANG = l => { try { return l ? new Intl.DisplayNames(['tr'], {type: 'language'}).of(l) : ''; } catch { return l; } };
+let leads = null;
+async function lapi(body) {
+  const r = await fetch('/api/owner/leads', {method: body ? 'POST' : 'GET', headers: {authorization: 'Bearer ' + key, 'content-type': 'application/json'}, body: body ? JSON.stringify(body) : undefined});
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) { const m = {'daily limit': `Bugünlük sınır doldu (${j.limit} cevap). Hesabın spam sayılmaması için yarın devam et.`, 'same text': 'Bu metni daha önce gönderdin. Biraz değiştir, aynı metin tekrar tekrar gitmesin.', 'already sent': 'Bu kişiye zaten cevap gitti.', 'threads not connected': 'Threads henüz bağlı değil.', 'bad link': 'Bu bir Threads paylaşım bağlantısı değil.', 'no text': 'Paylaşımın yazısı okunamadı.', threads: 'Threads cevabı kabul etmedi: ' + (j.detail || '')}; throw new Error(m[j.error] || j.error || r.status); }
+  return j;
+}
+function lshow(j) {
+  leads = j; const s = j.setup || {}, all = j.counts || {}, c = all[lkind] || {};
+  const ns = all.seller?.new || 0, nb = all.buyer?.new || 0;
+  waiting.leads = ns + nb; todo(); $('#nls').textContent = ns || ''; $('#nlb').textContent = nb || '';
+  $('#lexp').textContent = LK[lkind];
+  for (const b of $('#lkind').children) b.className = b.dataset.k === lkind ? 'p' : '';
+  const run = s.lastRun ? `Son arama: ${new Date(s.lastRun.at).toLocaleString('tr-TR', {dateStyle: 'medium', timeStyle: 'short'})}, ${s.lastRun.found} yeni paylaşım, ${s.lastRun.kept} aday${s.lastRun.error ? ` · <span class="no">Hata: ${esc(s.lastRun.error)}</span>` : ''}` : 'Henüz arama yapılmadı.';
+  $('#lsetup').innerHTML = s.threads
+    ? `<span class="ok">✓ Threads bağlı.</span> Her gün saat ${esc((s.hours || []).join(':00 ve '))}:00'da (Toronto) kendiliğinden arar. ${run}<br><span class="muted small">Bugün gönderilen: ${esc(s.sentToday)} / ${esc(s.sendCap)}. Cevaplar İngilizce yazılır, Threads okuyana kendi dilinde çevirir. Aranan sözler: ${esc((lkind === 'buyer' ? s.buyerQueries || [] : s.queries || []).join(' · '))}</span>`
+    : `<span class="no">✗ Threads henüz bağlı değil.</span> Bağlanınca her gün kendiliğinden arar ve buraya aday koyar. O zamana kadar bulduğun bir paylaşımın bağlantısını aşağıya yapıştırırsan cevabını yine yazar. <span class="muted small">Kurulum adımları Claude'da.</span>`;
+  $('#lrun').hidden = !s.threads;
+  $('#lk').innerHTML = [['Yeni aday', c.new || 0], ['Gönderilen', c.sent || 0], ['Cevap veren', c.answered || 0], ['Dükkân açan', c.shop || 0]].map(([k, v]) => `<div><b>${esc(v)}</b><span class="muted">${esc(k)}</span></div>`).join('');
+  lrows();
+}
+function lrows() {
+  const f = $('#lf').value, list = leads.list.filter(r => (r.kind || 'seller') === lkind && (!f || r.status === f));
+  const item = r => { let m; try { m = JSON.parse(r.match || 'null'); } catch {} return m && m.url ? m : null; };
+  $('#lrows').innerHTML = list.map(r => `<div class="lead" data-i="${esc(r.id)}">
+    <div class="h"><b>@${esc(r.username)}</b><span class="stars">${'★'.repeat(r.stars)}${'☆'.repeat(3 - r.stars)}</span><span class="muted">${esc(LANG(r.lang))}${r.product ? ' · ' + esc(r.product) : ''} · ${d(r.at)}</span><span class="st ${LS[r.status]?.[1] || ''}">${esc(LS[r.status]?.[0] || r.status)}</span><a href="${esc(r.permalink)}" target="_blank" rel="noopener">Paylaşımı aç ↗</a></div>
+    <div class="sum">${esc(r.summary)}</div>
+    ${item(r) ? `<div class="small">Uyan ürün: <a href="${esc(item(r).url)}" target="_blank" rel="noopener">${esc(item(r).title)}</a> <span class="muted">· ${esc(item(r).shop || '')} · ${esc(item(r).price || '')}</span> ${r.replied ? '' : `<button data-l="link" data-u="${esc(item(r).url)}">Ürün bağlantısını ekle</button>`}</div>` : ''}
+    <details><summary>Kişinin yazdığı</summary><p>${esc(r.text)}</p></details>
+    <textarea data-t>${esc(r.draft)}</textarea>
+    <div class="b">${r.replied ? '<span class="ok">✓ Threads\'te cevap gitti</span>' : r.api && leads.setup.threads ? '<button class="p" data-l="send">Threads\'te gönder</button>' : ''}${r.replied ? '' : '<button data-l="copy">Kopyala ve paylaşımı aç</button>'}
+    ${Object.keys(LS).filter(k => k !== r.status && k !== 'new').map(k => `<button data-l="${k}">${LS[k][0]}</button>`).join('')}</div></div>`).join('') || '<p class="muted">Bu listede aday yok.</p>';
+}
+$('#lf').onchange = lrows;
+$('#lkind').onclick = e => { const b = e.target.closest('button[data-k]'); if (!b) return; lkind = b.dataset.k; if (leads) lshow(leads); };
+$('#lrun').onclick = async e => { e.target.disabled = true; e.target.textContent = 'Arıyor…'; try { lshow(await lapi({run: true})); } catch (x) { alert(x.message); } e.target.disabled = false; e.target.textContent = 'Şimdi ara'; };
+$('#laddb').onclick = async e => { const u = $('#ladd').value.trim(); if (!u) return; e.target.disabled = true; try { lshow(await lapi({add: u, kind: lkind})); $('#ladd').value = ''; $('#lf').value = 'new'; lrows(); } catch (x) { alert(x.message); } e.target.disabled = false; };
+$('#lrows').addEventListener('change', async e => { const t = e.target.closest('textarea'); if (!t) return; const id = t.closest('.lead').dataset.i; try { await lapi({id, draft: t.value}); const r = leads.list.find(x => x.id === id); if (r) r.draft = t.value; } catch {} });
+$('#lrows').onclick = async e => {
+  const b = e.target.closest('button[data-l]'); if (!b) return;
+  const card = b.closest('.lead'), id = card.dataset.i, text = card.querySelector('textarea').value.trim(), r = leads.list.find(x => x.id === id);
+  if (b.dataset.l === 'link') {
+    const t = card.querySelector('textarea'); if (!t.value.includes(b.dataset.u)) t.value = t.value.trim() + ' ' + b.dataset.u;
+    t.dispatchEvent(new Event('change', {bubbles: true})); return;
+  }
+  if (b.dataset.l === 'copy') {
+    try { await navigator.clipboard.writeText(text); } catch {}
+    window.open(r.permalink, '_blank', 'noopener');
+    b.textContent = 'Kopyalandı. Gönderince "Gönderildi"ye bas.'; return;
+  }
+  if (b.dataset.l === 'send' && !confirm('Bu cevap PeerCraft\'ın Threads hesabından @' + r.username + ' kişisine herkese açık olarak gidecek:\n\n' + text)) return;
+  b.disabled = true; if (b.dataset.l === 'send') b.textContent = 'Gönderiliyor…';
+  try { lshow(await lapi(b.dataset.l === 'send' ? {id, send: true, text} : {id, status: b.dataset.l})); } catch (x) { alert(x.message); b.disabled = false; b.textContent = 'Threads\'te gönder'; }
+};
+const waiting = {founders: 0, shops: 0, plans: 0, ideas: 0, guard: 0, child: 0, leads: 0};
 function todo() {
-  $('#nf').textContent = waiting.founders || ''; $('#nm').textContent = waiting.plans || ''; $('#ni').textContent = waiting.ideas || ''; $('#ng').textContent = waiting.guard || '';
+  $('#nf').textContent = waiting.founders || ''; $('#nm').textContent = waiting.plans || ''; $('#ni').textContent = waiting.ideas || ''; $('#nl').textContent = waiting.leads || ''; $('#ng').textContent = waiting.guard || '';
   const row = (n, t, p) => n ? `<div class="todo"><span><b>${n}</b> ${t}</span><button class="p" data-p="${p}">Aç</button></div>` : '';
-  $('#todo').innerHTML = row(waiting.founders, 'kurucu satıcı başvurusu', 'founders') + row(waiting.shops, 'kurucu satıcı dükkânını açmış olabilir, listeden seç', 'founders') + row(waiting.plans, 'dükkân taşıma isteği', 'plans') + row(waiting.ideas, 'yeni kullanıcı isteği', 'ideas') + row(waiting.child, 'ACİL: çocuk istismarı şüphesi', 'guard') + row(waiting.guard - waiting.child, 'güvenlik kontrolü bekleyen ilan, dükkân veya şikâyet', 'guard') || '<span class="muted">Bekleyen bir şey yok.</span>';
+  $('#todo').innerHTML = row(waiting.founders, 'kurucu satıcı başvurusu', 'founders') + row(waiting.shops, 'kurucu satıcı dükkânını açmış olabilir, listeden seç', 'founders') + row(waiting.plans, 'dükkân taşıma isteği', 'plans') + row(waiting.ideas, 'yeni kullanıcı isteği', 'ideas') + row(waiting.leads, 'yeni satıcı veya alıcı adayı, cevabı hazır', 'leads') + row(waiting.child, 'ACİL: çocuk istismarı şüphesi', 'guard') + row(waiting.guard - waiting.child, 'güvenlik kontrolü bekleyen ilan, dükkân veya şikâyet', 'guard') || '<span class="muted">Bekleyen bir şey yok.</span>';
 }
 function home(o, l, v) {
   $('#state').className = 'state' + (o.up ? '' : ' bad');
