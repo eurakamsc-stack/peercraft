@@ -7,6 +7,7 @@
 //  /download    sends the visitor to the installer for their computer from the
 //               latest public GitHub release (falls back to the releases page).
 import { orderLimit, forgetOrderCounts } from "./orderlimit.js";
+import { photoHeaders, photoType } from "./imagetype.js";
 import { askSend, askAnswered, askPreflight } from "./ask.js";
 import { reviewSend, reviewPreflight } from "./review.js";
 import { giftBuy, giftCheck, giftList, giftPreflight, giftSession, releaseHeld } from "./giftcard.js";
@@ -16,7 +17,7 @@ import { freshPreflight, overlayFromList, saveFresh, withFresh } from "./fresh.j
 import { linkImage, linkPreflight, readLink, readShop } from "./link.js";
 import { attrsPreflight, saveAttrs, getAttrs, attrsIndex } from "./attrs.js";
 import { itemSalePreflight, itemSales, saveItemSale } from "./itemsale.js";
-import { getOrderFile, saveOrderFile } from "./orderfile.js";
+import { getOrderFile, keepOrderFiles, saveOrderFile } from "./orderfile.js";
 import { movePreflight, movedMap, ownerMoves, shopCarried, shopCarry, shopKey, shopMove, shopMoved } from "./shopmove.js";
 import { fx } from "./fx.js";
 import { aiListing, aiPreflight, aiStatus } from "./ai.js";
@@ -68,10 +69,10 @@ async function relayImage(url) {
   try { u = new URL(url.searchParams.get("u") || ""); } catch { return new Response("Bad url", { status: 400 }); }
   if (u.protocol !== "https:" || !IMG_HOSTS.some(r => r.test(u.hostname))) return new Response("Host not allowed", { status: 403 });
   const res = await fetch(u.toString(), { cf: { cacheTtl: 86400 }, redirect: "follow" });
-  const type = res.headers.get("content-type") || "";
+  const type = photoType(res.headers.get("content-type"));
   const len = Number(res.headers.get("content-length") || 0);
-  if (!res.ok || !type.startsWith("image/") || len > 10 * 1024 * 1024) return new Response("Not an image", { status: 415 });
-  return new Response(res.body, { headers: { "content-type": type, "access-control-allow-origin": "*", "cache-control": "public, max-age=86400" } });
+  if (!res.ok || !type || len > 10 * 1024 * 1024) { await res.body?.cancel(); return new Response("Not an image", { status: 415 }); }
+  return new Response(res.body, { headers: { ...photoHeaders(type), "access-control-allow-origin": "*", "cache-control": "public, max-age=86400" } });
 }
 // Public shop data (same for every visitor) is kept at Cloudflare's edge so pages open
 // at once: the node takes several seconds to build the product list. A copy older than
@@ -236,9 +237,10 @@ async function shownCall(env, fn, input) {
 }
 // After a web order: confirmation to the buyer, note to the seller (see mail.js).
 async function afterOrder(env, url, target, lang) {
-  if (!env.RESEND_API_KEY) return;
   const raw = url.searchParams.get("payload") || "";
   const input = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(raw.replace(/-/g, "+").replace(/_/g, "/")), c => c.charCodeAt(0))));
+  await keepOrderFiles(env, input).catch(() => {});
+  if (!env.RESEND_API_KEY) return;
   const bytes = new TextEncoder().encode(JSON.stringify(input.product_id));
   const payload = btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_");
   const pr = await fetch(new URL(target.pathname.replace(/web_place_order$/, "web_get_product") + "?payload=" + encodeURIComponent(payload), env.NODE_ORIGIN));
@@ -397,7 +399,7 @@ async function route(request, env, ctx, url) {
     }
     if (url.pathname === "/api/shop/key" && request.method === "POST") return shopKey(env, request, id => storeExists(env, id));
     if (url.pathname === "/api/shop/move" && request.method === "POST") return shopMove(env, request, id => storeExists(env, id));
-    if (url.pathname === "/api/orderfile" && request.method === "POST") return saveOrderFile(env, request);
+    if (url.pathname === "/api/orderfile" && request.method === "POST") return saveOrderFile(env, request, id => shownCall(env, "web_get_product", id));
     if (url.pathname.startsWith("/api/orderfile/") && request.method === "GET") return getOrderFile(env, url.pathname.slice(15));
     if (url.pathname === "/api/itemsale" && request.method === "OPTIONS") return itemSalePreflight();
     if (url.pathname === "/api/itemsale" && request.method === "POST") return saveItemSale(env, request, (st, sec) => owns(env, st, sec, id => storeExists(env, id)));
@@ -430,7 +432,7 @@ async function route(request, env, ctx, url) {
     if (url.pathname === "/api/ask" && request.method === "POST") return askSend(env, request, ctx, id => storeExists(env, id));
     if (url.pathname === "/api/ask/answered" && request.method === "POST") return askAnswered(env, request, th => nodeCall(env, "web_notes", { id: th, kind: "web-reply" }), id => storeExists(env, id));
     if (url.pathname.startsWith("/api/notify/") && request.method === "OPTIONS") return mailPreflight();
-    if (url.pathname === "/api/notify/start" && request.method === "POST") return notifyStart(env, request, id => storeExists(env, id), url.origin);
+    if (url.pathname === "/api/notify/start" && request.method === "POST") return notifyStart(env, request, id => storeExists(env, id), url.origin, (st, sec) => owns(env, st, sec, id => storeExists(env, id)));
     if (url.pathname === "/api/notify/confirm" && request.method === "GET") return notifyConfirm(env, url);
     if (url.pathname === "/api/notify/stop" && request.method === "GET") return notifyStop(env, url);
     if (url.pathname.startsWith("/api/notify/") && request.method === "GET") return notifyInfo(env, decodeURIComponent(url.pathname.slice(12)));

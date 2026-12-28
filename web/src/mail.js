@@ -68,12 +68,14 @@ export async function notifyInfo(env, id) {
   return json({ enabled: on(env), email: rec ? mask(rec.email) : "" });
 }
 
-// POST /api/notify/start {store, email, lang}: sends the confirmation e-mail.
-export async function notifyStart(env, request, ensureStore, origin) {
+// POST /api/notify/start {store, secret, email, lang}: sends the confirmation e-mail.
+// Only the shop's own app may do this: it proves the shop with its secret (owns, shoplook.js).
+export async function notifyStart(env, request, ensureStore, origin, owns) {
   if (!on(env)) return json({ error: "off" }, 503);
   let b; try { b = await request.json(); } catch { return json({ error: "bad request" }, 400); }
   const { store, email, lang = "en" } = b || {};
   if (!ID.test(store || "") || !EMAIL.test(email || "")) return json({ error: "bad request" }, 400);
+  if (!owns || !(await owns(store, b.secret))) return json({ error: "not your shop" }, 403);
   const limitKey = "notifylim:" + store;
   if (await env.MEMBERS.get(limitKey)) return json({ error: "wait" }, 429);
   const st = await ensureStore(store);
