@@ -44,18 +44,84 @@ export const guardMode = env => (started ? setMode(env) : 0);
 const aiOn = env => env.GUARD_AI === "1" && !!env.AI;
 
 let memo = null, memoAt = 0;
+// The whole state is one KV value, and the 5-minute check works on its own copy for a while. So
+// the owner's decisions and visitors' reports are also written to a small journal in D1 (binding
+// VISITS, strongly consistent): they are laid over the state each time it is read fresh and just
+// before the check saves, and can no longer be lost to an older copy. A second copy of the state
+// goes to D1 too, for the days KV's free writes run out.
+const DDL = ["CREATE TABLE IF NOT EXISTS guard_ops (at INTEGER, bag TEXT, id TEXT, rec TEXT)",
+  "CREATE INDEX IF NOT EXISTS guard_ops_at ON guard_ops (at)",
+  "CREATE TABLE IF NOT EXISTS guard_state (k TEXT PRIMARY KEY, saved INTEGER, v TEXT)"];
+let dbMade = false;
+async function db(env) {
+  if (!env.VISITS) return null;
+  if (!dbMade) { await env.VISITS.batch(DDL.map(q => env.VISITS.prepare(q))); dbMade = true; }
+  return env.VISITS;
+}
+/** Keeps one decision: bag "items" | "shops" (the whole record) or "report" (a report). */
+async function journal(env, bag, id, rec) {
+  const d = await db(env).catch(() => null);
+  if (d) await d.prepare("INSERT INTO guard_ops (at, bag, id, rec) VALUES (?1, ?2, ?3, ?4)").bind(Date.now(), bag, id, JSON.stringify(rec)).run().catch(() => {});
+}
+const JOURNAL_MS = 2 * 86_400_000;
+/** Lays the journal over g. An owner's or a report's record wins unless the listing changed after
+ *  it (then the check's newer look stands), but a hide (block, or a child suspicion) always wins. */
+export function replay(g, ops) {
+  for (const o of ops) {
+    let rec;
+    try { rec = JSON.parse(o.rec); } catch { continue; }
+    if (o.bag === "report") {
+      const i = g.reports.findIndex(r => r.rid === rec.rid);
+      if (i >= 0) g.reports[i] = { ...g.reports[i], ...rec }; else g.reports = [rec, ...g.reports];
+      continue;
+    }
+    const bag = o.bag === "shops" ? g.shops : o.bag === "items" ? g.items : null;
+    if (!bag) continue;
+    const cur = bag[o.id];
+    const hide = rec.s === "block" || (rec.child && rec.s === "wait");
+    const same = !cur || (cur.fp2 || cur.fp || "") === (rec.fp2 || rec.fp || "");
+    const newer = !cur || (cur.at || 0) <= (rec.at || 0) || cur.by === "owner" || cur.by === "report";
+    if (hide && cur && cur.s === "block" && rec.s !== "block") continue;
+    if (hide || (same && newer) || !cur) bag[o.id] = rec;
+  }
+  g.reports.sort((a, b) => b.at - a.at);
+  return g;
+}
+async function ops(env, since) {
+  const d = await db(env).catch(() => null);
+  if (!d) return [];
+  const r = await d.prepare("SELECT at, bag, id, rec FROM guard_ops WHERE at >= ?1 ORDER BY at").bind(since).all().catch(() => null);
+  return (r && r.results) || [];
+}
 export async function loadGuard(env, fresh = false) {
   if (!env.MEMBERS) return { items: {}, shops: {}, reports: [] };
   if (!fresh && memo && Date.now() - memoAt < 15_000) return memo;
-  const v = await env.MEMBERS.get(KEY, { type: "json" }).catch(() => null);
+  let v = await env.MEMBERS.get(KEY, { type: "json" }).catch(() => null);
+  if (fresh) {
+    const d = await db(env).catch(() => null);
+    const row = d ? await d.prepare("SELECT saved, v FROM guard_state WHERE k = 'guard'").first().catch(() => null) : null;
+    if (row && (!v || (v.saved || 0) < row.saved)) { try { v = JSON.parse(row.v); } catch {} }
+  }
   memo = { items: {}, shops: {}, reports: [], ...(v || {}) };
+  if (fresh) replay(memo, await ops(env, Date.now() - JOURNAL_MS));
   started = !!memo.started;
   memoAt = Date.now();
   return memo;
 }
-async function saveGuard(env, g) {
-  await env.MEMBERS.put(KEY, JSON.stringify(g));
+async function saveGuard(env, g, since = 0) {
+  // The check took a while: decisions made meanwhile are laid over its copy first.
+  if (since) replay(g, await ops(env, since - 1000));
+  g.saved = Date.now();
+  const body = JSON.stringify(g);
+  const kv = await env.MEMBERS.put(KEY, body).then(() => true, () => false);
+  const d = await db(env).catch(() => null);
+  if (d) await d.prepare("INSERT INTO guard_state (k, saved, v) VALUES ('guard', ?1, ?2) ON CONFLICT(k) DO UPDATE SET saved = ?1, v = ?2").bind(g.saved, body).run().catch(() => {});
+  if (!kv && !d) throw new Error("guard state not saved");
   memo = g; memoAt = Date.now();
+}
+async function pruneJournal(env) {
+  const d = await db(env).catch(() => null);
+  if (d) await d.prepare("DELETE FROM guard_ops WHERE at < ?1").bind(Date.now() - JOURNAL_MS).run().catch(() => {});
 }
 
 // ---- fingerprints -----------------------------------------------------------------------------
@@ -234,9 +300,20 @@ async function aiLook(env, text, image) {
  *  `photos` are async getters; photos already checked (same hash) and unchanged text are not sent
  *  to the AI again. When the run is out of AI checks, it stops with { incomplete: true } and what
  *  it has seen so far, so a listing with many photos is finished over several runs. */
+// The AI reads about 3,000 characters at a time. A longer text is sent in parts: the first with the
+// first photo, the others alone. Past PIECES parts the middle is left to the word list (which reads
+// everything) and the AI reads the start and the end, where sellers put what they mean.
+const PIECE = 2800, PIECES = 4;
+export function pieces(told) {
+  const t = String(told || "");
+  if (t.length <= PIECE) return [t];
+  const all = [];
+  for (let i = 0; i < t.length; i += PIECE - 200) all.push(t.slice(i, i + PIECE));
+  return all.length <= PIECES ? all : [...all.slice(0, PIECES - 1), t.slice(-PIECE)];
+}
 async function inspect(env, text, photos, oldPh, budget, textNew, facts = "") {
   const words = new Set(wordCheck(text).map(h => h.topic));
-  const told = facts ? `${facts}\n${text}` : text;
+  const parts = pieces(facts ? `${facts}\n${text}` : text);
   const aiWhy = new Set();
   const out = (extra) => ({ why: [...new Set([...words, ...aiWhy])], aiWhy: [...aiWhy].filter(t => !words.has(t)), ...extra });
   if (!aiOn(env)) return out({ ai: "skip", ph: oldPh || [], all: false });
@@ -249,17 +326,20 @@ async function inspect(env, text, photos, oldPh, budget, textNew, facts = "") {
     if ((oldPh || []).includes(h)) { ph.push(h); continue; }
     if (budget.n <= 0) return out({ incomplete: true, ai, ph: [...new Set([...(oldPh || []), ...ph])] });
     budget.n--;
-    const r = await aiLook(env, textDone ? "" : told, img);
+    const r = await aiLook(env, textDone ? "" : parts[0], img);
     if (!r) { ai = "fail"; continue; }
     ph.push(h);
-    textDone = true;
+    if (!textDone) { textDone = true; parts.shift(); }
     r.bad.forEach(t => aiWhy.add(t));
   }
-  if (!textDone) {
-    if (budget.n <= 0) return out({ incomplete: true, ai, ph });
-    budget.n--;
-    const r = await aiLook(env, told, "");
-    if (!r) ai = "fail"; else r.bad.forEach(t => aiWhy.add(t));
+  if (textNew) {
+    if (!textDone && !parts.length) parts.push("");
+    for (const part of parts) {
+      if (budget.n <= 0) return out({ incomplete: true, ai, ph });
+      budget.n--;
+      const r = await aiLook(env, part, "");
+      if (!r) ai = "fail"; else r.bad.forEach(t => aiWhy.add(t));
+    }
   }
   return out({ ai, ph, all: ai === "ok" });
 }
@@ -283,6 +363,7 @@ export async function guardScan(env, node) {
   const g = await loadGuard(env, true);
   started = true;
   const now = Date.now();
+  if (new Date(now).getUTCMinutes() < 5) await pruneJournal(env);
   let changed = false;
   const fresh = [];   // newly waiting, for the e-mail
   // The kept list carries each shop's logo only once (on its first listing): use that copy.
@@ -303,8 +384,17 @@ export async function guardScan(env, node) {
       if (!rec) return { s: "check", by: "auto", ph: res.ph, todo: true, at: now, ...extra.fields, fp: "", fp2: "" };
       return { ...rec, ph: res.ph, todo: true };
     }
+    // A visitor's child-abuse report waits for the owner, whatever the seller changes meanwhile.
+    if (rec && rec.s === "wait" && rec.child && rec.by === "report") return rec;
     // The AI did not answer: what was already up stays up and is tried again later.
-    if (res.ai === "fail" && rec && rec.s === "ok" && (rec.by === "legacy" || rec.by === "owner") && !wordCheck(extra.text).length) return { ...rec, todo: true };
+    if (res.ai === "fail" && rec && rec.s === "ok" && (rec.by === "legacy" || rec.by === "owner" || extra.recheck) && !wordCheck(extra.text).length) return { ...rec, todo: true };
+    // New or changed and the AI is not answering (down, or today's free allowance used up), with
+    // nothing found by the word list: stays off the site and is tried again every run; only after
+    // 6 hours of this does it go on the owner's list.
+    if (res.ai === "fail" && !res.why.length && (!rec || rec.s !== "wait")) {
+      const since = (rec && rec.failAt) || extra.failAt || now;
+      if (now - since < 6 * 3_600_000) return { ...(rec || {}), s: "check", by: "auto", failAt: since, ph: res.ph, todo: true, at: now, ...extra.fields, fp: "", fp2: "" };
+    }
     // Waiting, and nothing new since (same words, same photos): it keeps waiting for the owner.
     const phChanged = (res.ph || []).some(h => !(rec?.ph || []).includes(h)) || (rec?.ph || []).some(h => !(res.ph || []).includes(h));
     if (rec && rec.s === "wait" && extra.recheck && !phChanged) return rec.todo ? { ...rec, todo: false } : rec;
@@ -317,7 +407,7 @@ export async function guardScan(env, node) {
     // The owner already said yes to these same words: only something new (a photo) brings it back.
     if (wasOwnerOk && extra.sameText && !why.some(t => !(rec.why || []).includes(t)) && res.ai !== "fail") s = "ok";
     if (rec && rec.s === "block") s = "block";
-    const next = { ...(rec || {}), ...extra.fields, s, why, look, aiOnly: why.length > 0 && why.every(t => (res.aiWhy || []).includes(t)), ai: res.ai, ph: res.ph, pall: !!res.all, at: now, todo: !res.all,
+    const next = { ...(rec || {}), ...extra.fields, failAt: 0, s, why, look, aiOnly: why.length > 0 && why.every(t => (res.aiWhy || []).includes(t)), ai: res.ai, ph: res.ph, pall: !!res.all, at: now, todo: !res.all,
       by: s === "ok" && wasOwnerOk ? "owner" : "auto", child: why.includes("child") && !look };
     if (s === "wait" && (!rec || rec.s !== "wait")) { next.mailed = false; fresh.push({ kind, id: extra.id, rec: next }); }
     return next;
@@ -360,7 +450,7 @@ export async function guardScan(env, node) {
     const textNew = !rec || !same || !rec.fp2 || rec.by === "legacy" || rec.ai === "fail" || rec.s === "check";
     const res = await inspect(env, itemText(p), photos, rec?.ph, budget, textNew,
       [p.price_fiat ? `Price: ${p.price_fiat} ${(p.store && p.store.currency) || "USD"}` : "", p.category ? `Category: ${p.category}` : ""].filter(Boolean).join("\n"));
-    const next = decide(rec && rec.s !== "check" ? rec : null, res, "item", { id: p.id, text: itemText(p), sameText: same,
+    const next = decide(rec && rec.s !== "check" ? rec : null, res, "item", { id: p.id, failAt: rec && rec.failAt, text: itemText(p), sameText: same,
       // Nothing edited since the record was made: only the check is new (old photos, all the text).
       recheck: same && rec.u === p.updated_at,
       fields: { fp, fp2, u: p.updated_at, title: p.title, store: p.store.id, sname: p.store.name } });
@@ -375,7 +465,7 @@ export async function guardScan(env, node) {
   // Listings that left the site: forget them unless the owner hid them.
   const ids = new Set(list.map(p => p.id));
   for (const [id, r] of Object.entries(g.items)) if (!ids.has(id) && r.s !== "block" && now - (r.at || 0) > 30 * 86_400_000) { delete g.items[id]; changed = true; }
-  if (changed) await saveGuard(env, g);
+  if (changed) await saveGuard(env, g, now);
   if (fresh.length) await tellOwner(env, fresh).catch(() => {});
 }
 
@@ -409,26 +499,43 @@ export async function reportSend(env, request) {
   const g = await loadGuard(env, true);
   const now = Date.now();
   const day = g.reports.filter(r => now - r.at < 86_400_000);
-  if (day.filter(r => r.who === who).length >= 5 || day.length >= 200) return json({ error: "too many" }, 429, cors);
+  // 5 a day from one visitor; 200 a day in all, but a child-abuse report is always taken.
+  if (day.filter(r => r.who === who).length >= 5 || (reason !== "child" && day.filter(r => r.reason !== "child").length >= 200)) return json({ error: "too many" }, 429, cors);
   if (day.some(r => r.who === who && r.id === id)) return json({ ok: true }, 200, cors);
   const rep = { rid: (await sha(who + id + now)).slice(0, 12), kind, id, reason, text, at: now, who, done: false };
-  g.reports = [rep, ...g.reports].slice(0, MAX_REPORTS);
+  // Child-abuse reports are kept apart from the others, so a flood of other reports cannot push them out.
+  const kids = [rep, ...g.reports].filter(r => r.reason === "child").slice(0, 1000);
+  g.reports = [...kids, ...[rep, ...g.reports].filter(r => r.reason !== "child").slice(0, MAX_REPORTS)].sort((a, b) => b.at - a.at);
+  await journal(env, "report", rep.rid, rep);
   const fresh = [];
-  // Suspected child abuse: hidden at once (listing and shop) until the owner looks, unless the
-  // owner cleared this same thing in the last 7 days (so one person cannot keep hiding a shop).
+  // Suspected child abuse: the listing is hidden at once until the owner looks, unless the owner
+  // cleared this same thing in the last 7 days (so one person cannot keep hiding it). The whole
+  // shop is hidden too when the report is about the shop, when the check itself found something
+  // there, or when a second listing of the same shop is reported by someone else within 7 days;
+  // so a stranger with one report cannot take a real shop off the site.
   if (reason === "child") {
     const bag = kind === "shop" ? g.shops : g.items;
     const r = bag[id] || {};
     const cleared = r.by === "owner" && r.s === "ok" && now - (r.at || 0) < 7 * 86_400_000;
     if (!cleared && r.s !== "block") {
       bag[id] = { ...r, s: "wait", by: "report", child: true, why: sortWhy([...(r.why || []), "child"]), at: now, mailed: false };
+      await journal(env, kind === "shop" ? "shops" : "items", id, bag[id]);
       fresh.push({ kind, id, rec: bag[id] });
       const sid = kind === "item" ? r.store : null;
-      if (sid && g.shops[sid] && g.shops[sid].s !== "block") Object.assign(g.shops[sid], { s: "wait", child: true, why: sortWhy([...(g.shops[sid].why || []), "child"]), at: now });
+      const sh = sid && g.shops[sid];
+      const others = sid ? g.reports.filter(x => x.reason === "child" && x.kind === "item" && x.id !== id && x.who !== who && now - x.at < 7 * 86_400_000 && g.items[x.id]?.store === sid) : [];
+      const found = sid && Object.values(g.items).some(x => x.store === sid && (x.why || []).some(t => t === "child" || t === "sexual") && x.by !== "report");
+      const shopCleared = sh && sh.by === "owner" && sh.s === "ok" && now - (sh.at || 0) < 7 * 86_400_000;
+      if (sh && sh.s !== "block" && !shopCleared && (others.length || found)) {
+        Object.assign(sh, { s: "wait", child: true, why: sortWhy([...(sh.why || []), "child"]), at: now });
+        await journal(env, "shops", sid, sh);
+      }
     }
   }
   await saveGuard(env, g);
-  await tellOwner(env, fresh.length ? fresh : [{ kind, id, rec: { why: [reason] } }], rep).catch(() => {});
+  // A flood of reports does not become a flood of e-mails: past 30 a day they are only in the panel.
+  if (day.length < 30 || (reason === "child" && day.filter(r => r.reason === "child").length < 30))
+    await tellOwner(env, fresh.length ? fresh : [{ kind, id, rec: { why: [reason] } }], rep).catch(() => {});
   return json({ ok: true }, 200, cors);
 }
 
@@ -441,7 +548,7 @@ export async function guardStatus(env) {
     waiting: items.filter(r => r.s === "wait").length, look: items.filter(r => r.look && r.s === "ok").length,
     photosDone: items.filter(r => r.pall).length,
     // The node answers only the website once GUARD_NODE_KEY is set on both sides.
-    nodeGate: !!env.GUARD_NODE_KEY && String(globalThis.fetch).includes("x-pc-gate") }, 200, { "access-control-allow-origin": "*" });
+    nodeGate: !!(env.GUARD_NODE_KEY || env.OWNER_KEY) && String(globalThis.fetch).includes("x-pc-gate") }, 200, { "access-control-allow-origin": "*" });
 }
 
 /** GET /api/guard/hidden: public, ids only (no reasons): listings and shops the site hides
@@ -470,13 +577,14 @@ export async function ownerGuard(env, request, node) {
     const b = await request.json().catch(() => ({}));
     if (b.report) {
       const r = g.reports.find(x => x.rid === b.report);
-      if (r) r.done = !!b.done;
+      if (r) { r.done = !!b.done; await journal(env, "report", r.rid, { rid: r.rid, done: r.done }); }
     } else {
       const bag = b.kind === "shop" ? g.shops : g.items;
       const r = bag[b.id];
       if (!r || !["ok", "block", "wait"].includes(b.action)) return json({ error: "unknown" }, 404);
       Object.assign(r, { s: b.action, by: "owner", at: Date.now(), todo: false, look: false });
       if (b.action === "ok") { r.child = false; if (b.kind === "shop") r.okd = true; }
+      await journal(env, b.kind === "shop" ? "shops" : "items", b.id, r);
       if (b.kind === "shop") await nodeHide(env, b.id, b.action === "block").catch(() => {});
     }
     await saveGuard(env, g);

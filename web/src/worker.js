@@ -31,6 +31,7 @@ import { founderDeadlines, founderJoin, founderSeats, ownerFounders } from "./fo
 import { ownerIdeas, sendIdea } from "./ideas.js";
 import { checkout, connectBegin, connectCallback, connectPreflight, connectStatus, connectStop, connectWebhook, paidOrders, paidStatus, refund } from "./stripeconnect.js";
 import { seoPage, productImage, sitemap } from "./seo.js";
+import { visitorGate, VISITOR_POSTS } from "./budget.js";
 import { guardBody, guardHidden, guardList, guardScan, guardStatus, guardValue, idShown, ownerGuard, ownerPhoto, ownerView, reportPreflight, reportSend } from "./guard.js";
 //  /api/member/<shop>, /api/stripe-webhook, /api/owner
 //               web showcase membership (see members.js).
@@ -230,13 +231,23 @@ async function afterOrder(env, url, target, lang) {
   await noteOrder(env, page?.product?.store?.id).catch(() => {});
   await orderMails(env, url.origin, input, page, lang);
 }
-// The node (node.peer-craft.com) answers its gateway only to this Worker once GUARD_NODE_KEY is
-// set on both sides (server/Caddyfile), so nobody can skip the safety check by calling it directly.
+// The node (node.peer-craft.com) answers its gateway only to this Worker (server/Caddyfile checks
+// a password), so nobody can skip the safety check by calling it directly. The password is
+// GUARD_NODE_KEY, or else derived from the OWNER_KEY secret, so no extra secret has to be set;
+// the node only holds a bcrypt hash of it (from /api/guard/nodehash). Changing OWNER_KEY changes
+// the password: put the new hash in server/Caddyfile at the same time.
 const plainFetch = globalThis.fetch;
-let nodeOrigin = "", nodeKey = "";
-function gateEnv(env) {
+let nodeOrigin = "", nodeKey = "", nodeFrom = "";
+async function gateEnv(env) {
   nodeOrigin = env && env.NODE_ORIGIN ? new URL(env.NODE_ORIGIN).origin : "";
-  nodeKey = (env && env.GUARD_NODE_KEY) || "";
+  const from = (env && (env.GUARD_NODE_KEY ? "k:" + env.GUARD_NODE_KEY : env.OWNER_KEY ? "o:" + env.OWNER_KEY : "")) || "";
+  if (from === nodeFrom) return;
+  nodeFrom = from;
+  if (!from) { nodeKey = ""; return; }
+  if (from.startsWith("k:")) { nodeKey = from.slice(2); return; }
+  const k = await crypto.subtle.importKey("raw", new TextEncoder().encode(from.slice(2)), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const mac = new Uint8Array(await crypto.subtle.sign("HMAC", k, new TextEncoder().encode("peercraft-node-gate-v1")));
+  nodeKey = [...mac].map(b => b.toString(16).padStart(2, "0")).join("");
 }
 const gateFetch = function (input, init) {
   if (nodeKey && nodeOrigin) {
@@ -245,17 +256,32 @@ const gateFetch = function (input, init) {
       const req = new Request(input, init);
       const headers = new Headers(req.headers);
       headers.set("x-pc-gate", nodeKey);
+      headers.set("authorization", "Basic " + btoa("site:" + nodeKey));
       return plainFetch(new Request(req, { headers }));
     }
   }
   return plainFetch(input, init);
 };
+let nodeHash = "";
+/** bcrypt hash of the node password, for server/Caddyfile (a hash of a 256-bit secret reveals nothing). */
+async function nodeHashPage(env) {
+  await gateEnv(env);
+  if (!nodeKey) return new Response(JSON.stringify({ hash: "" }), { headers: { "content-type": "application/json" } });
+  if (!nodeHash) {
+    const { default: bcrypt } = await import("./vendor/bcrypt.js");
+    nodeHash = bcrypt.hashSync(nodeKey, bcrypt.genSaltSync(5));
+  }
+  return new Response(JSON.stringify({ v: 1, hash: nodeHash }), { headers: { "content-type": "application/json", "cache-control": "public, max-age=3600" } });
+}
+// Function names the node's gateway may be asked for through /gw (web/deploy/entrypoint.sh).
+const GW_FNS = new Set(["web_list_products", "web_get_product", "web_product_image", "web_place_order", "web_order_status", "web_download", "web_report",
+  "web_product_photo", "web_store_banner", "web_get_store", "web_discount", "web_code", "web_download_file", "web_product_video", "web_notes"]);
 try { globalThis.fetch = gateFetch; } catch {}
 
 export default {
   // Daily copy of the membership records (kept 35 days), in case one is overwritten by mistake.
   async scheduled(event, env, ctx) {
-    gateEnv(env);
+    await gateEnv(env);
     if (!env.MEMBERS) return;
     // Hourly: "back in stock" e-mails. Daily (03:17): the backups below.
     if (event.cron === "*/5 * * * *") {
@@ -278,8 +304,14 @@ export default {
     }
   },
   async fetch(request, env, ctx) {
-    gateEnv(env);
+    await gateEnv(env);
     const url = new URL(request.url);
+    if (request.method === "POST" && VISITOR_POSTS.has(url.pathname)) {
+      let child = false;
+      if (url.pathname === "/api/guard/report") child = await request.clone().json().then(b => b && b.reason === "child", () => false);
+      const stop = await visitorGate(env, request, url, child);
+      if (stop) return stop;
+    }
     if (url.pathname === "/cc") {
       return new Response(JSON.stringify({ c: request.cf?.country || "" }), {
         headers: { "content-type": "application/json", "cache-control": "no-store" },
@@ -311,6 +343,7 @@ export default {
     if (url.pathname === "/api/guard/report" && request.method === "OPTIONS") return reportPreflight();
     if (url.pathname === "/api/guard/report" && request.method === "POST") return reportSend(env, request);
     if (url.pathname === "/api/owner/guard") return ownerGuard(env, request, (fn, x) => nodeCall(env, fn, x));
+    if (url.pathname === "/api/guard/nodehash" && request.method === "GET") return nodeHashPage(env);
     if (url.pathname === "/api/owner/guard/view") return ownerView(env, request, (fn, x) => nodeCall(env, fn, x));
     if (url.pathname === "/api/owner/guard/photo") return ownerPhoto(env, request, (fn, x) => nodeCall(env, fn, x));
     if (url.pathname === "/api/owner/overview") return ownerOverview(env, request, r => checkOwner(env, r));
@@ -384,6 +417,11 @@ export default {
       if (request.method !== "GET") return new Response("Method not allowed", { status: 405 });
       const lang = url.searchParams.get("pclang") || "en";
       url.searchParams.delete("pclang");
+      // Only plain paths /gw/<dna>/peercraft/marketplace/<known function>: an encoded name could
+      // otherwise reach the node without the checks below.
+      const seg = url.pathname.split("/");
+      if (url.pathname.startsWith("/gw/") && (url.pathname.includes("%") || seg.length !== 6 || !/^[A-Za-z0-9_-]+$/.test(seg[2]) || seg[3] !== "peercraft" || seg[4] !== "marketplace" || !GW_FNS.has(seg[5])))
+        return new Response("Not found", { status: 404 });
       const target = new URL(url.pathname + url.search, env.NODE_ORIGIN);
       const fn = url.pathname.split("/").pop();
       if (PUBLIC_FNS.includes(fn) || fn === "web_place_order") {

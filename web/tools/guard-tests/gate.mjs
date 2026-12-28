@@ -1,0 +1,40 @@
+import { fakeD1 } from "./d1.mjs";
+import { createRequire } from "module";
+const require = createRequire(import.meta.url);
+crypto.subtle.timingSafeEqual ||= (a, b) => a.every((x, i) => x === b[i]);
+globalThis.caches = { default: { match: async () => null, put: async () => {} } };
+const seen = [];
+globalThis.fetch = async (input, init) => { const req = new Request(input, init); seen.push([new URL(req.url).pathname, req.headers.get("authorization"), req.headers.get("x-pc-gate")]);
+  return new Response("null", { headers: { "content-type": "application/json" } }); };
+const W = (await import("../../src/worker.js")).default;
+const kv = new Map();
+let rl = 0;
+const env = { NODE_ORIGIN: "https://node.example", OWNER_KEY: "owner-secret", GUARD_MODE: "2", VISITS: fakeD1(),
+  ANON_POST: { limit: async () => ({ success: ++rl <= 10 }) },
+  MEMBERS: { get: async (k, o) => { const v = kv.get(k); return v == null ? null : o?.type === "json" ? JSON.parse(v) : v; }, put: async (k, v) => kv.set(k, v), list: async () => ({ keys: [] }), delete: async k => kv.delete(k) },
+  ASSETS: { fetch: async () => new Response("asset") } };
+const ctx = { waitUntil: p => p.catch(() => {}) };
+const ok = (c, m) => { console.log(c ? "PASS" : "FAIL", m); if (!c) process.exitCode = 1; };
+const get = p => W.fetch(new Request("https://peer-craft.com" + p), env, ctx);
+ok((await get("/gw/uhC0kAAA/peercraft/marketplace/web_get_%70roduct?payload=x")).status === 404, "encoded function name refused");
+ok((await get("/gw/uhC0kAAA/peercraft/marketplace/create_store")).status === 404, "unknown function refused");
+ok((await get("/gw/uhC0kAAA/peercraft/other/web_get_product")).status === 404, "other zome refused");
+ok((await get("/gw/uhC0kAAA/peercraft/marketplace/web_get_product/x")).status === 404, "extra path part refused");
+seen.length = 0;
+const r = await get("/gw/uhC0kAAA/peercraft/marketplace/web_order_status?payload=abc");
+ok(r.status === 200 && seen.length === 1, "known function passes");
+const auth = seen[0][1] || "";
+const key = atob(auth.replace(/^Basic /, "")).split(":")[1] || "";
+ok(/^site:/.test(atob(auth.replace(/^Basic /, ""))) && /^[0-9a-f]{64}$/.test(key) && seen[0][2] === key, "node password derived from OWNER_KEY is sent");
+const h = await (await get("/api/guard/nodehash")).json();
+const bcrypt = require("../../src/vendor/bcrypt.js");
+ok(h.hash && bcrypt.compareSync(key, h.hash) && !bcrypt.compareSync("wrong", h.hash), "nodehash is a bcrypt hash of that password: " + h.hash.slice(0, 7));
+const post = (p, b, ip = "1.1.1.1") => W.fetch(new Request("https://peer-craft.com" + p, { method: "POST", headers: { "cf-connecting-ip": ip, "content-type": "application/json" }, body: JSON.stringify(b) }), env, ctx);
+let codes = [];
+for (let i = 0; i < 12; i++) codes.push((await post("/api/ideas", { text: "idea " + i })).status);
+ok(codes.slice(10).every(c => c === 429), "11th visitor form a minute refused: " + codes.join(","));
+rl = -1e9;
+env.VISITS._db.exec("UPDATE anon_writes SET n = 400");
+ok((await post("/api/ideas", { text: "more" })).status === 429, "past the day's visitor budget: refused");
+const child = await post("/api/guard/report", { kind: "item", id: "uhCkk" + "Z".repeat(48), reason: "child", text: "x" });
+ok(child.status !== 429, "a child-abuse report still goes through: " + child.status);

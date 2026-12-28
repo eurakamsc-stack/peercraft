@@ -1,5 +1,6 @@
 import { send } from "./mail.js";
 import { loadMembers } from "./members.js";
+import { anonWriteOk } from "./budget.js";
 
 // Tells the owner about new downloads and new shops (var OWNER_EMAIL, secret RESEND_API_KEY).
 // KV (binding MEMBERS):
@@ -33,6 +34,8 @@ export async function noteDownload(env, request, os) {
   if (!env.MEMBERS || request.method !== "GET") return;
   const h = request.headers, ua = h.get("user-agent") || "";
   if (!/^Mozilla\//.test(ua) || BOT.test(ua) || /prefetch|prerender/i.test((h.get("sec-purpose") || "") + (h.get("purpose") || ""))) return;
+  // The download itself always works; past today's visitor budget it is just not counted.
+  if (!(await anonWriteOk(env))) return;
   const rk = "rl:dl:" + await hash((h.get("cf-connecting-ip") || "") + "|" + os);
   if (await env.MEMBERS.get(rk)) return;
   await env.MEMBERS.put(rk, "1", { expirationTtl: HOUR });
