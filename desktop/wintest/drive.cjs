@@ -99,6 +99,17 @@ async function mainWindow(b, ms) {
   await p.locator('main').getByText(SHOP).first().waitFor({ timeout: 60_000 });
   await p.screenshot({ path: `shots/${phase}-3-shop.png` });
   log(`OK: "${SHOP}" with "${ITEM}" is there`);
+  if (phase === 'create') {
+    // The app copies the shop outside its data folder (desktop/pc-carry.ts) to put it back after a
+    // big update (0.9 -> 1.0), every 10 minutes and whenever the window is hidden. The test closes
+    // the app within seconds, so ask for that copy now, as hiding the window would.
+    await p.evaluate(() => {
+      Object.defineProperty(document, 'hidden', { configurable: true, get: () => true });
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+    await sleep(10_000);
+    log('shop copy saved for a big update');
+  }
   process.exit(0);
 })().catch(async e => {
   console.error(`[${phase}] FAILED:`, e.message);
