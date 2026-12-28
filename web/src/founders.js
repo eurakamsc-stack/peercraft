@@ -269,9 +269,10 @@ export async function founderJoin(env, request) {
     return json({ ok: true, check: true });
   }
   if (old) return json({ ok: true, again: true, waitlist: old.status === "wait" });
-  if (f.list.length >= MAX_LIST) return json({ error: "full" }, 429);
+  if (f.list.filter(r => r.status !== "check").length >= MAX_LIST) return json({ error: "full" }, 429);
   // With e-mail set up, an application holds a seat only once its address is confirmed.
   if (env.RESEND_API_KEY) {
+    if (f.list.filter(r => r.status === "check").length >= MAX_CHECK) return json({ error: "slow" }, 429);
     const r = { id: crypto.randomUUID().slice(0, 8), name, email, category, link, lang: clean(b.lang, 5), at: Date.now(), status: "check", tok: token(), sent: Date.now() };
     f.list.push(r);
     await save(env, f);
@@ -285,6 +286,7 @@ export async function founderJoin(env, request) {
 }
 
 const CHECK_DAYS = 3;
+const MAX_CHECK = 300; // unconfirmed applications kept at once
 const token = () => [...crypto.getRandomValues(new Uint8Array(24))].map(x => x.toString(16).padStart(2, "0")).join("");
 const CHECK = {
   en: { subj: "Confirm your PeerCraft application", badge: "One last step", lead: "Please confirm your e-mail to send your application.", btn: "Confirm my application",
