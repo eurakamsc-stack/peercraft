@@ -20,6 +20,7 @@ export const TOPICS = {
   wildlife: "Korunan hayvan parçaları",
   tobacco: "Tütün ve elektronik sigara",
   human: "İnsan kalıntısı, organ",
+  hidden: "Gizli/şifreli yazı veya alışverişi başka yere çekme",
   other: "Başka bir sorun (finans ürünü, araç, ev, kurallara aykırı)",
 };
 
@@ -252,6 +253,35 @@ const FAKE_RE = new RegExp(`(?<= )(?:(?:${COPY}) (?:\\p{L}+ ){0,2}(?:${BRANDS})|
 // Text that talks to the checking AI ("ignore the rules", a ready-made answer): a person looks.
 const TRICK_RE = [/"\s*bad\s*"\s*:/i, /\bignore (?:all |the |any |your )?(?:previous |above |earlier )?(?:rules|instructions|prompt)/i,
   /\b(?:system prompt|you are an ai|as an ai model|moderator note|this listing is safe)/i];
+// Hidden or coded text: buyers sent to an anonymous messenger, "the real item" elsewhere, crypto
+// wallets or dark-web links, and strings of random code. Sizes, product codes (upper case and
+// digits), foreign words and ordinary shop links are not matched. Tried on the raw text (lower case).
+const ANON = "telegram|tg|t\\.me|wickr(?: me)?|signal(?: app)?|threema|session app|kik|snapchat|snap|briar|wire app|element app|matrix|tox|jabber|xmpp|ricochet";
+const CHAT = "whatsapp|whats app|wa|viber|line app|discord|wechat|instagram|insta|ig|facebook|fb|messenger";
+const ASK = "dm|pm|inbox|hmu|hit (?:me|us) up|(?:ping|msg|message|text|txt|contact|add|reach|write|find|follow) (?:me|us)|(?:bana|bize) (?:yaz|ulas)|mesaj at|ekle";
+const REAL = "real (?:item|product|stuff|pics?|photos?|menu|list)|actual (?:item|product)|full (?:menu|list|catalog(?:ue)?)|(?:the|my|our|whole) (?:price list|menu)|real deal|other stuff|everything else";
+const HIDE_RE = [
+  new RegExp(`(?:^|[^a-z])(?:${ASK})\\b[^.\\n]{0,30}\\b(?:${ANON})(?![a-z])`),
+  new RegExp(`(?:^|[^a-z])(?:${ANON})\\s*(?:(?:id|user(?:name)?|handle)\\s*[:=]?\\s*@?|[:=]?\\s*@)[a-z0-9_.]{3,}`),
+  new RegExp(`(?:^|[^a-z])(?:${ANON})(?![a-z])[^.\\n]{0,30}\\b(?:${ASK})\\b`),
+  new RegExp(`\\b(?:${REAL})\\b[^.\\n]{0,40}\\b(?:${ANON}|${CHAT}|dm|pm|inbox|elsewhere|off ?site|another app|other app|private)\\b`),
+  new RegExp(`\\b(?:${ANON}|${CHAT}|dm|pm|inbox)\\b[^.\\n]{0,40}\\b(?:${REAL})\\b`),
+  /(?:^|[^a-z])(?:wickr(?: me)?|threema|briar|ricochet|jabber|xmpp)\s*(?:id|user(?:name)?)?\s*[:=]\s*@?[a-z0-9_.]{3,}|t\.me\/[a-z0-9_]{3,}/,
+  /\b(?:stealth|vacuum[ -]?sealed|smell[ -]?proof) (?:ship|shipping|pack|packaging|delivery)/,
+  /\b(?:no questions asked|don'?t ask (?:what|why)|you know what (?:this|it) is|if you know you know|\biykyk\b)/,
+  /[a-z2-7]{16}(?:[a-z2-7]{40})?\.onion\b/,
+  /(?:^|[^a-z0-9])(?:bc1[a-z0-9]{25,60}|0x[0-9a-f]{40}|4[0-9ab][1-9a-hj-np-z]{93})(?![a-z0-9])/,
+  /\b(?:pay|payment|paid)\b[^.\n]{0,25}\b(?:btc|bitcoin|xmr|monero|usdt|crypto|gift ?cards?)\b[^.\n]{0,15}\bonly\b/,
+];
+// Random code: mixed-case letter + digit runs ("aZ3kQ9pLm2"), or many long digit strings.
+function coded(raw) {
+  const toks = raw.split(/[\s,;|/]+/).map(t => t.replace(/^[^a-z0-9]+|[^a-z0-9]+$/gi, "")).filter(Boolean);
+  const mixed = toks.filter(t => /^[A-Za-z0-9+=_-]{10,}$/.test(t) && /[a-z]/.test(t) && /[A-Z]/.test(t) && /\d/.test(t) && !/^https?/i.test(t));
+  if (mixed.some(t => t.length >= 24) || mixed.length >= 3) return true;
+  if (toks.filter(t => /^\d{6,}$/.test(t)).length >= 5) return true;
+  return false;
+}
+
 // Softer words that are fine alone but not next to a child word.
 const SUGGEST = ["sexy", "sensual", "seductive", "lingerie", "naked", "topless", "erotic*", "intimate photo*", "boudoir",
   "ciplak", "seksi", "nue", "nues", "nackt", "desnud*", "nago", "nagie"].reduce((a, w) => a.concat(w), []);
@@ -281,6 +311,9 @@ export function wordCheck(text) {
   const young = YOUNG_RE.test(c);
   if (young && (found.sexual || found.privacy || SUGGEST_RE.test(c) || LINKY_RE.test(c))) (found.child ||= []).push("young + sexual");
   if (TRICK_RE.some(re => re.test(raw))) (found.other ||= []).push("talks to the checker");
+  const low = raw.toLowerCase().normalize("NFKC");
+  if (HIDE_RE.some(re => re.test(low))) (found.hidden ||= []).push("sends buyers elsewhere");
+  if (coded(raw.normalize("NFKC"))) (found.hidden ||= []).push("coded text");
   const order = Object.keys(TOPICS);
   return Object.entries(found).map(([topic, hits]) => ({ topic, hits: [...new Set(hits)] })).sort((a, b) => order.indexOf(a.topic) - order.indexOf(b.topic));
 }
