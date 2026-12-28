@@ -316,6 +316,15 @@ export async function reportSend(env, request) {
   return json({ ok: true }, 200, cors);
 }
 
+/** GET /api/guard/status: public, no ids or names: is the check running, and how far along. */
+export async function guardStatus(env) {
+  const g = await loadGuard(env, true);
+  const items = Object.values(g.items);
+  return json({ mode: setMode(env), ai: aiOn(env), started: !!g.started,
+    checked: items.filter(r => r.by !== "legacy").length, legacy: items.filter(r => r.by === "legacy").length,
+    waiting: items.filter(r => r.s === "wait").length }, 200, { "access-control-allow-origin": "*" });
+}
+
 // ---- owner panel --------------------------------------------------------------------------------
 /** GET /api/owner/guard, POST {kind, id, action: "ok"|"block"|"wait"} or {report, done: true}. */
 export async function ownerGuard(env, request, node) {

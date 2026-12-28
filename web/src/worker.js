@@ -30,7 +30,7 @@ import { founderDeadlines, founderJoin, founderSeats, ownerFounders } from "./fo
 import { ownerIdeas, sendIdea } from "./ideas.js";
 import { checkout, connectBegin, connectCallback, connectPreflight, connectStatus, connectStop, connectWebhook, paidOrders, paidStatus, refund } from "./stripeconnect.js";
 import { seoPage, productImage, sitemap } from "./seo.js";
-import { guardList, guardScan, idShown, ownerGuard, ownerPhoto, reportPreflight, reportSend } from "./guard.js";
+import { guardList, guardScan, guardStatus, idShown, ownerGuard, ownerPhoto, reportPreflight, reportSend } from "./guard.js";
 //  /api/member/<shop>, /api/stripe-webhook, /api/owner
 //               web showcase membership (see members.js).
 const NODE_PATHS = ["/api-health", "/dna_hash"];
@@ -279,6 +279,7 @@ export default {
     if (url.pathname.startsWith("/api/stripe/paid/") && request.method === "GET") return paidStatus(env, decodeURIComponent(url.pathname.slice(17)));
     if (url.pathname === "/api/stripe-webhook" && request.method === "POST") return stripeWebhook(env, request);
     if (url.pathname === "/api/owner") return ownerApi(env, request);
+    if (url.pathname === "/api/guard/status" && request.method === "GET") return guardStatus(env);
     if (url.pathname === "/api/guard/report" && request.method === "OPTIONS") return reportPreflight();
     if (url.pathname === "/api/guard/report" && request.method === "POST") return reportSend(env, request);
     if (url.pathname === "/api/owner/guard") return ownerGuard(env, request, (fn, x) => nodeCall(env, fn, x));

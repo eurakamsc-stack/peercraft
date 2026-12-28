@@ -29,7 +29,7 @@
     // them, doubtful ones wait for the owner, and each new shop waits once for the owner's OK.
     // GUARD_AI "1" also lets Cloudflare Workers AI look at photos and text (costs Neurons).
     "GUARD_MODE": "2",
-    "GUARD_AI": "0",
+    "GUARD_AI": "1",
     "GUARD_AI_PER_RUN": "8"
   },
   // Daily backup of the membership records (see scheduled() in worker.js).
