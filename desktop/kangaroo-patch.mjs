@@ -157,8 +157,10 @@ contextBridge.exposeInMainWorld('__PEERCRAFT_CARRY__', {
 fs.appendFileSync('src/preload/happ.ts', `
 contextBridge.exposeInMainWorld('__PEERCRAFT_HISTORY__', {
   save: (text: string) => ipcRenderer.invoke('pc-history-save', text),
+  lockable: () => ipcRenderer.invoke('pc-history-lockable'),
   list: () => ipcRenderer.invoke('pc-history-list'),
   get: (version: string) => ipcRenderer.invoke('pc-history-get', version),
+  remove: (version: string) => ipcRenderer.invoke('pc-history-delete', version),
 });
 `);
 // preload: the AI assistants bridge (see pc-ai.ts and ui/src/lib/ai-bridge.ts).
