@@ -17,6 +17,23 @@ pub const MAX_ADDRESS_BYTES: usize = 4_000;
 
 pub const MAX_FILE_BYTES: usize = 3_000_000;
 pub const MAX_IMAGE_CHARS: usize = 400_000;
+
+/// Picture formats a photo may have (1.0): never SVG or anything a browser could run.
+pub const IMAGE_TYPES: [&str; 6] = ["jpeg", "jpg", "png", "webp", "gif", "avif"];
+
+/// A photo as a data URL of an allowed picture format ("data:image/jpeg;base64,...").
+pub fn is_image(data: &str) -> bool {
+    IMAGE_TYPES.iter().any(|t| {
+        data.strip_prefix("data:image/")
+            .and_then(|r| r.strip_prefix(t))
+            .is_some_and(|r| r.starts_with(";base64,"))
+    })
+}
+
+/// Empty, or an allowed photo.
+pub fn no_image_or_image(data: &str) -> bool {
+    data.is_empty() || is_image(data)
+}
 /// Extra photos kept inside the product besides the cover (each at most MAX_IMAGE_CHARS).
 /// Further photos are separate `Media` entries, so a product stays under the entry size limit.
 pub const MAX_EXTRA_IMAGES: usize = 4;
@@ -242,6 +259,38 @@ pub fn link_target_by_link_author(
         return Ok(Some("Only the author of an entry can link to it".into()));
     }
     Ok(None)
+}
+
+/// "Newest version" links (StoreUpdates, ProductUpdates): only the owner links, from their own
+/// first version to a later version they made of it.
+pub fn update_link_by_owner(action: &TypedAction<CreateLinkData>) -> ExternResult<Option<String>> {
+    let (Some(base), Some(target)) = (
+        action.data.base_address.clone().into_action_hash(),
+        action.data.target_address.clone().into_action_hash(),
+    ) else {
+        return Ok(Some("Version links go from an action to an action".into()));
+    };
+    let first = must_get_valid_record(base.clone())?;
+    if first.action().author() != action.author() {
+        return Ok(Some("Only the owner can add a new version".into()));
+    }
+    if !matches!(first.action().data, ActionData::Create(_)) {
+        return Ok(Some("Versions hang on the first version".into()));
+    }
+    // Walk back from the new version to the first one (each step is an update by the same owner).
+    let mut at = target;
+    for _ in 0..10_000 {
+        let rec = must_get_valid_record(at)?;
+        if rec.action().author() != action.author() {
+            return Ok(Some("Only the owner can add a new version".into()));
+        }
+        match &rec.action().data {
+            ActionData::Update(u) if u.original_action_address == base => return Ok(None),
+            ActionData::Update(u) => at = u.original_action_address.clone(),
+            _ => return Ok(Some("The new version is not an update of this one".into())),
+        }
+    }
+    Ok(Some("Too many versions".into()))
 }
 
 #[cfg(test)]

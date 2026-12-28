@@ -233,8 +233,8 @@ fn validate_product_limits(product: &Product) -> ExternResult<ValidateCallbackRe
     if !is_category(&product.category) {
         return invalid("Unknown product category");
     }
-    if product.cover_image.len() > MAX_IMAGE_CHARS {
-        return invalid("Cover image is too large");
+    if product.cover_image.len() > MAX_IMAGE_CHARS || !no_image_or_image(&product.cover_image) {
+        return invalid("The cover photo must be a JPEG, PNG, WebP, GIF or AVIF of at most 400 KB");
     }
     if char_len(&product.section) > 40 {
         return invalid("Section names must be 1 to 40 characters");
@@ -251,7 +251,7 @@ fn validate_product_limits(product: &Product) -> ExternResult<ValidateCallbackRe
     if product.videos.len() > MAX_VIDEOS {
         return invalid("A product can have at most 2 videos");
     }
-    if product.images.iter().any(|i| i.len() > MAX_IMAGE_CHARS || !i.starts_with("data:image/")) {
+    if product.images.iter().any(|i| i.len() > MAX_IMAGE_CHARS || !is_image(i)) {
         return invalid("Each photo must be an image of at most 400 KB");
     }
     if let r @ ValidateCallbackResult::Invalid(_) = validate_options(&product.options)? {
@@ -482,39 +482,7 @@ pub fn validate_delete_link_store_to_products(
 pub fn validate_create_link_product_updates(
     action: TypedAction<CreateLinkData>,
 ) -> ExternResult<ValidateCallbackResult> {
-    let action_hash = action
-        .data
-        .base_address
-        .clone()
-        .into_action_hash()
-        .ok_or(wasm_error!(WasmErrorInner::Guest(
-            "No action hash associated with link".to_string()
-        )))?;
-    let record = must_get_valid_record(action_hash)?;
-    let _product: crate::Product = record
-        .entry()
-        .to_app_option()
-        .map_err(|e| wasm_error!(e))?
-        .ok_or(wasm_error!(WasmErrorInner::Guest(
-            "Linked action must reference an entry".to_string()
-        )))?;
-    let action_hash = action
-        .data
-        .target_address
-        .clone()
-        .into_action_hash()
-        .ok_or(wasm_error!(WasmErrorInner::Guest(
-            "No action hash associated with link".to_string()
-        )))?;
-    let record = must_get_valid_record(action_hash)?;
-    let _product: crate::Product = record
-        .entry()
-        .to_app_option()
-        .map_err(|e| wasm_error!(e))?
-        .ok_or(wasm_error!(WasmErrorInner::Guest(
-            "Linked action must reference an entry".to_string()
-        )))?;
-    if let Some(e) = link_target_by_link_author(&action)? {
+    if let Some(e) = update_link_by_owner(&action)? {
         return invalid(&e);
     }
     Ok(ValidateCallbackResult::Valid)

@@ -47,7 +47,8 @@ pub fn get_carried_reviews(product_hash: ActionHash) -> ExternResult<Vec<Carried
         }
         let Some(record) = get(hash.clone(), GetOptions::default())? else { continue };
         let Some(c) = record.entry().to_app_option::<CarriedReview>().ok().flatten() else { continue };
-        if !seen.insert(c.review.action_address().clone()) {
+        // One per old review, and one per old order.
+        if !seen.insert(c.review.action_address().clone()) || !seen.insert(c.order.action_address().clone()) {
             continue;
         }
         let Some(review) = c.review.entry().to_app_option::<Review>().ok().flatten() else { continue };

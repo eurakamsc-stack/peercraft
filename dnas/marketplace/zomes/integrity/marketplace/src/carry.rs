@@ -10,7 +10,12 @@
 //! 3. on the old network the seller named a carry key K in a note signed with the old key
 //!    (made by the 0.9 app, PR 27), and K has signed the seller's NEW key.
 //!
-//! So only the same seller can bring a review back, and nobody can invent or change one.
+//! 4. the review is in the list of the old network's reviews that PeerCraft's node made when the
+//!    new network started: the list's Merkle root is in the network settings (props.rs
+//!    `carried_reviews`), and the carried review brings its proof. Records made offline with new
+//!    keys were never on the old network, so they are not in the list.
+//!
+//! So only the same seller can bring a review back, and only one that was really written.
 use hdi::prelude::*;
 use crate::rules::*;
 
@@ -29,6 +34,75 @@ pub struct CarriedReview {
     pub new_key_sig: Signature,
     /// The listing on this network that shows the review (first version).
     pub product_hash: ActionHash,
+    /// Sibling hashes (base64, 32 bytes each) from this review's leaf up to the root in the
+    /// network settings (see `review_leaf` / `merkle_parent`).
+    #[serde(default)]
+    pub proof: Vec<String>,
+}
+
+/// The list's leaf for one old review: blake2b-256 of "pc-review:" and the review's 39 hash bytes.
+pub fn review_leaf(review: &ActionHash) -> [u8; 32] {
+    let mut data = b"pc-review:".to_vec();
+    data.extend_from_slice(review.get_raw_39());
+    to32(holo_hash::encode::blake2b_256(&data))
+}
+
+/// Two nodes of the list's tree make their parent: blake2b-256 of the smaller one, then the other.
+pub fn merkle_parent(a: &[u8; 32], b: &[u8; 32]) -> [u8; 32] {
+    let (lo, hi) = if a <= b { (a, b) } else { (b, a) };
+    to32(holo_hash::encode::blake2b_256(&[lo.as_slice(), hi.as_slice()].concat()))
+}
+
+fn to32(v: Vec<u8>) -> [u8; 32] {
+    let mut out = [0u8; 32];
+    out.copy_from_slice(&v[..32]);
+    out
+}
+
+/// The root of a list of leaves (sorted first; an odd last node goes up as it is). Used by the
+/// node's list tool and the tests.
+pub fn merkle_root(leaves: &[[u8; 32]]) -> [u8; 32] {
+    let mut level: Vec<[u8; 32]> = leaves.to_vec();
+    level.sort();
+    if level.is_empty() {
+        return [0u8; 32];
+    }
+    while level.len() > 1 {
+        level = level.chunks(2).map(|c| if c.len() == 2 { merkle_parent(&c[0], &c[1]) } else { c[0] }).collect();
+    }
+    level[0]
+}
+
+/// The proof for one leaf of the list (same tree as `merkle_root`).
+pub fn merkle_proof(leaves: &[[u8; 32]], leaf: &[u8; 32]) -> Option<Vec<[u8; 32]>> {
+    let mut level: Vec<[u8; 32]> = leaves.to_vec();
+    level.sort();
+    let mut at = level.iter().position(|l| l == leaf)?;
+    let mut proof = vec![];
+    while level.len() > 1 {
+        let sib = at ^ 1;
+        if sib < level.len() {
+            proof.push(level[sib]);
+        }
+        level = level.chunks(2).map(|c| if c.len() == 2 { merkle_parent(&c[0], &c[1]) } else { c[0] }).collect();
+        at /= 2;
+    }
+    Some(proof)
+}
+
+fn in_old_list(review: &ActionHash, proof: &[String]) -> ExternResult<bool> {
+    let root = crate::props::network_props()?.carried_reviews;
+    let Some(root) = crate::props::decode_base64(&root).filter(|r| r.len() == 32) else {
+        return Ok(false);
+    };
+    let mut node = review_leaf(review);
+    for p in proof.iter().take(64) {
+        let Some(sib) = crate::props::decode_base64(p).filter(|s| s.len() == 32) else {
+            return Ok(false);
+        };
+        node = merkle_parent(&node, &to32(sib));
+    }
+    Ok(node.as_slice() == root.as_slice())
 }
 
 /// Checks that a record is whole and signed by its author. Returns the record's hash.
@@ -76,6 +150,9 @@ pub fn validate_create_carried_review(
         if let Err(e) = genuine(record, what)? {
             return invalid(&e);
         }
+    }
+    if !in_old_list(carried.review.action_address(), &carried.proof)? {
+        return invalid("This review is not in the earlier network's list of reviews");
     }
     let order_hash = carried.order.action_address().clone();
     let (Some(review), Some(order), Some(note)) = (

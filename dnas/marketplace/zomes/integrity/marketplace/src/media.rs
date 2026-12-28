@@ -15,7 +15,7 @@ pub fn is_video(data: &str) -> bool {
 }
 
 pub fn validate_create_media(media: Media) -> ExternResult<ValidateCallbackResult> {
-    if media.data.starts_with("data:image/") {
+    if is_image(&media.data) {
         if media.data.len() > MAX_IMAGE_CHARS {
             return invalid("Each photo must be an image of at most 400 KB");
         }

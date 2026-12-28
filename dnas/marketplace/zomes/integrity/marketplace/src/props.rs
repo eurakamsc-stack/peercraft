@@ -18,6 +18,10 @@ pub struct NetworkProps {
     /// Agent keys written as text ("uhCAk...").
     #[serde(default)]
     pub nodes: Vec<String>,
+    /// Merkle root (base64, 32 bytes) of every review on the earlier network, made by the node at
+    /// release (carry.rs). Empty: no reviews can be carried onto this network.
+    #[serde(default)]
+    pub carried_reviews: String,
 }
 
 pub fn network_props() -> ExternResult<NetworkProps> {
@@ -25,8 +29,12 @@ pub fn network_props() -> ExternResult<NetworkProps> {
     if bytes.bytes().is_empty() {
         return Ok(NetworkProps::default());
     }
-    // A network without settings (properties: null) reads as no moderators and no nodes.
-    Ok(NetworkProps::try_from(bytes).unwrap_or_default())
+    // A network without settings (properties: null) reads as no moderators and no nodes. Settings
+    // that don't read are an error, never "no rules": every check then fails, which shows at once.
+    if let Ok(()) = <()>::try_from(bytes.clone()) {
+        return Ok(NetworkProps::default());
+    }
+    NetworkProps::try_from(bytes).map_err(|e| wasm_error!(WasmErrorInner::Guest(format!("The network settings don't read: {e}"))))
 }
 
 /// An agent key written as text: "u" and the 39 bytes in URL-safe base64.

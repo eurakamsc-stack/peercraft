@@ -13,25 +13,26 @@ pub fn create_store(store: Store) -> ExternResult<Record> {
 
 #[hdk_extern]
 pub fn get_latest_store(original_store_hash: ActionHash) -> ExternResult<Option<Record>> {
-    let links = get_links(
-        LinkQuery::try_new(original_store_hash.clone(), LinkTypes::StoreUpdates)?,
-        GetStrategy::default(),
-    )?;
-    let latest_link = links
-        .into_iter()
-        .max_by(|link_a, link_b| link_a.timestamp.cmp(&link_b.timestamp));
-    let latest_store_hash = match latest_link {
-        Some(link) => {
-            link.target
-                .clone()
-                .into_action_hash()
-                .ok_or(wasm_error!(WasmErrorInner::Guest(
-                    "No action hash associated with link".to_string()
-                )))?
-        }
-        None => original_store_hash.clone(),
+    let Some(original) = get(original_store_hash.clone(), GetOptions::default())? else {
+        return Ok(None);
     };
-    get(latest_store_hash, GetOptions::default())
+    let owner = original.action().author().clone();
+    // Only the owner's own "newest version" links count (the network also checks this).
+    let latest = get_links(
+        LinkQuery::try_new(original_store_hash, LinkTypes::StoreUpdates)?,
+        GetStrategy::default(),
+    )?
+    .into_iter()
+    .filter(|l| l.author == owner)
+    .max_by(|a, b| a.timestamp.cmp(&b.timestamp))
+    .and_then(|l| l.target.into_action_hash());
+    let Some(latest) = latest else {
+        return Ok(Some(original));
+    };
+    Ok(match get(latest, GetOptions::default())? {
+        Some(r) if r.action().author() == &owner => Some(r),
+        _ => Some(original),
+    })
 }
 
 #[hdk_extern]
@@ -52,12 +53,14 @@ pub fn get_all_revisions_for_store(original_store_hash: ActionHash) -> ExternRes
     let Some(original_record) = get_original_store(original_store_hash.clone())? else {
         return Ok(vec![]);
     };
+    let owner = original_record.action().author().clone();
     let links = get_links(
         LinkQuery::try_new(original_store_hash.clone(), LinkTypes::StoreUpdates)?,
         GetStrategy::default(),
     )?;
     let get_input: Vec<GetInput> = links
         .into_iter()
+        .filter(|l| l.author == owner)
         .map(|link| {
             Ok(GetInput::new(
                 link.target
@@ -71,7 +74,7 @@ pub fn get_all_revisions_for_store(original_store_hash: ActionHash) -> ExternRes
         })
         .collect::<ExternResult<Vec<GetInput>>>()?;
     let records = HDK.with(|hdk| hdk.borrow().get(get_input))?;
-    let mut records: Vec<Record> = records.into_iter().flatten().collect();
+    let mut records: Vec<Record> = records.into_iter().flatten().filter(|r| r.action().author() == &owner).collect();
     records.insert(0, original_record);
     Ok(records)
 }
