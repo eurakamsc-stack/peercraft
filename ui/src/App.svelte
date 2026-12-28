@@ -7,6 +7,7 @@
   import { toast } from "./lib/toast";
   import { startCarry } from "./lib/carry";
   import { loadMoved, registerShop } from "./lib/movekey";
+  import { watchHidden } from "./lib/safety";
   import { myShop } from "./lib/backup";
   import { answerOnVacation, forgetVacation, vacReply } from "./lib/autoreply";
   import { api as makeApi, b64, sameHash, type Item, type Product } from "./lib/api";
@@ -65,6 +66,7 @@
   });
   // Shops moved to a new computer are hidden; this shop's move secret is registered once.
   loadMoved();
+  watchHidden();
   $effect(() => {
     if (!api) return;
     const a = api;

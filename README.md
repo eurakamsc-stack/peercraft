@@ -1,30 +1,52 @@
 # PeerCraft
 
-A peer-to-peer marketplace for digital products (templates, e-books, music, fonts, printable art, courses), built on [Holochain](https://www.holochain.org) 0.7.
+A peer-to-peer marketplace for handmade goods and digital products, built on
+[Holochain](https://www.holochain.org) 0.7 (hdk 0.7.2, hdi 0.8.2, engine 0.7.3 in the app and node).
+There is no central database: each shop and its listings are written by the seller's own
+app, shared on the Holochain network, and checked by every peer against the same rules.
 
-Each seller's shop and products live on the seller's own device. Buyers pay in **HOT** (ERC-20 on Ethereum) straight to the seller's wallet. When the seller's app sees the payment on chain, it encrypts the file for that buyer's key and publishes it; only that buyer can open it.
+- **Sellers** use the desktop app (Windows, macOS, Linux, built with Kangaroo) to run their shop:
+  physical or digital listings, options and per-choice prices, stock, shipping, discounts,
+  messages, reviews, and helpers.
+- **Buyers** buy in the same app, or in a normal browser at [peer-craft.com](https://peer-craft.com)
+  without installing anything.
+- **Payments** go straight to the seller: card (the shop's own Stripe account through Stripe
+  Connect, or iyzico in Türkiye), PayPal, pay at pickup, or HOT (ERC-20) in the desktop app.
+  PeerCraft never holds the money.
+
+**New here? Read [docs/CODE_MAP.md](docs/CODE_MAP.md)** for where each part lives.
 
 ## How it works
 
 | Piece | Where it lives | Who can write it |
 |---|---|---|
-| Store (name, description, payout wallet, logo) | public DHT | the store owner |
-| Product (title, price in HOT, category, cover) | public DHT | the store owner |
-| Product file | **private** entry on the seller's own chain | the seller |
-| Order (product, price, buyer wallet, tx hash) | public DHT, linked to buyer and seller | the buyer |
-| Delivery (file encrypted for the buyer) | public DHT, linked to the order | the seller |
-| Review (1 to 5 stars + text) | public DHT | only the order's buyer |
+| Shop (`Store`): name, payment settings, policies | public DHT | the shop owner |
+| Listing (`Product`): prices, options, stock, shipping; extra photos/videos as `Media` | public DHT | the shop owner |
+| Digital file (`ProductFile`) | **private** entry on the seller's own chain | the seller |
+| Order: listing, payment method, totals; address and details sealed for buyer and seller | public DHT (sealed parts unreadable to others) | the buyer (or the node, for browser orders) |
+| Delivery: the file encrypted for the buyer, or parcel/tracking | public DHT, linked to the order | the seller |
+| Order event: cancelled / refunded | public DHT | the seller |
+| Review (stars, text, photos) and the seller's reply | public DHT | the order's buyer; the seller replies |
+| Message | public DHT, boxed so only the two people can read it | buyer or seller |
+| Report (a problem with an order) | public DHT | the order's buyer |
+| Note: small text attached to anything (room for new features) | public DHT | anyone |
 
-Validation rules (integrity zome, `dnas/marketplace/zomes/integrity`) enforce: owners-only edits, valid Ethereum addresses and tx hashes, positive prices, known categories, order price equals product price, no buying your own product, deliveries only by the seller and only to the buyer, reviews only by the buyer.
+Validation rules live in the integrity zome (`dnas/marketplace/zomes/integrity`): owners-only
+edits, valid prices and amounts, order totals that match the listing, no buying your own
+listing, deliveries only by the seller to the buyer, reviews only by the buyer, size limits.
 
-Payment flow:
+**Digital delivery.** When an order is paid, the seller's app encrypts the file inside the zome
+with a one-use key (XChaCha20-Poly1305) and boxes only that 32-byte key for the buyer's agent
+key. Only that buyer can open it.
 
-1. Buyer sends the exact HOT amount to the shop's payout wallet (MetaMask in a browser, or any wallet) and pastes the transaction ID.
-2. The order is written to Holochain.
-3. The seller's app (Sales tab) checks the transaction receipt over a public Ethereum RPC: a HOT `Transfer` from the buyer's wallet to the shop wallet of at least the price. A transaction can only pay for the first order that uses it.
-4. If it checks out, `deliver_order` encrypts the file (`ed_25519_x_salsa20_poly1305_encrypt`) for the buyer. The buyer clicks Download.
+**The website and the node.** peer-craft.com is a Cloudflare Worker (`web/src`). It reads the
+catalogue through an always-on PeerCraft node (`web/deploy`), a normal peer running the same
+hApp behind the Holochain HTTP Gateway, which only exposes the read-only `web_*` functions and
+browser checkout. For a browser order the node places the order for the buyer; the buyer keeps
+a secret order code and the order stores only its hash. Details: `web/deploy/README.md`.
 
-Payment network, token contract and RPC can be changed in **Payment settings** (for example, the Sepolia test network).
+**Networks.** Peers meet through PeerCraft's bootstrap/relay server, or on a local Wi-Fi/LAN
+with no internet (one app hosts the meeting point, `desktop/pc-network.ts`).
 
 ## Develop
 
@@ -37,12 +59,14 @@ cargo test              # end-to-end tests with two simulated users
 npm start               # 2 local agents with the UI (needs hc-spin, holochain, lair-keystore)
 ```
 
-## Known limits of this first version
+## Known limits
 
-- Files of digital listings up to 20 MB; those over 3 MB (one Holochain entry) are kept in parts (`ui/src/lib/parts.ts`).
-- The seller's app must be open to confirm payments and deliver.
-- Payment checking trusts one public RPC endpoint.
-- The desktop app has no MetaMask; buyers pay from any wallet and paste the transaction ID.
+- The seller's app must be open to deliver digital files and to answer helpers.
+- The website and browser checkout depend on PeerCraft's node.
+- Card and PayPal payments are checked outside Holochain; HOT payments are checked over one public Ethereum RPC.
+- Digital files up to 20 MB; files over 3 MB are kept in parts (`ui/src/lib/parts.ts`).
+- A breaking update starts a new network. Shops, listings and settings move over by themselves;
+  past orders, messages and reviews stay behind (carrying them is being prepared, not released).
 
 ## Status
 

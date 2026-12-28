@@ -1,0 +1,16 @@
+# Swaps the coordinator zome of the node's installed PeerCraft cell (admin UpdateCoordinators).
+# Built into the node image (web/deploy/node.Dockerfile); not part of the zome workspace.
+[package]
+name = "swap-coordinators"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[workspace]
+
+[dependencies]
+holochain_websocket = "=0.7.3"
+holochain_conductor_api = "=0.7.3"
+holochain_types = "=0.7.3"
+mr_bundle = "=0.7.3"
+tokio = { version = "1", features = ["rt-multi-thread", "macros"] }

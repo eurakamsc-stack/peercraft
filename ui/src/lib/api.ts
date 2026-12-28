@@ -2,6 +2,7 @@ import { isWrite, saved } from "./toast";
 import { isSitePayLink } from "./stripeconnect";
 import { isIyziLink } from "./iyzico";
 import { isMoved } from "./movekey";
+import { isHiddenItem, isHiddenShop } from "./safety";
 import { freshProduct, freshStore } from "./fresh";
 import type { ActionHash, AgentPubKey, AppClient, Link, Record } from "@holochain/client";
 import { decodeHashFromBase64, encodeHashToBase64 } from "@holochain/client";
@@ -398,7 +399,7 @@ export function api(client: AppClient) {
     getStore: (h: ActionHash) => call<Record | null>("get_latest_store", h).then(r => (r ? item<Store>(r, h) : null)),
     // Shops moved to a new computer are left out (see movekey.ts), except the seller's own.
     allStores: async () => (await many<Store>(targets(await call<Link[]>("get_all_stores")), "get_latest_store"))
-      .filter(x => sameHash(x.author, client.myPubKey) || !isMoved(b64(x.hash))),
+      .filter(x => sameHash(x.author, client.myPubKey) || (!isMoved(b64(x.hash)) && !isHiddenShop(b64(x.hash)))),
     // products
     createProduct: (p: Product) => call<Record>("create_product", p).then(r => item<Product>(r)),
     updateProduct: async (original: ActionHash, previous: ActionHash, p: Product) => {
@@ -427,7 +428,7 @@ export function api(client: AppClient) {
         call<{ item: ActionHash }[]>("get_moderated", null).then(l => new Set(l.map(x => b64(x.item)))).catch(() => new Set<string>()),
       ]);
       return (await many<Product>(targets(links), "get_latest_product"))
-        .filter(x => sameHash(x.author, client.myPubKey) || (!isMoved(b64(x.value.store_hash)) && !hidden.has(b64(x.value.store_hash))));
+        .filter(x => sameHash(x.author, client.myPubKey) || (!isMoved(b64(x.value.store_hash)) && !hidden.has(b64(x.value.store_hash)) && !isHiddenItem(b64(x.hash), b64(x.value.store_hash))));
     },
     productsForStore: async (s: ActionHash) => {
       const key = b64(s);
@@ -438,8 +439,9 @@ export function api(client: AppClient) {
         mine.list.then(() => setTimeout(forget, SHARE_MS), forget);
         listings = kept = mine;
       }
-      // Copies: the caller may sort the list or change a listing in a form.
-      return (await kept.list).map(p => ({ ...p, value: { ...p.value } }));
+      // Copies: the caller may sort the list or change a listing in a form. Listings the website
+      // hides (safety.ts) are left out, except for their own seller.
+      return (await kept.list).filter(p => sameHash(p.author, client.myPubKey) || !isHiddenItem(b64(p.hash), key)).map(p => ({ ...p, value: { ...p.value } }));
     },
     // Files up to 20 MB: those over 3 MB are kept in parts (see lib/parts.ts).
     setFile: async (product_hash: ActionHash, f: OpenedFile, progress?: (part: number, all: number) => void) =>
@@ -454,6 +456,7 @@ export function api(client: AppClient) {
     /** Physical orders give the address; `sent` is what the buyer wrote and the files they
      *  chose for the personalization boxes. Both are sealed for the seller. */
     placeOrder: async (order: Order, address: string | null, sent: Sent) => {
+      if (isHiddenItem(b64(order.product_hash))) throw new Error(get(t)("sfNoOrder"));
       const files = await Promise.all(sent.files.map(async f => ({ b: f.box, n: f.name, m: f.mime,
         ...(await call<{ hash: ActionHash; key: Uint8Array }>("add_order_file", { data: f.data })) })));
       return item<Order>(await call<Record>("place_order", { order, address, details: detailsText(sent, files) }));
