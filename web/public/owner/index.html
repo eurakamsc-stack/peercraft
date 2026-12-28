@@ -40,6 +40,7 @@ nav button.on{background:#3a2419;color:#ff9a6e;border-color:#d9501f}.logo{color:
 .trial,.new{background:#1b2742;color:#9dbcff}.active,.accepted{background:#16291d;color:#7fce9a}.free{background:#2c1d3d;color:#cba6f7}
 .canceled,.wait{background:#33260f;color:#e8b860}.late{background:#341a1a;color:#f29b9b}.expired{background:#341a1a;color:#f29b9b}.rejected{background:#2b2825;color:#aaa39a}
 .bars{display:flex;align-items:flex-end;gap:3px;height:140px;margin-top:18px;border-bottom:1px solid #3b3631}.bars i{flex:1;max-width:60px;background:#d9501f;border-radius:3px 3px 0 0;min-height:0}.bax{display:flex;justify-content:space-between;font-size:12px;color:#9b948b;padding-top:6px}
+.gchild{border:2px solid #b91c1c!important}.gchild h2{margin-top:0;color:#f29b9b}.gchild ol{line-height:1.7}
 .vcols{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:0 14px}.vcols h2{margin:0 0 6px}.vcols td:last-child{text-align:right;font-weight:600}
 </style></head><body><main>
 <div class="top"><span class="logo">peer<b>craft</b></span><span class="tag">Yönetim</span></div>
@@ -53,7 +54,7 @@ nav button.on{background:#3a2419;color:#ff9a6e;border-color:#d9501f}.logo{color:
   <p class="muted small">Bu bilgisayar şifreni hatırlar, bir dahaki sefere tekrar yazman gerekmez. Bu sayfa sadece senin için; başka kimseyle paylaşma.</p>
 </div>
 <div id="out" hidden>
-<nav id="nav"><button data-p="home">Genel bakış</button><button data-p="shops">Dükkânlar</button><button data-p="founders">Kurucu satıcılar<i id="nf"></i></button><button data-p="ideas">İstekler<i id="ni"></i></button><button data-p="visits">Ziyaretçiler</button><button data-p="downloads">İndirmeler</button><button data-p="plans">Üyelik ve taşıma<i id="nm"></i></button></nav>
+<nav id="nav"><button data-p="home">Genel bakış</button><button data-p="shops">Dükkânlar</button><button data-p="founders">Kurucu satıcılar<i id="nf"></i></button><button data-p="ideas">İstekler<i id="ni"></i></button><button data-p="visits">Ziyaretçiler</button><button data-p="downloads">İndirmeler</button><button data-p="plans">Üyelik ve taşıma<i id="nm"></i></button><button data-p="guard">Güvenlik<i id="ng"></i></button></nav>
 <section id="p-home">
   <div class="state" id="state"></div>
   <div class="tiles" id="tiles"></div>
@@ -77,6 +78,26 @@ nav button.on{background:#3a2419;color:#ff9a6e;border-color:#d9501f}.logo{color:
   <iframe id="invMail" sandbox title="E-postanın görünüşü"></iframe>
   <p id="invErr" class="no" role="alert"></p>
   <div class="acts"><button id="invNo">Vazgeç</button><button class="p" id="invSend"></button></div></dialog>
+<section id="p-guard" hidden>
+  <div class="card" id="gstate"></div>
+  <div class="card gchild" id="gchild" hidden>
+    <h2>⚠ Çocuk istismarı şüphesi</h2>
+    <p>Aşağıdaki kayıtlar sitede gizlendi. Fotoğrafları bu panel bilerek göstermez. <b>Açma, indirme, ekran görüntüsü alma, kimseye gönderme</b> (polise bile e-postayla resim gönderme).</p>
+    <ol><li>Kaydı kapalı tut (gizli kalır). Silme: kanun, kayıtların bir süre saklanmasını istiyor.</li>
+    <li>Sayfa adresini kopyala ve <a href="https://www.cybertip.ca/" target="_blank" rel="noopener">Cybertip.ca</a>'daki bildirim formuyla gönder. Kanada kanunu bu tür bildirimi istiyor (ayrıntıyı avukata soracağız).</li>
+    <li>Biri tehlikedeyse hemen <b>911</b>'i ara.</li>
+    <li>Sonra Claude'a yaz: dükkânı sunucuda da kapatalım ve bir avukata danışalım.</li></ol>
+    <div id="gchildrows"></div>
+  </div>
+  <h2>Senin kararını bekleyenler</h2>
+  <div class="card"><table><thead><tr><th>Ne</th><th>Dükkân</th><th>Neden</th><th>Tarih</th><th></th></tr></thead><tbody id="gwait"></tbody></table>
+  <p class="muted" style="font-size:13px">Bekleyenler sitede görünmez. <b>Onayla</b> sitede gösterir, <b>Gizle</b> kapalı tutar. Hiçbir şey silinmez; uygulamayı kullananlar ilanı yine de görebilir.</p></div>
+  <div id="gphotos" class="card" hidden></div>
+  <h2>Şikâyetler</h2>
+  <div class="card"><table><thead><tr><th>Neden</th><th>Ne</th><th>Ziyaretçinin notu</th><th>Tarih</th><th></th></tr></thead><tbody id="greps"></tbody></table></div>
+  <h2>Gizlenenler</h2>
+  <div class="card"><table><thead><tr><th>Ne</th><th>Dükkân</th><th>Neden</th><th>Tarih</th><th></th></tr></thead><tbody id="gblock"></tbody></table></div>
+</section>
 <section id="p-ideas" hidden>
   <div class="card kpis" id="ik"></div>
   <div class="card"><table><thead><tr><th>İstek</th><th>Kimden</th><th>Tarih</th><th>Durum</th><th></th></tr></thead><tbody id="irows"></tbody></table>
@@ -129,7 +150,7 @@ function show(j) {
     <td>${r.status === 'free' ? `<button data-a="unfree" data-s="${esc(r.id)}">Ücretsizi kaldır</button>` : `<button data-a="free" data-s="${esc(r.id)}">Ücretsiz yap</button>`}
     <button data-a="extend" data-n="30" data-s="${esc(r.id)}">+30 gün</button><button data-a="extend" data-n="365" data-s="${esc(r.id)}">+1 yıl</button></td></tr>`).join('') || '<tr><td colspan="6" class="muted">Henüz mağaza yok.</td></tr>';
 }
-async function load() { try { const [a, f, m, l, o, v] = await Promise.all([api(), fapi(), mapi(), get('downloads'), get('overview'), get('visits').catch(() => null)]); iapi().then(ishow).catch(() => {}); show(a); fshow(f); mshow(m); dshow(l); vshow(v); home(o, l, v); } catch (e) { $('#err').textContent = e.message === 'wrong key' ? 'Şifre yanlış' : e.message; $('#login').hidden = false; } }
+async function load() { try { const [a, f, m, l, o, v] = await Promise.all([api(), fapi(), mapi(), get('downloads'), get('overview'), get('visits').catch(() => null)]); iapi().then(ishow).catch(() => {}); gapi().then(gshow).catch(() => {}); show(a); fshow(f); mshow(m); dshow(l); vshow(v); home(o, l, v); } catch (e) { $('#err').textContent = e.message === 'wrong key' ? 'Şifre yanlış' : e.message; $('#login').hidden = false; } }
 $('#go').onclick = () => { key = $('#key').value.trim(); localStorage.setItem('pc-owner', key); load(); };
 $('#key').onkeydown = e => { if (e.key === 'Enter') $('#go').click(); };
 $('#rows').onclick = async e => {
@@ -244,6 +265,54 @@ $('#irows').onclick = async e => {
   b.disabled = true;
   try { ishow(await iapi(b.dataset.g === 'remove' ? {id: b.dataset.i, remove: true} : {id: b.dataset.i, status: b.dataset.g})); } catch (x) { alert(x.message); }
 };
+// ---- Güvenlik (safety check, src/guard.js) ----
+async function gapi(body) {
+  const r = await fetch('/api/owner/guard', {method: body ? 'POST' : 'GET', headers: {authorization: 'Bearer ' + key, 'content-type': 'application/json'}, body: body ? JSON.stringify(body) : undefined});
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || r.status);
+  return j;
+}
+const GBY = {auto: 'otomatik kontrol', report: 'ziyaretçi şikâyeti', owner: 'sen', legacy: 'eski ilan'};
+const gwhat = r => `${r.kind === 'shop' ? 'Dükkân' : 'İlan'}: <b>${esc(r.title || r.id.slice(0, 12) + '…')}</b>`;
+const gwhy = r => r.why.length ? esc(r.why.join(', ')) : r.ai === 'fail' ? 'otomatik kontrol çalışamadı, bakman gerekiyor' : r.kind === 'shop' ? 'yeni dükkân: ilk onayın' : '–';
+function gshow(j) {
+  const child = j.waiting.filter(r => r.child), rest = j.waiting.filter(r => !r.child);
+  const openReps = j.reports.filter(r => !r.done);
+  waiting.guard = j.waiting.length + openReps.filter(r => !r.child).length; waiting.child = child.length; todo();
+  const MODES = ['Kapalı (sadece senin gizlediklerin gizli)', 'Açık: yeni ve değişen ilanlar siteye çıkmadan kontrol edilir', 'Açık: kontrol + her yeni dükkân bir kez senin onayını bekler'];
+  $('#gstate').innerHTML = `<b>Kontrol:</b> ${esc(MODES[j.mode] || j.mode)}<br><b>Fotoğraf kontrolü (yapay zekâ):</b> ${j.ai ? '<span class="ok">açık</span>' : '<span class="muted">kapalı, sadece yazılar kontrol ediliyor</span>'}<br><span class="muted">${j.checked} kayıt temiz bulundu${j.started ? ' · başladığı gün ' + d(j.started) : ''}</span>`;
+  $('#gchild').hidden = !child.length;
+  const btns = (r, acts) => acts.map(([a, t]) => `<button data-ga="${a}" data-gk="${r.kind}" data-gi="${esc(r.id)}">${t}</button>`).join('');
+  $('#gchildrows').innerHTML = child.map(r => `<div class="todo"><span>${gwhat(r)} · ${esc(r.shop)} · ${esc(GBY[r.by] || r.by)} · ${d(r.at)}<br><code style="font-size:12px">https://peer-craft.com/shop/${r.kind === 'shop' ? 's' : 'p'}/${esc(r.id)}</code></span><span>${btns(r, [['block', 'Kalıcı gizle'], ['ok', 'Yanlış alarm, göster']])}</span></div>`).join('');
+  $('#gwait').innerHTML = rest.map(r => `<tr><td>${gwhat(r)}</td><td>${esc(r.kind === 'shop' ? '' : r.shop)}</td><td>${gwhy(r)}<br><span class="muted" style="font-size:12px">${esc(GBY[r.by] || r.by)}</span></td><td>${d(r.at)}</td>
+    <td>${btns(r, [['ok', 'Onayla'], ['block', 'Gizle']])}<button data-gp="${esc(r.id)}" data-gk="${r.kind}">Fotoğraflar</button></td></tr>`).join('') || '<tr><td colspan="5" class="muted">Bekleyen bir şey yok.</td></tr>';
+  $('#greps').innerHTML = j.reports.map(r => `<tr class="${r.done ? 'muted' : ''}"><td>${r.child ? '<b class="no">⚠ ' : ''}${esc(r.reason)}${r.child ? '</b>' : ''}</td><td>${r.kind === 'shop' ? 'Dükkân' : 'İlan'}: ${esc(r.title || r.id.slice(0, 12) + '…')}<br><a href="/shop/${r.kind === 'shop' ? 's' : 'p'}/${esc(r.id)}" target="_blank" rel="noopener">${r.child ? '' : 'aç'}</a></td>
+    <td style="white-space:pre-wrap;overflow-wrap:anywhere;min-width:200px">${esc(r.text)}</td><td>${d(r.at)}</td><td>${r.done ? 'Bakıldı' : `<button data-gr="${esc(r.rid)}">Bakıldı</button>`}</td></tr>`).join('') || '<tr><td colspan="5" class="muted">Şikâyet yok.</td></tr>';
+  $('#gblock').innerHTML = j.blocked.map(r => `<tr><td>${gwhat(r)}</td><td>${esc(r.kind === 'shop' ? '' : r.shop)}</td><td>${gwhy(r)}</td><td>${d(r.at)}</td><td>${r.child ? '' : btns(r, [['ok', 'Tekrar göster']])}</td></tr>`).join('') || '<tr><td colspan="5" class="muted">Gizlenen bir şey yok.</td></tr>';
+}
+document.addEventListener('click', async e => {
+  const a = e.target.closest('button[data-ga]'), rp = e.target.closest('button[data-gr]'), ph = e.target.closest('button[data-gp]');
+  if (a) {
+    if (a.dataset.ga === 'ok' && a.closest('#gchild') && !confirm('Emin misin? Bu kayıt tekrar sitede görünecek.')) return;
+    a.disabled = true;
+    try { gshow(await gapi({kind: a.dataset.gk, id: a.dataset.gi, action: a.dataset.ga})); } catch (x) { alert(x.message); }
+  } else if (rp) {
+    rp.disabled = true;
+    try { gshow(await gapi({report: rp.dataset.gr, done: true})); } catch (x) { alert(x.message); }
+  } else if (ph) {
+    const box = $('#gphotos'); box.hidden = false; box.innerHTML = '<span class="muted">Yükleniyor…</span>';
+    const imgs = [];
+    for (let n = 0; n < (ph.dataset.gk === 'shop' ? 1 : 4); n++) {
+      const r = await fetch(`/api/owner/guard/photo?id=${encodeURIComponent(ph.dataset.gp)}&n=${n}`, {headers: {authorization: 'Bearer ' + key}});
+      if (r.status === 403) { box.innerHTML = '<b class="no">Bu kaydın fotoğrafları gösterilmez.</b>'; return; }
+      const j = await r.json().catch(() => ({}));
+      if (j.data && /^data:image\//.test(j.data)) imgs.push(j.data);
+    }
+    box.innerHTML = (imgs.map(u => `<img src="${esc(u)}" alt="" style="max-width:220px;max-height:220px;border-radius:10px;margin:4px">`).join('') || '<span class="muted">Fotoğraf yok.</span>') + '<br><button id="gphx">Kapat</button>';
+    $('#gphx').onclick = () => { box.hidden = true; box.innerHTML = ''; };
+  }
+});
+if (location.hash === '#guard') setTimeout(() => go('guard'), 0);
 const MS = {new:'Onay bekliyor',done:'Taşındı',rejected:'Reddedildi'};
 async function mapi(body) {
   const r = await fetch('/api/owner/moves', {method: body ? 'POST' : 'GET', headers: {authorization: 'Bearer ' + key, 'content-type': 'application/json'}, body: body ? JSON.stringify(body) : undefined});
@@ -270,11 +339,11 @@ async function get(what) {
   if (!r.ok) throw new Error(j.error || r.status);
   return j;
 }
-const waiting = {founders: 0, shops: 0, plans: 0, ideas: 0};
+const waiting = {founders: 0, shops: 0, plans: 0, ideas: 0, guard: 0, child: 0};
 function todo() {
-  $('#nf').textContent = waiting.founders || ''; $('#nm').textContent = waiting.plans || ''; $('#ni').textContent = waiting.ideas || '';
+  $('#nf').textContent = waiting.founders || ''; $('#nm').textContent = waiting.plans || ''; $('#ni').textContent = waiting.ideas || ''; $('#ng').textContent = waiting.guard || '';
   const row = (n, t, p) => n ? `<div class="todo"><span><b>${n}</b> ${t}</span><button class="p" data-p="${p}">Aç</button></div>` : '';
-  $('#todo').innerHTML = row(waiting.founders, 'kurucu satıcı başvurusu', 'founders') + row(waiting.shops, 'kurucu satıcı dükkânını açmış olabilir, listeden seç', 'founders') + row(waiting.plans, 'dükkân taşıma isteği', 'plans') + row(waiting.ideas, 'yeni kullanıcı isteği', 'ideas') || '<span class="muted">Bekleyen bir şey yok.</span>';
+  $('#todo').innerHTML = row(waiting.founders, 'kurucu satıcı başvurusu', 'founders') + row(waiting.shops, 'kurucu satıcı dükkânını açmış olabilir, listeden seç', 'founders') + row(waiting.plans, 'dükkân taşıma isteği', 'plans') + row(waiting.ideas, 'yeni kullanıcı isteği', 'ideas') + row(waiting.child, 'ACİL: çocuk istismarı şüphesi', 'guard') + row(waiting.guard - waiting.child, 'güvenlik kontrolü bekleyen ilan, dükkân veya şikâyet', 'guard') || '<span class="muted">Bekleyen bir şey yok.</span>';
 }
 function home(o, l, v) {
   $('#state').className = 'state' + (o.up ? '' : ' bad');

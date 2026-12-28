@@ -6,6 +6,7 @@
 // app opens the matching "#/" view. /sitemap.xml lists all of them; /shop/img/<id>.jpg is the
 // first photo of a listing as a normal image file (for previews and Google Images).
 
+import { guardList } from "./guard.js";
 import { carriedTo, movedMap } from "./shopmove.js";
 
 const SITE = "https://peer-craft.com";
@@ -40,6 +41,7 @@ export async function listing(env) {
   let moved = {};
   try { moved = JSON.parse((await env.MEMBERS.get("moved")) || "{}") || {}; } catch {}
   items = (Array.isArray(items) ? items : []).filter(p => p && p.id && p.store && p.store.id && !(p.store.id in moved));
+  items = await guardList(env, items);
   return { dna: kept.dna, items, at: kept.at };
 }
 
