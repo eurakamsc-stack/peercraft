@@ -285,14 +285,14 @@ function gshow(j) {
   const btns = (r, acts) => acts.map(([a, t]) => `<button data-ga="${a}" data-gk="${r.kind}" data-gi="${esc(r.id)}">${t}</button>`).join('');
   $('#gchildrows').innerHTML = child.map(r => `<div class="todo"><span>${gwhat(r)} · ${esc(r.shop)} · ${esc(GBY[r.by] || r.by)} · ${d(r.at)}<br><code style="font-size:12px">https://peer-craft.com/shop/${r.kind === 'shop' ? 's' : 'p'}/${esc(r.id)}</code></span><span>${btns(r, [['block', 'Kalıcı gizle'], ['ok', 'Yanlış alarm, göster']])}</span></div>`).join('');
   $('#gwait').innerHTML = rest.map(r => `<tr><td>${gwhat(r)}</td><td>${esc(r.kind === 'shop' ? '' : r.shop)}</td><td>${gwhy(r)}<br><span class="muted" style="font-size:12px">${r.look ? 'sitede duruyor, bir bak' : esc(GBY[r.by] || r.by)}${r.aiOnly ? ' · yalnız yapay zekâ şüphelendi (kelime listesi bir şey bulmadı), yanlış alarm olabilir' : ''}</span></td><td>${d(r.at)}</td>
-    <td>${btns(r, [['ok', 'Onayla'], ['block', 'Gizle']])}<button data-gp="${esc(r.id)}" data-gk="${r.kind}">Fotoğraflar</button></td></tr>`).join('') || '<tr><td colspan="5" class="muted">Bekleyen bir şey yok.</td></tr>';
+    <td>${btns(r, [['ok', 'Onayla'], ['block', 'Gizle']])}<button data-gv="${esc(r.id)}">${r.kind === 'shop' ? 'Dükkânı gör' : 'İlanı gör'}</button><button data-gp="${esc(r.id)}" data-gk="${r.kind}">Fotoğraflar</button></td></tr>`).join('') || '<tr><td colspan="5" class="muted">Bekleyen bir şey yok.</td></tr>';
   $('#greps').innerHTML = j.reports.map(r => `<tr class="${r.done ? 'muted' : ''}"><td>${r.child ? '<b class="no">⚠ ' : ''}${esc(r.reason)}${r.child ? '</b>' : ''}</td><td>${r.kind === 'shop' ? 'Dükkân' : 'İlan'}: ${esc(r.title || r.id.slice(0, 12) + '…')}<br><a href="/shop/${r.kind === 'shop' ? 's' : 'p'}/${esc(r.id)}" target="_blank" rel="noopener">${r.child ? '' : 'aç'}</a></td>
     <td style="white-space:pre-wrap;overflow-wrap:anywhere;min-width:200px">${esc(r.text)}</td><td>${d(r.at)}</td><td>${r.done ? 'Bakıldı' : `<button data-gr="${esc(r.rid)}">Bakıldı</button>`}</td></tr>`).join('') || '<tr><td colspan="5" class="muted">Şikâyet yok.</td></tr>';
   $('#gblock').innerHTML = j.blocked.map(r => `<tr><td>${gwhat(r)}</td><td>${esc(r.kind === 'shop' ? '' : r.shop)}</td><td>${gwhy(r)}</td><td>${d(r.at)}</td><td>${r.child ? '' : btns(r, [['ok', 'Tekrar göster']])}</td></tr>`).join('') || '<tr><td colspan="5" class="muted">Gizlenen bir şey yok.</td></tr>';
 }
 document.addEventListener('click', async e => {
   if (e.target.classList && e.target.classList.contains('gblur')) { e.target.style.filter = ''; return; }
-  const a = e.target.closest('button[data-ga]'), rp = e.target.closest('button[data-gr]'), ph = e.target.closest('button[data-gp]');
+  const a = e.target.closest('button[data-ga]'), rp = e.target.closest('button[data-gr]'), ph = e.target.closest('button[data-gp]'), gv = e.target.closest('button[data-gv]');
   if (a) {
     if (a.dataset.ga === 'ok' && a.closest('#gchild') && !confirm('Emin misin? Bu kayıt tekrar sitede görünecek.')) return;
     a.disabled = true;
@@ -300,6 +300,22 @@ document.addEventListener('click', async e => {
   } else if (rp) {
     rp.disabled = true;
     try { gshow(await gapi({report: rp.dataset.gr, done: true})); } catch (x) { alert(x.message); }
+  } else if (gv) {
+    const box = $('#gphotos'); box.hidden = false; box.innerHTML = '<span class="muted">Yükleniyor…</span>';
+    const r = await fetch(`/api/owner/guard/view?id=${encodeURIComponent(gv.dataset.gv)}`, {headers: {authorization: 'Bearer ' + key}});
+    const v = await r.json().catch(() => ({}));
+    const close = '<p><button id="gphx">Kapat</button></p>';
+    if (r.status === 403) { box.innerHTML = '<b class="no">Bu kayıt gösterilmez (çocuk istismarı şüphesi). Gizli kalsın.</b>' + close; }
+    else if (!r.ok) { box.innerHTML = '<b class="no">Açılamadı: ' + esc(v.error || r.status) + '</b>' + close; }
+    else if (v.gone) { box.innerHTML = '<span class="muted">Bu kayıt artık ağda bulunamıyor (satıcı silmiş olabilir).</span>' + close; }
+    else {
+      const row = (k, t) => t ? `<tr><td class="muted" style="white-space:nowrap;vertical-align:top">${k}</td><td style="white-space:pre-wrap;overflow-wrap:anywhere">${esc(t)}</td></tr>` : '';
+      const why = v.why.length ? v.why.map(t => esc(t) + (v.aiWhy.includes(t) ? ' (yapay zekâ)' : ' (kelime listesi)')).join(', ') : '–';
+      const body = `<table>${row('Başlık', v.title)}${row('Dükkân', v.kind === 'item' ? v.shop : '')}${row('Fiyat', v.price)}${row('Kategori', v.category)}${row('Açıklama', v.description)}${row('Etiketler', (v.tags || []).join(', '))}${row('Kişiselleştirme', (v.personalization || []).join(' · '))}${row('Konum', v.location)}${row('Ek bilgi', v.more)}${row('Fotoğraf / video', v.kind === 'item' ? v.photos + ' / ' + v.videos : '')}</table>`;
+      box.innerHTML = `<p><b>Neden durduruldu:</b> ${why}</p>` + (v.sexual ? `<p class="muted">Yazı bulanık (cinsel içerik şüphesi); okumak için tıkla.</p><div class="gblur" style="filter:blur(6px);cursor:pointer">${body}</div>` : body)
+        + `<p class="muted" style="font-size:12px">Fotoğraflar için "Fotoğraflar" düğmesi.${v.shopId && v.kind === 'item' ? '' : ''}</p>` + close;
+    }
+    $('#gphx').onclick = () => { box.hidden = true; box.innerHTML = ''; };
   } else if (ph) {
     const box = $('#gphotos'); box.hidden = false; box.innerHTML = '<span class="muted">Yükleniyor…</span>';
     const imgs = [];
