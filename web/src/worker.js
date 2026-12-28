@@ -30,6 +30,7 @@ import { founderDeadlines, founderJoin, founderSeats, ownerFounders } from "./fo
 import { ownerIdeas, sendIdea } from "./ideas.js";
 import { checkout, connectBegin, connectCallback, connectPreflight, connectStatus, connectStop, connectWebhook, paidOrders, paidStatus, refund } from "./stripeconnect.js";
 import { seoPage, productImage, sitemap } from "./seo.js";
+import { guardList, guardScan, guardStatus, idShown, ownerGuard, ownerPhoto, reportPreflight, reportSend } from "./guard.js";
 //  /api/member/<shop>, /api/stripe-webhook, /api/owner
 //               web showcase membership (see members.js).
 const NODE_PATHS = ["/api-health", "/dna_hash"];
@@ -208,6 +209,12 @@ async function nodeCall(env, fn, input) {
     return res.ok ? await res.json() : null;
   } catch { return null; }
 }
+// nodeCall for card payment and gift cards: a hidden listing or shop is not found.
+async function shownCall(env, fn, input) {
+  const id = typeof input === "string" ? input : input && (input.product_id || input.id);
+  if ((fn === "web_get_product" || fn === "web_get_store") && id && !(await idShown(env, String(id)))) return null;
+  return nodeCall(env, fn, input);
+}
 // After a web order: confirmation to the buyer, note to the seller (see mail.js).
 async function afterOrder(env, url, target, lang) {
   if (!env.RESEND_API_KEY) return;
@@ -226,7 +233,10 @@ export default {
   async scheduled(event, env, ctx) {
     if (!env.MEMBERS) return;
     // Hourly: "back in stock" e-mails. Daily (03:17): the backups below.
-    if (event.cron === "*/5 * * * *") { ctx.waitUntil(warmList(env).catch(() => {}).then(() => tellNewShops(env)).catch(() => {})); return; }
+    if (event.cron === "*/5 * * * *") {
+      ctx.waitUntil(warmList(env).catch(() => {}).then(() => guardScan(env, (fn, x) => nodeCall(env, fn, x))).catch(() => {}).then(() => tellNewShops(env)).catch(() => {}));
+      return;
+    }
     ctx.waitUntil(restockCheck(env).catch(() => {}));
     // Gift card parts held for Stripe pages that were never paid go back on the cards.
     ctx.waitUntil(releaseHeld(env, env.STRIPE_CONNECT_KEY).catch(() => {}));
@@ -250,7 +260,8 @@ export default {
     }
     if (url.pathname === "/api/fx") return fx(request, ctx);
     if (url.pathname === "/sitemap.xml") return sitemap(env);
-    if (url.pathname.startsWith("/shop/img/") && url.pathname.endsWith(".jpg")) return productImage(env, url.pathname.slice(10, -4));
+    if (url.pathname.startsWith("/shop/img/") && url.pathname.endsWith(".jpg"))
+      return (await idShown(env, url.pathname.slice(10, -4))) ? productImage(env, url.pathname.slice(10, -4)) : new Response("Not found", { status: 404 });
     if (/^\/shop\/[psc]\/./.test(url.pathname) && request.method === "GET") return seoPage(env, url);
     if (url.pathname === "/download") return download(request, env, ctx);
     if (url.pathname.startsWith("/api/member/") && request.method === "GET")
@@ -263,11 +274,16 @@ export default {
     if (url.pathname === "/api/stripe/connect/disconnect" && request.method === "POST") return connectStop(env, request, (st, sec) => owns(env, st, sec, id => storeExists(env, id)));
     if (url.pathname === "/api/stripe/connect/webhook" && request.method === "POST") return connectWebhook(env, request);
     if (url.pathname.startsWith("/api/stripe/connect/") && request.method === "GET") return connectStatus(env, decodeURIComponent(url.pathname.slice(20)));
-    if (url.pathname === "/api/stripe/checkout" && request.method === "POST") return checkout(env, request, (fn, x) => nodeCall(env, fn, x), url.origin);
+    if (url.pathname === "/api/stripe/checkout" && request.method === "POST") return checkout(env, request, (fn, x) => shownCall(env, fn, x), url.origin);
     if (url.pathname === "/api/stripe/paid-orders" && request.method === "POST") return paidOrders(env, request, (st, sec) => owns(env, st, sec, id => storeExists(env, id)));
     if (url.pathname.startsWith("/api/stripe/paid/") && request.method === "GET") return paidStatus(env, decodeURIComponent(url.pathname.slice(17)));
     if (url.pathname === "/api/stripe-webhook" && request.method === "POST") return stripeWebhook(env, request);
     if (url.pathname === "/api/owner") return ownerApi(env, request);
+    if (url.pathname === "/api/guard/status" && request.method === "GET") return guardStatus(env);
+    if (url.pathname === "/api/guard/report" && request.method === "OPTIONS") return reportPreflight();
+    if (url.pathname === "/api/guard/report" && request.method === "POST") return reportSend(env, request);
+    if (url.pathname === "/api/owner/guard") return ownerGuard(env, request, (fn, x) => nodeCall(env, fn, x));
+    if (url.pathname === "/api/owner/guard/photo") return ownerPhoto(env, request, (fn, x) => nodeCall(env, fn, x));
     if (url.pathname === "/api/owner/overview") return ownerOverview(env, request, r => checkOwner(env, r));
     if (url.pathname === "/api/visit") return request.method === "POST" ? noteVisit(env, request).catch(() => new Response(null, { status: 204 })) : new Response("Method not allowed", { status: 405 });
     if (url.pathname === "/api/shopview") return request.method === "POST" ? noteShopView(env, request).catch(() => new Response(null, { status: 204 })) : new Response("Method not allowed", { status: 405 });
@@ -314,7 +330,7 @@ export default {
     if (url.pathname.startsWith("/api/ask") && request.method === "OPTIONS") return askPreflight();
     if (url.pathname === "/api/review" && request.method === "OPTIONS") return reviewPreflight();
     if (url.pathname.startsWith("/api/gift/") && request.method === "OPTIONS") return giftPreflight();
-    if (url.pathname === "/api/gift/buy" && request.method === "POST") return giftBuy(env, request, (fn, x) => nodeCall(env, fn, x), url.origin);
+    if (url.pathname === "/api/gift/buy" && request.method === "POST") return giftBuy(env, request, (fn, x) => shownCall(env, fn, x), url.origin);
     if (url.pathname.startsWith("/api/gift/session/") && request.method === "GET") return giftSession(env, decodeURIComponent(url.pathname.slice(18)));
     if (url.pathname === "/api/gift/check" && request.method === "POST") return giftCheck(env, request);
     if (url.pathname === "/api/gift/list" && request.method === "POST") return giftList(env, request, (st, sec) => owns(env, st, sec, id => storeExists(env, id)));
@@ -341,6 +357,21 @@ export default {
       url.searchParams.delete("pclang");
       const target = new URL(url.pathname + url.search, env.NODE_ORIGIN);
       const fn = url.pathname.split("/").pop();
+      if (PUBLIC_FNS.includes(fn) || fn === "web_place_order") {
+        // Safety check (guard.js): hidden listings and shops are not served, ordered or shown.
+        const p = payloadOf(target);
+        const id = typeof p === "string" ? p : p && (p.product_id || p.id);
+        if (id && !(await idShown(env, String(id))))
+          return fn === "web_place_order" ? new Response(JSON.stringify("This listing is not available."), { status: 403, headers: { "content-type": "application/json", "cache-control": "no-store" } })
+            : new Response(fn === "web_get_product" || fn === "web_get_store" ? "null" : '""', { headers: { "content-type": "application/json", "cache-control": "no-store" } });
+      }
+      if (fn === "web_list_products") {
+        const res = await cachedPublic(request, target, fn, ctx, env);
+        if (!res.ok) return res;
+        let body = await res.text();
+        try { body = JSON.stringify(await guardList(env, JSON.parse(body))); } catch {}
+        return new Response(body, { status: res.status, headers: res.headers });
+      }
       if (PUBLIC_FNS.includes(fn)) return cachedPublic(request, target, fn, ctx, env);
       const res = await fetch(target, { headers: { accept: request.headers.get("accept") || "*/*" }, cf: { cacheTtl: 0 } });
       if (fn === "web_place_order" && res.ok) ctx.waitUntil(afterOrder(env, url, target, lang).catch(() => {}));

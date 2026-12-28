@@ -18,6 +18,15 @@
 		}
 		reverse_proxy node:8092
 	}
+	# The site's safety panel hides a whole shop on this node too (postbox.py checks the key).
+	handle /hide {
+		@notpost not method POST
+		respond @notpost 405
+		request_body {
+			max_size 1KB
+		}
+		reverse_proxy node:8092
+	}
 	# Reviews of website orders (postbox.py checks the order code): POST only, small bodies.
 	handle /review {
 		@notpost not method POST

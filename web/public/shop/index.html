@@ -218,6 +218,8 @@ footer.big{background:#1f3b33;color:#f3efe6;margin-top:56px}.fin{display:grid;gr
 .ptags{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}.ptags span{border:1px solid #ddd;border-radius:999px;padding:3px 11px;font-size:13px}
 .rreply{border-left:3px solid #ddd;padding:2px 0 2px 12px;margin:8px 0}.rreply p{margin:2px 0 0}
 .askbtn{cursor:pointer;font:inherit}.meet .askbtn{margin-left:8px}#askSlot .askbtn{margin:8px 0}
+.reportlink{background:none;border:0;padding:6px 0;font:inherit;font-size:13px;color:var(--soft);text-decoration:underline;cursor:pointer;align-self:center}.reportlink:hover{color:var(--ink)}
+.askdlg select{font:inherit;font-weight:400;border:1px solid #cfcfcf;border-radius:10px;padding:10px 12px;background:var(--bg);color:var(--ink)}.repchild{margin:0;padding:10px 12px;border-radius:10px;background:#fde8e8;color:#7f1d1d;font-size:14px}
 .askback{position:fixed;inset:0;background:#0008;z-index:60;display:grid;place-items:center;padding:16px}
 .askdlg{background:var(--bg);color:var(--ink);border-radius:18px;max-width:520px;width:100%;padding:22px;display:flex;flex-direction:column;gap:12px;max-height:92vh;overflow:auto}
 .askdlg h2{margin:0;font-size:22px}.askdlg label{display:flex;flex-direction:column;gap:4px;font-weight:600;font-size:15px}
@@ -271,6 +273,7 @@ footer.big{background:#1f3b33;color:#f3efe6;margin-top:56px}.fin{display:grid;gr
 <script src="/shop/price.js"></script>
 <script src="/shop/nacl.min.js"></script>
 <script src="/shop/ask.js"></script>
+<script src="/shop/report.js"></script>
 <script src="/shop/gift.js"></script>
 <script>
 // Where the "Get the app" buttons point. The promo site's download section.
@@ -1332,7 +1335,7 @@ function renderShop(note) {
     <div class="shead2"><div class="slogo2">${logo}</div><div class="who"><h1>${esc(st.name)}</h1>
       ${st.tagline ? `<p class="stag">${esc(st.tagline)}</p>` : ''}${st.location ? `<p class="sloc">${esc(st.location)}</p>` : ''}
       <p class="sstats">${n ? `<span><b>★ ${avg.toFixed(1)}</b> (${n})</span>` : ''}<span>${t().count(all.length)}</span></p>${sample ? '' : shopLinks(look)}</div>
-      <div class="sacts">${st.custom_orders ? `<a class="ghostbtn" href="${DOWNLOAD_URL}">✎ ${esc(T_.customReq)}</a>` : ''}${(window.PCAsk && PCAsk.button(st)) || `<a class="ghostbtn" href="${DOWNLOAD_URL}">${esc(T_.contactApp)}</a>`}${!sample && window.PCGift ? PCGift.shopButton(st, look) : ''}</div></div>
+      <div class="sacts">${st.custom_orders ? `<a class="ghostbtn" href="${DOWNLOAD_URL}">✎ ${esc(T_.customReq)}</a>` : ''}${(window.PCAsk && PCAsk.button(st)) || `<a class="ghostbtn" href="${DOWNLOAD_URL}">${esc(T_.contactApp)}</a>`}${!sample && window.PCGift ? PCGift.shopButton(st, look) : ''}${!sample && window.PCReport ? PCReport.button('shop', st.id) : ''}</div></div>
     ${st.vacation ? `<div class="vacnote"><b>${esc(T_.vacation)}</b>${st.vacation_note ? `<p>${esc(st.vacation_note)}</p>` : ''}</div>` : ''}
     ${saleOf(st) ? `<div class="sannounce2"><b>${esc(T_.saleShop.replace('{n}', saleOf(st)))}</b></div>` : ''}
     ${st.announcement ? `<div class="sannounce2"><b>${esc(T_.announcement)}</b><p>${esc(st.announcement)}</p></div>` : ''}
@@ -1462,7 +1465,7 @@ async function renderProduct(id) {
         ${st.policies ? `<div class="desc">${esc(st.policies)}</div>` : ''}</details>` : ''}
       <div class="meet"><h2>${esc(T_.meetSeller)}</h2>
         <a class="mrow" href="#/s/${encodeURIComponent(st.id)}"><span class="mlogo">${logo}</span><span><b>${esc(st.name)}</b>${st.tagline ? `<small>${esc(st.tagline)}</small>` : ''}${st.location ? `<small>${esc(st.location)}</small>` : ''}</span></a>
-        <a class="ghostbtn" href="#/s/${encodeURIComponent(st.id)}">${esc(T_.seeShop)}</a>${sample || !window.PCAsk ? '' : PCAsk.button(st, {id: p.id, title: titleOf(p)})}</div>
+        <a class="ghostbtn" href="#/s/${encodeURIComponent(st.id)}">${esc(T_.seeShop)}</a>${sample || !window.PCAsk ? '' : PCAsk.button(st, {id: p.id, title: titleOf(p)})}${sample || !window.PCReport ? '' : PCReport.button('item', p.id)}</div>
     </div>
   </div>
   <section class="psec"><h2>${T_.reviews}</h2>${revs}</section>
