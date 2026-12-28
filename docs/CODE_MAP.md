@@ -129,6 +129,7 @@ agents). Run with `cargo test` after `npm run build:happ`.
 | `web/src/mail.js`, `web/src/downloads.js`, `web/src/restock.js` | E-mails |
 | `web/src/shoplook.js`, `shopstats.js`, `visits.js`, `itemsale.js`, `giftcard.js`, `founders.js`, `feed.js`, `fx.js`, `ideas.js`, `members.js`, `overview.js` | Site-side shop extras and owner page data |
 | `web/public/owner/` | The owner page |
+| `web/public/_headers` | Security headers for the static pages (no framing by other sites); Worker-made pages do not get them |
 | `web/tools/*.py` | Generators for static pages and lists (menu, FAQ, terms, categories, details). Edit the generator, not the output |
 | `web/deploy/` | The always-on node: Docker files, conductor config, gateway, `README.md` with setup steps |
 | `web/deploy/swap-coordinators/` | Replaces the coordinator zome on the node without a new network |
