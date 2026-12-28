@@ -23,9 +23,16 @@ function use(h: Hidden) {
 try {
   const v = JSON.parse(localStorage.getItem(KEY) || "null");
   if (v && Array.isArray(v.items) && Array.isArray(v.shops)) use(v);
+  else {
+    // The copy kept by 0.9.6 and earlier (full ids): use it until the site answers.
+    const o = JSON.parse(localStorage.getItem("peercraft.hidden") || "null");
+    const full = (xs: unknown) => Array.isArray(xs) ? xs.filter((x): x is string => typeof x === "string" && /^uhCkk[A-Za-z0-9_-]{48}$/.test(x)).map(x => hidHash(x)) : [];
+    if (o) use({ at: Number(o.at) || 0, items: full(o.items), shops: full(o.shops) });
+  }
 } catch {}
 
 const H = /^[0-9a-z]{1,12}$/;
+const ID = /^uhCkk[A-Za-z0-9_-]{48}$/;
 /** cyrb53, the same as hidHash in web/src/guard.js. */
 export function hidHash(str: string, seed = 0x5043): string {
   let h1 = 0xdeadbeef ^ seed, h2 = 0x41c6ce57 ^ seed;
@@ -42,8 +49,12 @@ export async function loadHidden() {
     const r = await fetch(`${SITE}/api/guard/hidden`, { cache: "no-store" });
     if (!r.ok) return;
     const j = await r.json();
-    if (!j || j.v !== 2 || !Array.isArray(j.items) || !Array.isArray(j.shops)) return;
-    const h: Hidden = { at: Number(j.at) || Date.now(), items: j.items.filter((x: unknown) => typeof x === "string" && H.test(x)), shops: j.shops.filter((x: unknown) => typeof x === "string" && H.test(x)) };
+    if (!j || !Array.isArray(j.items) || !Array.isArray(j.shops)) return;
+    // v2 sends short hashes of the ids; the first format (no v) sent the full ids. Both are kept
+    // as short hashes, so this app works with the site before and after it changes format.
+    const v2 = j.v === 2;
+    const keep = (xs: unknown[]) => xs.flatMap(x => typeof x !== "string" ? [] : v2 ? (H.test(x) ? [x] : []) : ID.test(x) ? [hidHash(x)] : []);
+    const h: Hidden = { at: Number(j.at) || Date.now(), items: keep(j.items), shops: keep(j.shops) };
     use(h);
     try { localStorage.setItem(KEY, JSON.stringify(h)); } catch {}
   } catch {}

@@ -89,7 +89,12 @@ foreach ($n in 'vcruntime140.dll', 'vcruntime140_1.dll', 'msvcp140.dll', 'msvcp1
 Show-Runtime 'after removing it'
 if (Test-Path C:\Windows\System32\vcruntime140.dll) { throw 'could not remove vcruntime140.dll' }
 Start-PeerCraft
-$results["2. v$OldVersion does NOT open without the runtime (the reported bug)"] = Drive 'fails' ''
+if ([version]$OldVersion -lt [version]'0.9.5') {
+  $results["2. v$OldVersion does NOT open without the runtime (the reported bug)"] = Drive 'fails' ''
+} else {
+  # From 0.9.5 the app carries its own runtime: the old version must still open.
+  $results["2. v$OldVersion opens without the runtime (it carries its own), shop + listing there"] = Drive 'check' $OldVersion
+}
 Stop-PeerCraft
 
 # 3. New version installed over the old one, still without the runtime.

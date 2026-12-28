@@ -1,0 +1,188 @@
+// Orders, messages and reviews kept between big versions (desktop app only).
+//
+// A big version starts a new network. The shop and its listings are written again there by the
+// seller's app (carry.ts), but orders and reviews can't be: the buyer signed them, and their private
+// parts (address, contact, personalization, messages) are locked with this version's keys, which the
+// next version doesn't have. So this version keeps, on this computer only, a readable copy of its own
+// side of every order (as seller and as buyer), every message, and every review, with the original
+// signed records (desktop/pc-history.ts keeps it, locked with the system's key). Later versions:
+// - show these as "from the previous version" in Orders, Sales and Messages (PastHistory.svelte);
+// - can publish the reviews of the seller's shop again on the new network, where the rules check the
+//   buyer's original signature, so that no one can make up a review. To show that the seller of the
+//   old shop and the new one are the same person, this version leaves a "carry key" note on the old
+//   network, signed with the seller's old key: { key: <ed25519 public key> }. Only this computer has
+//   the secret part (in the copy); the next version signs its own new key with it.
+import { encode } from "@msgpack/msgpack";
+import nacl from "tweetnacl";
+import type { ActionHash, Record } from "@holochain/client";
+import { b64, item, sameHash, SHIPMENT_MIME, type Api, type Item, type Order, type Product, type Review, type Shipment, type Store } from "./api";
+import { myShop } from "./backup";
+import { detailsLine, orderDetails } from "./orderdetails";
+
+type Bridge = {
+  save: (text: string) => Promise<boolean>;
+  /** False where the system has no key store: then the copy leaves private details out. */
+  lockable: () => Promise<boolean>;
+  list: () => Promise<{ version: string; now: boolean; size: number }[]>;
+  get: (version: string) => Promise<string | null>;
+  remove: (version: string) => Promise<boolean>;
+};
+const bridge = () => (window as any).__PEERCRAFT_HISTORY__ as Bridge | undefined;
+export const hasHistory = () => !!bridge();
+
+/** A signed record exactly as the network gave it (MessagePack, base64), to be checked again later. */
+export type Raw = string;
+export type PastReview = { id: string; time: number; rating: number; comment: string; photos: number; reply: string; record: Raw; by_me: boolean };
+export type PastOrder = {
+  id: string; time: number; record: Raw;
+  /** The other person's key on the old network (the buyer for sales, the seller for purchases). */
+  with: string;
+  shop: string; product: string; product_id: string; quantity: number; choices: string[]; personalization: string;
+  method: string; price: string; shipping: string; currency: string; discount: number; country: string;
+  /** Sales: the buyer's e-mail. Website orders: also on purchases. */
+  contact: string; address: string;
+  delivered: boolean; files: string[]; parcels: Shipment[];
+  cancelled: boolean; refunded: string; events: Raw[];
+  /** "web" for orders placed on the website. */
+  via: "app" | "web";
+  reviews: PastReview[];
+};
+export type PastChat = { id: string; time: number; mine: boolean; with: string; name: string; about: string; text: string };
+export type History = {
+  kind: "peercraft-history"; version: 1; saved: number;
+  /** false: addresses, e-mails, personalization and message texts were left out (no key store to lock them). */
+  private?: boolean;
+  /** This computer's key on that network, and its shop. */
+  me: string; shop: { id: string; name: string } | null;
+  sales: PastOrder[]; purchases: PastOrder[]; messages: PastChat[];
+  /** The note that names the carry key (signed by `me`), and the key itself. */
+  carry_note: Raw | null; carry_key: { public: string; secret: string } | null;
+};
+
+const raw = (r: Record | null | undefined): Raw => (r ? toText(encode(r)) : "");
+const toText = (d: Uint8Array) => { let s = ""; for (let i = 0; i < d.length; i += 0x8000) s += String.fromCharCode(...d.subarray(i, i + 0x8000)); return btoa(s); };
+const toBytes = (s: string) => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+
+// The carry key: made once per big version, its public part published once in a note.
+const KEY = "peercraft.carryKey", NOTE = "peercraft.carryNote";
+export const CARRY_NOTE_KIND = "carry-key";
+async function carryKey(api: Api, store: Item<Store> | null): Promise<{ note: Raw | null; key: History["carry_key"] }> {
+  let pair: nacl.SignKeyPair;
+  try { pair = nacl.sign.keyPair.fromSecretKey(toBytes(localStorage.getItem(KEY) || "")); }
+  catch { pair = nacl.sign.keyPair(); localStorage.setItem(KEY, toText(pair.secretKey)); localStorage.removeItem(NOTE); }
+  const key = { public: toText(pair.publicKey), secret: toText(pair.secretKey) };
+  // Only a seller needs it (their shop's reviews come back): buyers get nothing published.
+  if (!store) return { note: null, key };
+  let hash = localStorage.getItem(NOTE);
+  if (!hash) {
+    const h = await api.addNote(null, CARRY_NOTE_KIND, JSON.stringify({ key: key.public, shop: store.key }));
+    hash = toText(h);
+    localStorage.setItem(NOTE, hash);
+  }
+  return { note: raw(await api.record(toBytes(hash)).catch(() => null)), key };
+}
+
+export async function makeHistory(api: Api): Promise<History> {
+  const me = api.me();
+  const store = await myShop(api).catch(() => null);
+  const products = new Map<string, Promise<Product | null>>();
+  const product = (h: ActionHash) => {
+    const k = b64(h);
+    if (!products.has(k)) products.set(k, api.latestProduct(h).then(r => (r ? item<Product>(r).value : null)).catch(() => null));
+    return products.get(k)!;
+  };
+  const shops = new Map<string, Promise<string>>();
+  const shopName = (h: ActionHash) => {
+    const k = b64(h);
+    if (!shops.has(k)) shops.set(k, api.getStore(h).then(s => s?.value.name ?? "").catch(() => ""));
+    return shops.get(k)!;
+  };
+
+  async function past(o: Item<Order>, sale: boolean): Promise<PastOrder> {
+    const v = o.value, p = await product(v.product_hash);
+    const [record, address, contact, details, delivered, marks, sent, reviews] = await Promise.all([
+      api.record(o.hash).catch(() => null),
+      api.readShipTo(o.hash).catch(() => null),
+      sale || v.web_ref ? api.readContact(o.hash).catch(() => null) : Promise.resolve(null),
+      orderDetails(api, o).catch(() => null),
+      api.isDelivered(o.hash).catch(() => false),
+      api.orderMarks(o.hash),
+      api.deliveries(o.hash).catch(() => []),
+      api.reviewsForOrder(o.hash).catch(() => []),
+    ]);
+    const parcels = sent.some(d => d.mime === SHIPMENT_MIME) ? await api.parcels(o.hash).catch(() => []) : [];
+    return {
+      id: o.key, time: o.time, record: raw(record), with: b64(sale ? o.author : v.seller),
+      shop: p ? await shopName(p.store_hash) : "", product: p?.title ?? "", product_id: b64(v.product_hash),
+      quantity: v.quantity || 1, choices: v.choices ?? [], personalization: detailsLine(details),
+      method: v.method || "hot", price: v.price_fiat || v.price_hot || "", shipping: v.shipping_fiat || v.shipping_hot || "",
+      currency: v.currency || (v.method && v.method !== "hot" ? "" : "HOT"), discount: v.discount_percent ?? 0, country: v.ship_country ?? "",
+      contact: contact ?? "", address: address ?? "", delivered, files: sent.filter(d => d.mime !== SHIPMENT_MIME).map(d => d.file_name), parcels,
+      cancelled: marks.cancelled, refunded: marks.refunded ? (marks.refunded / 100).toFixed(2) : "",
+      events: await Promise.all(marks.events.map(async e => raw(await api.record(e.hash).catch(() => null)))),
+      via: v.web_ref ? "web" : "app",
+      reviews: await Promise.all(reviews.map(async (r: Item<Review>) => ({
+        id: r.key, time: r.time, rating: r.value.rating, comment: r.value.comment, photos: r.value.photos?.length ?? 0,
+        reply: (await api.reviewReply(r.hash).catch(() => null)) ?? "", record: raw(await api.record(r.hash).catch(() => null)),
+        by_me: sameHash(r.author, me),
+      }))),
+    };
+  }
+
+  // One at a time: a big shop has many orders, and the app must stay quick meanwhile.
+  const each = async <T, U>(list: T[], fn: (x: T) => Promise<U>) => { const out: U[] = []; for (const x of list) out.push(await fn(x)); return out; };
+  const sales = await each(await api.mySales().catch(() => []), o => past(o, true));
+  const purchases = await each(await api.myOrders().catch(() => []), o => past(o, false));
+  const names = new Map<string, string>();
+  for (const o of [...sales, ...purchases]) if (o.shop && !names.has(o.with)) names.set(o.with, o.shop);
+  const messages = (await api.myMessages().catch(() => [])).map(m => {
+    const mine = sameHash(m.from, me), other = b64(mine ? m.to : m.from);
+    return { id: b64(m.hash), time: m.time, mine, with: other, name: names.get(other) ?? "", about: m.about ? b64(m.about) : "", text: m.text };
+  });
+  // Offline or a slow network: the note is tried again with the next copy.
+  const { note, key } = await carryKey(api, store).catch(e => { console.error("[peercraft] carry key", e); return { note: null, key: null }; });
+  return {
+    kind: "peercraft-history", version: 1, saved: Date.now(), me: b64(me),
+    shop: store ? { id: store.key, name: store.value.name } : null,
+    sales, purchases, messages, carry_note: note, carry_key: key,
+  };
+}
+
+let last = "", busy = false;
+/** Keep this version's copy fresh. Cheap when nothing changed (it is only written then). */
+export async function saveHistory(api: Api) {
+  const b = bridge();
+  if (!b || busy) return;
+  busy = true;
+  try {
+    const h = await makeHistory(api);
+    // Without a key store, nothing private goes in: the order's signed record still proves the sale.
+    if (!(await b.lockable().catch(() => false))) {
+      h.private = false;
+      for (const o of [...h.sales, ...h.purchases]) { o.address = ""; o.contact = ""; o.personalization = ""; }
+      for (const m of h.messages) m.text = "";
+      h.carry_key = h.carry_key && { ...h.carry_key, secret: "" };
+    }
+    const text = JSON.stringify(h), mark = JSON.stringify({ ...h, saved: 0 });
+    if (mark !== last && (await b.save(text))) last = mark;
+  } catch (e) { console.error("[peercraft] history copy", e); }
+  finally { busy = false; }
+}
+
+/** Removes the copy of an earlier version from this computer (its reviews should be back by then). */
+export const removeHistory = async (version: string) => !!(await bridge()?.remove(version).catch(() => false));
+
+/** Copies from earlier big versions, newest first. */
+export async function olderHistories(): Promise<(History & { from: string })[]> {
+  const b = bridge();
+  if (!b) return [];
+  const list = (await b.list().catch(() => [])).filter(x => !x.now);
+  const out: (History & { from: string })[] = [];
+  for (const x of list) {
+    try {
+      const h = JSON.parse((await b.get(x.version)) || "null");
+      if (h?.kind === "peercraft-history") out.push({ ...h, from: x.version });
+    } catch {}
+  }
+  return out.sort((a, b) => b.saved - a.saved);
+}
