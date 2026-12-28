@@ -6,7 +6,7 @@
 import { b64, type Api } from "./api";
 import { isBackup, makeCarry, myShop, renameIds, restoreBackup, restoreSettings, type ShopBackup } from "./backup";
 import { carryShop, requestMove } from "./movekey";
-import { saveHistory } from "./history";
+import { CARRY_IDS, carryReviews, saveHistory } from "./history";
 
 type Bridge = { get: () => Promise<string | null>; save: (text: string) => Promise<boolean> };
 const bridge = () => (window as any).__PEERCRAFT_CARRY__ as Bridge | undefined;
@@ -71,6 +71,12 @@ async function putBack(api: Api, b: ShopBackup, progress: Progress) {
   // A new version starts with standard settings (language, colours...): the seller's own win.
   restoreSettings(b, !tries);
   const r = await restoreBackup(api, b, progress);
+  // Which listing became which: carried reviews (history.ts) are put on the new ones.
+  if (r.ids.length) {
+    let had: [string, string][] = [];
+    try { had = JSON.parse(localStorage.getItem(CARRY_IDS) || "[]"); } catch {}
+    localStorage.setItem(CARRY_IDS, JSON.stringify([...had.filter(([o]) => !r.ids.some(([x]) => x === o)), ...r.ids]));
+  }
   if (b.store_id && b.store_id !== r.storeId) {
     renameIds([[b.store_id, r.storeId], ...r.ids]);
     if (b.move_secret) localStorage.setItem(TELL, JSON.stringify({ old: b.store_id, new: r.storeId, secret: b.move_secret, products: r.ids } satisfies Tell));
@@ -107,6 +113,8 @@ export async function startCarry(api: Api, restored: (n: number, shop: string) =
     }
   } catch (e) { console.error("[peercraft] carry-over", e); }
   progress(0, 0);
+  // Reviews from the earlier network go back on the shop's listings (once each; tried at every start).
+  carryReviews(api).catch(e => console.error("[peercraft] carried reviews", e));
   // Keep the copy fresh: now, every 10 minutes, and when the window is hidden.
   setTimeout(() => { saveNow(api); tellSite(); }, 15_000);
   clearInterval(timer);

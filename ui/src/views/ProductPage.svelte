@@ -480,7 +480,7 @@
     <div class="rev"><b class="stars">{stars(r.value.rating)}</b><p>{r.value.comment}</p>{#if r.value.photos?.length}<div class="rphotos">{#each r.value.photos as ph}<img src={ph} alt="" loading="lazy" />{/each}</div>{/if}
       <span class="muted small">{new Date(r.time).toLocaleDateString()}{#if sameHash(r.value.product_hash, product.hash)} · {$t("thisItem")}{/if}</span>
       {#if replies[r.key]}<div class="reply"><b>{fill($t("replyFrom"), store?.value.name ?? "")}</b><p>{replies[r.key]}</p></div>{/if}
-      {#if mine}
+      {#if mine && !r.value.carried}
         {#if replyOpen === r.key}
           <div class="askbox"><textarea rows="2" maxlength="800" bind:value={replyText[r.key]}></textarea>
             <button class="btn" onclick={() => sendReply(r)} disabled={!(replyText[r.key] ?? "").trim()}>{$t("send")}</button></div>

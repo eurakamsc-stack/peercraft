@@ -12,11 +12,12 @@
 //   old shop and the new one are the same person, this version leaves a "carry key" note on the old
 //   network, signed with the seller's old key: { key: <ed25519 public key> }. Only this computer has
 //   the secret part (in the copy); the next version signs its own new key with it.
-import { encode } from "@msgpack/msgpack";
+import { decode, encode } from "@msgpack/msgpack";
 import nacl from "tweetnacl";
 import type { ActionHash, Record } from "@holochain/client";
 import { b64, item, sameHash, SHIPMENT_MIME, type Api, type Item, type Order, type Product, type Review, type Shipment, type Store } from "./api";
 import { myShop } from "./backup";
+import { decodeHashFromBase64 } from "@holochain/client";
 import { detailsLine, orderDetails } from "./orderdetails";
 
 type Bridge = {
@@ -170,4 +171,43 @@ export async function olderHistories(): Promise<(History & { from: string })[]> 
     } catch {}
   }
   return out.sort((a, b) => b.saved - a.saved);
+}
+
+/** Old listing id -> new listing id, written when the shop is put back (carry.ts). */
+export const CARRY_IDS = "peercraft.carryIds";
+const CARRIED = "peercraft.carriedDone";
+const fromRaw = (r: Raw) => (r ? (decode(toBytes(r)) as Record) : null);
+
+/** New big version: publish the reviews of the seller's earlier shop again, with the original signed
+ *  records. The network's rules (integrity carry.rs) check every signature, and that the carry key
+ *  from the old shop's note signed this computer's new key. Returns how many went back. */
+export async function carryReviews(api: Api): Promise<number> {
+  const store = await myShop(api);
+  if (!store) return 0;
+  let done = new Set<string>();
+  try { done = new Set(JSON.parse(localStorage.getItem(CARRIED) || "[]")); } catch {}
+  let ids = new Map<string, string>();
+  try { ids = new Map(JSON.parse(localStorage.getItem(CARRY_IDS) || "[]")); } catch {}
+  // Listings that came back without a known id: matched by title, as the shop copy does.
+  const byTitle = new Map((await api.productsForStore(store.hash)).map(p => [p.value.title, p.key]));
+  let n = 0;
+  for (const h of await olderHistories()) {
+    const note = fromRaw(h.carry_note ?? "");
+    if (!h.shop || !note || !h.carry_key) continue;
+    const sig = nacl.sign.detached(api.me(), toBytes(h.carry_key.secret));
+    for (const o of h.sales) for (const r of o.reviews) {
+      if (r.by_me || done.has(r.id)) continue;
+      const review = fromRaw(r.record), order = fromRaw(o.record);
+      if (!review || !order) continue;
+      const old = b64(item<Review>(review).value.product_hash);
+      const now = ids.get(old) ?? byTitle.get(o.product);
+      if (!now) continue;
+      try {
+        await api.carryReview({ review, order, carry_note: note, new_key_sig: sig, product_hash: decodeHashFromBase64(now) });
+        done.add(r.id); n++;
+        localStorage.setItem(CARRIED, JSON.stringify([...done]));
+      } catch (e) { console.error("[peercraft] carry review", r.id, e); }
+    }
+  }
+  return n;
 }

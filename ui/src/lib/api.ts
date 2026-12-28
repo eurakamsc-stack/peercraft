@@ -265,7 +265,9 @@ export const REPORT_REASONS = ["not_received", "not_as_described", "file_problem
 export type Shipment = { carrier: string; tracking: string; note: string };
 export const SHIPMENT_MIME = "application/vnd.peercraft.shipment+json";
 export const isPhysical = (p?: Product | null) => p?.kind === "physical";
-export type Review = { product_hash: ActionHash; order_hash: ActionHash; rating: number; comment: string; photos?: string[] };
+export type Review = { product_hash: ActionHash; order_hash: ActionHash; rating: number; comment: string; photos?: string[];
+  /** Brought from an earlier network: shown and counted, but it can't be answered here. */
+  carried?: boolean };
 export type FileInfo = { file_name: string; mime: string; size: number; hash?: ActionHash | null };
 /** Files one digital listing can have. */
 export const MAX_FILES = 5;
@@ -504,8 +506,18 @@ export function api(client: AppClient) {
     isDelivered: (h: ActionHash) => call<boolean>("is_order_delivered", h),
     // reviews
     createReview: (r: Review) => call<Record>("create_review", r),
-    reviewsForProduct: async (p: ActionHash) =>
-      many<Review>(targets(await call<Link[]>("get_reviews_for_product", p)), "get_review"),
+    /** This network's reviews, then those carried from an earlier one (lib/history.ts), marked `carried`. */
+    reviewsForProduct: async (p: ActionHash) => {
+      const [own, old] = await Promise.all([
+        many<Review>(targets(await call<Link[]>("get_reviews_for_product", p)), "get_review"),
+        call<{ hash: ActionHash; review: Review; written_at: number; buyer: AgentPubKey }[]>("get_carried_reviews", p).catch(() => []),
+      ]);
+      return [...own, ...old.map(c => ({ hash: c.hash, key: b64(c.hash), author: c.buyer, time: Math.floor(c.written_at / 1000),
+        value: { ...c.review, product_hash: p, carried: true } }))] as Item<Review>[];
+    },
+    /** Puts back a review from an earlier network with its original signed records (see lib/history.ts). */
+    carryReview: (c: { review: Record; order: Record; carry_note: Record; new_key_sig: Uint8Array; product_hash: ActionHash }) =>
+      call<ActionHash>("carry_review", c),
     replyToReview: (review_hash: ActionHash, text: string) => call<null>("reply_to_review", { review_hash, text }),
     reviewReply: (review_hash: ActionHash) => call<string | null>("get_review_reply", review_hash),
     reviewsForOrder: async (o: ActionHash) =>
