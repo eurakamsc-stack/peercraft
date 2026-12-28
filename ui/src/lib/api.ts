@@ -10,11 +10,14 @@ import { decode } from "@msgpack/msgpack";
 import "../../../web/public/shop/price.js";
 import { myCountry } from "./countries";
 import { detailsText, type Sent } from "./orderdetails";
-import { get } from "svelte/store";
+import { get, writable } from "svelte/store";
 import { t } from "./i18n";
 import { join, realInfo, split, type PartStore } from "./parts";
 import { isTeam } from "./team";
 import { isBlockedAgent } from "./block";
+
+/** True once the conductor has answered any call: until then App.svelte shows "Opening, please wait". */
+export const answered = writable(false);
 
 export type Store = {
   name: string; description: string; wallet_address: string; logo: string; currency?: string; card_link?: string; paypal_me?: string;
@@ -334,11 +337,13 @@ export function api(client: AppClient) {
     for (let i = 0; ; i++) {
       try {
         const out = (await client.callZome({ role_name: "marketplace", zome_name: "marketplace", fn_name, payload })) as T;
+        answered.set(true);
         if (isWrite(fn_name)) { listings = undefined; saved(); }
         return out;
       } catch (e: any) {
         const m = String(e?.message ?? e);
         const notReady = /signer undefined/i.test(m);
+        if (!notReady && !/time(d)? ?out/i.test(m)) answered.set(true);
         // Another write landed at the same moment (e.g. during a bulk edit): nothing was saved, so try again.
         const headMoved = /source chain head has moved|HeadMoved/i.test(m);
         if (!(notReady && i < 40) && !(headMoved && i < 8)) throw e;

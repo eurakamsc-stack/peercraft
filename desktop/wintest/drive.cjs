@@ -90,6 +90,13 @@ async function mainWindow(b, ms) {
     await p.getByRole('button', { name: 'Publish', exact: true }).click();
     await p.locator('main').getByText(ITEM).first().waitFor({ timeout: 120_000 });
     log('listing published');
+    // A setting kept on this computer (the app keeps its settings in the window's storage).
+    await p.evaluate(() => localStorage.setItem('peercraft.wintest', 'kept'));
+  }
+  if (phase === 'check') {
+    const kept = await p.evaluate(() => localStorage.getItem('peercraft.wintest'));
+    if (version && kept !== 'kept') throw new Error(`settings on this computer were lost (got ${kept})`);
+    log('settings on this computer kept:', kept);
   }
   // Both phases: the shop and its listing are in the Shop Manager.
   await nav('Listings');

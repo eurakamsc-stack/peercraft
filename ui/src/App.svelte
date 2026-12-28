@@ -10,7 +10,8 @@
   import { watchHidden } from "./lib/safety";
   import { myShop } from "./lib/backup";
   import { answerOnVacation, forgetVacation, vacReply } from "./lib/autoreply";
-  import { api as makeApi, b64, sameHash, type Item, type Product } from "./lib/api";
+  import { answered, api as makeApi, b64, sameHash, type Item, type Product } from "./lib/api";
+  import Opening from "./views/Opening.svelte";
   import Extra from "./views/Extra.svelte";
   import ShopPage from "./views/ShopPage.svelte";
   import { fill, lang, t } from "./lib/i18n";
@@ -315,6 +316,7 @@
     {/if}
   </main>
 </div>
+{#if !$answered || $clientStore.error}<Opening failed={$clientStore.error ? "Holochain: " + $clientStore.error.message : ""} />{/if}
 <div class="savedtoast" role="status" aria-live="polite">{#if $toast}<span>✓ {$t("savedOk")}</span>{/if}</div>
 {#if !inManager}<Footer go={(v: View) => { shopFilter = ""; go(v); }} />{/if}
 

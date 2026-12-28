@@ -72,6 +72,13 @@ for (const page of ['loading', 'enterPassword', 'setupPassword', 'setupPasswordO
   edit(file, '</body>', () => `<script>\n${splashJs}</script>\n  </body>`);
 }
 edit('src/main/windows.ts', "backgroundColor: '#fbf9f7',", "backgroundColor: '#111111',");
+// launch.ts: keep the opening window until the app window is on screen. Kangaroo closes it first and
+// shows the app window only once its page has loaded, so for a while (minutes after an update)
+// nothing or a black window was visible. The app page then says "Opening, please wait" itself.
+edit('src/main/launch.ts', '  if (splashscreenWindow) splashscreenWindow.close();\n', '');
+edit('src/main/windows.ts', '    show: false,\n    icon,', "    show: false,\n    backgroundColor: '#111111',\n    icon,");
+edit('src/main/launch.ts', '    false\n  );\n\n  return {',
+  '    false\n  );\n  if (splashscreenWindow && !splashscreenWindow.isDestroyed()) splashscreenWindow.close();\n\n  return {');
 
 // const.ts: export the binaries folder.
 edit('src/main/const.ts', "const BINARIES_DIRECTORY = path.join(RESOURCES_DIRECTORY, 'bins');",
