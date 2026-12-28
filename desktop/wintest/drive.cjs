@@ -77,6 +77,9 @@ async function mainWindow(b, ms) {
     await sleep(2000);
     await p.getByLabel('Shop name', { exact: true }).fill(SHOP);
     await p.getByLabel('PayPal.me name').fill('wintestshop');
+    // Newer versions ask a new shop to confirm the banned items list.
+    const rules = p.getByLabel(/banned items list/);
+    if (await rules.count()) await rules.first().check();
     await p.getByRole('button', { name: 'Create shop' }).click();
     await p.getByText('✓ Saved').waitFor({ timeout: 120_000 });
     log('shop created');
