@@ -178,8 +178,11 @@ pub fn create_order(mut order: Order) -> ExternResult<Record> {
             }
         }
     }
-    let order_hash = create_entry(&EntryTypes::Order(order.clone()))?;
-    create_link(
+    // Relaxed: when many orders are written at the same moment (the always-on node places every
+    // website order on its one chain), each is put on top of the others instead of being refused
+    // because another order moved the chain head first (HeadMoved).
+    let order_hash = relaxed_create_entry(&EntryTypes::Order(order.clone()))?;
+    relaxed_create_link(
         order.product_hash.clone(),
         order_hash.clone(),
         LinkTypes::ProductToOrders,
@@ -189,14 +192,14 @@ pub fn create_order(mut order: Order) -> ExternResult<Record> {
         WasmErrorInner::Guest("Could not find the newly created Order".to_string())
     ))?;
     let my_agent_pub_key = agent_info()?.agent_initial_pubkey;
-    create_link(
+    relaxed_create_link(
         my_agent_pub_key,
         order_hash.clone(),
         LinkTypes::MyOrders,
         (),
     )?;
     // So the seller can find their sales.
-    create_link(
+    relaxed_create_link(
         order.seller.clone(),
         order_hash.clone(),
         LinkTypes::AgentToOrders,
@@ -274,4 +277,36 @@ pub fn place_order(input: PlaceOrderInput) -> ExternResult<Record> {
     };
     order.details = seal_details(&order.seller, &order.answered, input.details)?;
     create_order(order)
+}
+
+/// create_entry that does not fail when another write moved the chain head meanwhile.
+fn relaxed_create_entry(input: &EntryTypes) -> ExternResult<ActionHash> {
+    let ScopedEntryDefIndex { zome_index, zome_type } = input.try_into()?;
+    let visibility = EntryVisibility::from(input);
+    create(CreateInput::new(
+        EntryDefLocation::app(zome_index, zome_type),
+        visibility,
+        input.try_into()?,
+        ChainTopOrdering::Relaxed,
+    ))
+}
+
+/// create_link that does not fail when another write moved the chain head meanwhile.
+fn relaxed_create_link(
+    base: impl Into<AnyLinkableHash>,
+    target: impl Into<AnyLinkableHash>,
+    link_type: LinkTypes,
+    tag: impl Into<LinkTag>,
+) -> ExternResult<ActionHash> {
+    let ScopedLinkType { zome_index, zome_type } = link_type.try_into()?;
+    HDK.with(|h| {
+        h.borrow().create_link(CreateLinkInput::new(
+            base.into(),
+            target.into(),
+            zome_index,
+            zome_type,
+            tag.into(),
+            ChainTopOrdering::Relaxed,
+        ))
+    })
 }

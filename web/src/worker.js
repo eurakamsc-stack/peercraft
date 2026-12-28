@@ -6,6 +6,7 @@
 //               page shows its sample products.
 //  /download    sends the visitor to the installer for their computer from the
 //               latest public GitHub release (falls back to the releases page).
+import { orderLimit, forgetOrderCounts } from "./orderlimit.js";
 import { askSend, askAnswered, askPreflight } from "./ask.js";
 import { reviewSend, reviewPreflight } from "./review.js";
 import { giftBuy, giftCheck, giftList, giftPreflight, giftSession, releaseHeld } from "./giftcard.js";
@@ -262,6 +263,7 @@ export default {
       return;
     }
     ctx.waitUntil(restockCheck(env).catch(() => {}));
+    ctx.waitUntil(forgetOrderCounts(env).catch(() => {}));
     // Gift card parts held for Stripe pages that were never paid go back on the cards.
     ctx.waitUntil(releaseHeld(env, env.STRIPE_CONNECT_KEY).catch(() => {}));
     if (event.cron !== "17 3 * * *") return;
@@ -406,6 +408,7 @@ export default {
         const body = await guardBody(env, fn, payloadOf(target), await res.text());
         return new Response(body, { status: res.status, headers: res.headers });
       }
+      if (fn === "web_place_order") { const wait = await orderLimit(env, request, url); if (wait) return wait; }
       const res = await fetch(target, { headers: { accept: request.headers.get("accept") || "*/*" }, cf: { cacheTtl: 0 } });
       if (fn === "web_place_order" && res.ok) ctx.waitUntil(afterOrder(env, url, target, lang).catch(() => {}));
       const out = new Response(res.body, res);

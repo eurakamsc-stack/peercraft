@@ -80,6 +80,28 @@ fi
 echo "$WANT" > /data/installed-happ
 hc client call -p $ADMIN enable-app "$APP_ID" >/dev/null || true
 
+# Node-only function fixes (web checkout) without a new network: when this image's zome code was
+# built on the same data rules (integrity zome) as the installed release, swap in its functions
+# (coordinator zome). The DNA hash, the network, the node's key and its chain stay the same; the
+# desktop apps are not touched. node-image.yaml writes /happ/swap-for (the release tag, e.g.
+# v0.9.0) only when the data rules are unchanged since that tag. See swap-coordinators/.
+coordinator_of() { # <happ file> <out dir>: unpack and print the path of marketplace.wasm
+  rm -rf "$2" && mkdir -p "$2" && hc app unpack -o "$2/app" "$1" >/dev/null \
+    && for d in "$2"/app/*.dna; do hc dna unpack -o "$2/dna" "$d" >/dev/null; done \
+    && find "$2/dna" -name marketplace.wasm | head -1
+}
+SWAPPED=""
+SWAP_FOR="$(cat /happ/swap-for 2>/dev/null || true)"
+if [ "${NODE_SWAP:-1}" = "1" ] && [ -n "$SWAP_FOR" ] && [ "$HAPP_PATH" = /data/release.happ ] \
+   && case "$HAPP_URL" in */download/"$SWAP_FOR"/*) true ;; *) false ;; esac; then
+  NEW_WASM="$(coordinator_of /happ/peercraft.happ /tmp/swap-new || true)"
+  if [ -s "$NEW_WASM" ] && swap-coordinators $ADMIN "$APP_ID" marketplace marketplace_integrity "$NEW_WASM"; then
+    SWAPPED=1; echo "[peercraft] node functions updated from this image (data rules of $SWAP_FOR, same network)"
+  else
+    echo "[peercraft] could not update the node functions; keeping the release's own"
+  fi
+fi
+
 export HC_GW_ADMIN_WS_URL="ws://127.0.0.1:$ADMIN"
 export HC_GW_ALLOWED_APP_IDS="$APP_ID"
 export HC_GW_ALLOWED_FNS_peercraft="marketplace/web_list_products,marketplace/web_get_product,marketplace/web_product_image,marketplace/web_place_order,marketplace/web_order_status,marketplace/web_download,marketplace/web_report,marketplace/web_product_photo,marketplace/web_store_banner,marketplace/web_get_store,marketplace/web_discount,marketplace/web_code,marketplace/web_download_file,marketplace/web_product_video,marketplace/web_notes"
@@ -93,6 +115,22 @@ export HC_GW_PAYLOAD_LIMIT_BYTES="${HC_GW_PAYLOAD_LIMIT_BYTES:-16384}"
 # Warnings only: request logs would include the buyer details carried in order URLs.
 RUST_LOG="${GW_LOG:-warn}" hc-http-gw &
 GATEWAY=$!
+
+# After a swap, the shop list must still answer; if it does not, put the release's own
+# functions back so the website keeps working.
+if [ -n "$SWAPPED" ]; then
+  DNA0=$(hc client call -p $ADMIN list-apps | jq -r --arg id "$APP_ID" '.[] | select(.installed_app_id == $id) | .cell_info | to_entries[0].value[0].value.cell_id.dna_hash // empty' | head -1)
+  ok=""
+  for i in $(seq 1 30); do
+    curl -fsS -o /dev/null --max-time 60 "http://127.0.0.1:${HC_GW_PORT}/$DNA0/$APP_ID/marketplace/web_list_products" && ok=1 && break
+    sleep 2
+  done
+  if [ -z "$ok" ]; then
+    echo "[peercraft] the shop list failed after the update: going back to the release's functions"
+    OLD_WASM="$(coordinator_of /data/release.happ /tmp/swap-old || true)"
+    [ -s "$OLD_WASM" ] && swap-coordinators $ADMIN "$APP_ID" marketplace marketplace_integrity "$OLD_WASM" || true
+  fi
+fi
 
 # The postbox (postbox.py) leaves sealed website messages and website buyers' reviews on the
 # network (a review must come from the order's author: the node, for website orders). It reaches

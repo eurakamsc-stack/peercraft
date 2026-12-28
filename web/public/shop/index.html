@@ -959,6 +959,14 @@ for (const [k, v] of Object.entries({
   de: {placeIyziNow: "Bestellen und mit Karte zahlen", iyziNow: "Nach der Bestellung gehst du direkt auf die sichere Seite von iyzico und zahlst {n} mit Karte. iyzico ist ein von der Zentralbank der Republik Türkei zugelassenes Zahlungsunternehmen.", iyziDone: "Schon bezahlt? Der Verkäufer sieht deine Zahlung bei iyzico (mit deinem Namen), markiert die Bestellung als bezahlt und versendet.", placeIyzi: 'Bestellung aufgeben', stepIyzi: '1. Zahlung', cardIyzi: 'Karte (Visa, Mastercard) · sichere iyzico-Seite', iyziAfter: 'Nach der Bestellung schickt dir der Verkäufer einen sicheren iyzico-Kartenzahlungslink über genau {n}. Du findest ihn auf deiner Bestellseite, meist innerhalb eines Tages. iyzico ist ein von der Zentralbank der Republik Türkei zugelassenes Zahlungsunternehmen.', protIyzi: 'Du zahlst auf iyzicos eigener Seite: Weder PeerCraft noch der Verkäufer sehen deine Kartennummer. Deine Bank kann eine kleine Fremdwährungsgebühr berechnen.', iyziWait: 'Der Verkäufer stellt hier einen sicheren iyzico-Kartenzahlungslink über {n} ein, meist innerhalb eines Tages. Bewahre den Link dieser Seite auf und komm zurück.', iyziPay: '{n} mit Karte zahlen', iyziSafe: 'Öffnet iyzico, ein von der Zentralbank der Republik Türkei zugelassenes Zahlungsunternehmen. Der Verkäufer bestätigt deine Zahlung und versendet.'},
   es: {placeIyziNow: "Hacer el pedido y pagar con tarjeta", iyziNow: "Tras hacer el pedido vas directamente a la página segura de iyzico para pagar {n} con tarjeta. iyzico es una empresa de pagos autorizada por el Banco Central de la República de Turquía.", iyziDone: "¿Ya pagaste? El vendedor ve tu pago en iyzico (con tu nombre), marca el pedido como pagado y lo envía.", placeIyzi: 'Hacer el pedido', stepIyzi: '1. Pago', cardIyzi: 'Tarjeta (Visa, Mastercard) · página segura de iyzico', iyziAfter: 'Tras hacer el pedido, el vendedor te envía un enlace seguro de pago con tarjeta de iyzico por exactamente {n}. Lo encontrarás en la página de tu pedido, normalmente en un día. iyzico es una empresa de pagos autorizada por el Banco Central de la República de Turquía.', protIyzi: 'Pagas en la propia página de iyzico: ni PeerCraft ni el vendedor ven el número de tu tarjeta. Tu banco puede cobrar una pequeña comisión por cambio de divisa.', iyziWait: 'El vendedor pondrá aquí un enlace seguro de pago con tarjeta de iyzico por {n}, normalmente en un día. Guarda el enlace de esta página y vuelve.', iyziPay: 'Pagar {n} con tarjeta', iyziSafe: 'Abre iyzico, empresa de pagos autorizada por el Banco Central de la República de Turquía. El vendedor confirma tu pago y envía.'},
 })) if (T[k]) Object.assign(T[k], v);
+// One visitor sent very many orders to one shop in a short time (web/src/orderlimit.js).
+for (const [k, v] of Object.entries({
+  en: "You have placed a great many orders in this shop in a short time. Please wait a few minutes and try again. Orders already placed are safe.",
+  tr: "Bu dükkâna kısa sürede çok fazla sipariş verdin. Lütfen birkaç dakika bekleyip yeniden dene. Verdiğin siparişler kayıtlı.",
+  fr: "Vous avez passé un très grand nombre de commandes dans cette boutique en peu de temps. Attendez quelques minutes et réessayez. Les commandes déjà passées sont enregistrées.",
+  de: "Du hast in kurzer Zeit sehr viele Bestellungen in diesem Shop aufgegeben. Bitte warte ein paar Minuten und versuche es erneut. Bereits aufgegebene Bestellungen sind gespeichert.",
+  es: "Has hecho muchísimos pedidos en esta tienda en poco tiempo. Espera unos minutos y vuelve a intentarlo. Los pedidos ya hechos están guardados.",
+})) if (T[k]) T[k].busy = v;
 const t = () => Object.assign({}, T.en, T[lang]);
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -979,6 +987,7 @@ async function call(fn, payload) {
   if (fn === 'web_place_order' && b64url(payload).length > MAX_ORDER) throw new Error('long');
   const url = API + fn + (payload === undefined ? '' : '?payload=' + encodeURIComponent(b64url(payload)) + extra);
   const res = await fetch(url, {headers: {accept: 'application/json'}});
+  if (res.status === 429 && fn === 'web_place_order') throw new Error('busy');
   if (!res.ok) throw new Error(fn + ' ' + res.status);
   return res.json();
 }
@@ -1703,7 +1712,7 @@ function wireFree(p, f) {
         choices: picked(), ...sealable(p, texts(), []), basket: 'w' + code.slice(0, 16), basket_items: 1, basket_total: p.price_fiat, basket_products: [p.id]});
       saveOrder({code, title: p.title, at: Date.now(), store: p.store.id, basket: 'w' + code.slice(0, 16)});
       location.hash = '#/order/' + code;
-    } catch (err) { msg.textContent = err.message === 'long' ? t().txtLong : t().err; msg.hidden = false; btn.disabled = false; btn.textContent = t().freeGet; }
+    } catch (err) { msg.textContent = err.message === 'long' ? t().txtLong : err.message === 'busy' ? t().busy : t().err; msg.hidden = false; btn.disabled = false; btn.textContent = t().freeGet; }
   });
 }
 function wireCheckout(p) {
@@ -1832,7 +1841,7 @@ function wireCheckout(p) {
       if (method === 'card' && iyziShop(p.store) && f.dataset.iyzi) { btn.textContent = t().toPay; return iyziGo(code, f.dataset.iyzi); }
       location.hash = '#/order/' + code;
     } catch (err) {
-      msg.textContent = err.message === 'long' ? t().txtLong : t().err; msg.hidden = false; btn.disabled = false; update();
+      msg.textContent = err.message === 'long' ? t().txtLong : err.message === 'busy' ? t().busy : t().err; msg.hidden = false; btn.disabled = false; update();
     }
   });
 }
@@ -1991,7 +2000,7 @@ function wireCartGroup(g, gi) {
         done.push({code, title: l.p.title, l});
       }
     } catch (err) {
-      msg.textContent = err.message === 'long' ? t().txtLong : t().err; msg.hidden = false; btn.disabled = false; update();
+      msg.textContent = err.message === 'long' ? t().txtLong : err.message === 'busy' ? t().busy : t().err; msg.hidden = false; btn.disabled = false; update();
     }
     if (!done.length) return;
     cart = cart.filter(x => !done.some(d => sameLine(d.l, x))); cartSave();
