@@ -23,7 +23,7 @@ pub fn get_latest_store(original_store_hash: ActionHash) -> ExternResult<Option<
         return Ok(None);
     };
     let owner = original.action().author().clone();
-    // Only the owner's own "newest version" links count (the network also checks this).
+    // Only the owner's own "newest version" links count.
     let latest = get_links(
         LinkQuery::try_new(original_store_hash, LinkTypes::StoreUpdates)?,
         GetStrategy::default(),

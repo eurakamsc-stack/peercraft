@@ -330,7 +330,7 @@ export function api(client: AppClient) {
     return { ...v, more: (r ? item<T>(r)?.value.more : "") ?? "" };
   };
   // A shop's or listing's "newest version" counts only when its owner made it: anything else
-  // falls back to the first version (the 1.0 network refuses such versions outright).
+  // falls back to the first version.
   const owners = new Map<string, Promise<Record | null>>();
   const ownLatest = async (fn_name: string, h: ActionHash): Promise<Record | null> => {
     const r = await rawCall<Record | null>(fn_name, h);
