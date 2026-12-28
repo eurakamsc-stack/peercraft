@@ -31,7 +31,7 @@ import { founderDeadlines, founderJoin, founderSeats, ownerFounders } from "./fo
 import { ownerIdeas, sendIdea } from "./ideas.js";
 import { checkout, connectBegin, connectCallback, connectPreflight, connectStatus, connectStop, connectWebhook, paidOrders, paidStatus, refund } from "./stripeconnect.js";
 import { seoPage, productImage, sitemap } from "./seo.js";
-import { guardList, guardScan, guardStatus, idShown, ownerGuard, ownerPhoto, reportPreflight, reportSend } from "./guard.js";
+import { guardBody, guardHidden, guardList, guardScan, guardStatus, guardValue, idShown, ownerGuard, ownerPhoto, reportPreflight, reportSend } from "./guard.js";
 //  /api/member/<shop>, /api/stripe-webhook, /api/owner
 //               web showcase membership (see members.js).
 const NODE_PATHS = ["/api-health", "/dna_hash"];
@@ -214,7 +214,8 @@ async function nodeCall(env, fn, input) {
 async function shownCall(env, fn, input) {
   const id = typeof input === "string" ? input : input && (input.product_id || input.id);
   if ((fn === "web_get_product" || fn === "web_get_store") && id && !(await idShown(env, String(id)))) return null;
-  return nodeCall(env, fn, input);
+  const v = await nodeCall(env, fn, input);
+  return fn === "web_get_product" || fn === "web_get_store" ? guardValue(env, fn, input, v) : v;
 }
 // After a web order: confirmation to the buyer, note to the seller (see mail.js).
 async function afterOrder(env, url, target, lang) {
@@ -229,9 +230,32 @@ async function afterOrder(env, url, target, lang) {
   await noteOrder(env, page?.product?.store?.id).catch(() => {});
   await orderMails(env, url.origin, input, page, lang);
 }
+// The node (node.peer-craft.com) answers its gateway only to this Worker once GUARD_NODE_KEY is
+// set on both sides (server/Caddyfile), so nobody can skip the safety check by calling it directly.
+const plainFetch = globalThis.fetch;
+let nodeOrigin = "", nodeKey = "";
+function gateEnv(env) {
+  nodeOrigin = env && env.NODE_ORIGIN ? new URL(env.NODE_ORIGIN).origin : "";
+  nodeKey = (env && env.GUARD_NODE_KEY) || "";
+}
+const gateFetch = function (input, init) {
+  if (nodeKey && nodeOrigin) {
+    const u = typeof input === "string" ? input : input instanceof URL ? input.href : input && input.url;
+    if (u && new URL(u).origin === nodeOrigin) {
+      const req = new Request(input, init);
+      const headers = new Headers(req.headers);
+      headers.set("x-pc-gate", nodeKey);
+      return plainFetch(new Request(req, { headers }));
+    }
+  }
+  return plainFetch(input, init);
+};
+try { globalThis.fetch = gateFetch; } catch {}
+
 export default {
   // Daily copy of the membership records (kept 35 days), in case one is overwritten by mistake.
   async scheduled(event, env, ctx) {
+    gateEnv(env);
     if (!env.MEMBERS) return;
     // Hourly: "back in stock" e-mails. Daily (03:17): the backups below.
     if (event.cron === "*/5 * * * *") {
@@ -254,6 +278,7 @@ export default {
     }
   },
   async fetch(request, env, ctx) {
+    gateEnv(env);
     const url = new URL(request.url);
     if (url.pathname === "/cc") {
       return new Response(JSON.stringify({ c: request.cf?.country || "" }), {
@@ -282,6 +307,7 @@ export default {
     if (url.pathname === "/api/stripe-webhook" && request.method === "POST") return stripeWebhook(env, request);
     if (url.pathname === "/api/owner") return ownerApi(env, request);
     if (url.pathname === "/api/guard/status" && request.method === "GET") return guardStatus(env);
+    if (url.pathname === "/api/guard/hidden" && request.method === "GET") return guardHidden(env, ctx);
     if (url.pathname === "/api/guard/report" && request.method === "OPTIONS") return reportPreflight();
     if (url.pathname === "/api/guard/report" && request.method === "POST") return reportSend(env, request);
     if (url.pathname === "/api/owner/guard") return ownerGuard(env, request, (fn, x) => nodeCall(env, fn, x));
@@ -363,7 +389,9 @@ export default {
         // Safety check (guard.js): hidden listings and shops are not served, ordered or shown.
         const p = payloadOf(target);
         const id = typeof p === "string" ? p : p && (p.product_id || p.id);
-        if (id && !(await idShown(env, String(id))))
+        // An order needs the listing as the site shows it (a changed listing waits for its check).
+        const hidden = id && (!(await idShown(env, String(id))) || (fn === "web_place_order" && !(await shownCall(env, "web_get_product", String(id)))));
+        if (hidden)
           return fn === "web_place_order" ? new Response(JSON.stringify("This listing is not available."), { status: 403, headers: { "content-type": "application/json", "cache-control": "no-store" } })
             : new Response(fn === "web_get_product" || fn === "web_get_store" ? "null" : '""', { headers: { "content-type": "application/json", "cache-control": "no-store" } });
       }
@@ -374,7 +402,12 @@ export default {
         try { body = JSON.stringify(await guardList(env, JSON.parse(body))); } catch {}
         return new Response(body, { status: res.status, headers: res.headers });
       }
-      if (PUBLIC_FNS.includes(fn)) return cachedPublic(request, target, fn, ctx, env);
+      if (PUBLIC_FNS.includes(fn)) {
+        const res = await cachedPublic(request, target, fn, ctx, env);
+        if (!res.ok) return res;
+        const body = await guardBody(env, fn, payloadOf(target), await res.text());
+        return new Response(body, { status: res.status, headers: res.headers });
+      }
       if (fn === "web_place_order") { const wait = await orderLimit(env, request, url); if (wait) return wait; }
       const res = await fetch(target, { headers: { accept: request.headers.get("accept") || "*/*" }, cf: { cacheTtl: 0 } });
       if (fn === "web_place_order" && res.ok) ctx.waitUntil(afterOrder(env, url, target, lang).catch(() => {}));

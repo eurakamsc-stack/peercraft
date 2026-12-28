@@ -284,13 +284,14 @@ function gshow(j) {
   $('#gchild').hidden = !child.length;
   const btns = (r, acts) => acts.map(([a, t]) => `<button data-ga="${a}" data-gk="${r.kind}" data-gi="${esc(r.id)}">${t}</button>`).join('');
   $('#gchildrows').innerHTML = child.map(r => `<div class="todo"><span>${gwhat(r)} · ${esc(r.shop)} · ${esc(GBY[r.by] || r.by)} · ${d(r.at)}<br><code style="font-size:12px">https://peer-craft.com/shop/${r.kind === 'shop' ? 's' : 'p'}/${esc(r.id)}</code></span><span>${btns(r, [['block', 'Kalıcı gizle'], ['ok', 'Yanlış alarm, göster']])}</span></div>`).join('');
-  $('#gwait').innerHTML = rest.map(r => `<tr><td>${gwhat(r)}</td><td>${esc(r.kind === 'shop' ? '' : r.shop)}</td><td>${gwhy(r)}<br><span class="muted" style="font-size:12px">${esc(GBY[r.by] || r.by)}</span></td><td>${d(r.at)}</td>
+  $('#gwait').innerHTML = rest.map(r => `<tr><td>${gwhat(r)}</td><td>${esc(r.kind === 'shop' ? '' : r.shop)}</td><td>${gwhy(r)}<br><span class="muted" style="font-size:12px">${r.look ? 'sitede duruyor, bir bak' : esc(GBY[r.by] || r.by)}${r.aiOnly ? ' · yalnız yapay zekâ şüphelendi (kelime listesi bir şey bulmadı), yanlış alarm olabilir' : ''}</span></td><td>${d(r.at)}</td>
     <td>${btns(r, [['ok', 'Onayla'], ['block', 'Gizle']])}<button data-gp="${esc(r.id)}" data-gk="${r.kind}">Fotoğraflar</button></td></tr>`).join('') || '<tr><td colspan="5" class="muted">Bekleyen bir şey yok.</td></tr>';
   $('#greps').innerHTML = j.reports.map(r => `<tr class="${r.done ? 'muted' : ''}"><td>${r.child ? '<b class="no">⚠ ' : ''}${esc(r.reason)}${r.child ? '</b>' : ''}</td><td>${r.kind === 'shop' ? 'Dükkân' : 'İlan'}: ${esc(r.title || r.id.slice(0, 12) + '…')}<br><a href="/shop/${r.kind === 'shop' ? 's' : 'p'}/${esc(r.id)}" target="_blank" rel="noopener">${r.child ? '' : 'aç'}</a></td>
     <td style="white-space:pre-wrap;overflow-wrap:anywhere;min-width:200px">${esc(r.text)}</td><td>${d(r.at)}</td><td>${r.done ? 'Bakıldı' : `<button data-gr="${esc(r.rid)}">Bakıldı</button>`}</td></tr>`).join('') || '<tr><td colspan="5" class="muted">Şikâyet yok.</td></tr>';
   $('#gblock').innerHTML = j.blocked.map(r => `<tr><td>${gwhat(r)}</td><td>${esc(r.kind === 'shop' ? '' : r.shop)}</td><td>${gwhy(r)}</td><td>${d(r.at)}</td><td>${r.child ? '' : btns(r, [['ok', 'Tekrar göster']])}</td></tr>`).join('') || '<tr><td colspan="5" class="muted">Gizlenen bir şey yok.</td></tr>';
 }
 document.addEventListener('click', async e => {
+  if (e.target.classList && e.target.classList.contains('gblur')) { e.target.style.filter = ''; return; }
   const a = e.target.closest('button[data-ga]'), rp = e.target.closest('button[data-gr]'), ph = e.target.closest('button[data-gp]');
   if (a) {
     if (a.dataset.ga === 'ok' && a.closest('#gchild') && !confirm('Emin misin? Bu kayıt tekrar sitede görünecek.')) return;
@@ -302,13 +303,14 @@ document.addEventListener('click', async e => {
   } else if (ph) {
     const box = $('#gphotos'); box.hidden = false; box.innerHTML = '<span class="muted">Yükleniyor…</span>';
     const imgs = [];
-    for (let n = 0; n < (ph.dataset.gk === 'shop' ? 1 : 4); n++) {
+    for (let n = 0; n < (ph.dataset.gk === 'shop' ? 1 : 20); n++) {
       const r = await fetch(`/api/owner/guard/photo?id=${encodeURIComponent(ph.dataset.gp)}&n=${n}`, {headers: {authorization: 'Bearer ' + key}});
-      if (r.status === 403) { box.innerHTML = '<b class="no">Bu kaydın fotoğrafları gösterilmez.</b>'; return; }
+      if (r.status === 403) { box.innerHTML = '<b class="no">Bu kaydın fotoğrafları gösterilmez (çocuk istismarı veya cinsel içerik şüphesi). Emin değilsen gizli tut.</b>'; return; }
       const j = await r.json().catch(() => ({}));
-      if (j.data && /^data:image\//.test(j.data)) imgs.push(j.data);
+      if (j.data && /^data:image\//.test(j.data)) imgs.push(j.data); else if (n > 0) break;
     }
-    box.innerHTML = (imgs.map(u => `<img src="${esc(u)}" alt="" style="max-width:220px;max-height:220px;border-radius:10px;margin:4px">`).join('') || '<span class="muted">Fotoğraf yok.</span>') + '<br><button id="gphx">Kapat</button>';
+    // Blurred until clicked, so nothing shows by surprise.
+    box.innerHTML = (imgs.length ? '<p class="muted">Fotoğraflar bulanık; görmek için birine tıkla.</p>' : '') + (imgs.map(u => `<img src="${esc(u)}" alt="" style="max-width:220px;max-height:220px;border-radius:10px;margin:4px;filter:blur(18px);cursor:pointer" class="gblur">`).join('') || '<span class="muted">Fotoğraf yok.</span>') + '<br><button id="gphx">Kapat</button>';
     $('#gphx').onclick = () => { box.hidden = true; box.innerHTML = ''; };
   }
 });

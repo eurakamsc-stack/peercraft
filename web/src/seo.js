@@ -6,7 +6,7 @@
 // app opens the matching "#/" view. /sitemap.xml lists all of them; /shop/img/<id>.jpg is the
 // first photo of a listing as a normal image file (for previews and Google Images).
 
-import { guardList } from "./guard.js";
+import { guardList, guardValue } from "./guard.js";
 import { carriedTo, movedMap } from "./shopmove.js";
 
 const SITE = "https://peer-craft.com";
@@ -161,7 +161,7 @@ export async function productImage(env, id) {
   const payload = btoa(JSON.stringify(id)).replace(/\+/g, "-").replace(/\//g, "_");
   const r = await fetch(new URL(`/gw/${dna}/peercraft/marketplace/web_product_image?payload=${payload}`, env.NODE_ORIGIN));
   if (!r.ok) return new Response("Not found", { status: 404 });
-  const data = String(await r.json());
+  const data = String(await guardValue(env, "web_product_image", id, String(await r.json())));
   const mm = data.match(/^data:(image\/[a-z+]+);base64,(.+)$/);
   if (!mm) return new Response("Not found", { status: 404 });
   const bin = Uint8Array.from(atob(mm[2]), c => c.charCodeAt(0));
