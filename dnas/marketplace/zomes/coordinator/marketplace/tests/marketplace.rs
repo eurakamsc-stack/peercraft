@@ -1844,3 +1844,38 @@ async fn room_for_later_features() {
     let left: Vec<NoteView> = bob_c.call(&bob, "get_notes", about("")).await;
     assert_eq!(left.len(), 1);
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn only_the_owners_versions_are_read() {
+    let (conductors, cells) = setup().await;
+    let (alice_c, bob_c) = (conductors.get(0).unwrap(), conductors.get(1).unwrap());
+    let (alice, bob) = (cells[0].zome("marketplace"), cells[1].zome("marketplace"));
+    let alice_key = cells[0].agent_pubkey().clone();
+    let shop: Record = alice_c.call(&alice, "create_store", store()).await;
+    let item: Record = alice_c.call(&alice, "create_product", product(shop.action_address().clone())).await;
+    let bob_shop: Record = bob_c.call(&bob, "create_store", Store { name: "Other".into(), ..store() }).await;
+    let bob_item: Record = bob_c.call(&bob, "create_product", product(bob_shop.action_address().clone())).await;
+    await_consistency(&cells).await.unwrap();
+    // Someone else's "newest version" of Alice's shop and listing is ignored by every reader.
+    let _: Result<Record, _> = bob_c.call_fallible(&bob, "update_store", marketplace::store::UpdateStoreInput {
+        original_store_hash: shop.action_address().clone(),
+        previous_store_hash: bob_shop.action_address().clone(),
+        updated_store: Store { name: "Taken".into(), ..store() },
+    }).await;
+    let mut taken = product(bob_shop.action_address().clone());
+    taken.title = "Taken".into();
+    let _: Result<Record, _> = bob_c.call_fallible(&bob, "update_product", marketplace::product::UpdateProductInput {
+        original_product_hash: item.action_address().clone(),
+        previous_product_hash: bob_item.action_address().clone(),
+        updated_product: taken,
+    }).await;
+    await_consistency(&cells).await.unwrap();
+    for c in [(alice_c, &alice), (bob_c, &bob)] {
+        let s: Option<Record> = c.0.call(c.1, "get_latest_store", shop.action_address().clone()).await;
+        assert_eq!(s.unwrap().action().author(), &alice_key);
+        let p: Option<Record> = c.0.call(c.1, "get_latest_product", item.action_address().clone()).await;
+        assert_eq!(p.unwrap().action().author(), &alice_key);
+        let page: Option<WebProductPage> = c.0.call(c.1, "web_get_product", item.action_address().to_string()).await;
+        assert_ne!(page.map(|p| p.product.title), Some("Taken".to_string()));
+    }
+}

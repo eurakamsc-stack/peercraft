@@ -332,7 +332,29 @@ export function api(client: AppClient) {
     const r = await call<Record | null>(latest, original);
     return { ...v, more: (r ? item<T>(r)?.value.more : "") ?? "" };
   };
-  const call = async <T>(fn_name: string, payload: unknown = null): Promise<T> => {
+  // A shop's or listing's "newest version" counts only when its owner made it: anything else
+  // falls back to the first version.
+  const owners = new Map<string, Promise<Record | null>>();
+  const ownLatest = async (fn_name: string, h: ActionHash): Promise<Record | null> => {
+    const r = await rawCall<Record | null>(fn_name, h);
+    if (!r || sameHash(r.signed_action.hashed.hash, h)) return r;
+    const k = b64(h);
+    if (!owners.has(k)) owners.set(k, rawCall<Record | null>(fn_name.replace("latest", "original"), h).catch(() => null));
+    const first = await owners.get(k)!;
+    if (!first) return null;
+    const owner = first.signed_action.hashed.content.header.author;
+    if (sameHash(owner, r.signed_action.hashed.content.header.author)) return r;
+    // Someone else's version: the owner's own newest one instead (never simply the first).
+    const all = await rawCall<Record[]>(fn_name.replace("latest", "all_revisions_for"), h).catch(() => null);
+    if (!all) return null;
+    const mine = all.filter(x => sameHash(x.signed_action.hashed.content.header.author, owner));
+    return mine.reduce((a, x) => (x.signed_action.hashed.content.header.timestamp > a.signed_action.hashed.content.header.timestamp ? x : a), first);
+  };
+  const call = async <T>(fn_name: string, payload: unknown = null): Promise<T> =>
+    (fn_name === "get_latest_store" || fn_name === "get_latest_product") && payload instanceof Uint8Array
+      ? ((await ownLatest(fn_name, payload)) as T)
+      : rawCall<T>(fn_name, payload);
+  const rawCall = async <T>(fn_name: string, payload: unknown = null): Promise<T> => {
     payload = plain(payload);
     for (let i = 0; ; i++) {
       try {
