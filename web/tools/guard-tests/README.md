@@ -7,3 +7,13 @@ plain text. Nothing here talks to the real site or the AI.
 - `node attack.mjs`: an attacker's tries on a local copy (new listings, edits after approval,
   swapped photos, hidden fields, reviews, logo, banner, videos, a flood of listings, reports).
   It prints how many tries were stopped and which got through. Pass another list file to use it.
+
+## Safety state and node gate (Dec 28)
+
+- `node state.mjs`: owner decisions and reports survive a check that runs at the same time; one
+  child-abuse report hides the listing, a second listing reported by someone else hides the shop;
+  decisions are kept when KV writes run out (D1 copy); AI down = new listings wait off-site and
+  reach the owner after 6 hours; long descriptions are read by the AI to the end.
+- `node gate.mjs`: only known gateway functions pass `/gw`, the node password (derived from
+  OWNER_KEY) is sent, `/api/guard/nodehash` gives its bcrypt hash, visitor forms have a per-minute
+  and per-day brake. Both need Node 22 (`node:sqlite` stands in for D1).
