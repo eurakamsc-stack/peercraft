@@ -237,7 +237,7 @@ function gateEnv(env) {
   nodeOrigin = env && env.NODE_ORIGIN ? new URL(env.NODE_ORIGIN).origin : "";
   nodeKey = (env && env.GUARD_NODE_KEY) || "";
 }
-globalThis.fetch = function (input, init) {
+const gateFetch = function (input, init) {
   if (nodeKey && nodeOrigin) {
     const u = typeof input === "string" ? input : input instanceof URL ? input.href : input && input.url;
     if (u && new URL(u).origin === nodeOrigin) {
@@ -249,6 +249,7 @@ globalThis.fetch = function (input, init) {
   }
   return plainFetch(input, init);
 };
+try { globalThis.fetch = gateFetch; } catch {}
 
 export default {
   // Daily copy of the membership records (kept 35 days), in case one is overwritten by mistake.

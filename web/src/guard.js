@@ -436,7 +436,9 @@ export async function guardStatus(env) {
   return json({ mode: setMode(env), ai: aiOn(env), started: !!g.started,
     checked: items.filter(r => r.by !== "legacy").length, legacy: items.filter(r => r.by === "legacy").length,
     waiting: items.filter(r => r.s === "wait").length, look: items.filter(r => r.look && r.s === "ok").length,
-    photosDone: items.filter(r => r.pall).length }, 200, { "access-control-allow-origin": "*" });
+    photosDone: items.filter(r => r.pall).length,
+    // The node answers only the website once GUARD_NODE_KEY is set on both sides.
+    nodeGate: !!env.GUARD_NODE_KEY && String(globalThis.fetch).includes("x-pc-gate") }, 200, { "access-control-allow-origin": "*" });
 }
 
 // ---- owner panel --------------------------------------------------------------------------------
