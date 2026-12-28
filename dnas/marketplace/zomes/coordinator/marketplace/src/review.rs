@@ -19,6 +19,9 @@ pub fn create_review(review: Review) -> ExternResult<Record> {
     let record = get(review_hash.clone(), GetOptions::default())?.ok_or(wasm_error!(
         WasmErrorInner::Guest("Could not find the newly created Review".to_string())
     ))?;
+    if let Some(order) = get(review.order_hash.clone(), GetOptions::default())?.and_then(|r| r.entry().to_app_option::<Order>().ok().flatten()) {
+        crate::notify::notify(order.seller, "review", review_hash);
+    }
     Ok(record)
 }
 

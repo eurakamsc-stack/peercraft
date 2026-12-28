@@ -181,6 +181,18 @@ pub fn validate_create_order(
     if action.author() == &order.seller {
         return invalid("You cannot buy your own product");
     }
+    // Network rules (1.0): when the website node is named in the network settings, only it
+    // places website orders; and one person cannot place hundreds of orders in an hour.
+    let node = crate::props::is_node(action.author())?;
+    if !order.web_ref.is_empty() && !node && crate::props::nodes_named()? {
+        return invalid("Website orders are placed by PeerCraft's website node");
+    }
+    if !node && order.web_ref.is_empty() {
+        match crate::spam::rate_check(&action, crate::UnitEntryTypes::Order, crate::spam::MAX_ORDERS_PER_HOUR, "orders")? {
+            ValidateCallbackResult::Valid => {}
+            other => return Ok(other),
+        }
+    }
     let store = match order_store(&order, &product)? {
         Ok(store) => store,
         Err(e) => return invalid(&e),

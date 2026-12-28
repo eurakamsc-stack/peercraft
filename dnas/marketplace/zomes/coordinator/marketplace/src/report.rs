@@ -70,6 +70,13 @@ pub fn list_all_reports(_: ()) -> ExternResult<Vec<Record>> {
 }
 
 /// Stores this agent has chosen to hide (used by the always-on node for its web shop window).
+/// Shops this node hid, and everything a moderator hid for the whole network.
+pub(crate) fn blocked() -> ExternResult<HashSet<ActionHash>> {
+    let mut all = hidden_stores()?;
+    all.extend(crate::catalogue::moderated()?);
+    Ok(all)
+}
+
 pub(crate) fn hidden_stores() -> ExternResult<HashSet<ActionHash>> {
     let me = agent_info()?.agent_initial_pubkey;
     Ok(get_links(LinkQuery::try_new(me.clone(), LinkTypes::HiddenStores)?, GetStrategy::Local)?

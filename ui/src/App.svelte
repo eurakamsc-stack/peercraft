@@ -159,6 +159,21 @@
     return () => clearInterval(id);
   });
   $effect(() => { view; product; if (api && (view === "sales" || view === "msgs")) poll(); });
+  // 1.0: other apps tell this one at once when an order, message or review arrives (a "Notice"
+  // signal names only what happened). The usual check then runs, so its rules still apply.
+  let noticeTimer: ReturnType<typeof setTimeout> | undefined;
+  $effect(() => {
+    const client = $clientStore.client as unknown as { on?: (e: "signal", f: (s: unknown) => void) => (() => void) | void } | undefined;
+    if (!client?.on) return;
+    const off = client.on("signal", (sig: unknown) => {
+      const s = sig as { type?: string; value?: { payload?: unknown }; payload?: unknown };
+      const payload = (s?.value?.payload ?? s?.payload) as { type?: string } | undefined;
+      if (payload?.type !== "Notice") return;
+      clearTimeout(noticeTimer);
+      noticeTimer = setTimeout(poll, 1500);
+    });
+    return () => { if (typeof off === "function") off(); };
+  });
   let sideSearch = $state("");
   let sideOpen = $state(true);
   let myStore = $state<{ name: string; logo: string } | null>(null);

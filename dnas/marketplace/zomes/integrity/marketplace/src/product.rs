@@ -206,6 +206,20 @@ pub fn validate_create_product(
 
 /// Checks shared by create and update.
 fn validate_product_fields(product: &Product) -> ExternResult<ValidateCallbackResult> {
+    match validate_product_limits(product)? {
+        ValidateCallbackResult::Valid => {}
+        other => return Ok(other),
+    }
+    // Network rule (1.0): the worst listings are refused by every computer, whatever app made them.
+    let tags = product.tags.join(" ; ");
+    let options: Vec<String> = product.options.iter().map(|o| format!("{} : {}", o.name, o.values.join(" ; "))).collect();
+    let mut texts: Vec<&str> = vec![&product.title, &product.description, &tags, &product.personalization, &product.section, &product.more];
+    texts.extend(options.iter().map(|s| s.as_str()));
+    texts.extend(product.extra_personalization.iter().map(|f| f.prompt.as_str()));
+    crate::banned::check_texts(&texts)
+}
+
+fn validate_product_limits(product: &Product) -> ExternResult<ValidateCallbackResult> {
     let n = char_len(product.title.trim());
     if n == 0 || n > 140 {
         return invalid("Product title must be 1 to 140 characters");
@@ -522,7 +536,10 @@ pub fn validate_create_link_all_products(
         return invalid(&e);
     }
     let hash = action.data.target_address.clone().into_action_hash().unwrap();
-    let _: (Record, crate::Product) = get_entry(hash)?;
+    let _: (Record, crate::Product) = get_entry(hash.clone())?;
+    if action.data.base_address != catalogue_anchor(ALL_PRODUCTS, &hash)?.into() {
+        return invalid("Wrong part of the list");
+    }
     Ok(ValidateCallbackResult::Valid)
 }
 

@@ -25,7 +25,10 @@ pub fn validate_create_message(
     if message.body.as_encrypted_data_ref().len() > MAX_MESSAGE_BYTES {
         return invalid("Message is too long");
     }
-    Ok(ValidateCallbackResult::Valid)
+    if crate::props::is_node(action.author())? {
+        return Ok(ValidateCallbackResult::Valid);
+    }
+    crate::spam::rate_check(&action, crate::UnitEntryTypes::Message, crate::spam::MAX_MESSAGES_PER_HOUR, "messages")
 }
 
 /// Inbox links: from the sender or the recipient to a message by the link's author.

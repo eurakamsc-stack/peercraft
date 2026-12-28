@@ -229,7 +229,7 @@ pub fn web_place_order(input: WebOrderInput) -> ExternResult<WebOrderPlaced> {
         return Err(guest("Please enter a valid e-mail address"));
     }
     let original = ActionHash::try_from(input.product_id.clone()).map_err(|_| guest("Unknown product"))?;
-    let latest = get_latest_product(original)?.ok_or(guest("Product not found"))?;
+    let latest = get_latest_product(original.clone())?.ok_or(guest("Product not found"))?;
     let product: Product = latest
         .entry()
         .to_app_option()
@@ -241,7 +241,8 @@ pub fn web_place_order(input: WebOrderInput) -> ExternResult<WebOrderPlaced> {
         .to_app_option()
         .map_err(|e| wasm_error!(e))?
         .ok_or(guest("Shop not found"))?;
-    if crate::report::hidden_stores()?.contains(&product.store_hash) {
+    let blocked = crate::report::blocked()?;
+    if blocked.contains(&product.store_hash) || blocked.contains(&original) {
         return Err(guest("This shop is not available"));
     }
     let seller = latest.action().author().clone();

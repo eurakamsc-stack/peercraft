@@ -193,6 +193,27 @@ pub fn char_len(s: &str) -> usize {
     s.chars().count()
 }
 
+/// The shop and listing lists are cut into this many parts (1.0), so no single computer
+/// holds the links of every listing on the network.
+pub const CATALOGUE_SHARDS: u8 = 16;
+pub const ALL_PRODUCTS: &str = "all_products";
+pub const ALL_STORES: &str = "all_stores";
+
+/// Which part of a list an item belongs to (from its first hash byte).
+pub fn catalogue_shard(hash: &ActionHash) -> u8 {
+    hash.get_raw_32()[0] % CATALOGUE_SHARDS
+}
+
+/// The anchor of one part of a list: "all_products.3".
+pub fn catalogue_part(list: &str, shard: u8) -> ExternResult<EntryHash> {
+    Path::from(format!("{list}.{shard:x}")).path_entry_hash()
+}
+
+/// The anchor of the part an item belongs to.
+pub fn catalogue_anchor(list: &str, hash: &ActionHash) -> ExternResult<EntryHash> {
+    catalogue_part(list, catalogue_shard(hash))
+}
+
 /// Reads the entry of a record that must exist and be valid.
 pub fn get_entry<T>(hash: ActionHash) -> ExternResult<(Record, T)>
 where

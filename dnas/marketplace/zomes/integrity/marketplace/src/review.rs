@@ -55,6 +55,10 @@ pub fn validate_create_review(
     if char_len(&review.comment) > 2000 {
         return invalid("Review is too long");
     }
+    match crate::banned::check_texts(&[&review.comment])? {
+        ValidateCallbackResult::Valid => {}
+        other => return Ok(other),
+    }
     validate_review_photos(&review)
 }
 
@@ -74,6 +78,10 @@ pub fn validate_update_review(
     }
     if review.rating < 1 || review.rating > 5 || char_len(&review.comment) > 2000 {
         return invalid("Rating must be between 1 and 5 and the review at most 2000 characters");
+    }
+    match crate::banned::check_texts(&[&review.comment])? {
+        ValidateCallbackResult::Valid => {}
+        other => return Ok(other),
     }
     validate_review_photos(&review)
 }
@@ -161,5 +169,5 @@ pub fn validate_create_link_review_replies(
     if text.trim().is_empty() || tag.len() > MAX_REPLY_BYTES {
         return invalid("Reply must be 1 to about 800 characters");
     }
-    Ok(ValidateCallbackResult::Valid)
+    crate::banned::check_texts(&[text])
 }

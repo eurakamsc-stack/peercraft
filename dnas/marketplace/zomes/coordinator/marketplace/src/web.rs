@@ -176,6 +176,9 @@ pub struct WebReview {
     /// The seller's public answer, or "".
     #[serde(default)]
     pub reply: String,
+    /// Written on an earlier PeerCraft network and carried over (1.0).
+    #[serde(default)]
+    pub carried: bool,
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone)]
@@ -236,7 +239,7 @@ fn web_store(store_hash: &ActionHash) -> ExternResult<Option<WebStore>> {
     }))
 }
 
-fn reviews(original: &ActionHash) -> ExternResult<Vec<WebReview>> {
+fn reviews(original: &ActionHash, hidden: &std::collections::HashSet<ActionHash>) -> ExternResult<Vec<WebReview>> {
     let links = get_links(
         LinkQuery::try_new(original.clone(), LinkTypes::ProductToReviews)?,
         GetStrategy::default(),
@@ -244,6 +247,9 @@ fn reviews(original: &ActionHash) -> ExternResult<Vec<WebReview>> {
     let mut out = Vec::new();
     for link in links {
         let Some(hash) = link.target.into_action_hash() else { continue };
+        if hidden.contains(&hash) {
+            continue;
+        }
         let Some(record) = get(hash, GetOptions::default())? else { continue };
         let Some(review) = record.entry().to_app_option::<Review>().ok().flatten() else {
             continue;
@@ -253,6 +259,17 @@ fn reviews(original: &ActionHash) -> ExternResult<Vec<WebReview>> {
             comment: review.comment,
             created_at: record.action().timestamp().as_micros(),
             reply: crate::review::review_reply(record.action_address())?.unwrap_or_default(),
+            carried: false,
+        });
+    }
+    // Reviews from earlier networks, checked by every computer when they were carried over.
+    for c in crate::carry::get_carried_reviews(original.clone())? {
+        out.push(WebReview {
+            rating: c.review.rating,
+            comment: c.review.comment,
+            created_at: c.written_at,
+            reply: String::new(),
+            carried: true,
         });
     }
     out.sort_by(|a, b| b.created_at.cmp(&a.created_at));
@@ -260,20 +277,23 @@ fn reviews(original: &ActionHash) -> ExternResult<Vec<WebReview>> {
 }
 
 /// Builds the public view of one product, or None if it is gone or hidden.
-fn web_product(original: &ActionHash) -> ExternResult<Option<(WebProduct, String, Vec<WebReview>)>> {
+fn web_product(original: &ActionHash, hidden: &std::collections::HashSet<ActionHash>) -> ExternResult<Option<(WebProduct, String, Vec<WebReview>)>> {
+    if hidden.contains(original) {
+        return Ok(None);
+    }
     let Some(record) = get_latest_product(original.clone())? else {
         return Ok(None);
     };
     let Some(product) = record.entry().to_app_option::<Product>().ok().flatten() else {
         return Ok(None);
     };
-    if crate::report::hidden_stores()?.contains(&product.store_hash) {
+    if hidden.contains(&product.store_hash) {
         return Ok(None);
     }
     let Some(store) = web_store(&product.store_hash)? else {
         return Ok(None);
     };
-    let reviews = reviews(original)?;
+    let reviews = reviews(original, hidden)?;
     let rating_count = reviews.len() as u32;
     let rating_avg = if rating_count == 0 {
         0.0
@@ -338,14 +358,11 @@ fn web_product(original: &ActionHash) -> ExternResult<Option<(WebProduct, String
 /// newest first, without cover images.
 #[hdk_extern]
 pub fn web_list_products(_: ()) -> ExternResult<Vec<WebProduct>> {
-    let path = Path::from("all_products");
-    let mut links = get_links(
-        LinkQuery::try_new(path.path_entry_hash()?, LinkTypes::AllProducts)?,
-        GetStrategy::default(),
-    )?;
+    let mut links = crate::catalogue::list_links(crate::catalogue::ALL_PRODUCTS, LinkTypes::AllProducts)?;
     links.sort_by(|a, b| b.timestamp.cmp(&a.timestamp));
     let mut seen = std::collections::HashSet::new();
     let mut out = Vec::new();
+    let hidden = crate::report::blocked()?;
     for link in links {
         if out.len() >= MAX_LIST {
             break;
@@ -354,7 +371,7 @@ pub fn web_list_products(_: ()) -> ExternResult<Vec<WebProduct>> {
         if !seen.insert(hash.clone()) {
             continue;
         }
-        if let Some((product, _, _)) = web_product(&hash)? {
+        if let Some((product, _, _)) = web_product(&hash, &hidden)? {
             out.push(product);
         }
     }
@@ -365,19 +382,11 @@ pub fn web_list_products(_: ()) -> ExternResult<Vec<WebProduct>> {
 #[hdk_extern]
 pub fn web_get_product(id: String) -> ExternResult<Option<WebProductPage>> {
     let original = parse_hash(&id)?;
-    let listed = {
-        let path = Path::from("all_products");
-        get_links(
-            LinkQuery::try_new(path.path_entry_hash()?, LinkTypes::AllProducts)?,
-            GetStrategy::default(),
-        )?
-        .into_iter()
-        .any(|l| l.target.into_action_hash().as_ref() == Some(&original))
-    };
+    let listed = crate::catalogue::is_listed(crate::catalogue::ALL_PRODUCTS, &original, LinkTypes::AllProducts)?;
     if !listed {
         return Ok(None);
     }
-    Ok(web_product(&original)?.map(|(product, cover_image, reviews)| WebProductPage {
+    Ok(web_product(&original, &crate::report::blocked()?)?.map(|(product, cover_image, reviews)| WebProductPage {
         product,
         cover_image,
         reviews,
@@ -392,9 +401,11 @@ pub struct WebPhotoInput {
 }
 
 fn listed_product(id: &str) -> ExternResult<Option<Product>> {
-    let product = get_latest_product(parse_hash(id)?)?.and_then(|r| r.entry().to_app_option::<Product>().ok().flatten());
+    let original = parse_hash(id)?;
+    let product = get_latest_product(original.clone())?.and_then(|r| r.entry().to_app_option::<Product>().ok().flatten());
+    let hidden = crate::report::blocked()?;
     match product {
-        Some(p) if !crate::report::hidden_stores()?.contains(&p.store_hash) => Ok(Some(p)),
+        Some(p) if !hidden.contains(&p.store_hash) && !hidden.contains(&original) => Ok(Some(p)),
         _ => Ok(None),
     }
 }
@@ -432,7 +443,7 @@ pub fn web_product_video(input: WebPhotoInput) -> ExternResult<String> {
 #[hdk_extern]
 pub fn web_get_store(id: String) -> ExternResult<Option<WebStore>> {
     let hash = parse_hash(&id)?;
-    if crate::report::hidden_stores()?.contains(&hash) {
+    if crate::report::blocked()?.contains(&hash) {
         return Ok(None);
     }
     web_store(&hash)
@@ -442,7 +453,7 @@ pub fn web_get_store(id: String) -> ExternResult<Option<WebStore>> {
 #[hdk_extern]
 pub fn web_store_banner(id: String) -> ExternResult<String> {
     let hash = parse_hash(&id)?;
-    if crate::report::hidden_stores()?.contains(&hash) {
+    if crate::report::blocked()?.contains(&hash) {
         return Ok(String::new());
     }
     let latest = crate::store::get_latest_store(hash)?;

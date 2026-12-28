@@ -202,6 +202,7 @@ pub fn create_order(mut order: Order) -> ExternResult<Record> {
         LinkTypes::AgentToOrders,
         (),
     )?;
+    crate::notify::notify(order.seller.clone(), "order", order_hash);
     Ok(record)
 }
 

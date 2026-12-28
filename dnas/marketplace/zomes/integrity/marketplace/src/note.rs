@@ -25,7 +25,8 @@ pub fn validate_create_note(note: Note) -> ExternResult<ValidateCallbackResult> 
     if note.body.len() > MAX_NOTE_BYTES {
         return invalid("This note is too long");
     }
-    Ok(ValidateCallbackResult::Valid)
+    // Notes are public: the same network rule as listings.
+    crate::banned::check_texts(&[&note.body])
 }
 
 /// Notes hang under what they are about, or under their author.

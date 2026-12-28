@@ -417,8 +417,16 @@ export function api(client: AppClient) {
       return h;
     },
     media,
-    allProducts: async () => (await many<Product>(targets(await call<Link[]>("get_all_products")), "get_latest_product"))
-      .filter(x => sameHash(x.author, client.myPubKey) || !isMoved(b64(x.value.store_hash))),
+    // Listings of shops a moderator hid are left out too (1.0; the listings' own hides are
+    // already left out by the network list).
+    allProducts: async () => {
+      const [links, hidden] = await Promise.all([
+        call<Link[]>("get_all_products"),
+        call<{ item: ActionHash }[]>("get_moderated", null).then(l => new Set(l.map(x => b64(x.item)))).catch(() => new Set<string>()),
+      ]);
+      return (await many<Product>(targets(links), "get_latest_product"))
+        .filter(x => sameHash(x.author, client.myPubKey) || (!isMoved(b64(x.value.store_hash)) && !hidden.has(b64(x.value.store_hash))));
+    },
     productsForStore: async (s: ActionHash) => {
       const key = b64(s);
       let kept = listings;

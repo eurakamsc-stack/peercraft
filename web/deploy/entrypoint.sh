@@ -5,7 +5,7 @@ set -euo pipefail
 
 : "${BOOTSTRAP_URL:=https://node.peer-craft.com}"
 : "${RELAY_URL:=$BOOTSTRAP_URL}"
-: "${NETWORK_SEED:=PeerCraft-0.9.x}"
+: "${NETWORK_SEED:=PeerCraft-1.x.x}"
 : "${HAPP_PATH:=/happ/peercraft.happ}"
 # The apps' own hApp from the latest release: the node must run the very same file
 # to be on the same network (a hApp compiled elsewhere has a different DNA hash).
@@ -30,7 +30,7 @@ if [ -n "$HAPP_URL" ] && curl -fsSL --retry 3 -o /data/release.happ.new "$HAPP_U
   echo "[peercraft] using the released hApp from $HAPP_URL"
 fi
 [ -s /data/release.happ ] && HAPP_PATH=/data/release.happ
-# The apps' network is named after the release (0.9.3 -> PeerCraft-0.9.x). Take the name from the
+# The apps' network is named after the release (0.9.3 -> PeerCraft-1.x.x). Take the name from the
 # release itself: this file's setting can be up to an hour older than the hApp, and the node
 # would then sit alone on a network of its own.
 if [ -n "$HAPP_URL" ]; then

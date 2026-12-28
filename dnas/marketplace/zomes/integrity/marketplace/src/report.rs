@@ -31,7 +31,10 @@ pub fn validate_create_report(
     if report.message.trim().is_empty() || char_len(&report.message) > MAX_REPORT_CHARS {
         return invalid("Describe the problem in 1 to 2000 characters");
     }
-    Ok(ValidateCallbackResult::Valid)
+    if crate::props::is_node(action.author())? {
+        return Ok(ValidateCallbackResult::Valid);
+    }
+    crate::spam::rate_check(&action, crate::UnitEntryTypes::Report, crate::spam::MAX_REPORTS_PER_HOUR, "problem reports")
 }
 
 /// Links for reports and the node's own hidden-shop list: anyone may add them;
