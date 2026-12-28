@@ -31,7 +31,7 @@ import { founderDeadlines, founderJoin, founderSeats, ownerFounders } from "./fo
 import { ownerIdeas, sendIdea } from "./ideas.js";
 import { checkout, connectBegin, connectCallback, connectPreflight, connectStatus, connectStop, connectWebhook, paidOrders, paidStatus, refund } from "./stripeconnect.js";
 import { seoPage, productImage, sitemap } from "./seo.js";
-import { visitorGate, VISITOR_POSTS } from "./budget.js";
+import { anonWrote, visitorGate, VISITOR_POSTS } from "./budget.js";
 import { guardBody, guardHidden, guardList, guardScan, guardStatus, guardValue, idShown, ownerGuard, ownerPhoto, ownerView, reportPreflight, reportSend } from "./guard.js";
 //  /api/member/<shop>, /api/stripe-webhook, /api/owner
 //               web showcase membership (see members.js).
@@ -233,21 +233,25 @@ async function afterOrder(env, url, target, lang) {
 }
 // The node (node.peer-craft.com) answers its gateway only to this Worker (server/Caddyfile checks
 // a password), so nobody can skip the safety check by calling it directly. The password is
-// GUARD_NODE_KEY, or else derived from the OWNER_KEY secret, so no extra secret has to be set;
-// the node only holds a bcrypt hash of it (from /api/guard/nodehash). Changing OWNER_KEY changes
-// the password: put the new hash in server/Caddyfile at the same time.
+// GUARD_NODE_KEY when set, else 32 random bytes the Worker makes once and keeps in D1 (binding
+// VISITS, table node_gate): it is nobody's other password. The node only holds a bcrypt hash of
+// it (from /api/guard/nodehash); with 256 random bits a hash cannot be guessed back.
 const plainFetch = globalThis.fetch;
 let nodeOrigin = "", nodeKey = "", nodeFrom = "";
+async function storedKey(env) {
+  if (!env.VISITS) return "";
+  await env.VISITS.prepare("CREATE TABLE IF NOT EXISTS node_gate (k TEXT PRIMARY KEY, v TEXT)").run();
+  const fresh = [...crypto.getRandomValues(new Uint8Array(32))].map(b => b.toString(16).padStart(2, "0")).join("");
+  await env.VISITS.prepare("INSERT OR IGNORE INTO node_gate (k, v) VALUES ('key', ?1)").bind(fresh).run();
+  const row = await env.VISITS.prepare("SELECT v FROM node_gate WHERE k = 'key'").first();
+  return (row && row.v) || "";
+}
 async function gateEnv(env) {
   nodeOrigin = env && env.NODE_ORIGIN ? new URL(env.NODE_ORIGIN).origin : "";
-  const from = (env && (env.GUARD_NODE_KEY ? "k:" + env.GUARD_NODE_KEY : env.OWNER_KEY ? "o:" + env.OWNER_KEY : "")) || "";
-  if (from === nodeFrom) return;
-  nodeFrom = from;
-  if (!from) { nodeKey = ""; return; }
-  if (from.startsWith("k:")) { nodeKey = from.slice(2); return; }
-  const k = await crypto.subtle.importKey("raw", new TextEncoder().encode(from.slice(2)), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
-  const mac = new Uint8Array(await crypto.subtle.sign("HMAC", k, new TextEncoder().encode("peercraft-node-gate-v1")));
-  nodeKey = [...mac].map(b => b.toString(16).padStart(2, "0")).join("");
+  if (env && env.GUARD_NODE_KEY) { nodeKey = env.GUARD_NODE_KEY; nodeFrom = "k"; return; }
+  if (nodeFrom === "d" && nodeKey) return;
+  nodeKey = (await storedKey(env).catch(() => "")) || "";
+  nodeFrom = nodeKey ? "d" : "";
 }
 const gateFetch = function (input, init) {
   if (nodeKey && nodeOrigin) {
@@ -311,7 +315,16 @@ export default {
       if (url.pathname === "/api/guard/report") child = await request.clone().json().then(b => b && b.reason === "child", () => false);
       const stop = await visitorGate(env, request, url, child);
       if (stop) return stop;
+      const res = await route(request, env, ctx, url);
+      if (res.ok) ctx.waitUntil(anonWrote(env, request.headers.get("cf-connecting-ip") || "").catch(() => {}));
+      return res;
     }
+    return route(request, env, ctx, url);
+  },
+};
+
+async function route(request, env, ctx, url) {
+  {
     if (url.pathname === "/cc") {
       return new Response(JSON.stringify({ c: request.cf?.country || "" }), {
         headers: { "content-type": "application/json", "cache-control": "no-store" },
@@ -455,5 +468,5 @@ export default {
       return out;
     }
     return env.ASSETS.fetch(request);
-  },
-};
+  }
+}

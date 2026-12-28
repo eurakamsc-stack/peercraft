@@ -20,7 +20,7 @@
   import { dayEnd, dayStart, dayText } from "../lib/dates";
   import { countryName, readCountries } from "../lib/countries";
   import { fill, lang, t } from "../lib/i18n";
-  import { publicText, textTopics } from "../lib/safety";
+  import { childStrict, publicText, textTopics } from "../lib/safety";
   import { guessSub, subName, subOfTags, subsOf } from "../lib/subcats";
   import Cover from "./Cover.svelte";
   import { focusOf, MAX_MORE, moreSize, withMore } from "../lib/more";
@@ -329,8 +329,9 @@
   let rulesOk = $state(false);
   /** The same banned-words check as the website, before anything is published. */
   function okToPublish(v: unknown): boolean {
-    const topics = textTopics(publicText(v as Record<string, unknown>));
-    if (topics.includes("child")) { msg = $t("sfChild"); return false; }
+    const text = publicText(v as Record<string, unknown>);
+    const topics = textTopics(text);
+    if (childStrict(text)) { msg = $t("sfChild"); return false; }
     if (topics.length) return confirm(fill($t("sfAsk"), $t("sfTopics")));
     return true;
   }

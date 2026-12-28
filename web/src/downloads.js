@@ -1,6 +1,6 @@
 import { send } from "./mail.js";
 import { loadMembers } from "./members.js";
-import { anonWriteOk } from "./budget.js";
+import { anonWriteOk, anonWrote } from "./budget.js";
 
 // Tells the owner about new downloads and new shops (var OWNER_EMAIL, secret RESEND_API_KEY).
 // KV (binding MEMBERS):
@@ -35,12 +35,14 @@ export async function noteDownload(env, request, os) {
   const h = request.headers, ua = h.get("user-agent") || "";
   if (!/^Mozilla\//.test(ua) || BOT.test(ua) || /prefetch|prerender/i.test((h.get("sec-purpose") || "") + (h.get("purpose") || ""))) return;
   // The download itself always works; past today's visitor budget it is just not counted.
-  if (!(await anonWriteOk(env))) return;
+  const ip = h.get("cf-connecting-ip") || "";
+  if (!(await anonWriteOk(env, ip))) return;
   const rk = "rl:dl:" + await hash((h.get("cf-connecting-ip") || "") + "|" + os);
   if (await env.MEMBERS.get(rk)) return;
   await env.MEMBERS.put(rk, "1", { expirationTtl: HOUR });
   const now = Date.now(), c = request.cf?.country || "";
   await env.MEMBERS.put(`dl:${now}:${crypto.randomUUID().slice(0, 6)}`, "", { metadata: { o: os, c } });
+  await anonWrote(env, ip);
   if (!canMail(env)) return;
   const dk = "dlmail:" + new Date(now).toISOString().slice(0, 10), n = Number(await env.MEMBERS.get(dk)) || 0;
   if (n >= MAILS_PER_DAY) return;

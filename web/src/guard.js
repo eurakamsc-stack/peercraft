@@ -168,8 +168,9 @@ export function itemShown(env, g, p) {
   if (r && r.s === "block") return false;
   if (guardMode(env) === 0) return true;
   if (!r || r.s !== "ok") return false;
-  // Changed words wait for the check (a few minutes), old listings too.
-  return sameItem(r, p);
+  // Changed words wait for the check (a few minutes), old listings too. Until all its photos have
+  // been checked once, any edit (a photo swapped for another, same count) waits too.
+  return sameItem(r, p) && (!!r.pall || r.u === undefined || r.u === p.updated_at);
 }
 // Shop text changed since its check: shown meanwhile only when the word list finds nothing in it
 // (the full check follows within minutes); otherwise the shop waits.
@@ -312,10 +313,15 @@ export function pieces(told) {
   return all.length <= PIECES ? all : [...all.slice(0, PIECES - 1), t.slice(-PIECE)];
 }
 async function inspect(env, text, photos, oldPh, budget, textNew, facts = "") {
-  const words = new Set(wordCheck(text).map(h => h.topic));
+  const hits = wordCheck(text);
+  const words = new Set(hits.map(h => h.topic));
   const parts = pieces(facts ? `${facts}\n${text}` : text);
   const aiWhy = new Set();
-  const out = (extra) => ({ why: [...new Set([...words, ...aiWhy])], aiWhy: [...aiWhy].filter(t => !words.has(t)), ...extra });
+  // A child finding that is only "a young word near a suggestive word" (no explicit word, the AI did
+  // not say so): the listing waits, but its shop is not hidden and the owner may read its text.
+  const soft = hits.length > 0 && hits.every(h => h.topic !== "child" || h.hits.every(x => x === "young + sexual"));
+  const out = (extra) => ({ why: [...new Set([...words, ...aiWhy])], aiWhy: [...aiWhy].filter(t => !words.has(t)),
+    childSoft: words.has("child") && soft && !aiWhy.has("child"), ...extra });
   if (!aiOn(env)) return out({ ai: "skip", ph: oldPh || [], all: false });
   let ai = "ok", textDone = !textNew;
   const ph = [];
@@ -408,7 +414,7 @@ export async function guardScan(env, node) {
     if (wasOwnerOk && extra.sameText && !why.some(t => !(rec.why || []).includes(t)) && res.ai !== "fail") s = "ok";
     if (rec && rec.s === "block") s = "block";
     const next = { ...(rec || {}), ...extra.fields, failAt: 0, s, why, look, aiOnly: why.length > 0 && why.every(t => (res.aiWhy || []).includes(t)), ai: res.ai, ph: res.ph, pall: !!res.all, at: now, todo: !res.all,
-      by: s === "ok" && wasOwnerOk ? "owner" : "auto", child: why.includes("child") && !look };
+      by: s === "ok" && wasOwnerOk ? "owner" : "auto", child: why.includes("child") && !look, childSoft: !!res.childSoft && why.includes("child") };
     if (s === "wait" && (!rec || rec.s !== "wait")) { next.mailed = false; fresh.push({ kind, id: extra.id, rec: next }); }
     return next;
   };
@@ -430,6 +436,11 @@ export async function guardScan(env, node) {
     const next = decide(rec, res, "shop", { id, text: shopText(st), sameText: rec?.fp === fp, recheck: !!rec && (rec.fv === 2 ? rec.fp === fp : true),
       fields: { fp, fv: 2, lf, name: st.name, okd: rec?.okd || false } });
     if (next && next !== rec && !sameRec(next, rec)) { g.shops[id] = next; changed = true; }
+  }
+  // Not all photos checked yet and the listing was edited since: off the site until it is checked.
+  for (const p of list) {
+    const r = g.items[p.id];
+    if (r && r.s === "ok" && !r.pall && r.u !== undefined && r.u !== p.updated_at) { r.s = "check"; r.todo = true; changed = true; }
   }
   const need = p => {
     const r = g.items[p.id];
@@ -457,8 +468,8 @@ export async function guardScan(env, node) {
     if (rec && rec.s === "check" && res.incomplete && !res.why.length) next.ph = res.ph;
     if (next && next !== rec && !sameRec(next, rec)) { g.items[p.id] = next; changed = true; }
   }
-  // A child-abuse suspicion hides the whole shop too.
-  for (const f of fresh) if (f.kind === "item" && f.rec.child) {
+  // A child-abuse suspicion hides the whole shop too (not a word-list-only near match).
+  for (const f of fresh) if (f.kind === "item" && f.rec.child && !f.rec.childSoft) {
     const sh = g.shops[f.rec.store];
     if (sh && sh.s !== "block") { sh.s = "wait"; sh.child = true; sh.why = sortWhy([...(sh.why || []), "child"]); sh.at = now; }
   }
@@ -515,10 +526,11 @@ export async function reportSend(env, request) {
   // so a stranger with one report cannot take a real shop off the site.
   if (reason === "child") {
     const bag = kind === "shop" ? g.shops : g.items;
-    const r = bag[id] || {};
-    const cleared = r.by === "owner" && r.s === "ok" && now - (r.at || 0) < 7 * 86_400_000;
-    if (!cleared && r.s !== "block") {
-      bag[id] = { ...r, s: "wait", by: "report", child: true, why: sortWhy([...(r.why || []), "child"]), at: now, mailed: false };
+    const r = bag[id];
+    const cleared = r && r.by === "owner" && r.s === "ok" && now - (r.at || 0) < 7 * 86_400_000;
+    // Only for something the check knows (an id that is no listing or shop makes no record).
+    if (r && !cleared && r.s !== "block") {
+      bag[id] = { ...r, s: "wait", by: "report", child: true, childSoft: false, why: sortWhy([...(r.why || []), "child"]), at: now, mailed: false };
       await journal(env, kind === "shop" ? "shops" : "items", id, bag[id]);
       fresh.push({ kind, id, rec: bag[id] });
       const sid = kind === "item" ? r.store : null;
@@ -548,19 +560,28 @@ export async function guardStatus(env) {
     waiting: items.filter(r => r.s === "wait").length, look: items.filter(r => r.look && r.s === "ok").length,
     photosDone: items.filter(r => r.pall).length,
     // The node answers only the website once GUARD_NODE_KEY is set on both sides.
-    nodeGate: !!(env.GUARD_NODE_KEY || env.OWNER_KEY) && String(globalThis.fetch).includes("x-pc-gate") }, 200, { "access-control-allow-origin": "*" });
+    nodeGate: !!(env.GUARD_NODE_KEY || env.VISITS) && String(globalThis.fetch).includes("x-pc-gate") }, 200, { "access-control-allow-origin": "*" });
 }
 
 /** GET /api/guard/hidden: public, ids only (no reasons): listings and shops the site hides
  *  (waiting for the owner or hidden by the owner). The PeerCraft app hides them too and does not
  *  let buyers order them (ui/src/lib/safety.ts). Cached for 5 minutes. */
+/** cyrb53: a quick 53-bit hash, the same in the app. */
+export function hidHash(str, seed = 0x5043) {
+  let h1 = 0xdeadbeef ^ seed, h2 = 0x41c6ce57 ^ seed;
+  for (let i = 0; i < str.length; i++) { const ch = str.charCodeAt(i); h1 = Math.imul(h1 ^ ch, 2654435761); h2 = Math.imul(h2 ^ ch, 1597334677); }
+  h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+  h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+  return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(36);
+}
 export async function guardHidden(env, ctx) {
-  const cache = caches.default, key = new Request(SITE + "/api/guard/hidden");
+  const cache = caches.default, key = new Request(SITE + "/api/guard/hidden?v=2");
   const hit = await cache.match(key).catch(() => null);
   if (hit) return hit;
   const g = await loadGuard(env);
-  const pick = bag => Object.entries(bag).filter(([, r]) => r.s === "block" || r.s === "wait").map(([id]) => id).sort();
-  const out = json({ v: 1, at: Date.now(), items: pick(g.items), shops: pick(g.shops) }, 200,
+  // Short hashes, not the ids themselves (hidHash in ui/src/lib/safety.ts is the same function).
+  const pick = bag => Object.entries(bag).filter(([, r]) => r.s === "block" || r.s === "wait").map(([id]) => hidHash(id)).sort();
+  const out = json({ v: 2, at: Date.now(), items: pick(g.items), shops: pick(g.shops) }, 200,
     { "access-control-allow-origin": "*", "cache-control": "public, max-age=300" });
   const put = cache.put(key, out.clone()).catch(() => {});
   if (ctx) ctx.waitUntil(put);
@@ -630,7 +651,8 @@ export async function ownerView(env, request, node) {
   const g = await loadGuard(env, true);
   const r = g.items[id] || g.shops[id];
   if (!r) return json({ error: "unknown" }, 404);
-  if (r.child || (r.store && g.shops[r.store]?.child)) return json({ error: "child" }, 403);
+  // Text only: allowed for a word-list-only near match (no explicit word, no AI, no report).
+  if ((r.child && !r.childSoft) || (r.store && g.shops[r.store]?.child && !r.childSoft)) return json({ error: "child" }, 403);
   const base = { why: r.why || [], aiWhy: r.aiWhy || [], sexual: (r.why || []).includes("sexual"), by: r.by || "", at: r.at || 0 };
   if (g.items[id]) {
     const p = await node("web_get_product", id);
@@ -644,6 +666,34 @@ export async function ownerView(env, request, node) {
   if (!st || typeof st !== "object") return json({ ...base, gone: true });
   return json({ ...base, kind: "shop", title: st.name || "", description: [st.tagline, st.description, st.announcement, st.policies].filter(Boolean).join("\n\n"),
     location: st.location || "", more: st.more || "", shop: st.name || "", shopId: id });
+}
+
+// ---- shop look (web/src/shoplook.js): kept on the site, so checked here -------------------------
+/** Topics found in the look's texts (captions, people, thanks note): [] = clean. */
+export function lookTextOk(look) {
+  const texts = [look?.thanks, ...(look?.banner?.images || []).map(x => x.text), ...(look?.about?.photos || []).map(x => x.text),
+    ...(look?.about?.team || []).flatMap(x => [x.name, x.role, x.text])].filter(t => typeof t === "string" && t);
+  return [...new Set(texts.flatMap(t => wordCheck(t).map(h => h.topic)))];
+}
+/** Takes out each look text that touches a banned topic (the rest of the look is saved). */
+export function cleanLookText(look) {
+  const bad = t => typeof t === "string" && t && wordCheck(t).length > 0;
+  if (bad(look.thanks)) look.thanks = "";
+  for (const x of look.banner?.images || []) if (bad(x.text)) x.text = "";
+  for (const x of look.about?.photos || []) if (bad(x.text)) x.text = "";
+  for (const x of look.about?.team || []) for (const k of ["name", "role", "text"]) if (bad(x[k])) x[k] = k === "name" ? "–" : "";
+  return look;
+}
+/** A look image may be served: checked once by the AI (the answer is kept with the image).
+ *  "ok" | "bad" | "" (the AI did not answer: not served, tried again next time). */
+export async function lookImageCheck(env, bytes, type) {
+  if (!aiOn(env)) return "ok";
+  let bin = "";
+  const u8 = new Uint8Array(bytes);
+  for (let i = 0; i < u8.length; i += 0x8000) bin += String.fromCharCode(...u8.subarray(i, i + 0x8000));
+  const r = await aiLook(env, "", `data:${type || "image/jpeg"};base64,${btoa(bin)}`);
+  if (!r) return "";
+  return r.bad.length ? "bad" : "ok";
 }
 
 /** Asks the node to hide (or show again) a whole shop for its gateway too (postbox.py /hide). */

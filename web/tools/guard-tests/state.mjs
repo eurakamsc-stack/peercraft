@@ -100,3 +100,31 @@ put([...list, lg]);
 await G.guardScan(env, node); await G.guardScan(env, node);
 g = JSON.parse(kv.get("guard"));
 ok(g.items[lg.id].s === "wait" && g.items[lg.id].why.includes("drugs"), "text after 3,000 characters is read by the AI (" + g.items[lg.id].s + ")");
+
+// 6. word-list-only near match: listing waits, the shop stays, the owner can read the text
+aiTexts.length = 0;
+const soft = { ...list[5], id: "uhCkk" + "S".repeat(48), title: "Kids sexy lingerie set", description: "x", updated_at: 11 };
+put([...list, soft]);
+await G.guardScan(env, node); await G.guardScan(env, node);
+g = JSON.parse(kv.get("guard"));
+ok(g.items[soft.id].s === "wait" && g.items[soft.id].child && g.items[soft.id].childSoft, "near match: waits as a child case (soft)");
+ids = await shown();
+ok(list.filter(p => shopOf(p) === shopOf(soft) && (g.items[p.id] || {}).s === "ok" && (g.shops[shopOf(p)] || {}).s === "ok").every(p => ids.includes(p.id)), "near match does not hide the shop");
+const view = await G.ownerView(env, own(null, "/api/owner/guard/view?id=" + soft.id), async () => ({ title: soft.title, store: {} }));
+ok(view.status === 200, "owner may read the text of a near match");
+const pv = await G.ownerPhoto(env, own(null, "/api/owner/guard/photo?id=" + soft.id + "&n=0"), node);
+ok(pv.status === 403, "but never its photos");
+// 7. photos not all checked yet and the listing was edited: off the site at once
+g = JSON.parse(kv.get("guard"));
+const pe = list.find(p => g.items[p.id] && g.items[p.id].s === "ok" && g.items[p.id].by !== "owner");
+g.items[pe.id].pall = false; kv.set("guard", JSON.stringify(g)); await G.loadGuard(env, true);
+const L7 = list.map(p => p.id === pe.id ? { ...p, updated_at: (p.updated_at || 0) + 1000 } : p);
+ok(!(await G.guardList(env, L7)).some(p => p.id === pe.id), "edited before its photos were all checked: hidden until checked");
+// 8. a report for an id that is not a listing makes no record
+const junk = "uhCkk" + "J".repeat(48);
+await report(junk, "5.5.5.1");
+g = JSON.parse(kv.get("guard"));
+ok(!g.items[junk], "report for an unknown id makes no record");
+// 9. hidden list: hashes, not ids
+const hid = await (await G.guardHidden(env)).json();
+ok(hid.v === 2 && hid.items.length > 0 && hid.items.every(x => /^[0-9a-z]{1,12}$/.test(x)) && hid.items.includes(G.hidHash(c.id)), "hidden list gives short hashes, not ids");

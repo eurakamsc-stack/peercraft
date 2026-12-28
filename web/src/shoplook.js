@@ -10,6 +10,8 @@
 //   POST /api/shop/look        { store, secret, look }      -> saves; unused images are removed
 //   POST /api/shop/look/img    { store, secret, data }      -> { id } (a data:image/jpeg|png|webp URL, max 900 KB)
 // KV (binding MEMBERS): look:<store> = look JSON, lookimg:<store>:<id> = image bytes (metadata type).
+import { cleanLookText, lookImageCheck } from "./guard.js";
+
 const ID = /^[A-Za-z0-9_-]{20,120}$/;
 const IMG = /^[a-z0-9]{8,20}$/;
 // 4 banner photos, 5 workshop photos, 10 people, and some room for pictures being replaced.
@@ -113,6 +115,14 @@ export async function getLookImage(env, store, id) {
   if (!env.MEMBERS || !ID.test(store) || !IMG.test(id)) return new Response("Not found", { status: 404, headers: cors });
   const { value, metadata } = await env.MEMBERS.getWithMetadata("lookimg:" + store + ":" + id, { type: "arrayBuffer" });
   if (!value) return new Response("Not found", { status: 404, headers: cors });
+  // Safety check (guard.js): served only once the AI has looked at it. Images saved before the
+  // check existed are looked at on their first request, and the answer is kept with them.
+  let seen = metadata && metadata.ai;
+  if (!seen) {
+    seen = await lookImageCheck(env, value, metadata && metadata.type);
+    if (seen) await env.MEMBERS.put("lookimg:" + store + ":" + id, value, { metadata: { ...(metadata || {}), ai: seen } }).catch(() => {});
+  }
+  if (seen !== "ok") return new Response("Not found", { status: 404, headers: { ...cors, "cache-control": "no-store" } });
   return new Response(value, { headers: { "content-type": (metadata && metadata.type) || "image/jpeg", "cache-control": "public, max-age=31536000, immutable", ...cors } });
 }
 
@@ -122,6 +132,8 @@ export async function saveLook(env, request, storeExists) {
   if (!b || !(await owns(env, b.store, b.secret, storeExists))) return json({ error: "not your shop" }, 403);
   const look = clean(b.look);
   if (!look) return json({ error: "bad request" }, 400);
+  // Texts that touch a banned topic are left out (the site shows the look without the 5-minute check).
+  cleanLookText(look);
   // Apps before 0.8.7 do not know the links and the note to buyers, those before 0.9.1 the
   // video, photos and people: keep what is there.
   if (b.look.links === undefined || b.look.thanks === undefined || b.look.about === undefined) {
@@ -155,7 +167,11 @@ export async function saveLookImage(env, request, storeExists) {
   if (bytes.length > 900_000) return json({ error: "too big" }, 413);
   const list = await env.MEMBERS.list({ prefix: "lookimg:" + b.store + ":" });
   if (list.keys.length >= MAX_IMAGES) return json({ error: "too many images: save first" }, 429);
+  // Safety check first: a refused image is not kept; if the AI does not answer, try again later.
+  const seen = await lookImageCheck(env, bytes.buffer, m[1]);
+  if (seen === "bad") return json({ error: "This picture is not allowed on PeerCraft." }, 400);
+  if (!seen) return json({ error: "The picture could not be checked right now. Please try again in a few minutes." }, 503);
   const id = [...crypto.getRandomValues(new Uint8Array(6))].map(x => x.toString(36)).join("").slice(0, 12).padEnd(8, "0");
-  await env.MEMBERS.put("lookimg:" + b.store + ":" + id, bytes, { metadata: { type: m[1] } });
+  await env.MEMBERS.put("lookimg:" + b.store + ":" + id, bytes, { metadata: { type: m[1], ai: seen } });
   return json({ ok: true, id });
 }
