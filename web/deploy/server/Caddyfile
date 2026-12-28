@@ -6,6 +6,10 @@
 	handle /gw/* {
 		@notget not method GET
 		respond @notget 405
+		# Once GUARD_NODE_KEY is set, only the website (which runs the safety check) may use the
+		# gateway: it sends the key in X-PC-Gate. Without the key set, nothing changes.
+		@nogate expression `"{$GUARD_NODE_KEY}" != "" && {http.request.header.X-PC-Gate} != "{$GUARD_NODE_KEY}"`
+		respond @nogate 403
 		uri strip_prefix /gw
 		reverse_proxy node:8090
 	}

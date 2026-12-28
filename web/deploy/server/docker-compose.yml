@@ -30,8 +30,10 @@ services:
       - "443:443"
     environment:
       - SITE_DOMAIN=${SITE_DOMAIN:-node.peer-craft.com}
+      # Same key as the node and the Worker: the gateway answers only the website (Caddyfile).
+      - GUARD_NODE_KEY=${GUARD_NODE_KEY:-}
       # Bump to make the updater recreate Caddy so it reads a changed Caddyfile.
-      - CADDYFILE_REV=5
+      - CADDYFILE_REV=6
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - node-public:/node/public:ro
