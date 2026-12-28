@@ -67,6 +67,12 @@ function cleanAbout(a) {
     team: list(a.team).map(x => ({ id: IMG.test(x.id || "") ? x.id : "", name: str(x.name, 60).trim(), role: str(x.role, 80).trim(), text: str(x.text, 250).trim() })).filter(x => x.name).slice(0, 10),
   };
 }
+function cleanGift(g) {
+  if (!g || typeof g !== "object") return { on: false, amounts: [] };
+  const amounts = [...new Set((Array.isArray(g.amounts) ? g.amounts : []).map(Number))]
+    .filter(c => Number.isInteger(c) && c >= 500 && c <= 50000 && c % 100 === 0).sort((a, b) => a - b).slice(0, 6);
+  return { on: g.on === true && amounts.length > 0, amounts };
+}
 /** Every picture a look uses. */
 export const lookImages = look => [...(look.banner?.images || []), ...(look.about?.photos || []), ...(look.about?.team || [])].filter(x => x.id);
 function clean(l) {
@@ -88,6 +94,8 @@ function clean(l) {
       .filter(([k, v]) => /^[a-z]{2,6}$/.test(k) && typeof v === "string" && /^[A-Za-z0-9 .\/-]{1,40}$/.test(v.trim())).slice(0, 4).map(([k, v]) => [k, v.trim()])),
     links: Object.fromEntries(Object.entries(l.links && typeof l.links === "object" ? l.links : {}).map(([k, v]) => [k, place(k, v)]).filter(([, v]) => v)),
     thanks: str(l.thanks, 500).trim(),
+    // Gift cards (giftcard.js): on, and 1 to 6 whole amounts from 5 to 500, in cents.
+    gift: cleanGift(l.gift),
     about: cleanAbout(l.about),
     at: Date.now(),
   };

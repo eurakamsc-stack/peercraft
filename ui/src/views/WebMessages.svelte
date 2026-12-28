@@ -4,6 +4,7 @@
   import type { Api } from "../lib/api";
   import { ensureInbox, takeOverInbox, webThreads, replyWeb, type InboxState, type WebThread } from "../lib/webinbox";
   import { fill, t } from "../lib/i18n";
+  import { blocked, blockWeb, unblockWeb } from "../lib/block";
 
   let { api, onCount }: { api: Api; onCount?: (n: number) => void } = $props();
   let st: InboxState | null = $state(null);
@@ -24,6 +25,23 @@
     if (!open && threads.length) open = threads[0].from;
   }
   load();
+
+  // Blocked website buyers (lib/block.ts): webThreads leaves them out; the shop tells the postbox.
+  let bl = $state(blocked());
+  let showBlocked = $state(false);
+  async function block(x: WebThread) {
+    if (st?.state !== "ready" || !confirm(fill($t("blkWebAsk"), nameOf(x)))) return;
+    busy = true; msg = ""; ok = "";
+    try { await blockWeb(api, st.shop, x.from, x.email, nameOf(x)); bl = blocked(); open = ""; ok = $t("blkDone"); await load(); }
+    catch (e: any) { msg = e?.message ?? String(e); }
+    busy = false;
+  }
+  async function unblock(from: string) {
+    busy = true; msg = "";
+    try { await unblockWeb(api, st?.state === "ready" ? st.shop : null, from); bl = blocked(); await load(); }
+    catch (e: any) { msg = e?.message ?? String(e); }
+    busy = false;
+  }
 
   async function takeOver() {
     busy = true; msg = "";
@@ -56,7 +74,7 @@
       </ul>
       {#if current}
         <div class="thread">
-          <h2>{nameOf(current)}</h2>
+          <div class="th"><h2>{nameOf(current)}</h2><button class="ghost danger" disabled={busy} onclick={() => block(current!)}>{$t("blkDo")}</button></div>
           {#if current.email}<p class="small">{fill($t("wmEmail"), current.email)} · <a href="mailto:{current.email}">{$t("wmWrite")}</a></p>{/if}
           <div class="msgs">
             {#each current.msgs as m (m.hash)}
@@ -74,9 +92,22 @@
     </div>
   {/if}
 {/if}
+{#if st?.state === "ready"}
+  {#if ok && !current}<p class="small ok">✓ {ok}</p>{/if}
+  <div class="blk">
+    <button class="link small" aria-expanded={showBlocked} onclick={() => (showBlocked = !showBlocked)}>{$t("blkList")} ({bl.web.length})</button>
+    {#if showBlocked}
+      {#each bl.web as k (k)}<div class="row"><span class="small">{bl.names[k] || k.slice(0, 6)}</span><button class="link small" disabled={busy} onclick={() => unblock(k)}>{$t("blkUndo")}</button></div>{/each}
+      {#if !bl.web.length}<p class="small muted">{$t("blkNone")}</p>{/if}
+    {/if}
+  </div>
+{/if}
 {#if msg}<p class="err">{msg}</p>{/if}
 
 <style>
+  .blk { margin-top: 16px; display: grid; gap: 6px; justify-items: start; }
+  .blk .row { display: flex; gap: 10px; align-items: center; }
+  .th { display: flex; align-items: center; gap: 12px; } .th h2 { flex: 1; }
   .lock { margin: 0 0 12px; }
   .panel { display: grid; gap: 10px; max-width: 640px; }
   .box { display: grid; grid-template-columns: 280px 1fr; gap: 16px; align-items: start; }

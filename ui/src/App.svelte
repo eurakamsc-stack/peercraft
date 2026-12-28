@@ -259,7 +259,7 @@
         <progress value={moving.done} max={moving.all}></progress></div></div>{/if}
       {#if product}
         <ProductPage {api} {net} {product} back={() => (product = null)}
-          ordered={() => { product = null; view = "orders"; flash = $t("ordered"); }}
+          ordered={free => { product = null; view = "orders"; flash = $t(free ? "freeOrdered" : "ordered"); }}
           openShop={k => { shopFilter = k; product = null; view = "discover"; }}
           open={p => (product = p)}
           search={q => { query = q; shopFilter = ""; product = null; view = "discover"; }}

@@ -7,6 +7,7 @@
   import { fill, t } from "../lib/i18n";
   import Cover from "./Cover.svelte";
   import { focusOf } from "../lib/more";
+  import { isFreeOrder } from "../lib/free";
 
   let { api, open = () => {} }: { api: Api; open?: (p: Item<Product>) => void } = $props();
 
@@ -121,7 +122,7 @@
         {#if r.thanks}<span class="offer">🎁 {fill($t("offerThanks"), r.thanks.percent)} <code>{r.thanks.code}</code></span>{/if}
         {#if r.wrote}<span class="muted small">✎ {r.wrote}</span>{/if}
         {#if againMsg === r.order.key}<span class="muted small">{$t("noLongerSold")}</span>{/if}
-        <span>{#if !isHotOrder(r.order.value)}{orderFiat(r.order.value)} {r.order.value.currency} · {$t(methodKey(r.order.value.method) as any)}{#if r.order.value.sale_percent} · {$t("saleTag")} −{r.order.value.sale_percent}%{/if}{#if r.order.value.discount_percent || r.order.value.bundle_percent} · −{r.order.value.discount_percent || r.order.value.bundle_percent}%{/if}{#if r.order.value.discount_amount} · {r.order.value.discount_code} −{r.order.value.discount_amount}{/if}{#if r.order.value.ship_upgrade} · 🚀 {r.order.value.ship_upgrade}{/if}{#if r.order.value.gift_wrap} · 🎀 {$t("gwT")}{/if}{:else}{r.physical ? orderTotal(r.order.value.price_hot, r.order.value.quantity ?? 1, r.order.value.shipping_hot ?? "") : r.order.value.price_hot} HOT{/if}{#if r.physical} · × {r.order.value.quantity ?? 1}{/if}{#if r.order.value.choices?.length} · <b>{r.order.value.choices.join(" · ")}</b>{/if} · <span class="muted small">{new Date(r.order.time).toLocaleString()}</span></span>
+        <span>{#if isFreeOrder(r.order.value, r.product)}{$t("freeOrder")}{:else if !isHotOrder(r.order.value)}{orderFiat(r.order.value)} {r.order.value.currency} · {$t(methodKey(r.order.value.method) as any)}{#if r.order.value.sale_percent} · {$t("saleTag")} −{r.order.value.sale_percent}%{/if}{#if r.order.value.discount_percent || r.order.value.bundle_percent} · −{r.order.value.discount_percent || r.order.value.bundle_percent}%{/if}{#if r.order.value.discount_amount} · {r.order.value.discount_code} −{r.order.value.discount_amount}{/if}{#if r.order.value.ship_upgrade} · 🚀 {r.order.value.ship_upgrade}{/if}{#if r.order.value.gift_wrap} · 🎀 {$t("gwT")}{/if}{:else}{r.physical ? orderTotal(r.order.value.price_hot, r.order.value.quantity ?? 1, r.order.value.shipping_hot ?? "") : r.order.value.price_hot} HOT{/if}{#if r.physical} · × {r.order.value.quantity ?? 1}{/if}{#if r.order.value.choices?.length} · <b>{r.order.value.choices.join(" · ")}</b>{/if} · <span class="muted small">{new Date(r.order.time).toLocaleString()}</span></span>
         {#if r.physical && r.address}
           <details><summary class="small">{$t("shipTo")}</summary><pre class="small">{r.address}</pre></details>
         {/if}
@@ -164,7 +165,7 @@
             </details>
           {/if}
         {:else if !r.marks.cancelled}
-          <span class="muted">{r.order.value.method === "cash" ? $t("waitingPickup") : r.physical ? $t("waitingShip") : $t("waiting")}</span>
+          <span class="muted">{isFreeOrder(r.order.value, r.product) ? $t("freeWait") : r.order.value.method === "cash" ? $t("waitingPickup") : r.physical ? $t("waitingShip") : $t("waiting")}</span>
         {/if}
         {#if r.reported}
           <span class="muted small">⚑ {$t("repDone")}</span>

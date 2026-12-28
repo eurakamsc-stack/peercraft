@@ -48,3 +48,14 @@ export async function stripePaid(storeId: string, refs: string[]): Promise<{ con
     return out;
   } catch { return null; }
 }
+/** Gives money back to the buyer's card from the shop's own Stripe account (only the seller's app
+ *  can ask: it proves the shop with its secret). `gift` = cents that went back onto a gift card. */
+export async function stripeRefund(storeId: string, ref: string, cents: number): Promise<{ ok: true; refunded: number; gift: number } | { ok: false; error: string }> {
+  try {
+    const r = await fetch(`${SITE}/api/stripe/refund`, { method: "POST", headers: { "content-type": "application/json" },
+      body: JSON.stringify({ store: storeId, secret: moveSecret(), ref, amount: cents }) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok || !j.ok) return { ok: false, error: String(j.error || r.status) };
+    return { ok: true, refunded: Number(j.refunded) || 0, gift: Number(j.gift) || 0 };
+  } catch (e: any) { return { ok: false, error: e?.message ?? String(e) }; }
+}

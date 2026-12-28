@@ -94,13 +94,14 @@ export HC_GW_PAYLOAD_LIMIT_BYTES="${HC_GW_PAYLOAD_LIMIT_BYTES:-16384}"
 RUST_LOG="${GW_LOG:-warn}" hc-http-gw &
 GATEWAY=$!
 
-# The postbox (postbox.py) leaves sealed website messages on the network. It reaches add_note
-# through a second gateway that listens on this container only and allows nothing else that
-# writes: Caddy never forwards to it, so add_note is not open to the internet.
+# The postbox (postbox.py) leaves sealed website messages and website buyers' reviews on the
+# network (a review must come from the order's author: the node, for website orders). It reaches
+# add_note and create_review through a second gateway that listens on this container only and
+# allows nothing else that writes: Caddy never forwards to it, so neither is open to the internet.
 # Both run in their own restart loop and are not waited on: if one fails, the shop pages and
 # orders keep working and only website messages pause.
 ( while true; do
-    HC_GW_ADDRESS=127.0.0.1 HC_GW_PORT=8093 HC_GW_ALLOWED_FNS_peercraft="marketplace/add_note,marketplace/web_get_store" \
+    HC_GW_ADDRESS=127.0.0.1 HC_GW_PORT=8093 HC_GW_ALLOWED_FNS_peercraft="marketplace/add_note,marketplace/web_get_store,marketplace/create_review,marketplace/get_reviews_for_order,marketplace/web_order_status" \
       RUST_LOG="${GW_LOG:-warn}" hc-http-gw
     echo "[peercraft] message gateway stopped, restarting in 10 s"; sleep 10
   done ) &

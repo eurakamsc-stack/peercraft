@@ -21,6 +21,8 @@ export type Look = {
   links?: Record<string, string>; thanks?: string;
   /** What the "About" tab adds to the shop's text: a video, workshop photos, the people behind the shop. */
   about?: About;
+  /** Gift cards sold on the website (web/src/giftcard.js): amounts in cents. */
+  gift?: { on: boolean; amounts: number[] };
   at?: number;
 };
 export const emptyLook = (): Look => ({ color: "", banner: { kind: "one", images: [] }, featured: { layout: "row", items: [] }, links: {}, thanks: "", about: emptyAbout() });

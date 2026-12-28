@@ -65,6 +65,11 @@ jobs:
           echo "--- postbox (8092) refuses a bad message"
           code=$(docker exec pc curl -s -o /dev/null -w '%{http_code}' -X POST -d '{}' http://127.0.0.1:8092/postbox)
           echo "$code"; [ "$code" = 400 ]
+          echo "--- postbox (8092) refuses a bad review, and an unknown order"
+          code=$(docker exec pc curl -s -o /dev/null -w '%{http_code}' -X POST -d '{}' http://127.0.0.1:8092/review)
+          echo "$code"; [ "$code" = 400 ]
+          code=$(docker exec pc curl -s -o /dev/null -w '%{http_code}' -X POST -d '{"code":"'"$(printf 'a%.0s' $(seq 48))"'","rating":5,"comment":"ok"}' http://127.0.0.1:8092/review)
+          echo "$code"; [ "$code" = 404 ]
           docker exec pc sh -c 'ps ax' | grep -E "holochain|hc-http-gw|postbox" | grep -v grep
       - name: Check the Caddy files (pull requests only)
         if: github.event_name == 'pull_request'

@@ -20,6 +20,15 @@
 		}
 		reverse_proxy node:8092
 	}
+	# Reviews of website orders (postbox.py checks the order code): POST only, small bodies.
+	handle /review {
+		@notpost not method POST
+		respond @notpost 405
+		request_body {
+			max_size 16KB
+		}
+		reverse_proxy node:8092
+	}
 	handle /api-health {
 		rewrite * /health
 		reverse_proxy node:8090
