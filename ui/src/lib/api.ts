@@ -528,8 +528,14 @@ export function api(client: AppClient) {
         refunded: events.reduce((a, e) => a + (e.value.kind === "refunded" ? toCents(e.value.amount) : 0), 0) };
     },
     /** Since when a shop is here and how many items it sold (sent, not cancelled or paid back). null on older networks. */
-    storeStats: async (store: ActionHash) =>
-      await call<{ opened_at: number; sales: number; more: boolean } | null>("web_store_stats", b64(store)).catch(() => null),
+    storeStats: async (store: ActionHash) => {
+      const st = await call<{ opened_at: number; sales: number; more: boolean } | null>("web_store_stats", b64(store)).catch(() => null);
+      if (!st) return null;
+      // Sales on older networks (kept by peer-craft.com at each big update); none when offline.
+      const old = await fetch(`https://peer-craft.com/api/shop/carried-sales/${b64(store)}`).then(r => r.ok ? r.json() : null).catch(() => null);
+      if (old && Number.isInteger(old.sales) && old.sales > 0) st.sales += old.sales;
+      return st;
+    },
     /** Why a code can't be used any more ("used" = its limit is reached), as far as this computer knows. */
     codeProblem: async (product: ActionHash, code: string) =>
       (await call<{ problem: string } | null>("web_code", { product_id: b64(product), code }).catch(() => null))?.problem ?? "",

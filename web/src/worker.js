@@ -18,7 +18,7 @@ import { linkImage, linkPreflight, readLink, readShop } from "./link.js";
 import { attrsPreflight, saveAttrs, getAttrs, attrsIndex } from "./attrs.js";
 import { itemSalePreflight, itemSales, saveItemSale } from "./itemsale.js";
 import { getOrderFile, keepOrderFiles, saveOrderFile } from "./orderfile.js";
-import { movePreflight, movedMap, ownerMoves, shopCarried, shopCarry, shopKey, shopMove, shopMoved } from "./shopmove.js";
+import { carriedSales, carriedSalesInfo, movePreflight, movedMap, ownerMoves, shopCarried, shopCarry, shopKey, shopMove, shopMoved } from "./shopmove.js";
 import { fx } from "./fx.js";
 import { aiListing, aiPreflight, aiStatus } from "./ai.js";
 import { mailPreflight, notifyConfirm, notifyInfo, notifyStart, notifyStop, orderMails } from "./mail.js";
@@ -91,7 +91,7 @@ async function fromNode(target, fn, env) {
     try { const st = JSON.parse(body); if (st && st.id && (await movedMap(env))[st.id]) body = "null"; } catch {}
   }
   // "Since when on PeerCraft": the earlier of the day this network saw the shop and the day the
-  // site first saw it (kept through moves from older networks, shopmove.js). Sales are fresh within the hour.
+  // site first saw it (kept through moves from older networks, shopmove.js). Sales are fresh within the hour and include the shop's sales on older networks (carriedSales).
   if (fn === "web_store_stats") {
     try {
       const st = JSON.parse(body), id = payloadOf(target);
@@ -100,6 +100,7 @@ async function fromNode(target, fn, env) {
         else {
           const first = Number(((await loadMembers(env)).stores[id] || {}).first || 0);
           if (first > 0 && first < st.opened_at) st.opened_at = first;
+          if (Number.isInteger(st.sales)) st.sales += await carriedSales(env, id);
           body = JSON.stringify(st);
         }
       }
@@ -443,6 +444,7 @@ async function route(request, env, ctx, url) {
     if (url.pathname === "/api/shop/carry" && request.method === "POST") return shopCarry(env, request, id => storeExists(env, id));
     if (url.pathname.startsWith("/api/shop/carried/") && request.method === "GET") return shopCarried(env, url.pathname.slice(18));
     if (url.pathname === "/api/shop/moved" && request.method === "GET") return shopMoved(env);
+    if (url.pathname.startsWith("/api/shop/carried-sales/") && request.method === "GET") return carriedSalesInfo(env, url.pathname.slice(24));
     if (url.pathname === "/api/owner/moves") return ownerMoves(env, request, r => checkOwner(env, r));
     if (url.pathname === "/api/founders/seats" && request.method === "GET") return founderSeats(env);
     if (url.pathname === "/api/founders" && request.method === "POST") return founderJoin(env, request);
