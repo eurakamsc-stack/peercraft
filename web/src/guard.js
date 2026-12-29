@@ -367,7 +367,7 @@ const STUCK = 3;
 const HELD_MS = 900_000;
 // Re-checks of listings that are already up (old photos never read, a periodic look) use at most
 // this many AI calls a day, so the free daily allowance is always left for new listings.
-const BG_PER_DAY = 150;
+const BG_PER_DAY = 60;
 async function inspect(env, text, photos, oldPh, budget, textNew, facts = "", fails = {}) {
   const hits = wordCheck(text);
   const words = new Set(hits.map(h => h.topic));
