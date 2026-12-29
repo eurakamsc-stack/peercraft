@@ -157,6 +157,8 @@ export function shopShown(env, g, st) {
   if (r && r.s === "block") return false;
   if (guardMode(env) === 0) return true;
   if (!r || r.s === "wait") return false;
+  // A new shop whose logo and banner are not checked yet (the owner has not said yes either).
+  if (r.s === "check" && !r.okd) return false;
   if (guardMode(env) >= 2 && !r.okd) return false;
   if (st.name !== undefined && r.fv === 2 && r.fp !== shopFp(st) && !shopWordsOk(st)) return false;
   return true;
@@ -675,6 +677,12 @@ export async function ownerGuard(env, request, node) {
         r.child = false; if (b.kind === "shop") r.okd = true;
         // Photos the AI could not read were looked at by the owner: not sent again.
         if ((r.stuck || []).length) { r.ph = [...new Set([...(r.ph || []), ...r.stuck])]; r.stuck = []; r.pf = {}; }
+        // Approved while still held (no fingerprint yet): the listing as it is now is what the
+        // owner approved, so it shows at once instead of after the next check run.
+        if (b.kind !== "shop" && !r.fp) {
+          const p = await node("web_get_product", b.id).catch(() => null);
+          if (p && typeof p === "object" && p.id === b.id) Object.assign(r, { fp: itemFp(p), fp2: itemFp2(p), u: p.updated_at, title: p.title || r.title });
+        }
       }
       await journal(env, b.kind === "shop" ? "shops" : "items", b.id, r);
       if (b.kind === "shop") await nodeHide(env, b.id, b.action === "block").catch(() => {});
