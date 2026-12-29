@@ -1059,7 +1059,7 @@
         <p class="muted small">🔒 {$t("iyziWhat")} {$t("iyziFee")} {$t("iyziNoKlarna")}</p>
       </div>
     {:else}
-    {#if store}<StripeConnect storeId={store.key} hasLink={!!s.card_link.trim()} {cardLink} />
+    {#if store}<StripeConnect {api} storeId={store.key} hasLink={!!s.card_link.trim()} {cardLink} />
       <GiftCards storeId={store.key} currency={store.value.currency ?? ""} />{/if}
     <label>{$t("cardLink")}<input value={isSitePayLink(s.card_link) ? "" : s.card_link} oninput={e => (s.card_link = e.currentTarget.value || (store && isSitePayLink(store.value.card_link) ? store.value.card_link! : ""))} placeholder="https://buy.stripe.com/…" spellcheck="false" /></label>
     {/if}

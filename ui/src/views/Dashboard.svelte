@@ -8,6 +8,8 @@
   import Cover from "./Cover.svelte";
   import UpdateBanner from "./UpdateBanner.svelte";
   import { vaultAt, vaultOn } from "../lib/vault";
+  import { stripeStatus } from "../lib/stripeconnect";
+  import { lateRule } from "../lib/late";
   import { focusOf } from "../lib/more";
   import Setup from "./Setup.svelte";
   import { carryDone } from "../lib/carry";
@@ -33,6 +35,12 @@
     const id = store?.key;
     if (id) fetch(`https://peer-craft.com/api/notify/${encodeURIComponent(id)}`, { cache: "no-store" }).then(r => r.json())
       .then(x => { if (id === store?.key) mailOff = !!x?.enabled && !x?.email; }).catch(() => {});
+  });
+  // Stripe connected but the late-order rule not accepted yet (LateRule.svelte).
+  let ruleOff = $state(false);
+  $effect(() => {
+    const id = store?.key;
+    if (id) stripeStatus(id).then(async s => { if (s?.connected) { const r = await lateRule(id); if (id === store?.key) ruleOff = !!r && !r.accepted; } }).catch(() => {});
   });
   // Visits on the website in the period (null: the site can't be reached).
   let seen = $state<number | null>(null);
@@ -171,6 +179,7 @@
     if (soldOut) out.push({ n: soldOut, text: $t("dbSoldOut"), btn: $t("dbOpen"), go: to("shop") });
     if (noFile) out.push({ n: noFile, text: $t("dbNoFile"), btn: $t("dbOpen"), go: to("shop") });
     if (low) out.push({ n: low, text: $t("dbLow"), btn: $t("dbOpen"), go: to("shop") });
+    if (ruleOff) out.push({ n: 1, text: $t("lrTaskP"), btn: $t("lrTask"), bad: true, go: () => go("fin-pay") });
     if (mailOff) out.push({ n: 1, text: $t("taskMailP"), btn: $t("taskMail"), bad: true, go: () => go("settings") });
     if (!vaultOn()) out.push({ n: 1, text: $t("taskKeyP"), btn: $t("taskKey"), bad: true,
       go: () => { sessionStorage.setItem("peercraft.optTab", "backup"); go("set-options"); } });

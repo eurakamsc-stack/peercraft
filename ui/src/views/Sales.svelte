@@ -8,6 +8,7 @@
   import { parsePers } from "../lib/pers";
   import { fill, t } from "../lib/i18n";
   import { stripePaid, stripeRefund } from "../lib/stripeconnect";
+  import { lateState, newDate } from "../lib/late";
   import { isBlockedAgent } from "../lib/block";
   import { isIyziLink } from "../lib/iyzico";
   import IyziPay from "./IyziPay.svelte";
@@ -42,6 +43,16 @@
   let handPaid: Record<string, 1> = (() => { try { return JSON.parse(localStorage.getItem("peercraft.paidOrders") ?? "{}"); } catch { return {}; } })();
   const saveHand = () => { try { localStorage.setItem("peercraft.paidOrders", JSON.stringify(handPaid)); } catch {} };
   /** Paid on the shop's Stripe page: Stripe confirms these, the seller has nothing to check. */
+  let lateRefunded = $state(new Set<string>()), lateDates = $state<Record<string, number>>({});
+  let ndPick = $state<Record<string, string>>({}), ndMsg = $state<Record<string, string>>({});
+  async function saveNewDate(r: { order: Item<Order> }) {
+    const ref = r.order.value.web_ref, day = ndPick[r.order.key];
+    if (!shop || !ref || !day) return;
+    const when = new Date(day + "T12:00:00").getTime();
+    const err = await newDate(shop.key, ref, when);
+    if (!err) lateDates = { ...lateDates, [ref]: when };
+    ndMsg = { ...ndMsg, [r.order.key]: err ? fill($t("ndErr"), err) : fill($t("ndSaved"), new Date(when).toLocaleDateString()) };
+  }
   const viaStripe = (o: Order) => o.method === "card" && !!o.web_ref && o.pay_note === "Stripe";
 
   async function load() {
@@ -55,6 +66,9 @@
     const ask = sales.map(s => s.value).filter(viaStripe).map(o => o.web_ref!);
     const known = ask.length && stores[0] ? await stripePaid(stores[0].key, ask) : null;
     const confirmed = new Set(known?.paid ?? []);
+    // The late-order rule (lib/late.ts): orders it refunded, and new dates agreed with buyers.
+    const late = confirmed.size && stores[0] ? await lateState(stores[0].key, [...confirmed]) : { refunded: [], dates: {} };
+    lateRefunded = new Set(late.refunded); lateDates = late.dates;
     rows = await Promise.all(sales.map(async order => {
       const rec = await api.latestProduct(order.value.product_hash).catch(() => null);
       const product = rec ? item<Product>(rec).value : null;
@@ -422,6 +436,15 @@
                 <input placeholder={$t("note")} bind:value={r.note} maxlength="1000" />
                 <button class="btn" disabled={r.busy} onclick={() => ship(r)}>{$t("markShipped")}</button>
                 {#if r.status}<div class="small err">{r.status}</div>{/if}
+                {#if r.stripe && r.physical && r.order.value.web_ref}
+                  {#if lateRefunded.has(r.order.value.web_ref)}<div class="small err">↩ {$t("lateRefunded")}</div>
+                  {:else}
+                    {#if lateDates[r.order.value.web_ref]}<div class="small">{fill($t("ndNow"), new Date(lateDates[r.order.value.web_ref]).toLocaleDateString())}</div>{/if}
+                    <label class="small muted">{$t("ndLabel")} <input type="date" bind:value={ndPick[r.order.key]} min={new Date(Date.now() + 864e5).toISOString().slice(0, 10)} /></label>
+                    <button class="link" disabled={!ndPick[r.order.key]} onclick={() => saveNewDate(r)}>{$t("ndSave")}</button>
+                    {#if ndMsg[r.order.key]}<div class="small">{ndMsg[r.order.key]}</div>{/if}
+                  {/if}
+                {/if}
               </div>
             {:else if !isHotOrder(r.order.value)}
               <b class="unpaid">{$t("notPaidYet")}</b>
