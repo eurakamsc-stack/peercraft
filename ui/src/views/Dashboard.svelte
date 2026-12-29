@@ -7,6 +7,8 @@
   import { b64 as b64h } from "../lib/api";
   import Cover from "./Cover.svelte";
   import { vaultAt, vaultOn } from "../lib/vault";
+  import { stripeStatus } from "../lib/stripeconnect";
+  import { lateRule } from "../lib/late";
   import { focusOf } from "../lib/more";
   import Setup from "./Setup.svelte";
   import { carryDone } from "../lib/carry";
@@ -32,6 +34,12 @@
     const id = store?.key;
     if (id) fetch(`https://peer-craft.com/api/notify/${encodeURIComponent(id)}`, { cache: "no-store" }).then(r => r.json())
       .then(x => { if (id === store?.key) mailOff = !!x?.enabled && !x?.email; }).catch(() => {});
+  });
+  // Stripe connected but the late-order rule not accepted yet (LateRule.svelte).
+  let ruleOff = $state(false);
+  $effect(() => {
+    const id = store?.key;
+    if (id) stripeStatus(id).then(async s => { if (s?.connected) { const r = await lateRule(id); if (id === store?.key) ruleOff = !!r && !r.accepted; } }).catch(() => {});
   });
   // Visits on the website in the period (null: the site can't be reached).
   let seen = $state<number | null>(null);
@@ -229,6 +237,12 @@
       <button class="task" onclick={() => go("settings")}>
         <b>{$t("taskMail")} →</b>
         <span class="hot bad">{$t("taskMailP")}</span>
+      </button>
+    {/if}
+    {#if store && ruleOff}
+      <button class="task" onclick={() => go("fin-pay")}>
+        <b>{$t("lrTask")} →</b>
+        <span class="hot bad">{$t("lrTaskP")}</span>
       </button>
     {/if}
     {#if store && !vaultOn()}

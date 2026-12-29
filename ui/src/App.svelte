@@ -9,6 +9,7 @@
   import { loadMoved, registerShop } from "./lib/movekey";
   import { keepVault } from "./lib/vault";
   import { startAway } from "./lib/away";
+  import { sendDays } from "./lib/late";
   import { watchHidden } from "./lib/safety";
   import { myShop } from "./lib/backup";
   import { answerOnVacation, forgetVacation, vacReply } from "./lib/autoreply";
@@ -78,6 +79,8 @@
     keepVault(a);
     // A shop the uninstaller hid comes back; the farewell file is kept ready (lib/away.ts).
     setTimeout(() => { startAway(a).catch(() => {}); }, 30_000);
+    // Listings' making times for the late-order rule, when the seller accepted it (lib/late.ts).
+    setTimeout(() => sendDays(a).catch(() => {}), 120_000);
   });
   // Requests from the seller's own AI app (Settings > AI assistant), desktop only.
   $effect(() => { if (api) startAiBridge(api); });

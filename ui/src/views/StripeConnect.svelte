@@ -3,8 +3,13 @@
   import { untrack } from "svelte";
   import { t } from "../lib/i18n";
   import { stripeConnect, stripeDisconnect, stripeStatus, type StripeStatus } from "../lib/stripeconnect";
+  import type { Api } from "../lib/api";
+  import { lateRule, makingDays } from "../lib/late";
+  import LateRule from "./LateRule.svelte";
   // cardLink: saves (true) or removes (false) the shop's website card link, so buyers see "Card".
-  let { storeId, hasLink = true, cardLink }: { storeId: string; hasLink?: boolean; cardLink: (on: boolean) => Promise<void> } = $props();
+  let { api, storeId, hasLink = true, cardLink }: { api?: Api; storeId: string; hasLink?: boolean; cardLink: (on: boolean) => Promise<void> } = $props();
+  // The late-order rule must be accepted to connect (Özge, Dec 29): see LateRule.svelte.
+  let ticked = $state(false);
   let st = $state<StripeStatus | null>(null);
   let busy = $state(false), opened = $state(false), err = $state(false);
   const check = async () => { busy = true; st = await stripeStatus(storeId);
@@ -13,6 +18,7 @@
   $effect(() => { if (storeId) untrack(check); });
   async function connect() {
     busy = true; err = false;
+    await lateRule(storeId, true, api ? (await makingDays(api)).days : undefined);
     opened = await stripeConnect(storeId); err = !opened; busy = false;
   }
   async function stop() {
@@ -30,11 +36,13 @@
     <p class="muted small">{$t("scSoon")}</p>
   {:else if st.connected}
     <p class="ok">✓ {$t("scConnected")}</p>
+    <LateRule {api} {storeId} connected bind:ticked />
     {#if err}<p class="err small">{$t("scNoCard")} <button class="link" onclick={check} disabled={busy}>{$t("scCheck")}</button></p>{/if}
     <button class="link danger" onclick={stop} disabled={busy}>{$t("scStop")}</button>
   {:else}
+    <LateRule {api} {storeId} bind:ticked />
     <div class="row">
-      <button class="btn" onclick={connect} disabled={busy}>{$t("scConnect")}</button>
+      <button class="btn" onclick={connect} disabled={busy || !ticked}>{$t("scConnect")}</button>
       {#if opened}<button class="btn ghost" onclick={check} disabled={busy}>{$t("scCheck")}</button>{/if}
     </div>
     {#if opened}<p class="muted small">{$t("scOpened")}</p>{/if}
