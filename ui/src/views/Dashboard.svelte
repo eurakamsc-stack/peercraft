@@ -63,11 +63,12 @@
     rating = { avg: rl.length ? rl.reduce((n, r) => n + r.rating, 0) / rl.length : 0, n: rl.length };
   }
   // First-run setup: shown while there is no shop (once the carry-over of a new version is done),
-  // and again from the "Finish setting up" card. It stays open until the seller leaves it.
+  // and again from the "Finish setting up" card (only for shops opened through it: sellers who
+  // already had a shop never see the setup or the card). It stays open until the seller leaves it.
   let setupOpen = $state(false);
   let started = false;
   $effect(() => { if ($carryDone && !started) { started = true; load().then(() => { if (!store && !only) setupOpen = true; }); } });
-  let setupLeft = $derived(store && !$setup.finished && !$setup.hidden ? stepsReal(store.value, $setup).filter(Boolean).length : 3);
+  let setupLeft = $derived(store && $setup.started && !$setup.finished && !$setup.hidden ? stepsReal(store.value, $setup).filter(Boolean).length : 4);
   const fromSetup = (v: "shop" | "import" | "fin-pay" | "dash") => { setupOpen = false; if (v === "dash") load(); else go(v); };
 
   const physical = (s: Sale) => isPhysical(s.product) || !!s.order.value.ship_to;
@@ -182,9 +183,9 @@
     </div>
   {/if}
 
-  {#if setupLeft < 3}
+  {#if setupLeft < 4}
     <div class="setupcard">
-      <div class="sring" style={`--p:${Math.round((setupLeft / 3) * 100)}`}><span>{setupLeft}/3</span></div>
+      <div class="sring" style={`--p:${Math.round((setupLeft / 4) * 100)}`}><span>{setupLeft}/4</span></div>
       <div class="stx"><b>{$t("suCardH")}</b><p>{fill($t("suCardP"), setupLeft)}</p></div>
       <div class="row2"><button class="ghost" onclick={() => setup.update(x => ({ ...x, hidden: true }))}>{$t("suCardHide")}</button>
         <button class="btn" onclick={() => { setup.update(x => ({ ...x, closed: false })); setupOpen = true; }}>{$t("suCardGo")}</button></div>

@@ -878,6 +878,42 @@
     !tooMany && !loadingMedia &&
     (kind === "digital" ? pFiles.length > 0 || !!editingProduct : shipValid),
   );
+  // Why the listing can't be published yet, each with the field to fix (the button stays clickable:
+  // pressing it shows the list and goes to the first field, so nothing blocks without a reason).
+  let problems = $derived.by(() => {
+    const out: { text: string; id: string }[] = [];
+    const add = (k: string, id: string) => out.push({ text: $t(k as any), id });
+    if (!p.title.trim()) add("lfTitle", "pf-title");
+    if (free && kind === "digital") { if (!canFree) add("freeNeedMethod", "pf-title"); }
+    else {
+      if (p.price_fiat.trim() && !fiatOk(p.price_fiat)) add("lfPriceBad", "pf-price");
+      if (p.price_hot.trim() && !(amountOk(p.price_hot) && Number(p.price_hot) > 0)) add("lfPriceBad", "pf-hot");
+      if (!((takesHot && p.price_hot.trim() !== "") || (takesFiat && p.price_fiat.trim() !== ""))) add("lfPrice", takesFiat ? "pf-price" : "pf-hot");
+    }
+    if (kind === "digital" && !pFiles.length && !editingProduct) add("lfFile", "pf-file");
+    if (kind !== "digital") {
+      if (takesFiat && !/^\d+(\.\d{1,2})?$/.test(ship.shipping_fiat.trim() || "0")) add("lfShipBad", "pf-ship");
+      if (takesHot && !amountOk(ship.shipping_hot || "0")) add("lfShipBad", "pf-shiphot");
+      if (ship.stock.trim() !== "" && !/^\d+$/.test(ship.stock.trim())) add("lfStock", "pf-stock");
+      if (!/^\d*$/.test(ship.processing_days.trim())) add("lfDays", "pf-days");
+    }
+    if (tooMany) add("lfTooMany", "");
+    if (loadingMedia) add("lfLoading", "");
+    return out.filter((x, i) => out.findIndex(y => y.text === x.text) === i);
+  });
+  let bad = $derived(new Set(problems.map(x => x.id)));
+  let tried = $state(false);
+  function tryPublish() {
+    if (problems.length || !productValid) {
+      tried = true;
+      const el = problems.map(x => x.id && document.getElementById(x.id)).find(Boolean) as HTMLElement | undefined;
+      el?.scrollIntoView({ behavior: "smooth", block: "center" }); el?.focus();
+      return;
+    }
+    tried = false; addProduct();
+  }
+  // A comma typed in a price ("12,50") is read as a dot, so it never blocks publishing silently.
+  $effect(() => { for (const o of [p, ship] as Record<string, any>[]) for (const k of ["price_fiat", "price_hot", "shipping_fiat", "shipping_hot"]) if (typeof o[k] === "string" && o[k].includes(",")) o[k] = o[k].replace(",", "."); });
 </script>
 
 {#snippet was(pr: Item<Product>)}{@const x = $itemSale(pr.key, pr.value)}{#if x}{" "}<s class="was">{Number(x.was).toLocaleString(undefined, { minimumFractionDigits: 2 })}</s>{" "}<span class="spct" title={x.until ? fill($t("saleEnds"), new Date(x.until).toLocaleDateString()) : ""}>−{x.pct}%</span>{/if}{/snippet}
@@ -1333,7 +1369,7 @@
           last={lastShipping} editing={!!editingProduct}
           answered={applyAnswers} apply={applyAi} addPhotos={addPageMedia} toImport={() => { closeForm(); showImport = true; }} />
       {/if}
-      <label>{$t("title")}<input bind:value={p.title} maxlength="140" /></label>
+      <label>{$t("title")}<input id="pf-title" class:bad={tried && bad.has("pf-title")} bind:value={p.title} maxlength="140" /></label>
       <label>{$t("description")}<textarea bind:value={p.description} rows="6" maxlength="5000"></textarea></label>
       <Translations bind:more={p.more} title={p.title} description={p.description} />
       <label>{$t("category")}<select bind:value={p.category}>{#each cats as c}<option value={c}>{$t(c)}</option>{/each}</select></label>
@@ -1408,11 +1444,11 @@
       {/if}
       {#if !(free && kind === "digital")}
       <div class="two">
-        {#if takesFiat}<label>{$t("priceFiat")} ({store.value.currency})<input bind:value={p.price_fiat} inputmode="decimal" placeholder="25.00" /></label>{/if}
-        {#if takesHot}<label>{takesFiat ? $t("priceHotOpt") : $t("price")}<input bind:value={p.price_hot} inputmode="decimal" placeholder="1200" /></label>{/if}
+        {#if takesFiat}<label>{$t("priceFiat")} ({store.value.currency})<input id="pf-price" class:bad={tried && bad.has("pf-price")} bind:value={p.price_fiat} inputmode="decimal" placeholder="25.00" /></label>{/if}
+        {#if takesHot}<label>{takesFiat ? $t("priceHotOpt") : $t("price")}<input id="pf-hot" class:bad={tried && bad.has("pf-hot")} bind:value={p.price_hot} inputmode="decimal" placeholder="1200" /></label>{/if}
       </div>
       {/if}
-      {#if kind === "physical"}<label class="half">{$t("stock")}<input bind:value={ship.stock} inputmode="numeric" placeholder="10" /></label>{/if}
+      {#if kind === "physical"}<label class="half">{$t("stock")}<input id="pf-stock" class:bad={tried && bad.has("pf-stock")} bind:value={ship.stock} inputmode="numeric" placeholder="10" /></label>{/if}
     </section>
     <section class="fcard" id="f-ship">
       {#if kind === "digital"}
@@ -1423,7 +1459,7 @@
           {#if editingProduct}{@const pr = editingProduct}{#each files[pr.key] ?? [] as f}<li><span class="ok">✓</span> {f.file_name} <span class="muted small">{fmtSize(f.size)}</span> <button class="link danger" onclick={() => dropFile(pr, f)}>{$t("remove")}</button></li>{/each}{/if}
           {#each pFiles as f, i}<li>{f.name} <span class="muted small">{fmtSize(f.size)}</span> <button class="link danger" onclick={() => pFiles.splice(i, 1)}>{$t("remove")}</button></li>{/each}
         </ul>
-        {#if roomForFiles > 0}<input type="file" multiple onchange={pickFiles} aria-label={$t("file")} />{/if}
+        {#if roomForFiles > 0}<input id="pf-file" class:bad={tried && bad.has("pf-file")} type="file" multiple onchange={pickFiles} aria-label={$t("file")} />{/if}
       {:else}
         <h2>{$t("tabShipping")}</h2>
         <div class="profrow">
@@ -1433,8 +1469,8 @@
           {#if profilePick}<button class="link danger" onclick={() => deleteProfile(profilePick)}>{$t("delete")}</button>{/if}
         </div>
         <div class="two">
-          {#if takesFiat}<label>{$t("shippingFiat")}<input bind:value={ship.shipping_fiat} inputmode="decimal" placeholder="0" /></label>{/if}
-          {#if takesHot}<label>{$t("shipping")}<input bind:value={ship.shipping_hot} inputmode="decimal" placeholder="0" /></label>{/if}
+          {#if takesFiat}<label>{$t("shippingFiat")}<input id="pf-ship" class:bad={tried && bad.has("pf-ship")} bind:value={ship.shipping_fiat} inputmode="decimal" placeholder="0" /></label>{/if}
+          {#if takesHot}<label>{$t("shipping")}<input id="pf-shiphot" class:bad={tried && bad.has("pf-shiphot")} bind:value={ship.shipping_hot} inputmode="decimal" placeholder="0" /></label>{/if}
         </div>
         {#if takesFiat}
           <label class="half">{$t("shipExtra")}<input bind:value={ship.shipping_extra_fiat} inputmode="decimal" placeholder="0" /></label>
@@ -1461,7 +1497,7 @@
           {/if}
           <button class="link" onclick={() => (ship.rates = [...ship.rates, { country: "", price: "", extra: "" }])}>＋ {$t("shipAddCountry")}</button>
         {/if}
-        <label class="half">{$t("processing")}<input bind:value={ship.processing_days} inputmode="numeric" placeholder="3" /></label>
+        <label class="half">{$t("processing")}<input id="pf-days" class:bad={tried && bad.has("pf-days")} bind:value={ship.processing_days} inputmode="numeric" placeholder="3" /></label>
         <div class="profrow">
           <input bind:value={profileName} maxlength="40" placeholder={$t("profileNamePh")} aria-label={$t("profileNamePh")} />
           <button class="ghost sm" disabled={!profileName.trim()} onclick={saveProfile}>{$t("saveProfile")}</button>
@@ -1517,17 +1553,18 @@
   {/if}
   <div class="fbar">
     <button class="link" onclick={closeForm}>{$t("cancel")}</button>
-    {#if !productValid}<span class="small muted">{$t("listingNeeds")}</span>{/if}
+    {#if problems.length}<span class="small" class:muted={!tried} class:err={tried}>{$t("lfMissing")} {problems.map(x => x.text).join(" · ")}</span>{/if}
     <span class="sp"></span>
     {#if draftMsg}<span class="okm">✓ {draftMsg}</span>{/if}
     {#if !editingProduct}<button class="ghost" onclick={saveDraft}>{$t("saveDraft")}</button>{/if}
     <button class="ghost" onclick={() => (previewing = true)}>{$t("previewBtn")}</button>
-    <button class="btn" onclick={addProduct} disabled={busy || !productValid}>{busy ? $t("saving") : editingProduct ? $t("save") : $t("publishBtn")}</button>
+    <button class="btn" onclick={tryPublish} disabled={busy}>{busy ? $t("saving") : editingProduct ? $t("save") : $t("publishBtn")}</button>
   </div>
   {#if msg}<p class="err">{msg}</p>{/if}
 {/if}
 
 <style>
+  input.bad { border-color: var(--bad); box-shadow: 0 0 0 2px color-mix(in srgb, var(--bad) 25%, transparent); }
   .codebox { border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; display: grid; gap: 8px; margin-bottom: 10px; }
   .codebox select { width: auto; }
   .limits { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; margin-top: 8px; }
