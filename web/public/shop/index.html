@@ -835,7 +835,9 @@ function openFilters(base) {
   // Details: only fields and values that listings here actually have.
   const seen = {};
   for (const p of base) { const a = attrOf(p); if (a) for (const k of FKEYS) if (a[k]) for (const v of Array.isArray(a[k]) ? a[k] : [a[k]]) (seen[k] = seen[k] || new Set()).add(v); }
-  const details = FKEYS.filter(k => seen[k]).map(k => {
+  // General pages (Shop home, search): only Style, no category-specific fields like metal or colour.
+  const general = !state.cat && !state.store;
+  const details = FKEYS.filter(k => seen[k] && (!general || k === 'style')).map(k => {
     const order = ADEF && ADEF.fields[k] && ADEF.fields[k].v || [];
     const vals = [...seen[k]].sort((a, b) => (order.indexOf(a) + 1 || 999) - (order.indexOf(b) + 1 || 999));
     return `<fieldset><legend>${esc(kName(k))}</legend>${vals.map(v => check('a_' + k, v, vName(v), (f[k] || []).includes(v))).join('')}</fieldset>`;
@@ -843,8 +845,8 @@ function openFilters(base) {
   const hasPhys = base.some(p => p.kind === 'physical'), hasDig = base.some(p => p.kind !== 'physical');
   const html = `<div class="fback" data-fclose></div><aside class="fdlg" role="dialog" aria-modal="true" aria-labelledby="fdlgT"><div class="fhead"><h2 id="fdlgT">${esc(T_.fAll)}</h2><button class="fx" data-fclose aria-label="${esc(T_.fCancel)}">×</button></div>
     <form id="fform"><fieldset><legend>${esc(T_.fOffers)}</legend>${check('free', '1', T_.freeShip, f.free)}${check('sale', '1', T_.fSale, f.sale)}${check('pers', '1', T_.fPers, f.pers)}</fieldset>
-    ${base.some(p => p.rating_count) ? `<fieldset><legend>${esc(T_.fRev)}</legend>${check('rev4', '1', '★ ' + T_.fRev4, f.rev4)}</fieldset>` : ''}
-    ${base.some(p => p.in_stock === false) ? `<fieldset><legend>${esc(T_.fAvail)}</legend>${check('stock', '1', T_.fStock, f.stock)}</fieldset>` : ''}
+    ${!general && base.some(p => p.rating_count) ? `<fieldset><legend>${esc(T_.fRev)}</legend>${check('rev4', '1', '★ ' + T_.fRev4, f.rev4)}</fieldset>` : ''}
+    ${!general && base.some(p => p.in_stock === false) ? `<fieldset><legend>${esc(T_.fAvail)}</legend>${check('stock', '1', T_.fStock, f.stock)}</fieldset>` : ''}
     ${state.cc && !state.store ? `<fieldset><legend>${esc(T_.fLoc)}</legend>${radio('loc', '', T_.fAny, f.loc !== 'mine')}${radio('loc', 'mine', countryName(state.cc, lang), f.loc === 'mine')}</fieldset>` : ''}
     ${hasPhys && hasDig ? `<fieldset><legend>${esc(T_.fFmt)}</legend>${radio('fmt', '', T_.hubAll || T_.all, !f.fmt)}${radio('fmt', 'physical', T_.fPhys, f.fmt === 'physical')}${radio('fmt', 'digital', T_.fDig, f.fmt === 'digital')}</fieldset>` : ''}
     <fieldset><legend>${esc(T_.fPrice)} (${esc(fCur())})</legend>${radio('price', '', T_.fAnyPrice, !pKey && !custom)}${PRICES.map(x => radio('price', x[0], priceLabel(x[0]), pKey === x[0])).join('')}
@@ -1457,14 +1459,25 @@ function persField(name, prompt, required) {
   if (!list) return `<textarea name="${name}" form="co" rows="2" maxlength="1024" ${required ? 'required' : ''}></textarea>`;
   return `<select name="${name}" form="co" ${required ? 'required' : ''}><option value="">${esc(T_.selOpt)}</option>${list.map(([v, l]) => `<option value="${esc(v)}">${esc(l)}</option>`).join('')}</select><p class="need" hidden>${esc(T_.selOpt)}</p>`;
 }
-async function renderProduct(id) {
+async function renderProduct(id, given) {
   const main = $('#main');
-  main.innerHTML = `<div class="pp"><div class="skel"></div><div></div></div>`;
-  let page = null;
+  if (!given) main.innerHTML = `<div class="pp"><div class="skel"></div><div></div></div>`;
+  let page = given || null;
   const sample = id.startsWith('sample-') ? SAMPLES.find(x => x.id === id) : null;
   if (sample) page = {product: {...sample, description: t().sampleDesc, kind: 'physical', in_stock: true, ships_to: [], shipping_fiat: '0', photos: 1, options: [],
     store: {...sample.store, location: '', methods: [], policies: ''}}, cover_image: '', reviews: []};
-  else { try { page = await call('web_get_product', id); } catch (e) { page = null; } }
+  else if (!given) {
+    // The shop list already holds the listing: show it at once when the full page (photo,
+    // reviews) is slow to come, and fill those in when it arrives.
+    const listed = (state.products || []).find(x => x && x.id === id);
+    const full = call('web_get_product', id).catch(() => null);
+    page = listed ? await Promise.race([full, new Promise(r => setTimeout(() => r(undefined), 1200))]) : await full;
+    if (page === undefined) {
+      page = {product: {...listed, store: {...listed.store}}, cover_image: '', reviews: [], fast: true};
+      state.pview = id;
+      full.then(pg => { if (pg && state.pview === id && decodeURIComponent(location.hash).includes(id)) renderProduct(id, pg); });
+    }
+  }
   if (!page) {
     // An old link: the listing may have a new address since a big update.
     const to = state.demo ? '' : await fetch('/api/shop/carried/' + encodeURIComponent(id)).then(r => r.json()).then(j => j.to).catch(() => '');
@@ -1534,7 +1547,7 @@ async function renderProduct(id) {
   fillImages(main);
   setupTranslate(p); showAttrs(p); rememberView(p.id);
   // Photos: load extra ones on demand.
-  const photos = [photo0];
+  const photos = [page.fast ? undefined : photo0];
   let cur = 0;
   const loadPh = async n => { if (photos[n] === undefined && !sample) photos[n] = await call('web_product_photo', {id: p.id, n}).catch(() => ''); return photos[n] || ''; };
   const showPh = async n => {
@@ -1556,7 +1569,12 @@ async function renderProduct(id) {
     if (!im.querySelector('video')) { const v = document.createElement('video'); Object.assign(v, {src: vsrc[n], controls: true, autoplay: true, muted: true, loop: true, playsInline: true}); v.className = 'pvid'; im.insertBefore(v, im.firstChild); }
     main.querySelectorAll('.thumbs button').forEach(b => b.classList.toggle('on', b === vb));
   });
-  main.querySelectorAll('.thumbs button[data-ph]').forEach(async (b, i) => { b.onclick = () => showPh(i); if (i) { const src = await loadPh(i); if (src) b.querySelector('img').src = src; } });
+  main.querySelectorAll('.thumbs button[data-ph]').forEach(async (b, i) => { b.onclick = () => showPh(i); if (i || page.fast) { const src = await loadPh(i); if (src) b.querySelector('img').src = src; } });
+  if (page.fast) {
+    // The small picture from the shop grid stands in until the photo itself comes.
+    image(p.id).then(src => { const im = $('#mainPh'); if (src && typeof src === 'string' && im && !im.querySelector('img')) { const img = document.createElement('img'); img.src = src; img.alt = titleOf(p); im.insertBefore(img, im.firstChild); } });
+    showPh(0);
+  }
   main.querySelectorAll('.arrow').forEach(b => b.onclick = () => showPh(cur + Number(b.dataset.step)));
   // The seller linked photos to choices (attrs "optph"): picking one shows its photo.
   main.querySelectorAll('#pick select[name^=opt]').forEach(s => s.addEventListener('change', () => {
