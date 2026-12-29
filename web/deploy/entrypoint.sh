@@ -156,16 +156,19 @@ mkdir -p /public && echo "$DNA" > /public/dna_hash
 case "$NETWORK_SEED" in PeerCraft-0.9*)
   mkdir -p /public/release-prep
   if [ ! -s /data/next-agent-key ]; then
-    hc client call -p $ADMIN generate-agent-pub-key 2>/dev/null | grep -oE 'uhCAk[A-Za-z0-9_-]{48}' | head -1 > /data/next-agent-key.new \
+    hc client call -p $ADMIN new-agent 2>/dev/null | grep -oE 'uhCAk[A-Za-z0-9_-]{48}' | head -1 > /data/next-agent-key.new \
       && [ -s /data/next-agent-key.new ] && mv /data/next-agent-key.new /data/next-agent-key
   fi
   [ -s /data/next-agent-key ] && cp /data/next-agent-key /public/release-prep/next_node_key
   if command -v python3 >/dev/null && [ ! -s /public/release-prep/carry-0.9/root.json ]; then
-    ( sleep 60
+    ( echo waiting > /public/release-prep/carry-status; sleep 60
+      echo running > /public/release-prep/carry-status
       CARRY_OUT=/tmp/carry DNA_FILE=/public/dna_hash python3 /opt/peercraft/carry-proofs.py 0.9 > /tmp/carry.log 2>&1 \
         && rm -rf /public/release-prep/carry-0.9 && cp -a /tmp/carry/0.9 /public/release-prep/carry-0.9 \
+        && echo done > /public/release-prep/carry-status \
         && echo "[peercraft] release prep: old reviews and sales listed" \
-        || echo "[peercraft] release prep: listing old reviews failed (see /tmp/carry.log)"
+        || { echo "failed: $(tail -1 /tmp/carry.log | cut -c1-200)" > /public/release-prep/carry-status
+             echo "[peercraft] release prep: listing old reviews failed (see /tmp/carry.log)"; }
     ) &
   fi
 ;; esac
