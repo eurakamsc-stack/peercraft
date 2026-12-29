@@ -130,6 +130,7 @@ agents). Run with `cargo test` after `npm run build:happ`.
 | `web/src/link.js`, `web/src/ai.js` | Filling a listing from the seller's own website, or from photos |
 | `web/src/mail.js`, `web/src/downloads.js`, `web/src/restock.js` | E-mails |
 | `web/src/shoplook.js`, `shopstats.js`, `visits.js`, `itemsale.js`, `giftcard.js`, `founders.js`, `feed.js`, `fx.js`, `ideas.js`, `members.js`, `overview.js` | Site-side shop extras and owner page data |
+| `web/src/contact.js` | "Contact us" form (`/contact/`): stores messages in D1 `contact`, e-mails them to `OWNER_EMAIL` with reply-to, owner list `/api/owner/contact` ("Bize yazanlar"). Test: `node web/tools/contact-tests/contact.mjs` |
 | `web/public/owner/` | The owner page |
 | `web/public/_headers` | Security headers for the static pages (no framing by other sites); Worker-made pages do not get them |
 | `web/tools/*.py` | Generators for static pages and lists (menu, FAQ, terms, categories, details). Edit the generator, not the output |
