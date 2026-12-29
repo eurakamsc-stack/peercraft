@@ -134,3 +134,45 @@ export async function orderMails(env, origin, input, product, lang) {
   }
   await Promise.allSettled(jobs);
 }
+
+// Orders placed in the PeerCraft app (buyer and seller both in the app) never pass through this
+// site, so the seller with order e-mails on would hear nothing while their app is closed. After
+// such an order the buyer's app tells the site which listing and which order (api.ts placeOrder):
+//   POST /api/notify/apporder { product, order } -> { ok }
+// The site can't see app orders, so the e-mail only says "a buyer ordered <listing> from the
+// app, open the app to see it", with no buyer details, and a shop gets at most APP_PER_DAY of
+// them a day (one per order id, a few per visitor), so a stranger can't flood a seller.
+// Counters in D1 (binding VISITS, table app_orders): no KV writes. Kept 2 days.
+// ALL_PER_DAY keeps most of the mail service's free daily sending for website orders.
+const APP_PER_DAY = 30, APP_PER_IP = 20, ALL_PER_DAY = 60;
+const APP_DDL = "CREATE TABLE IF NOT EXISTS app_orders (id TEXT PRIMARY KEY, store TEXT NOT NULL, who TEXT NOT NULL, at INTEGER NOT NULL)";
+Object.assign(TXT.en, { appSubj: "New order: {t}", appBody: "A buyer ordered <b>{t}</b> in the PeerCraft app. Open the PeerCraft app to see the order and the buyer's details." });
+Object.assign(TXT.tr, { appSubj: "Yeni sipariş: {t}", appBody: "Bir alıcı PeerCraft uygulamasından <b>{t}</b> sipariş etti. Siparişi ve alıcının bilgilerini görmek için PeerCraft uygulamasını aç." });
+/** `getProduct(id)`: web_get_product through the node (null when the listing isn't shown). */
+export async function appOrderMail(env, request, getProduct, origin) {
+  if (!on(env) || !env.VISITS) return json({ ok: true });
+  let b; try { b = await request.json(); } catch { return json({ error: "bad request" }, 400); }
+  if (!b || !ID.test(b.product || "") || !ID.test(b.order || "") || b.product === b.order) return json({ error: "bad request" }, 400);
+  const d = env.VISITS, now = Date.now();
+  await d.prepare(APP_DDL).run();
+  if (await d.prepare("SELECT 1 FROM app_orders WHERE id = ?1").bind(b.order).first()) return json({ ok: true });
+  const ipRaw = request.headers.get("cf-connecting-ip") || "";
+  const who = [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode("pc-apporder|" + ipRaw)))].slice(0, 10).map(x => x.toString(16).padStart(2, "0")).join("");
+  const mine = await d.prepare("SELECT COUNT(*) AS n FROM app_orders WHERE who = ?1 AND at > ?2").bind(who, now - 86400e3).first();
+  if (Number(mine?.n) >= APP_PER_IP) return json({ error: "slow" }, 429);
+  const pg = await getProduct(b.product);
+  const p = pg && (pg.product || pg);
+  const store = p && p.store && p.store.id;
+  if (!store || !ID.test(store)) return json({ ok: true });
+  const today = await d.prepare("SELECT COUNT(*) AS n FROM app_orders WHERE store = ?1 AND at > ?2").bind(store, now - 86400e3).first();
+  await d.prepare("INSERT OR IGNORE INTO app_orders (id, store, who, at) VALUES (?1, ?2, ?3, ?4)").bind(b.order, store, who, now).run();
+  await d.prepare("DELETE FROM app_orders WHERE at < ?1").bind(now - 2 * 86400e3).run();
+  const all = await d.prepare("SELECT COUNT(*) AS n FROM app_orders WHERE at > ?1").bind(now - 86400e3).first();
+  if (Number(today?.n) >= APP_PER_DAY || Number(all?.n) > ALL_PER_DAY) return json({ ok: true });
+  const rec = await env.MEMBERS.get("notify:" + store, { type: "json" });
+  if (!rec || !rec.email) return json({ ok: true });
+  const T = tx(rec.lang), title = String(p.title || "").slice(0, 120);
+  await send(env, rec.email, fillT(T.appSubj, { t: title }), page(T.appSubj,
+    `<p style="margin-top:0">${fillT(T.appBody, { t: esc(title) })}</p><p style="color:#666;font-size:13px"><a href="${origin}/api/notify/stop?s=${encodeURIComponent(store)}&k=${rec.stop}" style="color:#666">${T.selStop}</a></p>`)).catch(() => {});
+  return json({ ok: true });
+}
