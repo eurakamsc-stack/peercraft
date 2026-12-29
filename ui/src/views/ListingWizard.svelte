@@ -5,25 +5,38 @@
   import { fill, t } from "../lib/i18n";
   import { fmtSize, MAX_FILE } from "../lib/files";
   import { MAX_FILES } from "../lib/api";
+  import { lang } from "../lib/i18n";
+  import { subName, subsOf } from "../lib/subcats";
+  import { fieldsFor, type Attrs } from "../lib/attrs";
+  import { listsFor } from "../lib/optlists";
+  import AttrFields from "./AttrFields.svelte";
 
   type Ship = { shipping_hot: string; shipping_fiat: string; stock: string; ships_to: string; processing_days: string; shipping_extra_fiat: string; rates: { country: string; price: string; extra: string }[] };
   type Prof = { name: string; shipping_fiat: string; shipping_hot: string; ships_to: string; processing_days: string };
   type P = { title: string; description: string; price_fiat: string; price_hot: string; category: string; cover_image: string; images: string[] };
   let {
     p = $bindable(), ship = $bindable(), kind = $bindable(), free = $bindable(), pFiles = $bindable(), profilePick = $bindable(),
+    sub = $bindable(), attrs = $bindable(), opts = $bindable(),
     currency, takesFiat, takesHot, canFree, cats, profiles, maxPhotos, busy, msg, problems,
     addFiles, applyProfile, publish, full, draft, cancel,
   }: {
     p: P; ship: Ship; kind: "physical" | "digital"; free: boolean; pFiles: File[]; profilePick: string;
+    sub: string; attrs: Attrs; opts: { name: string; values: string }[];
     currency: string; takesFiat: boolean; takesHot: boolean; canFree: boolean; cats: readonly string[]; profiles: Prof[]; maxPhotos: number;
     busy: boolean; msg: string; problems: { text: string }[];
     addFiles: (f: File[]) => Promise<void>; applyProfile: (name: string) => void; publish: () => void; full: () => void; draft: () => void; cancel: () => void;
   } = $props();
 
   // The questions, in order. Stock and shipping only for things that are posted.
-  const ALL = ["kind", "photos", "title", "cat", "price", "ship", "stock", "file", "about", "ready"] as const;
+  // What comes after the category follows what was picked: the kind of item, then its own
+  // details (a necklace: metal, stone, chain; a painting: technique, width, height), then the
+  // choice the buyer makes (a necklace: length in cm; a print: size).
+  const ALL = ["kind", "photos", "title", "cat", "sub", "details", "choice", "price", "ship", "stock", "file", "about", "ready"] as const;
   type Q = (typeof ALL)[number];
-  let qs = $derived(ALL.filter(q => kind === "physical" ? q !== "file" : q !== "ship" && q !== "stock"));
+  let subs = $derived(subsOf(p.category));
+  let hasDetails = $derived(fieldsFor(p.category, sub).some(([k]) => k !== "other_kind"));
+  let qs = $derived(ALL.filter(q => (kind === "physical" ? q !== "file" : q !== "ship" && q !== "stock")
+    && (q !== "sub" || subs.length > 0) && (q !== "details" || hasDetails)));
   let at = $state<Q>("kind");
   let n = $derived(qs.indexOf(at));
   const go = (d: number) => { at = qs[Math.max(0, Math.min(qs.length - 1, n + d))]; err = ""; window.scrollTo({ top: 0 }); };
@@ -51,6 +64,19 @@
   }
   const feeText = (pr: Prof) => (Number(pr.shipping_fiat || 0) ? `${pr.shipping_fiat} ${currency}` : $t("lwFreeShip"));
 
+  // The buyer's choice: one ready list (lengths, sizes…) where the seller unticks what they don't make.
+  let lists = $derived(listsFor(p.category).filter(l => l.cats.includes(p.category)).slice(0, 6));
+  let listK = $state("");
+  let listOn = $state<string[]>([]);
+  let ownChoice = $state(false);
+  const listVals = (k: string) => lists.find(l => l.k === k)?.values($lang) ?? [];
+  function pickList(k: string) { listK = k; ownChoice = false; listOn = []; writeChoice(); }
+  function flipVal(v: string) { listOn = listOn.includes(v) ? listOn.filter(x => x !== v) : listVals(listK).filter(x => listOn.includes(x) || x === v); writeChoice(); }
+  function writeChoice() {
+    const l = lists.find(x => x.k === listK);
+    opts[0] = l && listOn.length ? { name: l.name[$lang] ?? l.name.en, values: listOn.join(", ") } : { name: "", values: "" };
+  }
+  function noChoice() { listK = ""; listOn = []; ownChoice = false; opts[0] = { name: "", values: "" }; go(1); }
   let stockWay = $state(ship.stock === "" ? "" : ["1", "2", "5", "10"].includes(ship.stock) ? ship.stock : "own");
 
   let photos = $derived([p.cover_image, ...p.images].filter(Boolean));
@@ -84,6 +110,7 @@
     }
     if (q === "stock" && stockWay === "own" && !/^\d+$/.test(ship.stock.trim())) return $t("lfStock");
     if (q === "file" && !pFiles.length) return $t("lwNeedFile");
+    if (q === "choice" && ownChoice && !(opts[0].name.trim() && opts[0].values.trim())) return $t("lwNeedChoice");
     return "";
   }
   function next() {
@@ -138,8 +165,42 @@
       <h1>{$t("lwCatH")}</h1>
       <p class="lead">{$t("lwCatP")}</p>
       <div class="chips">
-        {#each cats as c}<button class="chip" class:on={p.category === c} onclick={() => { p.category = c; go(1); }}>{$t(c as any)}</button>{/each}
+        {#each cats as c}<button class="chip" class:on={p.category === c} onclick={() => { if (p.category !== c) { sub = ""; listK = ""; } p.category = c; go(1); }}>{$t(c as any)}</button>{/each}
       </div>
+
+    {:else if at === "sub"}
+      <h1>{fill($t("lwSubH"), $t(p.category as any).toLocaleLowerCase($lang === "tr" ? "tr" : "en"))}</h1>
+      <p class="lead">{$t("lwSubP")}</p>
+      <div class="chips">
+        {#each subs as x}<button class="chip" class:on={sub === x.k} onclick={() => { sub = x.k; go(1); }}>{subName(x, $lang)}</button>{/each}
+        <button class="chip" class:on={sub === "other"} onclick={() => { sub = "other"; go(1); }}>{$t("lwOther")}</button>
+      </div>
+
+    {:else if at === "details"}
+      <h1>{$t("lwDetH")} <span class="opt">{$t("lwOptional")}</span></h1>
+      <p class="lead">{$t("lwDetP")}</p>
+      <div class="det"><AttrFields category={p.category} {sub} bind:attrs first={5} bare /></div>
+
+    {:else if at === "choice"}
+      <h1>{$t("lwChH")}</h1>
+      <p class="lead">{$t("lwChP")}</p>
+      <div class="chips">
+        {#each lists as l (l.k)}<button class="chip" class:on={listK === l.k && !ownChoice} onclick={() => pickList(l.k)}>{$t(("ol_" + l.k) as any)}</button>{/each}
+        <button class="chip" class:on={ownChoice} onclick={() => { ownChoice = true; listK = ""; }}>{$t("lwChOwn")}</button>
+        <button class="chip" onclick={noChoice}>{$t("lwChNo")}</button>
+      </div>
+      {#if listK && !ownChoice}
+        <p class="lead small">{$t("lwChPick")}</p>
+        <div class="chips vals">
+          {#each listVals(listK) as v (v)}<button class="chip sm" class:on={listOn.includes(v)} onclick={() => flipVal(v)}>{v}</button>{/each}
+        </div>
+      {/if}
+      {#if ownChoice}
+        <div class="two">
+          <label>{$t("lwChName")}<input class="mid" bind:value={opts[0].name} maxlength="40" placeholder={$t("lwChNamePh")} /></label>
+          <label>{$t("lwChVals")}<input class="mid" bind:value={opts[0].values} placeholder={$t("lwChValsPh")} /></label>
+        </div>
+      {/if}
 
     {:else if at === "price"}
       <h1>{$t("lwPriceH")}</h1>
@@ -213,7 +274,8 @@
       <div class="ready">
         <div class="pv">
           {#if p.cover_image}<img src={p.cover_image} alt="" />{:else}<div class="noimg">{$t("lwNoPhoto")}</div>{/if}
-          <div class="pvt"><b>{p.title}</b><span class="pr">{shown}</span><span class="muted">{shipLine}</span></div>
+          <div class="pvt"><b>{p.title}</b><span class="pr">{shown}</span><span class="muted">{shipLine}</span>
+            {#if opts[0].name.trim() && opts[0].values.trim()}<span class="ch"><b>{opts[0].name}:</b> {opts[0].values}</span>{/if}</div>
         </div>
         <div class="later">
           <b>{$t("lwLaterH")}</b>
@@ -277,6 +339,11 @@
   .drop.alone { aspect-ratio: auto; height: 260px; grid-column: 1 / -1; }
   .drop:hover { border-color: var(--ink); } .drop span { font-size: 40px; line-height: 1; } .drop small { font-size: 18px; font-weight: 600; }
   .drop input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+  .det :global(.grid) { grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 22px 28px; margin-top: 0; }
+  .det :global(.al) { font-size: 19px; } .det :global(.chip) { font-size: 17px; padding: 9px 16px; }
+  .det :global(input), .det :global(select) { font-size: 18px; padding: 12px 14px; } .det :global(.more) { font-size: 17px; }
+  .chip.sm { font-size: 18px; padding: 10px 18px; } .chip.sm.on { background: var(--ink); color: var(--bg); } .chip.sm.on::before { content: "✓ "; } .vals { margin-top: -6px; }
+  .ch { font-size: 16px; } .ch b { font-size: 16px; letter-spacing: 0; }
   .files { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; font-size: 18px; }
   .ready { display: grid; grid-template-columns: 1.2fr 1fr; gap: 28px; align-items: start; }
   .pv { border: 1px solid var(--line); border-radius: 20px; overflow: hidden; box-shadow: 0 10px 30px rgba(0,0,0,.06); }

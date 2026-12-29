@@ -1326,7 +1326,7 @@
     </aside>
   </div>
 {:else if wiz && !editingProduct && store}
-  <ListingWizard bind:p bind:ship bind:kind bind:free bind:pFiles bind:profilePick currency={store.value.currency ?? ""} {takesFiat} {takesHot} {canFree} {cats} {profiles}
+  <ListingWizard bind:p bind:ship bind:kind bind:free bind:pFiles bind:profilePick bind:sub bind:attrs bind:opts currency={store.value.currency ?? ""} {takesFiat} {takesHot} {canFree} {cats} {profiles}
     maxPhotos={MAX_PHOTOS} {busy} {msg} problems={problems} addFiles={addFiles} {applyProfile} publish={tryPublish} full={() => { wiz = false; window.scrollTo({ top: 0 }); }}
     draft={() => { saveDraft(); closeForm(); }} cancel={closeForm} />
 {:else}
