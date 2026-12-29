@@ -63,9 +63,10 @@
   // Shipping: a saved profile, free, or the seller's own price.
   let shipWay = $state<string>(profilePick ? `p:${profilePick}` : "");
   function pickShip(w: string) {
+    const was = shipWay;
     shipWay = w;
     if (w.startsWith("p:")) { profilePick = w.slice(2); applyProfile(profilePick); }
-    else { profilePick = ""; if (w === "free") { ship.shipping_fiat = "0"; ship.shipping_hot = "0"; } }
+    else { profilePick = ""; if (w === "free") { ship.shipping_fiat = "0"; ship.shipping_hot = "0"; } else if (was !== "own") ship.shipping_fiat = ""; }
   }
   const feeText = (pr: Prof) => (Number(pr.shipping_fiat || 0) ? `${pr.shipping_fiat} ${currency}` : $t("lwFreeShip"));
 
@@ -115,7 +116,9 @@
     }
     if (q === "ship") {
       if (!shipWay) return $t("lwNeedShip");
-      if (shipWay === "own" && !/^\d+(\.\d{1,2})?$/.test(clean(ship.shipping_fiat) || "0")) return $t("lfShipBad");
+      // An empty price must not quietly become free shipping (Dec 29 real-app check).
+      if (shipWay === "own" && !ship.shipping_fiat.trim()) return $t("lwNeedShipFee");
+      if (shipWay === "own" && !/^\d+(\.\d{1,2})?$/.test(clean(ship.shipping_fiat))) return $t("lfShipBad");
     }
     if (q === "stock" && stockWay === "own" && !/^\d+$/.test(ship.stock.trim())) return $t("lfStock");
     if (q === "file" && !pFiles.length) return $t("lwNeedFile");
@@ -123,7 +126,7 @@
     return "";
   }
   function next() {
-    if (at === "ship" && shipWay === "own") ship.shipping_fiat = clean(ship.shipping_fiat) || "0";
+    if (at === "ship" && shipWay === "own" && ship.shipping_fiat.trim()) ship.shipping_fiat = clean(ship.shipping_fiat);
     const b = block(at);
     if (b) { err = b; return; }
     go(1);
@@ -261,7 +264,7 @@
       </div>
       {#if shipWay === "own"}
         <div class="two">
-          <label>{fill($t("lwShipFee"), currency)}<input class="mid" bind:value={ship.shipping_fiat} inputmode="decimal" placeholder="0" /></label>
+          <label>{fill($t("lwShipFee"), currency)}<input class="mid" class:bad={!!err && block("ship") !== ""} bind:value={ship.shipping_fiat} inputmode="decimal" placeholder="120" /></label>
           <label>{$t("processing")}<input class="mid" bind:value={ship.processing_days} inputmode="numeric" placeholder="3" /></label>
         </div>
       {/if}
@@ -386,6 +389,7 @@
   .det :global(.grid) { grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 22px 28px; margin-top: 0; }
   .det :global(.al) { font-size: 19px; } .det :global(.chip) { font-size: 17px; padding: 9px 16px; }
   .det :global(input), .det :global(select) { font-size: 18px; padding: 12px 14px; } .det :global(.more) { font-size: 17px; }
+  input.bad { border-color: var(--bad, #c62828) !important; box-shadow: 0 0 0 2px #fde3e1; }
   .more { margin-top: 26px; border-top: 1px solid var(--line); padding-top: 18px; } .more summary { cursor: pointer; font-size: 19px; font-weight: 600; color: var(--accent, #2a4bd7); }
   .part { margin-top: 14px; font-size: 17px; } .sub2 { font-size: 24px; margin: 30px 0 6px; }
   .chip.sm { font-size: 18px; padding: 10px 18px; } .chip.sm.on { background: var(--ink); color: var(--bg); } .chip.sm.on::before { content: "✓ "; } .vals { margin-top: -6px; }
