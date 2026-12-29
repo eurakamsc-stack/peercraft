@@ -1,4 +1,5 @@
 import { dayOf, isPerson } from "./visits.js";
+import { ipKey } from "./budget.js";
 
 // "Contact us": messages sent from peer-craft.com/contact/ to the PeerCraft team.
 // Kept in D1 (binding VISITS, table contact) and shown only in the owner panel ("Bize yazanlar").
@@ -6,12 +7,14 @@ import { dayOf, isPerson } from "./visits.js";
 //   POST /api/contact          { name, email, topic, text, lang, from?, hp?, ms? } -> { ok }
 //   GET/POST /api/owner/contact  owner list; POST { id, status } or { id, remove: true } (Bearer OWNER_KEY)
 // Spam protection without paid services or KV writes: browser-only (isPerson), a hidden field
-// robots fill in (hp), a minimum time on the page (ms), 3 messages per hour per internet address
-// (kept only as a scrambled code), 200 messages a day in total.
+// robots fill in (hp), a minimum time on the page (ms), 3 messages per hour and 6 a day per internet
+// connection (kept only as a scrambled code). Past 200 messages a day in total, a connection that
+// has not written yet today is still heard once (so a few busy ones can't close the form for
+// everyone), up to 600.
 // Messages are deleted after 365 days.
 export const TOPICS = ["sell", "order", "pay", "report", "press", "other"];
 const STATUS = ["new", "answered", "closed"];
-const PER_HOUR = 3, PER_DAY = 200, KEEP_DAYS = 365;
+const PER_HOUR = 3, PER_IP_DAY = 6, PER_DAY = 200, HARD_DAY = 600, KEEP_DAYS = 365;
 const TABLE = "CREATE TABLE IF NOT EXISTS contact (id TEXT PRIMARY KEY, at INTEGER NOT NULL, day TEXT NOT NULL, ip TEXT NOT NULL, name TEXT NOT NULL, email TEXT NOT NULL, topic TEXT NOT NULL, lang TEXT NOT NULL, src TEXT NOT NULL DEFAULT '', text TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'new')";
 const EMAIL = /^[^\s@<>"]{1,64}@[^\s@<>"]{1,190}\.[A-Za-z]{2,24}$/;
 
@@ -40,10 +43,10 @@ export async function sendContact(env, request) {
   if (!EMAIL.test(email)) return json({ error: "email" }, 400);
   if (text.length < 10) return json({ error: "text" }, 400);
   await env.VISITS.prepare(TABLE).run();
-  const now = Date.now(), day = dayOf(now), ip = await ipCode(request.headers.get("cf-connecting-ip") || "none", day);
-  const counts = await env.VISITS.prepare("SELECT (SELECT COUNT(*) FROM contact WHERE ip = ?1 AND at > ?2) AS mine, (SELECT COUNT(*) FROM contact WHERE day = ?3) AS today")
+  const now = Date.now(), day = dayOf(now), ip = await ipCode(ipKey(request.headers.get("cf-connecting-ip") || "none"), day);
+  const counts = await env.VISITS.prepare("SELECT (SELECT COUNT(*) FROM contact WHERE ip = ?1 AND at > ?2) AS mine, (SELECT COUNT(*) FROM contact WHERE ip = ?1 AND day = ?3) AS mineDay, (SELECT COUNT(*) FROM contact WHERE day = ?3) AS today")
     .bind(ip, now - 3600e3, day).first();
-  if (counts.mine >= PER_HOUR || counts.today >= PER_DAY) return json({ error: "slow" }, 429);
+  if (counts.mine >= PER_HOUR || counts.mineDay >= PER_IP_DAY || counts.today >= HARD_DAY || (counts.today >= PER_DAY && counts.mineDay > 0)) return json({ error: "slow" }, 429);
   const id = crypto.randomUUID();
   await env.VISITS.prepare("INSERT INTO contact (id, at, day, ip, name, email, topic, lang, src, text) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)")
     .bind(id, now, day, ip, name, email, topic, lang, src, text).run();

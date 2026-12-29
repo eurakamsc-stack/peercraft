@@ -1,4 +1,5 @@
 import { dayOf } from "./visits.js";
+import { ipKey } from "./budget.js";
 
 // "Can we write to you if you need help?": an optional e-mail box on the first screen of the
 // app's setup wizard (ui/src/views/Setup.svelte). Sent only when the person types an address,
@@ -19,7 +20,7 @@ export const helpPreflight = () => new Response(null, { headers: cors });
 
 // The sender's IP is never stored: only a short daily hash, to stop one machine flooding the list.
 async function who(request, day) {
-  const ip = request.headers.get("cf-connecting-ip") || "";
+  const ip = ipKey(request.headers.get("cf-connecting-ip") || "");
   if (!ip) return "";
   const h = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("pc-helpme:" + day + ":" + ip));
   return [...new Uint8Array(h).slice(0, 8)].map(b => b.toString(16).padStart(2, "0")).join("");
