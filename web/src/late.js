@@ -28,6 +28,7 @@ const DAY = 86400e3, GRACE = 10, REMIND = [0, 3, 7], MAX_MOVES = 2, MAX_AHEAD = 
 const ID = /^[A-Za-z0-9_-]{20,120}$/, REF = /^[0-9a-f]{64}$/, CODE = /^[0-9a-f]{32,128}$/;
 const DDL = [
   "CREATE TABLE IF NOT EXISTS late_rule (store TEXT PRIMARY KEY, at INTEGER NOT NULL, days TEXT NOT NULL DEFAULT '{}')",
+  "CREATE TABLE IF NOT EXISTS late_meta (k TEXT PRIMARY KEY, v TEXT NOT NULL, at INTEGER NOT NULL)",
   "CREATE TABLE IF NOT EXISTS late_watch (ref TEXT PRIMARY KEY, box TEXT NOT NULL, acct TEXT NOT NULL, store TEXT NOT NULL DEFAULT '', at INTEGER NOT NULL, newdate INTEGER NOT NULL DEFAULT 0, moves INTEGER NOT NULL DEFAULT 0, sent INTEGER NOT NULL DEFAULT 0, state TEXT NOT NULL DEFAULT 'watch', shipby INTEGER NOT NULL DEFAULT 0)",
 ];
 const cors = { "access-control-allow-origin": "*", "access-control-allow-headers": "content-type", "access-control-allow-methods": "GET, POST, OPTIONS" };
@@ -187,4 +188,24 @@ export async function lateCheck(env, nodeCall, mail, refund, now = Date.now()) {
       await d.prepare("UPDATE late_watch SET sent = ?2 WHERE ref = ?1").bind(row.ref, row.sent | due.reduce((m, j) => m | (1 << j), 0)).run();
     }
   }
+}
+
+/** Can the site's Stripe key make refunds at all? Asks Stripe to refund a payment that doesn't exist:
+ *  "no such payment" means yes, "no permission" means no. No money moves. At most once an hour. */
+export async function refundProbe(env, now = Date.now()) {
+  const d = await db(env);
+  if (!d || !env.STRIPE_CONNECT_KEY) return json({ refunds: null });
+  const old = await d.prepare("SELECT v, at FROM late_meta WHERE k = 'probe'").first();
+  if (old && now - old.at < 3600e3) return json({ refunds: old.v === "yes" ? true : old.v === "no" ? false : null, at: old.at });
+  let v = "unknown";
+  try {
+    const r = await fetch("https://api.stripe.com/v1/refunds", { method: "POST",
+      headers: { authorization: "Bearer " + env.STRIPE_CONNECT_KEY, "content-type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({ payment_intent: "pi_peercraftprobe00000000000" }) });
+    const j = await r.json().catch(() => ({})), e = j.error || {};
+    if (r.status === 401 || r.status === 403 || /permission/i.test(e.message || "")) v = "no";
+    else if (r.status === 404 || e.code === "resource_missing" || /no such/i.test(e.message || "")) v = "yes";
+  } catch {}
+  await d.prepare("INSERT OR REPLACE INTO late_meta (k, v, at) VALUES ('probe', ?1, ?2)").bind(v, now).run();
+  return json({ refunds: v === "yes" ? true : v === "no" ? false : null, at: now });
 }

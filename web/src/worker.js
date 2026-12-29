@@ -33,7 +33,7 @@ import { founderConfirm, founderDeadlines, founderJoin, founderSeats, ownerFound
 import { ownerIdeas, sendIdea } from "./ideas.js";
 import { helpJoin, helpPreflight, ownerHelp } from "./helpme.js";
 import { ownerContact, sendContact } from "./contact.js";
-import { lateCheck, lateInfo, lateNewDate, latePreflight, lateRule, lateState } from "./late.js";
+import { lateCheck, lateInfo, refundProbe, lateNewDate, latePreflight, lateRule, lateState } from "./late.js";
 import { vaultBegin, vaultCleanup, vaultDone, vaultGet, vaultPart, vaultPreflight, vaultRemove } from "./vault.js";
 import { leadsCron, ownerLeads, threadsCallback } from "./leads.js";
 import { checkout, connectBegin, connectCallback, connectPreflight, connectStatus, connectStop, connectWebhook, paidOrders, paidStatus, refund, refundRef } from "./stripeconnect.js";
@@ -446,6 +446,7 @@ async function route(request, env, ctx, url) {
       if (rest === "rule" && m === "POST") return lateRule(env, request, own);
       if (rest === "newdate" && m === "POST") return lateNewDate(env, request, own, (fn, x) => nodeCall(env, fn, x));
       if (rest === "state" && m === "POST") return lateState(env, request, own);
+      if (rest === "probe" && m === "GET") return refundProbe(env);
       if (m === "GET") return lateInfo(env, rest);
     }
     // Automatic locked shop copies (recovery key): vault.js.

@@ -63,4 +63,16 @@ const stt = await (await lateState(env, post({ store: STORE, secret: SEC, refs: 
 check(stt.refunded.includes(ref2), "seller's app sees the refund");
 await run(newdate + 30 * DAY);
 check(refunds.length === 1, "never refunded twice");
-process.exit(fails ? 1 : 0);
+// Refund permission check: no money moves, once an hour at most.
+{
+  const { refundProbe } = await import("../../src/late.js");
+  const real = globalThis.fetch; let calls = 0, answer = 404;
+  globalThis.fetch = async () => { calls++; return new Response(JSON.stringify({ error: { code: answer === 404 ? "resource_missing" : undefined, message: answer === 404 ? "No such payment_intent" : "The provided key does not have the required permissions" } }), { status: answer }); };
+  const t = Date.now();
+  check((await (await refundProbe(env, t)).json()).refunds === true, "refund check: key may refund");
+  answer = 403;
+  check((await (await refundProbe(env, t + 60e3)).json()).refunds === true && calls === 1, "refund check: asked once an hour at most");
+  check((await (await refundProbe(env, t + 2 * 3600e3)).json()).refunds === false, "refund check: key without refund permission");
+  globalThis.fetch = real;
+}
+if (fails) process.exit(1);
