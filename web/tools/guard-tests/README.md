@@ -17,3 +17,11 @@ plain text. Nothing here talks to the real site or the AI.
 - `node gate.mjs`: only known gateway functions pass `/gw`, the node password (derived from
   OWNER_KEY) is sent, `/api/guard/nodehash` gives its bcrypt hash, visitor forms have a per-minute
   and per-day brake. Both need Node 22 (`node:sqlite` stands in for D1).
+
+## Second look (Dec 29)
+
+- `node second.mjs`: when the AI names "child" or "sexual" for a photo, a second, narrower question
+  asks what can be seen (nudity, underwear/swimwear, sexual pose, young person, sexual text). A
+  dressed child wearing a necklace and a model's neckline go up; nudity, a sexual pose or text, a
+  young person in underwear or swimwear, no answer or an unclear answer still wait (child findings
+  still hide the shop and send the urgent mail).
