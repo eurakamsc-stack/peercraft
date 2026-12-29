@@ -1,6 +1,8 @@
 import "../src/index.css";
 import { mount } from "svelte";
-import H from "./H.svelte";
+import H0 from "./H.svelte";
+import B from "./B.svelte";
+const H = new URLSearchParams(location.search).get("v") ? B : H0;
 import { lang } from "../src/lib/i18n";
 const q = new URLSearchParams(location.search);
 lang.set((q.get("lang") as any) || "tr");
