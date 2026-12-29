@@ -3,7 +3,7 @@ import { isSitePayLink } from "./stripeconnect";
 import { isIyziLink } from "./iyzico";
 import { isMoved } from "./movekey";
 import { isHiddenItem, isHiddenShop } from "./safety";
-import { freshProduct, freshStore } from "./fresh";
+import { freshGone, freshProduct, freshStore } from "./fresh";
 import type { ActionHash, AgentPubKey, AppClient, Link, Record } from "@holochain/client";
 import { decodeHashFromBase64, encodeHashToBase64 } from "@holochain/client";
 import { decode } from "@msgpack/msgpack";
@@ -433,7 +433,13 @@ export function api(client: AppClient) {
       freshProduct(original, p);
       return r;
     },
-    deleteProduct: (h: ActionHash) => call("delete_product", h),
+    deleteProduct: async (h: ActionHash) => {
+      const r = await call<Record | null>("get_latest_product", h).catch(() => null);
+      const out = await call("delete_product", h);
+      const st = r ? (() => { try { return item<Product>(r, h).value.store_hash; } catch { return null; } })() : null;
+      if (st) freshGone(h, st);
+      return out;
+    },
     originalProduct: (h: ActionHash) => call<ActionHash>("get_original_product_hash", h),
     latestProduct: (h: ActionHash) => call<Record | null>("get_latest_product", h),
     /** Photos 6 to 20 and listing videos (data: URLs) are kept apart from the listing. */

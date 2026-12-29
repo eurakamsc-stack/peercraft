@@ -149,6 +149,27 @@ DNA=$(hc client call -p $ADMIN list-apps | jq -r --arg id "$APP_ID" '.[] | selec
 echo "[peercraft] node is up. DNA hash: $DNA"
 mkdir -p /public && echo "$DNA" > /public/dna_hash
 
+# Release prep for 1.0 (runs once, only on the 0.9 network): make the agent key the node will use
+# on the next network, and list the old network's reviews and sales (web/deploy/carry-proofs.py,
+# read only). Both are public by nature and go to /public/release-prep/ (Caddy serves them), so
+# the 1.0 settings can name this node and carry the reviews and sales counts.
+case "$NETWORK_SEED" in PeerCraft-0.9*)
+  mkdir -p /public/release-prep
+  if [ ! -s /data/next-agent-key ]; then
+    hc client call -p $ADMIN generate-agent-pub-key 2>/dev/null | grep -oE 'uhCAk[A-Za-z0-9_-]{48}' | head -1 > /data/next-agent-key.new \
+      && [ -s /data/next-agent-key.new ] && mv /data/next-agent-key.new /data/next-agent-key
+  fi
+  [ -s /data/next-agent-key ] && cp /data/next-agent-key /public/release-prep/next_node_key
+  if command -v python3 >/dev/null && [ ! -s /public/release-prep/carry-0.9/root.json ]; then
+    ( sleep 60
+      CARRY_OUT=/tmp/carry DNA_FILE=/public/dna_hash python3 /opt/peercraft/carry-proofs.py 0.9 > /tmp/carry.log 2>&1 \
+        && rm -rf /public/release-prep/carry-0.9 && cp -a /tmp/carry/0.9 /public/release-prep/carry-0.9 \
+        && echo "[peercraft] release prep: old reviews and sales listed" \
+        || echo "[peercraft] release prep: listing old reviews failed (see /tmp/carry.log)"
+    ) &
+  fi
+;; esac
+
 if command -v python3 >/dev/null; then
   ( while true; do
       POSTBOX_DNA_FILE=/public/dna_hash python3 /opt/peercraft/postbox.py

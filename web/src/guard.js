@@ -719,6 +719,17 @@ export async function guardHidden(env, ctx) {
 // The owner's yes for a shop also puts its listings online that were only held because the check
 // had not finished (AI not answering): nothing was found in them. A listing whose words the list
 // flags, or that the check found something in, stays on the owner's list; new edits are checked.
+async function warmPhotos(env, id) {
+  if (!env.NODE_ORIGIN) return;
+  const dna = (await (await fetch(new URL("/dna_hash", env.NODE_ORIGIN))).text()).trim();
+  const enc = x => btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(x)))).replace(/\+/g, "-").replace(/\//g, "_");
+  const list = (await env.MEMBERS.get("pub:list", { type: "json" }).catch(() => null));
+  let n = 1;
+  try { const p = JSON.parse(list.body).find(x => x && x.id === id); n = Math.min(Number(p?.photos || 1), MAX_PHOTOS); } catch {}
+  // The slow part is the node bringing the photos from the seller's computer; afterwards it has them.
+  for (let i = 0; i < n; i++)
+    await fetch(new URL(`/gw/${dna}/peercraft/marketplace/web_product_photo?payload=${encodeURIComponent(enc({ id, n: i }))}`, env.NODE_ORIGIN)).catch(() => null);
+}
 async function releaseHeld(env, g, store, node) {
   const now = Date.now();
   for (const [id, r] of Object.entries(g.items)) {
@@ -736,7 +747,7 @@ async function releaseHeld(env, g, store, node) {
     await journal(env, "items", id, next);
   }
 }
-export async function ownerGuard(env, request, node) {
+export async function ownerGuard(env, request, node, ctx) {
   const bad = await checkOwner(env, request);
   if (bad) return bad;
   const g = await loadGuard(env, true);
@@ -760,6 +771,9 @@ export async function ownerGuard(env, request, node) {
           const p = prodOf(await node("web_get_product", b.id).catch(() => null));
           if (p && typeof p === "object" && p.id === b.id) Object.assign(r, { fp: itemFp(p), fp2: itemFp2(p), u: p.updated_at, title: p.title || r.title });
         }
+        // Photos the check never fetched (AI not answering) are fetched now, so the first visitor
+        // does not wait for the node to bring them from the seller's computer.
+        if (b.kind !== "shop" && ctx) ctx.waitUntil(warmPhotos(env, b.id).catch(() => {}));
       }
       await journal(env, b.kind === "shop" ? "shops" : "items", b.id, r);
       if (b.kind === "shop") await nodeHide(env, b.id, b.action === "block").catch(() => {});

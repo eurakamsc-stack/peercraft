@@ -31,3 +31,7 @@ plain text. Nothing here talks to the real site or the AI.
 - `node budget.mjs`: re-checks of listings already on the site use at most `GUARD_AI_BG_DAY`
   (default 60) AI calls a day, so a new listing always finds AI left; the next day they go on.
   A new listing held "in check" for 15 minutes is on the owner's list (was 1 hour).
+
+## Deleted listings and the owner's yes (Dec 29)
+
+`node gone.mjs`: a listing the seller deletes leaves the site at once (the app tells the site, kept 1 h until the network has caught up); another shop cannot remove or change it. `state.mjs` now mocks the node's real `web_get_product` answer (`{ product, cover_image, reviews }`).
