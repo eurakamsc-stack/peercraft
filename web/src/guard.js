@@ -27,6 +27,7 @@
 import { TOPICS, wordCheck } from "./guardwords.js";
 import { checkOwner } from "./members.js";
 import { send } from "./mail.js";
+import { isAway, loadAway } from "./away.js";
 
 const KEY = "guard";
 const MODEL = "@cf/meta/llama-4-scout-17b-16e-instruct";
@@ -96,6 +97,9 @@ async function ops(env, since) {
 }
 export async function loadGuard(env, fresh = false) {
   if (!env.MEMBERS) return { items: {}, shops: {}, reports: [] };
+  // Shops whose seller removed the app or closed the shop (away.js): read with the guard, so the
+  // checks below can ask isAway() without waiting.
+  await loadAway(env).catch(() => {});
   if (!fresh && memo && Date.now() - memoAt < 15_000) return memo;
   let v = await env.MEMBERS.get(KEY, { type: "json" }).catch(() => null);
   if (fresh) {
@@ -153,6 +157,7 @@ async function sha(s) {
 /** true when the site may show this shop. */
 export function shopShown(env, g, st) {
   if (!st || !st.id) return true;
+  if (isAway(st.id)) return false;
   const r = g.shops[st.id];
   if (r && r.s === "block") return false;
   if (guardMode(env) === 0) return true;
@@ -248,9 +253,11 @@ export async function guardBody(env, fn, payload, body) {
 /** For calls about one listing or shop (by id): false when hidden. Unknown ids are left to the node. */
 export async function idShown(env, id) {
   const g = await loadGuard(env);
+  if (isAway(id)) return false;
   const it = g.items[id];
   if (it) {
     if (it.s === "block") return false;
+    if (it.store && isAway(it.store)) return false;
     if (it.store && g.shops[it.store]?.s === "block") return false;
     if (guardMode(env) > 0 && it.s !== "ok") return false;
     if (it.store && guardMode(env) > 0 && !shopShown(env, g, { id: it.store })) return false;
@@ -630,7 +637,9 @@ export async function guardHidden(env, ctx) {
   const g = await loadGuard(env);
   // Short hashes, not the ids themselves (hidHash in ui/src/lib/safety.ts is the same function).
   const pick = bag => Object.entries(bag).filter(([, r]) => r.s === "block" || r.s === "wait").map(([id]) => hidHash(id)).sort();
-  const out = json({ v: 2, at: Date.now(), items: pick(g.items), shops: pick(g.shops) }, 200,
+  // Shops whose seller removed the app or closed the shop (away.js) are hidden in apps too.
+  const shops = [...new Set([...pick(g.shops), ...Object.keys(await loadAway(env).catch(() => ({}))).map(id => hidHash(id))])].sort();
+  const out = json({ v: 2, at: Date.now(), items: pick(g.items), shops }, 200,
     { "access-control-allow-origin": "*", "cache-control": "public, max-age=300" });
   const put = cache.put(key, out.clone()).catch(() => {});
   if (ctx) ctx.waitUntil(put);

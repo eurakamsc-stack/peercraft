@@ -34,7 +34,7 @@ const ARCHIVE = "peercraft.archive";
 export const archive = (): Archive | null => { try { return JSON.parse(localStorage.getItem(ARCHIVE) || "null"); } catch { return null; } };
 
 // This computer's own settings worth keeping (order stages, saved replies, shipping profiles...).
-const LOCAL_SKIP = /^peercraft\.(moveSecret|moveSecretFor|archive|shopDraft|lastBackup|team|carry\w+|vault(At|Mark|Err|Left|Checked))$/;
+const LOCAL_SKIP = /^peercraft\.(moveSecret|moveSecretFor|archive|shopDraft|lastBackup|team|carry\w+|farewell\w*|vault(At|Mark|Err|Left|Checked))$/;
 function localSettings(): Record<string, string> {
   const out: Record<string, string> = {};
   for (let i = 0; i < localStorage.length; i++) {

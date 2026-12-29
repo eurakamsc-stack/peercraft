@@ -92,6 +92,7 @@ agents). Run with `cargo test` after `npm run build:happ`.
 | `desktop/pc-carry.ts`, `ui/src/lib/carry.ts`, `ui/src/lib/backup.ts` | Carrying a shop over to a new big version; backups |
 | `desktop/pc-engine.ts` | Safe Holochain engine updates |
 | `desktop/pc-update.ts` | Notice when a new big version exists (Kangaroo will not offer it) |
+| `desktop/pc-farewell.ts`, `desktop/farewell-patch.mjs` | Removing the app (Windows uninstaller, Linux .deb) hides the shop on the website; never on an update |
 | `desktop/pc-ai.ts`, `mcp/server.mjs`, `ui/src/lib/ai-bridge.ts` | Optional: the seller's own AI app edits listings (no orders, money or deleting) |
 | `.github/workflows/desktop.yaml` | Builds installers; `APP_VERSION` lives here |
 
@@ -106,11 +107,14 @@ agents). Run with `cargo test` after `npm run build:happ`.
 | Personalization, buyer files | `lib/pers.ts`, `lib/orderdetails.ts`, `lib/filebox.ts` |
 | Categories, subcategories, details | `lib/subcats.ts`, `lib/attrs.ts` (lists in `web/public/*.json`) |
 | Import from other shops, "Complete my listings" | `lib/importer.ts`, `lib/gaps.ts`, `views/ImportProducts.svelte`, `views/Gaps.svelte` |
+| First-run setup (shop, getting paid, shipping, then first listing) | `lib/setup.ts`, `views/Setup.svelte` (shown from `views/Dashboard.svelte`; waits for `carryDone` in `lib/carry.ts`) |
+| "Can we write to you if you need help?" (optional e-mail on the setup intro) | `views/Setup.svelte` → `web/src/helpme.js` (`/api/helpme`, D1 table `helpme`), owner panel tab "Yardım isteyenler" |
 | Extra listing facts kept in `more` | `lib/more.ts` |
 | Card payments | `lib/stripeconnect.ts` (Stripe Connect), `lib/iyzico.ts` (Türkiye), `lib/settings.ts` + `lib/eth.ts` (HOT) |
 | Shop look, stats, sale on listings | `lib/look.ts`, `lib/shopstats.ts`, `lib/itemsale.ts` |
 | Moving a shop to a new computer | `lib/movekey.ts` → `web/src/shopmove.js` |
 | One name, one shop | `lib/shopname.ts` |
+| Close my shop; shop hidden when the app is removed, back when reopened | `lib/away.ts`, `views/CloseShop.svelte` → `web/src/away.js` |
 | Blocking, free listings, gift cards | `lib/block.ts`, `lib/free.ts`, `lib/giftcards.ts` |
 
 ## Website: `web/`
@@ -123,6 +127,7 @@ agents). Run with `cargo test` after `npm run build:happ`.
 | `web/src/stripeconnect.js` | Card checkout on the shop's own Stripe account (money goes straight to the shop) |
 | `web/src/seo.js` | Real addresses and pages for search engines |
 | `web/src/guard.js`, `web/src/guardwords.js` | Safety check: what the site shows and what waits for a person |
+| `web/src/away.js` | Shops whose seller removed the app or closed the shop: hidden (not deleted), back when the app opens again. Test: `node web/tools/away-tests/away.mjs` |
 | `web/src/ask.js`, `web/deploy/postbox.py` | "Ask the seller": sealed envelopes carried to the shop |
 | `web/src/review.js`, `web/src/orderfile.js`, `web/src/orderlimit.js`, `web/src/orderref.js` | Website reviews, buyer files, per-visitor order limit, order reference |
 | `web/src/link.js`, `web/src/ai.js` | Filling a listing from the seller's own website, or from photos |

@@ -18,6 +18,7 @@ import { linkImage, linkPreflight, readLink, readShop } from "./link.js";
 import { attrsPreflight, saveAttrs, getAttrs, attrsIndex } from "./attrs.js";
 import { itemSalePreflight, itemSales, saveItemSale } from "./itemsale.js";
 import { getOrderFile, keepOrderFiles, saveOrderFile } from "./orderfile.js";
+import { awayBack, awayKey, awaySet, awayState } from "./away.js";
 import { movePreflight, movedMap, ownerMoves, shopCarried, shopCarry, shopKey, shopMove, shopMoved } from "./shopmove.js";
 import { fx } from "./fx.js";
 import { aiListing, aiPreflight, aiStatus } from "./ai.js";
@@ -30,6 +31,7 @@ import { noteShopView, shopStats, statsPreflight } from "./shopstats.js";
 import { productFeed } from "./feed.js";
 import { founderConfirm, founderDeadlines, founderJoin, founderSeats, ownerFounders } from "./founders.js";
 import { ownerIdeas, sendIdea } from "./ideas.js";
+import { helpJoin, helpPreflight, ownerHelp } from "./helpme.js";
 import { ownerContact, sendContact } from "./contact.js";
 import { vaultBegin, vaultCleanup, vaultDone, vaultGet, vaultPart, vaultPreflight, vaultRemove } from "./vault.js";
 import { leadsCron, ownerLeads, threadsCallback } from "./leads.js";
@@ -403,6 +405,11 @@ async function route(request, env, ctx, url) {
       const [store, img, id] = url.pathname.slice(15).split("/");
       return img === "img" ? getLookImage(env, store, id || "") : getLook(env, store);
     }
+    // A seller removed the app (its uninstaller) or closed the shop: hidden, not deleted (away.js).
+    if (url.pathname === "/api/shop/away/key" && request.method === "POST") return awayKey(env, request, (st, sec) => owns(env, st, sec, id => storeExists(env, id)));
+    if (url.pathname === "/api/shop/away" && request.method === "POST") return awaySet(env, request, (st, sec) => owns(env, st, sec, id => storeExists(env, id)), ctx);
+    if (url.pathname === "/api/shop/away/state" && request.method === "POST") return awayState(env, request, (st, sec) => owns(env, st, sec, id => storeExists(env, id)));
+    if (url.pathname === "/api/shop/back" && request.method === "POST") return awayBack(env, request, (st, sec) => owns(env, st, sec, id => storeExists(env, id)));
     if (url.pathname === "/api/shop/key" && request.method === "POST") return shopKey(env, request, id => storeExists(env, id));
     if (url.pathname === "/api/shop/move" && request.method === "POST") return shopMove(env, request, id => storeExists(env, id));
     if (url.pathname === "/api/orderfile" && request.method === "POST") return saveOrderFile(env, request, id => shownCall(env, "web_get_product", id));
@@ -426,6 +433,9 @@ async function route(request, env, ctx, url) {
     if (url.pathname === "/api/founders/confirm" && request.method === "GET") return founderConfirm(env, url);
     if (url.pathname === "/api/ideas" && request.method === "POST") return sendIdea(env, request);
     if (url.pathname === "/api/owner/ideas") return ownerIdeas(env, request, r => checkOwner(env, r));
+    if (url.pathname === "/api/helpme" && request.method === "OPTIONS") return helpPreflight();
+    if (url.pathname === "/api/helpme" && request.method === "POST") return helpJoin(env, request);
+    if (url.pathname === "/api/owner/helpme") return ownerHelp(env, request, r => checkOwner(env, r));
     if (url.pathname === "/api/contact" && request.method === "POST") return sendContact(env, request);
     // Automatic locked shop copies (recovery key): vault.js.
     if (url.pathname.startsWith("/api/vault/")) {
