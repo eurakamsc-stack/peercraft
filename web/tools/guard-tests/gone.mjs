@@ -1,0 +1,26 @@
+// deleted listing leaves the list at once; another shop cannot remove or change it
+import * as F from "../../src/fresh.js";
+const kv = new Map();
+const env = { MEMBERS: { get: async (k, o) => { const v = kv.get(k); return v == null ? null : o && o.type === "json" ? JSON.parse(v) : v; }, put: async (k, v) => kv.set(k, v) } };
+globalThis.caches = { default: { match: async () => null, put: async () => {} } };
+let pass = 0, fail = 0; const ok = (c, m) => { c ? pass++ : fail++; console.log((c ? "PASS " : "FAIL ") + m); };
+const A = "uhCkk" + "A".repeat(48), B = "uhCkk" + "B".repeat(48), p1 = "uhCkk" + "1".repeat(48), p2 = "uhCkk" + "2".repeat(48);
+const list = [{ id: p1, title: "Bowl", store: { id: A } }, { id: p2, title: "Cup", store: { id: B } }];
+const req = b => new Request("https://peer-craft.com/api/shop/fresh", { method: "POST", body: JSON.stringify(b) });
+const owns = async (st, sec) => sec === "s" + st;
+ok((await F.saveFresh(env, req({ store: B, secret: "s" + B, product: p1, gone: true }), owns)).status === 200, "other shop's request accepted (own key)");
+let out = JSON.parse(await F.withFresh(env, "web_list_products", JSON.stringify(list), ""));
+ok(out.length === 2, "another shop cannot take a listing off");
+await F.saveFresh(env, req({ store: B, secret: "s" + B, product: p1, fields: { title: "Changed" } }), owns);
+out = JSON.parse(await F.withFresh(env, "web_list_products", JSON.stringify(list), ""));
+ok(out[0].title === "Bowl", "another shop cannot change a listing's words");
+ok((await F.saveFresh(env, req({ store: A, secret: "bad", product: p1, gone: true }), owns)).status === 403, "wrong secret refused");
+await F.saveFresh(env, req({ store: A, secret: "s" + A, product: p1, gone: true }), owns);
+out = JSON.parse(await F.withFresh(env, "web_list_products", JSON.stringify(list), ""));
+ok(out.length === 1 && out[0].id === p2, "own deleted listing leaves the list at once");
+ok(await F.withFresh(env, "web_get_product", JSON.stringify({ product: list[0], cover_image: "", reviews: [] }), p1) === "null", "its page is gone too");
+const idx = JSON.parse(kv.get("freshidx")); ok(idx[`fresh:${A}:p:${p1}`] - Date.now() > 3_000_000, "kept for an hour");
+await F.saveFresh(env, req({ store: B, secret: "s" + B, product: p2, fields: { title: "Cup v2" } }), owns);
+out = JSON.parse(await F.withFresh(env, "web_list_products", JSON.stringify(list), ""));
+ok(out.find(p => p.id === p2)?.title === "Cup v2", "own edit still shows at once");
+console.log(`${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);

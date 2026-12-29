@@ -147,6 +147,8 @@ export const shopText = st => [st.name, st.tagline, st.description, st.announcem
 const itemFp = p => fnv(oldItemText(p) + "|" + (p.photos || 0) + "|" + p.category);
 const itemFp2 = p => "2." + fnv(itemText(p) + "|" + (p.photos || 0) + "|" + (p.videos || 0) + "|" + p.category);
 const shopFp = st => fnv(shopText(st) + "|" + !!st.has_banner);
+// web_get_product answers { product, cover_image, reviews }; the list gives the product itself.
+const prodOf = v => (v && typeof v === "object" && v.product && typeof v.product === "object" ? v.product : v);
 const sameItem = (r, p) => (r.fp2 ? r.fp2 === itemFp2(p) : r.fp === itemFp(p));
 async function sha(s) {
   const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s));
@@ -550,6 +552,15 @@ export async function guardScan(env, node) {
     const r = g.items[p.id];
     if (r && r.s === "ok" && !r.pall && r.u !== undefined && r.u !== p.updated_at) { r.s = "check"; r.todo = true; changed = true; }
   }
+  // The owner said yes while the listing was held, but its fingerprint could not be read then:
+  // the yes was for this very version (same edit time), so it is taken as the fingerprint.
+  for (const p of list) {
+    const r = g.items[p.id];
+    if (r && r.s === "ok" && r.by === "owner" && !r.fp && !r.fp2 && r.u !== undefined && r.u === p.updated_at) {
+      Object.assign(r, { fp: itemFp(p), fp2: itemFp2(p), title: p.title || r.title }); changed = true;
+      await journal(env, "items", p.id, r);
+    }
+  }
   const need = p => {
     const r = g.items[p.id];
     if (!r) return 3;
@@ -708,13 +719,24 @@ export async function guardHidden(env, ctx) {
 // The owner's yes for a shop also puts its listings online that were only held because the check
 // had not finished (AI not answering): nothing was found in them. A listing whose words the list
 // flags, or that the check found something in, stays on the owner's list; new edits are checked.
+async function warmPhotos(env, id) {
+  if (!env.NODE_ORIGIN) return;
+  const dna = (await (await fetch(new URL("/dna_hash", env.NODE_ORIGIN))).text()).trim();
+  const enc = x => btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(x)))).replace(/\+/g, "-").replace(/\//g, "_");
+  const list = (await env.MEMBERS.get("pub:list", { type: "json" }).catch(() => null));
+  let n = 1;
+  try { const p = JSON.parse(list.body).find(x => x && x.id === id); n = Math.min(Number(p?.photos || 1), MAX_PHOTOS); } catch {}
+  // The slow part is the node bringing the photos from the seller's computer; afterwards it has them.
+  for (let i = 0; i < n; i++)
+    await fetch(new URL(`/gw/${dna}/peercraft/marketplace/web_product_photo?payload=${encodeURIComponent(enc({ id, n: i }))}`, env.NODE_ORIGIN)).catch(() => null);
+}
 async function releaseHeld(env, g, store, node) {
   const now = Date.now();
   for (const [id, r] of Object.entries(g.items)) {
     if (r.store !== store || r.child) continue;
     const held = r.s === "check" || (r.s === "wait" && !(r.why || []).length && r.by !== "report");
     if (!held) continue;
-    const p = await node("web_get_product", id).catch(() => null);
+    const p = prodOf(await node("web_get_product", id).catch(() => null));
     if (!p || typeof p !== "object" || p.id !== id) continue;
     const hits = wordCheck(itemText(p)).map(h => h.topic);
     const next = hits.length
@@ -725,7 +747,7 @@ async function releaseHeld(env, g, store, node) {
     await journal(env, "items", id, next);
   }
 }
-export async function ownerGuard(env, request, node) {
+export async function ownerGuard(env, request, node, ctx) {
   const bad = await checkOwner(env, request);
   if (bad) return bad;
   const g = await loadGuard(env, true);
@@ -746,9 +768,12 @@ export async function ownerGuard(env, request, node) {
         // Approved while still held (no fingerprint yet): the listing as it is now is what the
         // owner approved, so it shows at once instead of after the next check run.
         if (b.kind !== "shop" && !r.fp) {
-          const p = await node("web_get_product", b.id).catch(() => null);
+          const p = prodOf(await node("web_get_product", b.id).catch(() => null));
           if (p && typeof p === "object" && p.id === b.id) Object.assign(r, { fp: itemFp(p), fp2: itemFp2(p), u: p.updated_at, title: p.title || r.title });
         }
+        // Photos the check never fetched (AI not answering) are fetched now, so the first visitor
+        // does not wait for the node to bring them from the seller's computer.
+        if (b.kind !== "shop" && ctx) ctx.waitUntil(warmPhotos(env, b.id).catch(() => {}));
       }
       await journal(env, b.kind === "shop" ? "shops" : "items", b.id, r);
       if (b.kind === "shop") await nodeHide(env, b.id, b.action === "block").catch(() => {});
@@ -804,7 +829,7 @@ export async function ownerView(env, request, node) {
   if ((r.child && !r.childSoft) || (r.store && g.shops[r.store]?.child && !r.childSoft)) return json({ error: "child" }, 403);
   const base = { why: r.why || [], aiWhy: r.aiWhy || [], sexual: (r.why || []).includes("sexual"), by: r.by || "", at: r.at || 0 };
   if (g.items[id]) {
-    const p = await node("web_get_product", id);
+    const p = prodOf(await node("web_get_product", id));
     if (!p || typeof p !== "object") return json({ ...base, gone: true });
     const st = p.store || {};
     return json({ ...base, kind: "item", title: p.title || "", description: p.description || "", price: p.price_fiat ? `${p.price_fiat} ${st.currency || "USD"}` : "",

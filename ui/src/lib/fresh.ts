@@ -27,6 +27,11 @@ export function freshStore(storeHash: ActionHash, s: Store) {
   }, banner: s.banner ?? "" });
 }
 
+/** A deleted listing leaves the site at once instead of after the network catches up. */
+export function freshGone(original: ActionHash, storeHash: ActionHash) {
+  send({ store: b64(storeHash), product: b64(original), gone: true });
+}
+
 export function freshProduct(original: ActionHash, p: Product) {
   const ostock = p.option_stock ?? [];
   const inStock = ostock.length ? ostock.some(n => n > 0) : p.stock == null || p.stock > 0;

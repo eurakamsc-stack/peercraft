@@ -31,7 +31,7 @@ COPY --from=swap /swap/target/release/swap-coordinators /usr/local/bin/
 # (node-image.yaml checks it with git). Only then does the node swap in this image's functions.
 ARG SWAP_FOR=""
 RUN printf '%s' "$SWAP_FOR" > /happ/swap-for
-COPY web/deploy/conductor-config.yaml web/deploy/entrypoint.sh web/deploy/postbox.py /opt/peercraft/
+COPY web/deploy/conductor-config.yaml web/deploy/entrypoint.sh web/deploy/postbox.py web/deploy/carry-proofs.py /opt/peercraft/
 RUN chmod +x /opt/peercraft/entrypoint.sh
 VOLUME /data
 EXPOSE 8090

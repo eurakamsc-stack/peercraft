@@ -3,6 +3,7 @@
 // for a while, so right after a save the app sends the new details here too:
 //   POST /api/shop/fresh {store, secret, fields, banner?}            -> shop details
 //   POST /api/shop/fresh {store, secret, product, fields}            -> one listing
+//   POST /api/shop/fresh {store, secret, product, gone: true}        -> listing deleted (kept 1 h)
 // They are kept for 15 minutes (KV "fresh:<store>:s" / "fresh:<store>:p:<id>", listed in
 // "freshidx") and laid over
 // whatever the node sends, and this Cloudflare location's copies are repainted right away.
@@ -44,17 +45,20 @@ const enc = id => btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stri
 // is looked at on every node fetch (the 5-minute cron alone is 288 a day), so it is read
 // from this one key instead of listing the "fresh:" keys.
 const IDX = "freshidx";
-async function noteFresh(env, key) {
+const GONE_TTL = 3600;
+async function noteFresh(env, key, ttl = TTL) {
   const now = Date.now(), idx = {};
   const had = (await env.MEMBERS.get(IDX, { type: "json" }).catch(() => null)) || {};
   for (const [k, until] of Object.entries(had)) if (until > now) idx[k] = until;
-  idx[key] = now + TTL * 1000;
-  await env.MEMBERS.put(IDX, JSON.stringify(idx), { expirationTtl: TTL });
+  idx[key] = now + ttl * 1000;
+  const far = Math.max(...Object.values(idx));
+  await env.MEMBERS.put(IDX, JSON.stringify(idx), { expirationTtl: Math.max(TTL, Math.ceil((far - now) / 1000)) });
 }
 
 /** All fresh changes now kept: {stores: {id: {fields, banner?}}, products: {id: fields}}. */
 async function loadFresh(env) {
-  const out = { stores: {}, products: {} };
+  // owner: listing id -> the shop that sent it (a change applies only to that shop's listing).
+  const out = { stores: {}, products: {}, owner: {} };
   if (!env.MEMBERS) return out;
   const now = Date.now();
   const idx = (await env.MEMBERS.get(IDX, { type: "json" }).catch(() => null)) || {};
@@ -66,7 +70,7 @@ async function loadFresh(env) {
     if (!v) return;
     const [, store, kind, id] = name.split(":");
     if (kind === "s") out.stores[store] = v;
-    else if (kind === "p" && id) out.products[id] = v;
+    else if (kind === "p" && id) { out.products[id] = v; out.owner[id] = store; }
   });
   return out;
 }
@@ -76,10 +80,15 @@ function patchStore(st, fr) {
   if (s) Object.assign(st, s.fields);
   return st;
 }
+// The kept change for listing p, only when it came from p's own shop.
+const mine = (fr, p) => (p && p.id && fr.products[p.id] && p.store && (fr.owner || {})[p.id] === p.store.id ? fr.products[p.id] : null);
+const goneOf = (fr, p) => !!(mine(fr, p) || {}).gone;
 function patchList(list, fr) {
+  list = list.filter(p => !goneOf(fr, p));
   for (const p of list) {
     if (!p) continue;
-    if (fr.products[p.id]) Object.assign(p, fr.products[p.id]);
+    const f = mine(fr, p);
+    if (f) Object.assign(p, f);
     const s = p.store && fr.stores[p.store.id];
     if (s) { const logo = p.store.logo; Object.assign(p.store, s.fields); if (!logo) p.store.logo = ""; }
   }
@@ -97,10 +106,12 @@ export async function withFresh(env, fn, body, payloadId, fr) {
     if (!Object.keys(fr.stores).length && !Object.keys(fr.products).length) return body;
     const v = JSON.parse(body);
     if (fn === "web_list_products" && Array.isArray(v)) return JSON.stringify(patchList(v, fr));
+    if (fn === "web_get_product" && v && v.product && goneOf(fr, v.product)) return "null";
     if (fn === "web_get_store" && v && v.id) return JSON.stringify(patchStore(v, fr));
     if (fn === "web_store_banner") { const s = fr.stores[payloadId]; return s && typeof s.banner === "string" ? JSON.stringify(s.banner) : body; }
     if (fn === "web_get_product" && v && v.product) {
-      if (fr.products[v.product.id]) Object.assign(v.product, fr.products[v.product.id]);
+      const f = mine(fr, v.product);
+      if (f) Object.assign(v.product, f);
       patchStore(v.product.store, fr);
       return JSON.stringify(v);
     }
@@ -170,10 +181,12 @@ export async function saveFresh(env, request, owns) {
   let b; try { b = await request.json(); } catch { return json({ error: "bad request" }, 400); }
   if (!b || !ID.test(b.store || "")) return json({ error: "bad request" }, 400);
   if (!(await owns(b.store, b.secret))) return json({ error: "not your shop" }, 403);
+  const gone = b.product !== undefined && b.gone === true;
+  const pv = gone ? { gone: true } : null;
   if (b.product !== undefined) {
     if (!ID.test(b.product || "")) return json({ error: "bad request" }, 400);
-    await env.MEMBERS.put(`fresh:${b.store}:p:${b.product}`, JSON.stringify(productFields(b.fields)), { expirationTtl: TTL });
-    await noteFresh(env, `fresh:${b.store}:p:${b.product}`);
+    await env.MEMBERS.put(`fresh:${b.store}:p:${b.product}`, JSON.stringify(pv || productFields(b.fields)), { expirationTtl: gone ? GONE_TTL : TTL });
+    await noteFresh(env, `fresh:${b.store}:p:${b.product}`, gone ? GONE_TTL : TTL);
   } else {
     const v = { fields: storeFields(b.fields) };
     if (typeof b.banner === "string" && b.banner.length < 900000 && (b.banner === "" || b.banner.startsWith("data:image/"))) v.banner = b.banner;
@@ -184,7 +197,7 @@ export async function saveFresh(env, request, owns) {
     const dna = (await (await fetch(new URL("/dna_hash", env.NODE_ORIGIN))).text()).trim();
     const fr = await loadFresh(env);
     // KV reads elsewhere may lag a little: make sure this change is in.
-    if (b.product !== undefined) fr.products[b.product] = productFields(b.fields);
+    if (b.product !== undefined) { fr.products[b.product] = pv || productFields(b.fields); fr.owner[b.product] = b.store; }
     else fr.stores[b.store] = { fields: storeFields(b.fields), ...(typeof b.banner === "string" ? { banner: b.banner } : {}) };
     await repaint(env, new URL(request.url).origin, dna, b.store, fr, b.product);
     await keepFresh(env, dna, fr);
