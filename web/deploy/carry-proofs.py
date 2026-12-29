@@ -188,8 +188,19 @@ def entry_of(record):
         return None
 
 
+def field(content, name):
+    """A field of an action's content. Holochain 0.7.3 splits an action into header (author,
+    time, ...) and data (target_address, ...); older ones keep every field flat."""
+    content = content or {}
+    for part in (content, content.get("header"), content.get("data")):
+        if isinstance(part, dict) and name in part:
+            return part[name]
+    return None
+
+
 def author_of(record):
-    return record["signed_action"]["hashed"]["content"]["author"]
+    a = field(((record or {}).get("signed_action") or {}).get("hashed", {}).get("content"), "author")
+    return bytes(a) if isinstance(a, list) else a
 
 
 def versions_of(dna, p):
@@ -212,9 +223,13 @@ def shop_sales(dna):
         if not first:
             continue
         owner = author_of(first)
+        if owner is None:
+            continue
         products = set(targets(call(dna, "get_products_for_store", list(st))))
         for pair in call(dna, "get_deleted_products_for_store", list(st)) or []:
-            products.add(raw39(pair[0]["hashed"]["content"]["target_address"]))
+            t = field(pair[0]["hashed"]["content"], "target_address")
+            if t is not None:
+                products.add(raw39(t))
         n, seen = 0, set()
         for p in products:
             for v in versions_of(dna, p):
@@ -262,8 +277,8 @@ def main(version):
             # someone else linked to the listing).
             revs = call(dna, "get_all_revisions_for_product", list(p)) or []
             first = next((r for r in revs if raw39(r["signed_action"]["hashed"]["hash"]) == p), None)
-            owner = first and first["signed_action"]["hashed"]["content"]["author"]
-            versions = {raw39(r["signed_action"]["hashed"]["hash"]) for r in revs if owner and r["signed_action"]["hashed"]["content"]["author"] == owner}
+            owner = first and author_of(first)
+            versions = {raw39(r["signed_action"]["hashed"]["hash"]) for r in revs if owner and author_of(r) == owner}
             versions.add(p)
             for v in versions:
                 for o in targets(call(dna, "get_orders_for_product", list(v))):
