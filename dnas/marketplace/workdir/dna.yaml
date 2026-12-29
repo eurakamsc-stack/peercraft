@@ -9,7 +9,8 @@ integrity:
     moderators:
     - aKwS2lDIWkQ5DaIf+a+CWEIqSPsMxymukDs9sxawl6Q=
     - neablh3taoMMWVZ3CAGKJlYWwzQODI/4Q+OVOaVYZts=
-    nodes: []
+    nodes:
+    - uhCAkZbxBreQSipHkUCEC4RJYHPVxtG5U-R4UNlrXOm0ppMxfJrnf
     carried_reviews: ''
   zomes:
   - name: marketplace_integrity

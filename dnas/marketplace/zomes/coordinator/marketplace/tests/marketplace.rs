@@ -25,7 +25,10 @@ async fn setup() -> (SweetConductorBatch, Vec<SweetCell>) {
     config.admin_interfaces = None;
     let mut conductors = SweetConductorBatch::from_config_rendezvous(2, config).await;
     let dna_path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../workdir/marketplace.dna");
-    let dna_file = SweetDnaFile::from_bundle(&dna_path).await.unwrap();
+    // The released settings name the real website node; these tests run without one (the node
+    // rule has its own test in setup_with_settings).
+    let settings = marketplace_integrity::props::NetworkProps::default();
+    let dna_file = SweetDnaFile::from_bundle(&dna_path).await.unwrap().with_properties(SerializedBytes::try_from(settings).unwrap()).await;
     let apps = conductors.setup_app("peercraft", &[dna_file]).await.unwrap();
     let cells = apps.cells_flattened();
     conductors.exchange_peer_info().await;
