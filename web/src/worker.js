@@ -79,7 +79,7 @@ async function relayImage(url) {
 // at once: the node takes several seconds to build the product list. A copy older than
 // FRESH_MS is still served immediately and refreshed in the background.
 // Orders, downloads and anything private are never cached.
-const PUBLIC_FNS = ["web_list_products", "web_get_store", "web_get_product", "web_product_image", "web_product_photo", "web_store_banner", "web_product_video"];
+const PUBLIC_FNS = ["web_list_products", "web_get_store", "web_store_stats", "web_get_product", "web_product_image", "web_product_photo", "web_store_banner", "web_product_video"];
 const FRESH_MS = 60_000;
 async function fromNode(target, fn, env) {
   const res = await fetch(target, { headers: { accept: "application/json" }, cf: { cacheTtl: 0 } });
@@ -89,6 +89,22 @@ async function fromNode(target, fn, env) {
   body = await withFresh(env, fn, body, payloadOf(target));
   if (fn === "web_get_store") {
     try { const st = JSON.parse(body); if (st && st.id && (await movedMap(env))[st.id]) body = "null"; } catch {}
+  }
+  // "Since when on PeerCraft": the earlier of the day this network saw the shop and the day the
+  // site first saw it (kept through moves from older networks, shopmove.js). Sales are fresh within the hour.
+  if (fn === "web_store_stats") {
+    try {
+      const st = JSON.parse(body), id = payloadOf(target);
+      if (st && typeof st === "object" && typeof id === "string") {
+        if ((await movedMap(env))[id]) body = "null";
+        else {
+          const first = Number(((await loadMembers(env)).stores[id] || {}).first || 0);
+          if (first > 0 && first < st.opened_at) st.opened_at = first;
+          body = JSON.stringify(st);
+        }
+      }
+    } catch {}
+    return new Response(body, { headers: { "content-type": "application/json", "cache-control": "public, max-age=3600", "x-pc-fetched": String(Date.now()) } });
   }
   if (fn === "web_get_store" && env.MEMBERSHIP_ENFORCE && env.MEMBERSHIP_ENFORCE !== "0") {
     try { const st = JSON.parse(body); if (st && st.id && !shown(env, (await loadMembers(env)).stores[st.id])) body = "null"; } catch {}
@@ -309,7 +325,7 @@ async function nodeHashPage(env) {
 }
 // Function names the node's gateway may be asked for through /gw (web/deploy/entrypoint.sh).
 const GW_FNS = new Set(["web_list_products", "web_get_product", "web_product_image", "web_place_order", "web_order_status", "web_download", "web_report",
-  "web_product_photo", "web_store_banner", "web_get_store", "web_discount", "web_code", "web_download_file", "web_product_video", "web_notes"]);
+  "web_product_photo", "web_store_banner", "web_get_store", "web_store_stats", "web_discount", "web_code", "web_download_file", "web_product_video", "web_notes"]);
 try { globalThis.fetch = gateFetch; } catch {}
 
 export default {

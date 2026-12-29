@@ -1753,6 +1753,12 @@ async fn several_files_parcels_and_refunds() {
     } };
     let hash = |st: &WebOrderStatus| ActionHash::try_from(st.order_id.clone()).unwrap();
     let (first, second, third) = (hash(&id(&a).await), hash(&id(&b).await), hash(&id(&c).await));
+    // Placed but not sent yet: no sales, and the shop's opening day is known.
+    let shop_id = store_rec.action_address().to_string();
+    let stats: Option<WebStoreStats> = node_c.call(&node, "web_store_stats", shop_id.clone()).await;
+    let stats = stats.expect("shop stats");
+    assert_eq!((stats.sales, stats.more), (0, false));
+    assert_eq!(stats.opened_at, (store_rec.action().timestamp().as_micros() / 1000) as i64);
 
     let _: Record = alice_c.call(&alice, "deliver_order", first.clone()).await;
     let _: Record = alice_c.call(&alice, "deliver_order", first.clone()).await;
@@ -1786,6 +1792,9 @@ async fn several_files_parcels_and_refunds() {
     assert!(st.more_shipments[0].contains("\"tracking\":\"2\""));
     let st = id(&c).await;
     assert_eq!((st.status.as_str(), st.refunded.as_str(), st.cancelled), ("placed", "", true));
+    // Only the sent order counts: the paid-back and the cancelled ones do not.
+    let stats: Option<WebStoreStats> = node_c.call(&node, "web_store_stats", shop_id).await;
+    assert_eq!(stats.unwrap().sales, 1);
 }
 
 /// Later features can store new things without a new network: the `more` texts, notes and

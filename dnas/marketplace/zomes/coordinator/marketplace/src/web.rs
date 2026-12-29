@@ -543,3 +543,75 @@ pub fn web_code(input: WebDiscountInput) -> ExternResult<Option<WebCode>> {
         starts: d.starts,
     }))
 }
+
+/// Most sales one shop's count looks at, to keep a gateway call bounded.
+const MAX_SALES_SCAN: usize = 3000;
+
+/// What the shop page shows next to the logo: since when the shop is here, and how many sales.
+#[derive(Serialize, Deserialize, Debug, Clone)]
+pub struct WebStoreStats {
+    /// When the shop was opened on this network (ms). The site keeps the earlier day of a shop
+    /// that moved here from an older network.
+    pub opened_at: i64,
+    /// Items sold: orders the seller sent or shipped, not cancelled or paid back,
+    /// and not placed by the shop's own owner. 0 when there are none.
+    pub sales: u32,
+    /// True when the shop has more orders than were counted (MAX_SALES_SCAN).
+    pub more: bool,
+}
+
+/// Since when a shop is here and how many items it sold. None when unknown or hidden.
+#[hdk_extern]
+pub fn web_store_stats(id: String) -> ExternResult<Option<WebStoreStats>> {
+    let store_hash = parse_hash(&id)?;
+    if crate::report::hidden_stores()?.contains(&store_hash) {
+        return Ok(None);
+    }
+    let Some(first) = get(store_hash.clone(), GetOptions::default())? else {
+        return Ok(None);
+    };
+    if first.entry().to_app_option::<Store>().ok().flatten().is_none() {
+        return Ok(None);
+    }
+    let owner = first.action().author().clone();
+    let opened_at = (first.action().timestamp().as_micros() / 1000) as i64;
+    let links = get_links(
+        LinkQuery::try_new(owner.clone(), LinkTypes::AgentToOrders)?,
+        GetStrategy::default(),
+    )?;
+    let more = links.len() > MAX_SALES_SCAN;
+    // Which shop each listing belongs to (the owner may also run another shop).
+    let mut shop_of: std::collections::HashMap<ActionHash, bool> = std::collections::HashMap::new();
+    let mut seen = std::collections::HashSet::new();
+    let mut sales: u32 = 0;
+    for hash in links.into_iter().take(MAX_SALES_SCAN).filter_map(|l| l.target.into_action_hash()) {
+        if !seen.insert(hash.clone()) {
+            continue;
+        }
+        let Some(record) = get(hash.clone(), GetOptions::default())? else { continue };
+        let Some(order) = record.entry().to_app_option::<Order>().ok().flatten() else { continue };
+        // A seller buying from their own shop is not a sale.
+        if order.seller != owner || record.action().author() == &owner {
+            continue;
+        }
+        let here = match shop_of.get(&order.product_hash) {
+            Some(h) => *h,
+            None => {
+                let h = get(order.product_hash.clone(), GetOptions::default())?
+                    .and_then(|r| r.entry().to_app_option::<Product>().ok().flatten())
+                    .map(|p| p.store_hash == store_hash)
+                    .unwrap_or(false);
+                shop_of.insert(order.product_hash.clone(), h);
+                h
+            }
+        };
+        if !here || crate::sales::delivery_for_order(&hash)?.is_none() {
+            continue;
+        }
+        if crate::order::events_of(&hash)?.iter().any(|(_, e)| e.kind == EVENT_CANCELLED || e.kind == EVENT_REFUNDED) {
+            continue;
+        }
+        sales = sales.saturating_add(order.quantity.max(1));
+    }
+    Ok(Some(WebStoreStats { opened_at, sales, more }))
+}
