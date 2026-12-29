@@ -1,4 +1,4 @@
-// node web/tools/contact-tests/contact.mjs : checks the Contact us form backend (src/contact.js) with a fake D1.
+// node web/tools/contact-tests/contact.mjs : checks the Contact us form backend (src/contact.js) with a fake D1. Messages stay in the panel; no e-mail.
 import { fakeD1 } from "../guard-tests/d1.mjs";
 import { sendContact, ownerContact } from "../../src/contact.js";
 const sent = [];
@@ -10,10 +10,9 @@ const ok = { name: "Ada <b>", email: "ada@example.com", text: "Hello, how do I o
 let fails = 0; const check = (c, m) => { if (!c) { fails++; console.log("FAIL", m); } else console.log("ok  ", m); };
 const st = async b => (await sendContact(env, req(b))).status;
 check(await st(ok) === 200, "good message accepted");
-check(sent.length === 1 && sent[0].reply_to === "ada@example.com" && sent[0].to[0] === "owner@example.com", "e-mailed to owner with reply-to");
-check(!sent[0].html.includes("<b>Ada <b>") && sent[0].html.includes("Ada &lt;b&gt;"), "name escaped in e-mail");
-check(await st({ ...ok, hp: "spam" }) === 200 && sent.length === 1, "honeypot: silently dropped");
-check(await st({ ...ok, ms: 500 }) === 200 && sent.length === 1, "too fast: silently dropped");
+check(sent.length === 0, "no e-mail sent (panel only)");
+check(await st({ ...ok, hp: "spam" }) === 200 && sent.length === 0, "honeypot: silently dropped");
+check(await st({ ...ok, ms: 500 }) === 200 && sent.length === 0, "too fast: silently dropped");
 check(await st({ ...ok, email: "nope" }) === 400, "bad e-mail refused");
 check(await st({ ...ok, name: "" }) === 400, "no name refused");
 check(await st({ ...ok, text: "hi" }) === 400, "short text refused");

@@ -19,7 +19,6 @@ a{color:inherit}
 .in{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(30px,5vw,90px);padding:clamp(30px,4.5vw,70px) 3.4vw 0;align-items:start}
 h1{font-weight:600;font-size:clamp(44px,6.4vw,104px);line-height:.96;letter-spacing:-.045em}
 .lead{color:#5f5f5f;font-size:19px;line-height:1.5;margin-top:24px;max-width:36ch}
-.mail{margin-top:30px;font-size:17px;line-height:1.5;color:#5f5f5f}.mail a{color:#111;font-weight:600}
 form,.done{background:#ff5b1f;color:#111;border-radius:24px;padding:clamp(22px,2.6vw,38px)}
 label,legend{font-weight:600;font-size:18px;display:block;margin-bottom:10px}fieldset{border:0;margin-bottom:22px}
 .who{display:flex;flex-wrap:wrap;gap:8px}.who label{margin:0;font-size:16px;cursor:pointer;position:relative}
@@ -52,8 +51,7 @@ footer{padding:0 3.4vw 26px}
 <div class="head">
 <header id="pchead"></header>
 <main class="in">
-  <div><h1 data-t="h"></h1><p class="lead" data-t="lead"></p>
-    <p class="mail"><span data-t="mail"></span> <a href="mailto:info@aillo.ca">info@aillo.ca</a></p></div>
+  <div><h1 data-t="h"></h1><p class="lead" data-t="lead"></p></div>
   <form id="f" novalidate>
     <fieldset><legend data-t="about"></legend><div class="who" id="topics"></div></fieldset>
     <p class="hint" id="hint" hidden></p>
@@ -78,30 +76,30 @@ footer{padding:0 3.4vw 26px}
 const TOPICS=["sell","order","pay","report","press","other"];
 const T={
 en:{t:"Contact us",h:"Write to us",lead:"A question, a problem or an idea? Write to the PeerCraft team here. A person reads every message and answers by e-mail.",
-mail:"Prefer e-mail?",about:"What is it about?",tp:{sell:"Selling or my shop",order:"An order",pay:"Payments",report:"Report a problem",press:"Press or partnership",other:"Something else"},
+about:"What is it about?",tp:{sell:"Selling or my shop",order:"An order",pay:"Payments",report:"Report a problem",press:"Press or partnership",other:"Something else"},
 hOrder:"Questions about an item or its delivery: the shop answers fastest. Open your order page from your order e-mail and write to the shop there. If the shop does not answer, write to us here.",
 hReport:"To report a listing or a shop, the Report button on its page is fastest. You can also tell us here.",
 nm:"Your name",em:"Your e-mail",q:"Your message",ph:"Write your question. If it is about an order or a shop, add its name or link.",
 safe:"We use your e-mail only to answer you. Never send card numbers or passwords.",send:"Send",sending:"Sending…",
-eN:"Please write your name.",eT:"Please write a little more, so we can help.",eE:"Please check your e-mail address: we need it to answer you.",eS:"You have sent several messages already. Please try again in an hour.",eX:"It could not be sent. Please try again, or write to info@aillo.ca.",
+eN:"Please write your name.",eT:"Please write a little more, so we can help.",eE:"Please check your e-mail address: we need it to answer you.",eS:"You have sent several messages already. Please try again in an hour.",eX:"It could not be sent. Please try again.",
 dH:"Thank you!",dP:"Your message has reached us. We will answer you by e-mail.",more:"Write another message",help:"Help",terms:"Terms",priv:"Privacy",
 fast:"Maybe faster",next:[["/help/","Help center","Buying, selling and getting paid, answered."],["/help/#get-paid","Getting paid","Which ways to get paid work in your country."],["/faq/","Questions","The questions people ask most."],["/ideas/","Ideas","Something missing on PeerCraft? Tell us here."]]},
 fr:{t:"Nous contacter",h:"Écrivez-nous",lead:"Une question, un problème ou une idée ? Écrivez à l'équipe PeerCraft ici. Une personne lit chaque message et répond par e-mail.",
-mail:"Vous préférez l'e-mail ?",about:"C'est à propos de…",tp:{sell:"Vendre ou ma boutique",order:"Une commande",pay:"Paiements",report:"Signaler un problème",press:"Presse ou partenariat",other:"Autre chose"},
+about:"C'est à propos de…",tp:{sell:"Vendre ou ma boutique",order:"Une commande",pay:"Paiements",report:"Signaler un problème",press:"Presse ou partenariat",other:"Autre chose"},
 hOrder:"Pour une question sur un article ou sa livraison, la boutique répond le plus vite. Ouvrez votre page de commande depuis votre e-mail de commande et écrivez-lui là. Si elle ne répond pas, écrivez-nous ici.",
 hReport:"Pour signaler une annonce ou une boutique, le bouton Signaler sur sa page est le plus rapide. Vous pouvez aussi nous le dire ici.",
 nm:"Votre nom",em:"Votre e-mail",q:"Votre message",ph:"Écrivez votre question. S'il s'agit d'une commande ou d'une boutique, ajoutez son nom ou son lien.",
 safe:"Votre e-mail sert seulement à vous répondre. N'envoyez jamais de numéro de carte ni de mot de passe.",send:"Envoyer",sending:"Envoi…",
-eN:"Écrivez votre nom.",eT:"Écrivez-en un peu plus, pour que nous puissions vous aider.",eE:"Vérifiez votre adresse e-mail : il nous la faut pour vous répondre.",eS:"Vous avez déjà envoyé plusieurs messages. Réessayez dans une heure.",eX:"L'envoi a échoué. Réessayez, ou écrivez à info@aillo.ca.",
+eN:"Écrivez votre nom.",eT:"Écrivez-en un peu plus, pour que nous puissions vous aider.",eE:"Vérifiez votre adresse e-mail : il nous la faut pour vous répondre.",eS:"Vous avez déjà envoyé plusieurs messages. Réessayez dans une heure.",eX:"L'envoi a échoué. Veuillez réessayer.",
 dH:"Merci !",dP:"Votre message nous est parvenu. Nous vous répondrons par e-mail.",more:"Écrire un autre message",help:"Aide",terms:"Conditions",priv:"Confidentialité",
 fast:"Peut-être plus rapide",next:[["/help/","Centre d'aide","Acheter, vendre et être payé : les réponses."],["/help/#get-paid","Être payé","Les moyens de paiement qui marchent dans votre pays."],["/faq/","Questions","Les questions les plus posées."],["/ideas/","Idées","Il manque quelque chose sur PeerCraft ? Dites-le ici."]]},
 tr:{t:"Bize yazın",h:"Bize yaz",lead:"Soracağın bir şey, bir sorun ya da bir fikir mi var? PeerCraft ekibine buradan yaz. Her mesajı bir insan okur ve e-postayla cevap verir.",
-mail:"E-posta mı istersin?",about:"Ne hakkında?",tp:{sell:"Satış veya dükkânım",order:"Bir sipariş",pay:"Ödemeler",report:"Sorun bildir",press:"Basın veya iş birliği",other:"Başka bir şey"},
+about:"Ne hakkında?",tp:{sell:"Satış veya dükkânım",order:"Bir sipariş",pay:"Ödemeler",report:"Sorun bildir",press:"Basın veya iş birliği",other:"Başka bir şey"},
 hOrder:"Bir ürün veya teslimat hakkında soruların için en hızlı cevabı dükkân verir. Sipariş e-postandaki bağlantıyla sipariş sayfanı aç ve dükkâna oradan yaz. Dükkân cevap vermezse buradan bize yaz.",
 hReport:"Bir ilanı veya dükkânı bildirmenin en hızlı yolu, o sayfadaki Bildir düğmesi. İstersen buradan da yazabilirsin.",
 nm:"Adın",em:"E-postan",q:"Mesajın",ph:"Sorunu yaz. Bir sipariş veya dükkânla ilgiliyse adını ya da bağlantısını ekle.",
 safe:"E-postanı sadece sana cevap vermek için kullanırız. Kart numarası veya şifre asla gönderme.",send:"Gönder",sending:"Gönderiliyor…",
-eN:"Lütfen adını yaz.",eT:"Biraz daha yazar mısın? Böylece yardım edebiliriz.",eE:"E-posta adresini kontrol et: sana cevap vermek için gerekli.",eS:"Birkaç mesaj gönderdin bile. Bir saat sonra tekrar dene.",eX:"Gönderilemedi. Tekrar dene ya da info@aillo.ca adresine yaz.",
+eN:"Lütfen adını yaz.",eT:"Biraz daha yazar mısın? Böylece yardım edebiliriz.",eE:"E-posta adresini kontrol et: sana cevap vermek için gerekli.",eS:"Birkaç mesaj gönderdin bile. Bir saat sonra tekrar dene.",eX:"Gönderilemedi. Tekrar dener misin?",
 dH:"Teşekkürler!",dP:"Mesajın bize ulaştı. Sana e-postayla cevap vereceğiz.",more:"Bir mesaj daha yaz",help:"Yardım",terms:"Şartlar",priv:"Gizlilik",
 fast:"Belki daha hızlı",next:[["/help/","Yardım merkezi","Satın alma, satış ve ödeme alma hakkında cevaplar."],["/help/#get-paid","Ödeme alma","Ülkende hangi ödeme yolları çalışıyor."],["/faq/","Sorular","En çok sorulan sorular."],["/ideas/","Fikirler","PeerCraft'ta eksik bir şey mi var? Buradan söyle."]]}};
 let lang="en",bad="";const t0=Date.now();
@@ -127,7 +125,7 @@ f.addEventListener("submit",async e=>{e.preventDefault();err("");
  try{const r=await fetch("/api/contact",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({name,email,text,topic:topic(),lang,from,hp:$("hp").value,ms:Date.now()-t0})});
   const j=await r.json().catch(()=>({}));
   if(r.ok){f.hidden=true;$("done").hidden=false;$("done").focus({preventScroll:true});$("tx").value=""}
-  else err(r.status===429?"eS":{name:"eN",email:"eE",text:"eT"}[j.error]||"eX")}
+  else err(r.status===429?"eS":{name:"eN",etext:"eT"}[j.error]||"eX")}
  catch(x){err("eX")}
  b.disabled=false;b.textContent=T[lang].send});
 $("more").addEventListener("click",()=>{$("done").hidden=true;f.hidden=false;$("tx").focus()});

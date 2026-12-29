@@ -1,27 +1,24 @@
 import { dayOf, isPerson } from "./visits.js";
-import { send } from "./mail.js";
 
 // "Contact us": messages sent from peer-craft.com/contact/ to the PeerCraft team.
-// Kept in D1 (binding VISITS, table contact) and, when e-mail is set up, sent to OWNER_EMAIL
-// with the sender as reply-to, so Özge can answer from her mailbox. Only the owner reads them.
+// Kept in D1 (binding VISITS, table contact) and shown only in the owner panel ("Bize yazanlar").
+// No e-mail is sent (Özge, Dec 29): the panel's reply link opens the owner's own mail program.
 //   POST /api/contact          { name, email, topic, text, lang, from?, hp?, ms? } -> { ok }
 //   GET/POST /api/owner/contact  owner list; POST { id, status } or { id, remove: true } (Bearer OWNER_KEY)
 // Spam protection without paid services or KV writes: browser-only (isPerson), a hidden field
 // robots fill in (hp), a minimum time on the page (ms), 3 messages per hour per internet address
-// (kept only as a scrambled code), 200 messages and 40 e-mails a day in total.
+// (kept only as a scrambled code), 200 messages a day in total.
 // Messages are deleted after 365 days.
 export const TOPICS = ["sell", "order", "pay", "report", "press", "other"];
 const STATUS = ["new", "answered", "closed"];
-const PER_HOUR = 3, PER_DAY = 200, MAILS_PER_DAY = 40, KEEP_DAYS = 365;
-const TABLE = "CREATE TABLE IF NOT EXISTS contact (id TEXT PRIMARY KEY, at INTEGER NOT NULL, day TEXT NOT NULL, ip TEXT NOT NULL, name TEXT NOT NULL, email TEXT NOT NULL, topic TEXT NOT NULL, lang TEXT NOT NULL, src TEXT NOT NULL DEFAULT '', text TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'new', mailed INTEGER NOT NULL DEFAULT 0)";
+const PER_HOUR = 3, PER_DAY = 200, KEEP_DAYS = 365;
+const TABLE = "CREATE TABLE IF NOT EXISTS contact (id TEXT PRIMARY KEY, at INTEGER NOT NULL, day TEXT NOT NULL, ip TEXT NOT NULL, name TEXT NOT NULL, email TEXT NOT NULL, topic TEXT NOT NULL, lang TEXT NOT NULL, src TEXT NOT NULL DEFAULT '', text TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'new')";
 const EMAIL = /^[^\s@<>"]{1,64}@[^\s@<>"]{1,190}\.[A-Za-z]{2,24}$/;
-const TOPIC_TR = { sell: "Satış / dükkân", order: "Sipariş", pay: "Ödeme", report: "Sorun bildirme", press: "Basın / iş birliği", other: "Diğer" };
 
 const json = (v, status = 200) =>
   new Response(JSON.stringify(v), { status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });
 const clean = (s, n) => String(s ?? "").replace(/[\u0000-\u0009\u000b-\u001f\u007f]/g, " ").trim().slice(0, n);
 const line = (s, n) => clean(s, n).replace(/\s+/g, " ");
-const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
 async function ipCode(ip, day) {
   const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("pc-contact|" + day + "|" + ip));
@@ -44,24 +41,13 @@ export async function sendContact(env, request) {
   if (text.length < 10) return json({ error: "text" }, 400);
   await env.VISITS.prepare(TABLE).run();
   const now = Date.now(), day = dayOf(now), ip = await ipCode(request.headers.get("cf-connecting-ip") || "none", day);
-  const counts = await env.VISITS.prepare("SELECT (SELECT COUNT(*) FROM contact WHERE ip = ?1 AND at > ?2) AS mine, (SELECT COUNT(*) FROM contact WHERE day = ?3) AS today, (SELECT COUNT(*) FROM contact WHERE day = ?3 AND mailed = 1) AS mails")
+  const counts = await env.VISITS.prepare("SELECT (SELECT COUNT(*) FROM contact WHERE ip = ?1 AND at > ?2) AS mine, (SELECT COUNT(*) FROM contact WHERE day = ?3) AS today")
     .bind(ip, now - 3600e3, day).first();
   if (counts.mine >= PER_HOUR || counts.today >= PER_DAY) return json({ error: "slow" }, 429);
-  const mailOn = !!(env.RESEND_API_KEY && env.OWNER_EMAIL) && counts.mails < MAILS_PER_DAY;
   const id = crypto.randomUUID();
-  await env.VISITS.prepare("INSERT INTO contact (id, at, day, ip, name, email, topic, lang, src, text, mailed) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)")
-    .bind(id, now, day, ip, name, email, topic, lang, src, text, mailOn ? 1 : 0).run();
+  await env.VISITS.prepare("INSERT INTO contact (id, at, day, ip, name, email, topic, lang, src, text) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)")
+    .bind(id, now, day, ip, name, email, topic, lang, src, text).run();
   await env.VISITS.prepare("DELETE FROM contact WHERE at < ?1").bind(now - KEEP_DAYS * 86400e3).run();
-  if (mailOn) {
-    // Resend refuses addresses with non-ASCII letters (see founders invite, Dec 25): reply-to only when plain.
-    const replyTo = /^[\x21-\x7e]+$/.test(email) ? email : undefined;
-    const html = `<div style="font-family:system-ui,sans-serif;font-size:15px;line-height:1.55;color:#111;max-width:600px">
-<p style="margin:0 0 4px;color:#666;font-size:13px">peer-craft.com/contact · ${esc(TOPIC_TR[topic])} · ${esc(lang.toUpperCase())}${src ? " · uygulamadan" : ""}</p>
-<p style="margin:0 0 14px"><b>${esc(name)}</b> &lt;${esc(email)}&gt;</p>
-<div style="white-space:pre-wrap;background:#f6f6f3;border-radius:10px;padding:14px 16px">${esc(text)}</div>
-<p style="color:#666;font-size:13px;margin-top:16px">Cevaplamak için bu e-postaya yanıt ver: cevabın doğrudan ${esc(name)} kişisine gider. Mesaj sahip panelinde de "Bize yazanlar" bölümünde.</p></div>`;
-    try { await send(env, env.OWNER_EMAIL, `PeerCraft iletişim: ${TOPIC_TR[topic]} · ${name.slice(0, 60)}`, html, replyTo); } catch {}
-  }
   return json({ ok: true });
 }
 
