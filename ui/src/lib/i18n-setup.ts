@@ -25,7 +25,7 @@ export const EN8 = {
   su2IyziOpen: "Open a free iyzico account", su2IyziLater: "After you add items, the Payment page shows which iyzico links to make, step by step.",
   su2Safe: "Safe: you never type a card number here. Stripe asks for your bank details on its own page, and nobody at PeerCraft sees them.",
   // step 3
-  su3H: "How do you send your items?", su3P: "This becomes your shipping profile: every new listing starts with it, and you can change it per listing.",
+  su3H: "How do you send your items?", su3P: "Make one or more shipping profiles, paid or free. Each listing uses one of them, and you can change it per listing.",
   su3Digital: "I only sell digital files", su3DigitalP: "Downloads need no shipping. You can add shipping later if you start selling physical items.",
   su3Ship: "I ship items by post", su3Price: "Shipping price", su3Free: "Free shipping", su3Countries: "Countries you ship to",
   su3CountriesPh: "Empty = worldwide. Or codes: CA, US, FR", su3Days: "Days to get an order ready", su3World: "Worldwide",
@@ -65,7 +65,7 @@ export const TR8: Record<keyof typeof EN8, string> = {
   su2Iyzi: "Kart (iyzico), Türkiye'deki satıcılar için", su2IyziP: "Stripe ve PayPal Türkiye'deki satıcılara ödeme yapmıyor. iyzico ile alıcı kartla öder, para senin iyzico hesabına gelir.",
   su2IyziOpen: "Ücretsiz iyzico hesabı aç", su2IyziLater: "Ürünlerini ekledikten sonra Ödeme sayfası hangi iyzico bağlantılarını yapacağını adım adım gösterir.",
   su2Safe: "Güvenli: burada hiç kart numarası yazmazsın. Banka bilgilerini Stripe kendi sayfasında ister, PeerCraft'ta kimse onları görmez.",
-  su3H: "Ürünlerini nasıl gönderiyorsun?", su3P: "Bu senin kargo profilin olur: her yeni ürün bununla başlar, istersen ürün başına değiştirirsin.",
+  su3H: "Ürünlerini nasıl gönderiyorsun?", su3P: "Bir veya birkaç kargo profili yap, ücretli ya da ücretsiz. Her ürün bunlardan birini kullanır, istersen ürün başına değiştirirsin.",
   su3Digital: "Sadece dijital dosya satıyorum", su3DigitalP: "İndirilen dosyalar kargo istemez. Fiziksel ürün satmaya başlarsan kargoyu sonra eklersin.",
   su3Ship: "Ürünlerimi kargoyla gönderiyorum", su3Price: "Kargo ücreti", su3Free: "Ücretsiz kargo", su3Countries: "Gönderdiğin ülkeler",
   su3CountriesPh: "Boş = tüm dünya. Ya da kodlar: TR, DE, US", su3Days: "Siparişi hazırlama süresi (gün)", su3World: "Tüm dünya",
