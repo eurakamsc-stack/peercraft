@@ -62,6 +62,24 @@ async function download(request, env, ctx) {
     return Response.redirect(fallback, 302);
   }
 }
+// Newest released app version, for the app's "new version" banner and the /start/ page.
+// Cached at the edge for 5 minutes, so it follows each release by itself.
+async function latest() {
+  const headers = { "content-type": "application/json", "cache-control": "public, max-age=300", "access-control-allow-origin": "*" };
+  try {
+    const res = await fetch(`https://api.github.com/repos/${REPO}/releases/latest`, {
+      headers: { "user-agent": "peercraft-site", accept: "application/vnd.github+json" },
+      cf: { cacheTtl: 300, cacheEverything: true },
+    });
+    if (!res.ok) return new Response("null", { status: 502, headers });
+    const rel = await res.json();
+    const version = String(rel.tag_name || "").replace(/^v/, "");
+    if (!/^\d+\.\d+\.\d+$/.test(version)) return new Response("null", { status: 502, headers });
+    return new Response(JSON.stringify({ version, date: rel.published_at || "" }), { headers });
+  } catch {
+    return new Response("null", { status: 502, headers });
+  }
+}
 // Image relay for the app's "Import from another marketplace": marketplace image
 // servers often refuse direct downloads from the app (CORS). Only known image hosts.
 const IMG_HOSTS = [/(^|\.)etsystatic\.com$/, /^cdn\.shopify\.com$/, /(^|\.)media-amazon\.com$/, /(^|\.)ssl-images-amazon\.com$/,
@@ -358,6 +376,7 @@ async function route(request, env, ctx, url) {
       return (await idShown(env, url.pathname.slice(10, -4))) ? productImage(env, url.pathname.slice(10, -4)) : new Response("Not found", { status: 404 });
     if (/^\/shop\/[psc]\/./.test(url.pathname) && request.method === "GET") return seoPage(env, url);
     if (url.pathname === "/download") return download(request, env, ctx);
+    if (url.pathname === "/api/latest") return latest();
     if (url.pathname.startsWith("/api/member/") && request.method === "GET")
       return memberInfo(env, decodeURIComponent(url.pathname.slice(12)), id => storeExists(env, id));
     if (url.pathname === "/api/member" && request.method === "OPTIONS")

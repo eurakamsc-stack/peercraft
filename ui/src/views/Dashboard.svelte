@@ -6,6 +6,7 @@
   import { fill, t } from "../lib/i18n";
   import { b64 as b64h } from "../lib/api";
   import Cover from "./Cover.svelte";
+  import UpdateBanner from "./UpdateBanner.svelte";
   import { focusOf } from "../lib/more";
 
   type Go = "shop" | "editshop" | "fin-pay" | "sales" | "settings" | "import" | "msgs" | "stats" | "marketing" | "reports" | "visibility" | "set-options";
@@ -144,6 +145,7 @@
   <div class="empty">{$t("openShopFirst")} <div style="margin-top:14px"><button class="btn" onclick={() => go("editshop")}>{$t("openShop")}</button></div></div>
 {:else}
   {#if only !== "stats"}
+  <UpdateBanner />
   <section class="hello">
     <div class="logo">
       {#if store.value.logo?.startsWith("data:image/")}<img src={store.value.logo} alt="" />{:else}<span>{store.value.name.slice(0, 1).toUpperCase()}</span>{/if}
