@@ -92,6 +92,7 @@ agents). Run with `cargo test` after `npm run build:happ`.
 | `desktop/pc-carry.ts`, `ui/src/lib/carry.ts`, `ui/src/lib/backup.ts` | Carrying a shop over to a new big version; backups |
 | `desktop/pc-engine.ts` | Safe Holochain engine updates |
 | `desktop/pc-update.ts` | Notice when a new big version exists (Kangaroo will not offer it) |
+| `desktop/pc-farewell.ts`, `desktop/farewell-patch.mjs` | Removing the app (Windows uninstaller, Linux .deb) hides the shop on the website; never on an update |
 | `desktop/pc-ai.ts`, `mcp/server.mjs`, `ui/src/lib/ai-bridge.ts` | Optional: the seller's own AI app edits listings (no orders, money or deleting) |
 | `.github/workflows/desktop.yaml` | Builds installers; `APP_VERSION` lives here |
 
@@ -111,6 +112,7 @@ agents). Run with `cargo test` after `npm run build:happ`.
 | Shop look, stats, sale on listings | `lib/look.ts`, `lib/shopstats.ts`, `lib/itemsale.ts` |
 | Moving a shop to a new computer | `lib/movekey.ts` → `web/src/shopmove.js` |
 | One name, one shop | `lib/shopname.ts` |
+| Close my shop; shop hidden when the app is removed, back when reopened | `lib/away.ts`, `views/CloseShop.svelte` → `web/src/away.js` |
 | Blocking, free listings, gift cards | `lib/block.ts`, `lib/free.ts`, `lib/giftcards.ts` |
 
 ## Website: `web/`
@@ -123,12 +125,15 @@ agents). Run with `cargo test` after `npm run build:happ`.
 | `web/src/stripeconnect.js` | Card checkout on the shop's own Stripe account (money goes straight to the shop) |
 | `web/src/seo.js` | Real addresses and pages for search engines |
 | `web/src/guard.js`, `web/src/guardwords.js` | Safety check: what the site shows and what waits for a person |
+| `web/src/away.js` | Shops whose seller removed the app or closed the shop: hidden (not deleted), back when the app opens again. Test: `node web/tools/away-tests/away.mjs` |
 | `web/src/ask.js`, `web/deploy/postbox.py` | "Ask the seller": sealed envelopes carried to the shop |
 | `web/src/review.js`, `web/src/orderfile.js`, `web/src/orderlimit.js`, `web/src/orderref.js` | Website reviews, buyer files, per-visitor order limit, order reference |
 | `web/src/link.js`, `web/src/ai.js` | Filling a listing from the seller's own website, or from photos |
 | `web/src/mail.js`, `web/src/downloads.js`, `web/src/restock.js` | E-mails |
 | `web/src/shoplook.js`, `shopstats.js`, `visits.js`, `itemsale.js`, `giftcard.js`, `founders.js`, `feed.js`, `fx.js`, `ideas.js`, `members.js`, `overview.js` | Site-side shop extras and owner page data |
+| `web/src/contact.js` | "Contact us" form (`/contact/`): stores messages in D1 `contact`, e-mails them to `OWNER_EMAIL` with reply-to, owner list `/api/owner/contact` ("Bize yazanlar"). Test: `node web/tools/contact-tests/contact.mjs` |
 | `web/public/owner/` | The owner page |
+| `web/public/_headers` | Security headers for the static pages (no framing by other sites); Worker-made pages do not get them |
 | `web/tools/*.py` | Generators for static pages and lists (menu, FAQ, terms, categories, details). Edit the generator, not the output |
 | `web/deploy/` | The always-on node: Docker files, conductor config, gateway, `README.md` with setup steps |
 | `web/deploy/swap-coordinators/` | Replaces the coordinator zome on the node without a new network |

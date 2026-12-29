@@ -18,6 +18,7 @@ import { linkImage, linkPreflight, readLink, readShop } from "./link.js";
 import { attrsPreflight, saveAttrs, getAttrs, attrsIndex } from "./attrs.js";
 import { itemSalePreflight, itemSales, saveItemSale } from "./itemsale.js";
 import { getOrderFile, keepOrderFiles, saveOrderFile } from "./orderfile.js";
+import { awayBack, awayKey, awaySet, awayState } from "./away.js";
 import { movePreflight, movedMap, ownerMoves, shopCarried, shopCarry, shopKey, shopMove, shopMoved } from "./shopmove.js";
 import { fx } from "./fx.js";
 import { aiListing, aiPreflight, aiStatus } from "./ai.js";
@@ -31,6 +32,8 @@ import { noteShopView, shopStats, statsPreflight } from "./shopstats.js";
 import { productFeed } from "./feed.js";
 import { founderConfirm, founderDeadlines, founderJoin, founderSeats, ownerFounders } from "./founders.js";
 import { ownerIdeas, sendIdea } from "./ideas.js";
+import { ownerContact, sendContact } from "./contact.js";
+import { leadsCron, ownerLeads, threadsCallback } from "./leads.js";
 import { checkout, connectBegin, connectCallback, connectPreflight, connectStatus, connectStop, connectWebhook, paidOrders, paidStatus, refund } from "./stripeconnect.js";
 import { seoPage, productImage, sitemap } from "./seo.js";
 import { anonWrote, visitorGate, VISITOR_POSTS } from "./budget.js";
@@ -342,6 +345,8 @@ export default {
     ctx.waitUntil(forgetOrderCounts(env).catch(() => {}));
     // Gift card parts held for Stripe pages that were never paid go back on the cards.
     ctx.waitUntil(releaseHeld(env, env.STRIPE_CONNECT_KEY).catch(() => {}));
+    // Twice a day: Threads search for makers looking for a place to sell (owner panel, leads.js).
+    if (event.cron === "23 * * * *") ctx.waitUntil(leadsCron(env).catch(() => {}));
     if (event.cron !== "17 3 * * *") return;
     ctx.waitUntil(founderDeadlines(env).catch(() => {}));
     const v = await env.MEMBERS.get("members");
@@ -426,6 +431,11 @@ async function route(request, env, ctx, url) {
       const [store, img, id] = url.pathname.slice(15).split("/");
       return img === "img" ? getLookImage(env, store, id || "") : getLook(env, store);
     }
+    // A seller removed the app (its uninstaller) or closed the shop: hidden, not deleted (away.js).
+    if (url.pathname === "/api/shop/away/key" && request.method === "POST") return awayKey(env, request, (st, sec) => owns(env, st, sec, id => storeExists(env, id)));
+    if (url.pathname === "/api/shop/away" && request.method === "POST") return awaySet(env, request, (st, sec) => owns(env, st, sec, id => storeExists(env, id)), ctx);
+    if (url.pathname === "/api/shop/away/state" && request.method === "POST") return awayState(env, request, (st, sec) => owns(env, st, sec, id => storeExists(env, id)));
+    if (url.pathname === "/api/shop/back" && request.method === "POST") return awayBack(env, request, (st, sec) => owns(env, st, sec, id => storeExists(env, id)));
     if (url.pathname === "/api/shop/key" && request.method === "POST") return shopKey(env, request, id => storeExists(env, id));
     if (url.pathname === "/api/shop/move" && request.method === "POST") return shopMove(env, request, id => storeExists(env, id));
     if (url.pathname === "/api/orderfile" && request.method === "POST") return saveOrderFile(env, request, id => shownCall(env, "web_get_product", id));
@@ -449,6 +459,10 @@ async function route(request, env, ctx, url) {
     if (url.pathname === "/api/founders/confirm" && request.method === "GET") return founderConfirm(env, url);
     if (url.pathname === "/api/ideas" && request.method === "POST") return sendIdea(env, request);
     if (url.pathname === "/api/owner/ideas") return ownerIdeas(env, request, r => checkOwner(env, r));
+    if (url.pathname === "/api/contact" && request.method === "POST") return sendContact(env, request);
+    if (url.pathname === "/api/owner/contact") return ownerContact(env, request, r => checkOwner(env, r));
+    if (url.pathname === "/api/owner/leads") return ownerLeads(env, request, r => checkOwner(env, r));
+    if (url.pathname === "/api/threads/callback") return threadsCallback(env, request);
     if (url.pathname.startsWith("/api/ai/") && request.method === "OPTIONS") return aiPreflight();
     if (url.pathname.startsWith("/api/ask") && request.method === "OPTIONS") return askPreflight();
     if (url.pathname === "/api/review" && request.method === "OPTIONS") return reviewPreflight();

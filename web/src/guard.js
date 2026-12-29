@@ -27,6 +27,7 @@
 import { TOPICS, wordCheck } from "./guardwords.js";
 import { checkOwner } from "./members.js";
 import { send } from "./mail.js";
+import { isAway, loadAway } from "./away.js";
 
 const KEY = "guard";
 const MODEL = "@cf/meta/llama-4-scout-17b-16e-instruct";
@@ -80,7 +81,8 @@ export function replay(g, ops) {
     const cur = bag[o.id];
     const hide = rec.s === "block" || (rec.child && rec.s === "wait");
     const same = !cur || (cur.fp2 || cur.fp || "") === (rec.fp2 || rec.fp || "");
-    const newer = !cur || (cur.at || 0) <= (rec.at || 0) || cur.by === "owner" || cur.by === "report";
+    // Newer than what is kept: a later check of the same words (it sets "at") is not undone.
+    const newer = !cur || (cur.at || 0) <= (rec.at || 0);
     if (hide && cur && cur.s === "block" && rec.s !== "block") continue;
     if (hide || (same && newer) || !cur) bag[o.id] = rec;
   }
@@ -95,6 +97,9 @@ async function ops(env, since) {
 }
 export async function loadGuard(env, fresh = false) {
   if (!env.MEMBERS) return { items: {}, shops: {}, reports: [] };
+  // Shops whose seller removed the app or closed the shop (away.js): read with the guard, so the
+  // checks below can ask isAway() without waiting.
+  await loadAway(env).catch(() => {});
   if (!fresh && memo && Date.now() - memoAt < 15_000) return memo;
   let v = await env.MEMBERS.get(KEY, { type: "json" }).catch(() => null);
   if (fresh) {
@@ -152,10 +157,13 @@ async function sha(s) {
 /** true when the site may show this shop. */
 export function shopShown(env, g, st) {
   if (!st || !st.id) return true;
+  if (isAway(st.id)) return false;
   const r = g.shops[st.id];
   if (r && r.s === "block") return false;
   if (guardMode(env) === 0) return true;
   if (!r || r.s === "wait") return false;
+  // A new shop whose logo and banner are not checked yet (the owner has not said yes either).
+  if (r.s === "check" && !r.okd) return false;
   if (guardMode(env) >= 2 && !r.okd) return false;
   if (st.name !== undefined && r.fv === 2 && r.fp !== shopFp(st) && !shopWordsOk(st)) return false;
   return true;
@@ -245,9 +253,11 @@ export async function guardBody(env, fn, payload, body) {
 /** For calls about one listing or shop (by id): false when hidden. Unknown ids are left to the node. */
 export async function idShown(env, id) {
   const g = await loadGuard(env);
+  if (isAway(id)) return false;
   const it = g.items[id];
   if (it) {
     if (it.s === "block") return false;
+    if (it.store && isAway(it.store)) return false;
     if (it.store && g.shops[it.store]?.s === "block") return false;
     if (guardMode(env) > 0 && it.s !== "ok") return false;
     if (it.store && guardMode(env) > 0 && !shopShown(env, g, { id: it.store })) return false;
@@ -312,7 +322,11 @@ export function pieces(told) {
   for (let i = 0; i < t.length; i += PIECE - 200) all.push(t.slice(i, i + PIECE));
   return all.length <= PIECES ? all : [...all.slice(0, PIECES - 1), t.slice(-PIECE)];
 }
-async function inspect(env, text, photos, oldPh, budget, textNew, facts = "") {
+// A photo the AI could not read on 3 runs while it answered other checks: it is no longer sent and
+// the listing waits for the owner, who sees the photo (a photo can't keep a listing "in check").
+const STUCK = 3;
+const HELD_MS = 3_600_000;
+async function inspect(env, text, photos, oldPh, budget, textNew, facts = "", fails = {}) {
   const hits = wordCheck(text);
   const words = new Set(hits.map(h => h.topic));
   const parts = pieces(facts ? `${facts}\n${text}` : text);
@@ -323,17 +337,39 @@ async function inspect(env, text, photos, oldPh, budget, textNew, facts = "") {
   const out = (extra) => ({ why: [...new Set([...words, ...aiWhy])], aiWhy: [...aiWhy].filter(t => !words.has(t)),
     childSoft: words.has("child") && soft && !aiWhy.has("child"), ...extra });
   if (!aiOn(env)) return out({ ai: "skip", ph: oldPh || [], all: false });
+  // AI down this run: the word list still counts, and the rules for "AI not answering" apply.
+  if (budget.down) return out({ ai: "fail", ph: oldPh || [], all: false, failed: [], stuck: [] });
   let ai = "ok", textDone = !textNew;
-  const ph = [];
+  const ph = [], failed = [], stuck = [];
+  // One AI call. A text check failing with no answer yet this run means the AI is down (or today's
+  // free allowance is used up): the run stops asking, so an outage can't use up the checks.
+  const ask = async (t, img) => {
+    budget.n--;
+    const r = await aiLook(env, t, img);
+    if (r) budget.ok = (budget.ok || 0) + 1;
+    else if (!budget.ok && !img) { budget.n = 0; budget.down = true; }
+    return r;
+  };
   for (const get of photos) {
     const img = await get().catch(() => "");
     if (!img || !/^data:image\//.test(img)) continue;
     const h = await sha(img);
     if ((oldPh || []).includes(h)) { ph.push(h); continue; }
-    if (budget.n <= 0) return out({ incomplete: true, ai, ph: [...new Set([...(oldPh || []), ...ph])] });
-    budget.n--;
-    const r = await aiLook(env, textDone ? "" : parts[0], img);
-    if (!r) { ai = "fail"; continue; }
+    if ((fails[h] || 0) >= STUCK) { stuck.push(h); continue; }
+    if (budget.down) return out({ ai: "fail", ph: [...new Set([...(oldPh || []), ...ph])], all: false, failed, stuck });
+    if (budget.n <= 0) return out({ incomplete: true, ai, ph: [...new Set([...(oldPh || []), ...ph])], failed, stuck });
+    const r = await ask(textDone ? "" : parts[0], img);
+    if (!r) {
+      ai = "fail";
+      // Down, or only this photo? A text-only check (needed anyway) tells: if it answers, the
+      // photo is counted as unreadable.
+      if (!budget.ok && budget.n > 0) {
+        const t = await ask(textDone ? parts[0] || "" : parts[0], "");
+        if (t) { t.bad.forEach(x => aiWhy.add(x)); if (!textDone) { textDone = true; parts.shift(); } }
+      }
+      if (budget.ok) failed.push(h);
+      continue;
+    }
     ph.push(h);
     if (!textDone) { textDone = true; parts.shift(); }
     r.bad.forEach(t => aiWhy.add(t));
@@ -341,13 +377,14 @@ async function inspect(env, text, photos, oldPh, budget, textNew, facts = "") {
   if (textNew) {
     if (!textDone && !parts.length) parts.push("");
     for (const part of parts) {
-      if (budget.n <= 0) return out({ incomplete: true, ai, ph });
-      budget.n--;
-      const r = await aiLook(env, part, "");
+      if (budget.down) return out({ ai: "fail", ph, all: false, failed, stuck });
+      if (budget.n <= 0) return out({ incomplete: true, ai, ph, failed, stuck });
+      const r = await ask(part, "");
       if (!r) ai = "fail"; else r.bad.forEach(t => aiWhy.add(t));
     }
   }
-  return out({ ai, ph, all: ai === "ok" });
+  if (stuck.length) ai = "fail";
+  return out({ ai, ph, all: ai === "ok", failed, stuck });
 }
 
 const order = Object.keys(TOPICS);
@@ -358,6 +395,13 @@ const SEVERE = new Set(["child", "sexual", "weapons", "drugs"]);
 // A check that changed nothing is not saved (the free plan has 1,000 KV writes a day).
 const sameRec = (a, b) => !!b && JSON.stringify({ ...a, at: 0 }) === JSON.stringify({ ...b, at: 0 });
 
+// How often each not-yet-read photo failed while the AI was answering (kept with the record).
+function failCount(rec, res) {
+  const pf = { ...((rec && rec.pf) || {}) };
+  for (const h of res.failed || []) pf[h] = (pf[h] || 0) + 1;
+  for (const h of Object.keys(pf)) if ((res.ph || []).includes(h)) delete pf[h];
+  return pf;
+}
 /** Cron: checks what is new or changed in the kept product list. `node(fn, payload)` calls the node. */
 export async function guardScan(env, node) {
   if (!env.MEMBERS || setMode(env) === 0) return;
@@ -386,18 +430,29 @@ export async function guardScan(env, node) {
   const decide = (rec, res, kind, extra) => {
     // Out of checks for this run: keep the photos seen so far and go on in 5 minutes. A new
     // listing stays hidden meanwhile ("check"); something found already counts now.
-    if (res.incomplete && !res.why.length) {
-      if (!rec) return { s: "check", by: "auto", ph: res.ph, todo: true, at: now, ...extra.fields, fp: "", fp2: "" };
-      return { ...rec, ph: res.ph, todo: true };
+    // With the AI not answering, the 6 hours below count here too: a listing never stays "in check".
+    const since0 = (rec && rec.failAt) || extra.failAt || now;
+    if (res.incomplete && !res.why.length && !(res.ai === "fail" && now - since0 >= 6 * 3_600_000)) {
+      const failAt = res.ai === "fail" ? since0 : (rec && rec.failAt) || extra.failAt || 0;
+      if (!rec) return { s: "check", by: "auto", ph: res.ph, todo: true, at: now, ...extra.fields, failAt, fp: "", fp2: "" };
+      return { ...rec, ph: res.ph, todo: true, failAt, pf: extra.fields.pf, at: now };
     }
+    const stuck = (res.stuck || []).length > 0;
     // A visitor's child-abuse report waits for the owner, whatever the seller changes meanwhile.
     if (rec && rec.s === "wait" && rec.child && rec.by === "report") return rec;
     // The AI did not answer: what was already up stays up and is tried again later.
-    if (res.ai === "fail" && rec && rec.s === "ok" && (rec.by === "legacy" || rec.by === "owner" || extra.recheck) && !wordCheck(extra.text).length) return { ...rec, todo: true };
+    // (Changed words are not "already up": they wait like a new listing, below.)
+    if (res.ai === "fail" && !stuck && rec && rec.s === "ok" && (rec.by === "legacy" || rec.by === "owner" || extra.recheck) && (extra.sameText || !rec.fp) && !wordCheck(extra.text).length) {
+      // Approved by the owner while it was still held (no fingerprint yet): the listing as the
+      // owner saw it (same edit time) is what was approved.
+      const seen = rec.by === "owner" && !rec.fp && extra.fields.u !== undefined && extra.fields.u === rec.u
+        ? { fp: extra.fields.fp, fp2: extra.fields.fp2 } : {};
+      return { ...rec, ...seen, todo: true, pf: extra.fields.pf, at: now };
+    }
     // New or changed and the AI is not answering (down, or today's free allowance used up), with
     // nothing found by the word list: stays off the site and is tried again every run; only after
     // 6 hours of this does it go on the owner's list.
-    if (res.ai === "fail" && !res.why.length && (!rec || rec.s !== "wait")) {
+    if (res.ai === "fail" && !stuck && !res.why.length && (!rec || rec.s !== "wait")) {
       const since = (rec && rec.failAt) || extra.failAt || now;
       if (now - since < 6 * 3_600_000) return { ...(rec || {}), s: "check", by: "auto", failAt: since, ph: res.ph, todo: true, at: now, ...extra.fields, fp: "", fp2: "" };
     }
@@ -414,7 +469,7 @@ export async function guardScan(env, node) {
     if (wasOwnerOk && extra.sameText && !why.some(t => !(rec.why || []).includes(t)) && res.ai !== "fail") s = "ok";
     if (rec && rec.s === "block") s = "block";
     const next = { ...(rec || {}), ...extra.fields, failAt: 0, s, why, look, aiOnly: why.length > 0 && why.every(t => (res.aiWhy || []).includes(t)), ai: res.ai, ph: res.ph, pall: !!res.all, at: now, todo: !res.all,
-      by: s === "ok" && wasOwnerOk ? "owner" : "auto", child: why.includes("child") && !look, childSoft: !!res.childSoft && why.includes("child") };
+      by: s === "ok" && wasOwnerOk ? "owner" : "auto", child: why.includes("child") && !look, childSoft: !!res.childSoft && why.includes("child"), stuck: res.stuck || [] };
     if (s === "wait" && (!rec || rec.s !== "wait")) { next.mailed = false; fresh.push({ kind, id: extra.id, rec: next }); }
     return next;
   };
@@ -425,16 +480,16 @@ export async function guardScan(env, node) {
   const due = new Set(bannerShops.slice(cur, cur + 5).concat(bannerShops.slice(0, Math.max(0, cur + 5 - bannerShops.length))));
   if (bannerShops.length) g.bcur = (cur + 5) % bannerShops.length;
   for (const [id, st] of shops) {
-    if (budget.n <= 0 && aiOn(env)) break;
+    if (budget.n <= 0 && aiOn(env) && !budget.down) break;
     const rec = g.shops[id], fp = shopFp(st), lf = fnv(st.logo || "");
     if (rec && rec.s === "block") continue;
     if (rec && !rec.todo && rec.fp === fp && rec.fv === 2 && rec.pall && rec.lf === lf && !due.has(id)) continue;
     const photos = [async () => st.logo || "", async () => (st.has_banner ? String((await node("web_store_banner", id)) || "") : "")];
     const textNew = !rec || rec.by === "legacy" || rec.fp !== fp || rec.fv !== 2 || rec.ai === "fail" || !rec.pall;
-    const res = await inspect(env, shopText(st), photos, rec?.ph, budget, textNew);
+    const res = await inspect(env, shopText(st), photos, rec?.ph, budget, textNew, "", rec?.pf || {});
     // Shops checked before this version have an older fingerprint: their first new check is a recheck.
     const next = decide(rec, res, "shop", { id, text: shopText(st), sameText: rec?.fp === fp, recheck: !!rec && (rec.fv === 2 ? rec.fp === fp : true),
-      fields: { fp, fv: 2, lf, name: st.name, okd: rec?.okd || false } });
+      fields: { fp, fv: 2, lf, name: st.name, okd: rec?.okd || false, pf: failCount(rec, res) } });
     if (next && next !== rec && !sameRec(next, rec)) { g.shops[id] = next; changed = true; }
   }
   // Not all photos checked yet and the listing was edited since: off the site until it is checked.
@@ -453,18 +508,19 @@ export async function guardScan(env, node) {
   };
   const queue = list.map(p => [need(p), p]).filter(([n]) => n > 0).sort((a, b) => b[0] - a[0]);
   for (const [, p] of queue) {
-    if (budget.n <= 0 && aiOn(env)) break;
+    if (budget.n <= 0 && aiOn(env) && !budget.down) break;
     const rec = g.items[p.id], fp = itemFp(p), fp2 = itemFp2(p);
     const same = rec && rec.s !== "check" ? sameItem(rec, p) : false;
     const n = Math.min(Number(p.photos || 0), MAX_PHOTOS);
     const photos = Array.from({ length: n }, (_, i) => async () => String((await node("web_product_photo", { id: p.id, n: i })) || ""));
     const textNew = !rec || !same || !rec.fp2 || rec.by === "legacy" || rec.ai === "fail" || rec.s === "check";
     const res = await inspect(env, itemText(p), photos, rec?.ph, budget, textNew,
-      [p.price_fiat ? `Price: ${p.price_fiat} ${(p.store && p.store.currency) || "USD"}` : "", p.category ? `Category: ${p.category}` : ""].filter(Boolean).join("\n"));
-    const next = decide(rec && rec.s !== "check" ? rec : null, res, "item", { id: p.id, failAt: rec && rec.failAt, text: itemText(p), sameText: same,
+      [p.price_fiat ? `Price: ${p.price_fiat} ${(p.store && p.store.currency) || "USD"}` : "", p.category ? `Category: ${p.category}` : ""].filter(Boolean).join("\n"), rec?.pf || {});
+    // Held "in check" since before failAt was kept: its hours count from when it was held.
+    const next = decide(rec && rec.s !== "check" ? rec : null, res, "item", { id: p.id, failAt: rec && (rec.failAt || (rec.s === "check" ? rec.at : 0)), text: itemText(p), sameText: same,
       // Nothing edited since the record was made: only the check is new (old photos, all the text).
       recheck: same && rec.u === p.updated_at,
-      fields: { fp, fp2, u: p.updated_at, title: p.title, store: p.store.id, sname: p.store.name } });
+      fields: { fp, fp2, u: p.updated_at, title: p.title, store: p.store.id, sname: p.store.name, pf: failCount(rec, res) } });
     if (rec && rec.s === "check" && res.incomplete && !res.why.length) next.ph = res.ph;
     if (next && next !== rec && !sameRec(next, rec)) { g.items[p.id] = next; changed = true; }
   }
@@ -581,7 +637,9 @@ export async function guardHidden(env, ctx) {
   const g = await loadGuard(env);
   // Short hashes, not the ids themselves (hidHash in ui/src/lib/safety.ts is the same function).
   const pick = bag => Object.entries(bag).filter(([, r]) => r.s === "block" || r.s === "wait").map(([id]) => hidHash(id)).sort();
-  const out = json({ v: 2, at: Date.now(), items: pick(g.items), shops: pick(g.shops) }, 200,
+  // Shops whose seller removed the app or closed the shop (away.js) are hidden in apps too.
+  const shops = [...new Set([...pick(g.shops), ...Object.keys(await loadAway(env).catch(() => ({}))).map(id => hidHash(id))])].sort();
+  const out = json({ v: 2, at: Date.now(), items: pick(g.items), shops }, 200,
     { "access-control-allow-origin": "*", "cache-control": "public, max-age=300" });
   const put = cache.put(key, out.clone()).catch(() => {});
   if (ctx) ctx.waitUntil(put);
@@ -590,6 +648,26 @@ export async function guardHidden(env, ctx) {
 
 // ---- owner panel --------------------------------------------------------------------------------
 /** GET /api/owner/guard, POST {kind, id, action: "ok"|"block"|"wait"} or {report, done: true}. */
+// The owner's yes for a shop also puts its listings online that were only held because the check
+// had not finished (AI not answering): nothing was found in them. A listing whose words the list
+// flags, or that the check found something in, stays on the owner's list; new edits are checked.
+async function releaseHeld(env, g, store, node) {
+  const now = Date.now();
+  for (const [id, r] of Object.entries(g.items)) {
+    if (r.store !== store || r.child) continue;
+    const held = r.s === "check" || (r.s === "wait" && !(r.why || []).length && r.by !== "report");
+    if (!held) continue;
+    const p = await node("web_get_product", id).catch(() => null);
+    if (!p || typeof p !== "object" || p.id !== id) continue;
+    const hits = wordCheck(itemText(p)).map(h => h.topic);
+    const next = hits.length
+      ? { ...r, s: "wait", by: "auto", why: sortWhy(hits), at: now, todo: false, child: hits.includes("child") }
+      : { ...r, s: "ok", by: "owner", at: now, todo: true, look: false, fp: itemFp(p), fp2: itemFp2(p), u: p.updated_at,
+        ph: [...new Set([...(r.ph || []), ...(r.stuck || [])])], stuck: [], pf: {} };
+    g.items[id] = next;
+    await journal(env, "items", id, next);
+  }
+}
 export async function ownerGuard(env, request, node) {
   const bad = await checkOwner(env, request);
   if (bad) return bad;
@@ -604,19 +682,33 @@ export async function ownerGuard(env, request, node) {
       const r = bag[b.id];
       if (!r || !["ok", "block", "wait"].includes(b.action)) return json({ error: "unknown" }, 404);
       Object.assign(r, { s: b.action, by: "owner", at: Date.now(), todo: false, look: false });
-      if (b.action === "ok") { r.child = false; if (b.kind === "shop") r.okd = true; }
+      if (b.action === "ok") {
+        r.child = false; if (b.kind === "shop") r.okd = true;
+        // Photos the AI could not read were looked at by the owner: not sent again.
+        if ((r.stuck || []).length) { r.ph = [...new Set([...(r.ph || []), ...r.stuck])]; r.stuck = []; r.pf = {}; }
+        // Approved while still held (no fingerprint yet): the listing as it is now is what the
+        // owner approved, so it shows at once instead of after the next check run.
+        if (b.kind !== "shop" && !r.fp) {
+          const p = await node("web_get_product", b.id).catch(() => null);
+          if (p && typeof p === "object" && p.id === b.id) Object.assign(r, { fp: itemFp(p), fp2: itemFp2(p), u: p.updated_at, title: p.title || r.title });
+        }
+      }
       await journal(env, b.kind === "shop" ? "shops" : "items", b.id, r);
       if (b.kind === "shop") await nodeHide(env, b.id, b.action === "block").catch(() => {});
+      if (b.kind === "shop" && b.action === "ok") await releaseHeld(env, g, b.id, node);
     }
     await saveGuard(env, g);
   }
   const rows = (bag, kind) => Object.entries(bag).map(([id, r]) => ({ kind, id, s: r.s, by: r.by, why: (r.why || []).map(t => TOPICS[t] || t),
-    child: !!r.child, look: !!r.look && r.s === "ok", aiOnly: !!r.aiOnly, ai: r.ai || "", at: r.at, title: kind === "shop" ? r.name : r.title, shop: r.sname || g.shops[r.store]?.name || "", store: r.store || "", okd: !!r.okd }));
+    child: !!r.child, look: !!r.look && r.s === "ok", aiOnly: !!r.aiOnly, ai: r.s === "check" ? "fail" : r.ai || "", held: r.s === "check" ? r.failAt || r.at || 0 : 0, at: r.at, title: kind === "shop" ? r.name : r.title, shop: r.sname || g.shops[r.store]?.name || "", store: r.store || "", okd: !!r.okd }));
   const all = [...rows(g.shops, "shop"), ...rows(g.items, "item")];
   return json({
     mode: setMode(env), ai: aiOn(env), started: g.started || 0,
     // "look": still shown, but the AI noticed something on a re-check of an old listing.
-    waiting: all.filter(r => r.s === "wait" || r.look || (guardMode(env) >= 2 && r.kind === "shop" && !r.okd && r.s !== "block")),
+    // A new listing the check could not finish within an hour (the AI not answering) is shown to
+    // the owner too, who can look at it and decide instead of waiting the 6 hours.
+    waiting: all.filter(r => r.s === "wait" || r.look || (guardMode(env) >= 2 && r.kind === "shop" && !r.okd && r.s !== "block")
+      || (r.s === "check" && r.held && Date.now() - r.held > HELD_MS)),
     blocked: all.filter(r => r.s === "block"),
     checked: all.filter(r => r.s === "ok").length,
     reports: g.reports.map(({ who, ...r }) => ({ ...r, reason: TOPICS[r.reason] || r.reason, child: r.reason === "child",

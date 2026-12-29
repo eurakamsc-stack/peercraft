@@ -5,7 +5,7 @@ globalThis.caches = { default: { match: async () => null, put: async () => {} } 
 const G = await import("../../src/guard.js");
 const list = JSON.parse(fs.readFileSync(new URL("./list.json", import.meta.url)));
 const kv = new Map(); let kvDown = false, aiDown = false, aiTexts = [];
-const env = { GUARD_MODE: "2", GUARD_AI: "1", OWNER_KEY: "k", GUARD_AI_PER_RUN: "50", VISITS: fakeD1(), MEMBERS: {
+const env = { GUARD_MODE: "1", GUARD_AI: "1", OWNER_KEY: "k", GUARD_AI_PER_RUN: "50", VISITS: fakeD1(), MEMBERS: {
   get: async (k, o) => { const v = kv.get(k); return v == null ? null : o?.type === "json" ? JSON.parse(v) : v; },
   put: async (k, v) => { if (kvDown) throw new Error("KV limit"); kv.set(k, v); } },
   AI: { run: async (m, inp) => { if (aiDown) throw new Error("down"); const t = JSON.stringify(inp); aiTexts.push(t); return { response: t.includes("SECRETTAIL") ? '{"bad":["drugs"]}' : '{"bad":[]}' }; } } };
@@ -128,3 +128,100 @@ ok(!g.items[junk], "report for an unknown id makes no record");
 // 9. hidden list: hashes, not ids
 const hid = await (await G.guardHidden(env)).json();
 ok(hid.v === 2 && hid.items.length > 0 && hid.items.every(x => /^[0-9a-z]{1,12}$/.test(x)) && hid.items.includes(G.hidHash(c.id)), "hidden list gives short hashes, not ids");
+// 10. a photo the AI can't read (the AI answers other checks): after 3 runs the listing waits for
+//     the owner instead of staying "in check"; once the owner says yes it is not sent again.
+const badImg = "BADPHOTO";
+const aiRun = env.AI.run;
+let calls = 0;
+env.AI.run = async (m, inp) => { calls++; if (JSON.stringify(inp).includes(badImg)) throw new Error("cannot read"); return aiRun(m, inp); };
+const nodeBad = async (fn, x) => fn === "web_product_photo" && x.id === "uhCkk" + "P".repeat(48) ? "data:image/png;base64," + badImg : node(fn, x);
+const bp = { ...list[6], id: "uhCkk" + "P".repeat(48), title: "Surreal art print set", description: "wall decor", photos: 1, updated_at: 21 };
+put([...list, bp]);
+for (let i = 0; i < 2; i++) await G.guardScan(env, nodeBad);
+g = JSON.parse(kv.get("guard"));
+ok(g.items[bp.id].s === "check", "unreadable photo, runs 1-2: still being checked (" + g.items[bp.id].s + ")");
+await G.guardScan(env, nodeBad); await G.guardScan(env, nodeBad);
+g = JSON.parse(kv.get("guard"));
+ok(g.items[bp.id].s === "wait" && (g.items[bp.id].stuck || []).length === 1, "after 3 failed reads it waits for the owner (" + g.items[bp.id].s + ")");
+const waitingNow = (await (await G.ownerGuard(env, own(null), node)).json()).waiting.map(r => r.id);
+ok(waitingNow.includes(bp.id), "and it is on the owner's list");
+await G.ownerGuard(env, own({ kind: "item", id: bp.id, action: "ok" }), node);
+await new Promise(r => setTimeout(r, 5));
+calls = 0;
+await G.guardScan(env, nodeBad); await G.guardScan(env, nodeBad);
+g = JSON.parse(kv.get("guard"));
+ok(g.items[bp.id].s === "ok" && calls <= 1 && g.items[bp.id].pall, "owner said yes: the photo is not sent again (one text re-check) (" + g.items[bp.id].s + ", " + calls + " calls)");
+await G.ownerGuard(env, own({ kind: "shop", id: bp.store.id, action: "ok" }), node);   // (an earlier case held this shop)
+await G.loadGuard(env, true);
+ok((await G.guardList(env, [...list, bp])).some(p => p.id === bp.id), "the approved listing is on the site: " + JSON.stringify(g.shops[bp.store.id] && g.shops[bp.store.id].s));
+env.AI.run = aiRun;
+// 11. AI down: one run makes at most 2 calls, and a listing with photos still reaches the owner after 6 h
+aiDown = true; calls = 0;
+const counting = env.AI.run; env.AI.run = async (m, inp) => { calls++; return counting(m, inp); };
+const dn = { ...list[7], id: "uhCkk" + "D".repeat(48), title: "Ceramic bowl", photos: 3, updated_at: 31 };
+put([...list, bp, dn]);
+await G.guardScan(env, node);
+g = JSON.parse(kv.get("guard"));
+ok(calls <= 2 && g.items[dn.id].s === "check" && g.items[dn.id].failAt > 0, "AI down: the run stops after " + calls + " calls; the new listing is held with its time");
+g.items[dn.id].failAt = Date.now() - 7 * 3_600_000; kv.set("guard", JSON.stringify(g)); await G.loadGuard(env, true);
+await G.guardScan(env, node);
+g = JSON.parse(kv.get("guard"));
+ok(g.items[dn.id].s === "wait", "a listing with photos goes to the owner after 6 h too (" + g.items[dn.id].s + ")");
+env.AI.run = counting; aiDown = false;
+// 12. a new listing held "in check" for over an hour is on the owner's list, and the owner's yes shows it
+aiDown = true;
+const hd = { ...list[8], id: "uhCkk" + "H".repeat(48), title: "Linen napkins", photos: 1, updated_at: 41 };
+put([...list, bp, dn, hd]);
+await G.guardScan(env, node);
+g = JSON.parse(kv.get("guard"));
+let w = (await (await G.ownerGuard(env, own(null), node)).json()).waiting.map(r => r.id);
+ok(g.items[hd.id].s === "check" && !w.includes(hd.id), "held for minutes: not on the owner's list yet");
+g.items[hd.id].failAt = Date.now() - 2 * 3_600_000; kv.set("guard", JSON.stringify(g)); await G.loadGuard(env, true);
+w = (await (await G.ownerGuard(env, own(null), node)).json()).waiting.map(r => r.id);
+ok(w.includes(hd.id), "held over an hour: on the owner's list");
+const byHd = async (fn, x) => fn === "web_get_product" ? (x === hd.id ? hd : null) : node(fn, x);
+await G.ownerGuard(env, own({ kind: "shop", id: hd.store.id, action: "ok" }), async () => null);
+await G.ownerGuard(env, own({ kind: "item", id: hd.id, action: "ok" }), byHd);
+await G.loadGuard(env, true);
+ok((await G.guardList(env, [...list, bp, dn, hd])).some(p => p.id === hd.id), "owner's yes on a held listing shows it at once (no check run needed)");
+await new Promise(r => setTimeout(r, 5));
+await G.guardScan(env, node); await G.loadGuard(env, true);
+g = JSON.parse(kv.get("guard"));
+ok((await G.guardList(env, [...list, bp, dn, hd])).some(p => p.id === hd.id), "owner said yes: on the site, also while the AI is down " + JSON.stringify([g.items[hd.id], g.shops[hd.store.id]]).slice(0, 600));
+aiDown = false;
+// 13. the owner's yes for a shop puts its held listings online; one with flagged words stays waiting
+aiDown = true;
+const sh13 = list[9].store;
+const h1 = { ...list[9], id: "uhCkk" + "R".repeat(48), title: "Wooden spoon set", description: "olive wood", photos: 1, updated_at: 51 };
+const h2 = { ...list[9], id: "uhCkk" + "T".repeat(48), title: "Glock pistol for sale", description: "9mm", photos: 0, updated_at: 52 };
+const L13 = [...list, bp, dn, hd, h1, h2];
+put(L13);
+await G.guardScan(env, node);
+g = JSON.parse(kv.get("guard"));
+ok(g.items[h1.id].s === "check" && g.items[h2.id].s === "wait", "held: the spoon is in check, the pistol waits (" + g.items[h1.id].s + ", " + g.items[h2.id].s + ")");
+const byId = async (fn, x) => fn === "web_get_product" ? L13.find(p => p.id === x) || null : node(fn, x);
+await G.ownerGuard(env, own({ kind: "shop", id: sh13.id, action: "ok" }), byId);
+await G.loadGuard(env, true);
+let on = (await G.guardList(env, L13)).map(p => p.id);
+ok(on.includes(h1.id) && !on.includes(h2.id), "shop yes: the held spoon is on the site at once, the pistol is not");
+await new Promise(r => setTimeout(r, 5));
+await G.guardScan(env, node); await G.loadGuard(env, true);
+on = (await G.guardList(env, L13)).map(p => p.id);
+ok(on.includes(h1.id) && !on.includes(h2.id), "and stays so after the next check run");
+const edited = L13.map(p => p.id === h1.id ? { ...p, title: p.title + " and more", updated_at: 60 } : p);
+put(edited);
+await G.guardScan(env, node); await G.loadGuard(env, true);
+ok(!(await G.guardList(env, edited)).some(p => p.id === h1.id), "a later edit goes through the check again");
+aiDown = false;
+aiDown = true;
+g = JSON.parse(kv.get("guard"));
+ok(g.items[h1.id].s === "check" && g.items[h1.id].failAt > 0, "the edited listing is held with its time, so it reaches the owner too (" + g.items[h1.id].s + ")");
+aiDown = false;
+// 14. a brand-new shop with a clean listing goes up by itself (no owner step), mode 1
+if (env.GUARD_MODE === "1") {
+  const ns = { id: "uhCkk" + "Z".repeat(47) + "s", name: "Fresh Pottery" };
+  const np = { ...list[10], id: "uhCkk" + "W".repeat(48), title: "Hand thrown mug", description: "stoneware", photos: 2, updated_at: 71, store: ns };
+  put([...list, np]);
+  await G.guardScan(env, node); await G.guardScan(env, node); await G.loadGuard(env, true);
+  ok((await G.guardList(env, [...list, np])).some(p => p.id === np.id), "new shop, clean listing: on the site by itself");
+}
