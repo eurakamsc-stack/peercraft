@@ -110,6 +110,15 @@ async function mainWindow(b, ms) {
     await sleep(2000);
     await p.getByRole('button', { name: '+ Add a listing' }).first().click();
     await sleep(2000);
+    // From 0.9.9 a new listing opens the listing wizard: its first screen, then the full form with what was picked.
+    const lw = p.getByRole('heading', { name: 'What are you selling?' }).first();
+    if (await p.getByRole('button', { name: 'Show the full form' }).isVisible().catch(() => false)) {
+      await p.screenshot({ path: `shots/${phase}-1d-listing-wizard.png` });
+      await lw.waitFor({ timeout: 30_000 });
+      await p.getByRole('button', { name: 'Show the full form' }).click();
+      await sleep(1000);
+      log('listing wizard opened, full form shown');
+    }
     await p.getByLabel('Title', { exact: true }).fill(ITEM);
     await p.getByLabel('Description', { exact: true }).fill('A test listing made by the Windows update test.');
     await p.getByLabel('Price for card & PayPal (USD)').fill('25');
