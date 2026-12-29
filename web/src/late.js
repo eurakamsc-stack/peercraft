@@ -6,7 +6,10 @@
 // - the seller gets an e-mail on the ship-by day, 3 days and 7 days after it, if the order is
 //   still not marked as sent ("did you forget to mark it?");
 // - 10 days after the ship-by date, still not marked as sent: the whole order is refunded from the
-//   shop's Stripe to the buyer's card (refundRef in stripeconnect.js), and the seller is told.
+//   shop's Stripe to the buyer's card (refundOrder in stripeconnect.js), and the seller is told.
+//   Only that order: when one card payment paid several orders, the others are not touched.
+// - the ship-by date is fixed the first time it is known (a later change of the making time
+//   doesn't move it); only a new date agreed with the buyer does.
 // It only works for shops that accepted the rule in the app (when connecting Stripe, or later in
 // Settings), and only for listings whose making time the app reported. Digital orders are sent at
 // once and never count. Other payments (PayPal, iyzico, own card link, pickup) can't be refunded by
@@ -93,6 +96,8 @@ export async function lateRule(env, request, owns) {
 /** Ship-by time of a watched order, or 0 when the rule can't apply (no making time known). */
 function shipByOf(row, status, rule) {
   if (row.newdate) return row.newdate;
+  // Fixed the first time it is known: a making time changed later must not move a paid order's date.
+  if (row.shipby) return row.shipby;
   const days = daysOf(rule)[status.product_id];
   if (!days) return 0;
   return Math.floor(Number(status.placed_at) / 1000) + days * DAY;
@@ -146,7 +151,8 @@ export async function lateInfo(env, code) {
   return json({ rule: !!rule, ...(r.shipby ? { shipBy: r.shipby, refundOn: r.shipby + GRACE * DAY } : {}), ...(r.newdate ? { moved: true } : {}), ...(r.state === "refunded" ? { refunded: true } : {}) });
 }
 
-/** Daily (cron). `mail(store, kind, info)` writes to the seller; `refund(acct, ref)` gives the money back. */
+/** Daily (cron). `mail(store, kind, info)` writes to the seller; `refund(acct, ref, cents)` gives this
+ *  order's money back (cents = the order's own total). */
 export async function lateCheck(env, nodeCall, mail, refund, now = Date.now()) {
   const d = await db(env);
   if (!d || !env.STRIPE_CONNECT_KEY) return;
@@ -173,7 +179,8 @@ export async function lateCheck(env, nodeCall, mail, refund, now = Date.now()) {
     if (shipBy !== row.shipby) await d.prepare("UPDATE late_watch SET shipby = ?2 WHERE ref = ?1").bind(row.ref, shipBy).run();
     const info = { title: st.title, shipBy, refundOn: shipBy + GRACE * DAY };
     if (now >= shipBy + GRACE * DAY) {
-      const r = await refund(row.acct, row.ref);
+      // Only this order's own total: other orders of the same basket share the payment.
+      const r = await refund(row.acct, row.ref, Math.round(Number(st.total_fiat || 0) * 100));
       if (r && !r.error) {
         await d.prepare("UPDATE late_watch SET state = 'refunded', box = '' WHERE ref = ?1").bind(row.ref).run();
         await mail(store, "refunded", info).catch(() => {});

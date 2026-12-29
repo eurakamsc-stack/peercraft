@@ -198,7 +198,7 @@ async function markPaid(env, codes, acct, extra = {}) {
     await putPaid(env, "paid:" + (await sha(c)), { at: Date.now(), ...(extra.gift ? { gift: true } : {}) }, keep);
     // Per Stripe account: a payment made to some other shop's account must never mark this shop's order.
     if (/^acct_[A-Za-z0-9]+$/.test(acct || "")) {
-      const v = { at: Date.now(), ...(extra.pi ? { pi: extra.pi } : {}), ...(extra.gift ? { gift: extra.gift, gcents: Number((extra.shares || [])[i]) || 0 } : {}) };
+      const v = { at: Date.now(), n: codes.length, ...(extra.pi ? { pi: extra.pi } : {}), ...(extra.gift ? { gift: extra.gift, gcents: Number((extra.shares || [])[i]) || 0 } : {}) };
       await putPaid(env, `paidref:${orderRef(c)}:${acct}`, v, keep);
     }
   }
@@ -238,9 +238,19 @@ export async function refund(env, request, owns) {
   return r.error ? json({ error: r.error }, r.status) : json({ ok: true, refunded: r.refunded, gift: r.gift });
 }
 
+/** The late-order rule: gives back one order's money. When the payment paid only this order, all
+ *  that is left on it (with any sales tax Stripe added); when it paid a basket, at most this order's
+ *  own total (`cents`), so the basket's other orders are not refunded with it. */
+export async function refundOrder(env, acct, ref, cents) {
+  const v = await getPaid(env, `paidref:${ref}:${acct}`);
+  if (v && v.n === 1) return refundRef(env, acct, ref, null);
+  if (!(cents > 0)) return { error: "order total unknown", status: 409 };
+  return refundRef(env, acct, ref, cents, true);
+}
+
 /** Gives back `want` cents of an order paid on the shop's Stripe (`want` null: all that is left).
  *  Used by the seller's Refund button and by the late-order rule (late.js). */
-export async function refundRef(env, acct, ref, want = null) {
+export async function refundRef(env, acct, ref, want = null, cap = false) {
   if (!ready(env)) return { error: "not set up", status: 503 };
   const key = `paidref:${ref}:${acct}`, v = await getPaid(env, key);
   if (!v) return { error: "this order was not paid on Stripe", status: 404 };
@@ -262,6 +272,7 @@ export async function refundRef(env, acct, ref, want = null) {
   }
   const giftLeft = v.gift ? Math.max(0, (v.gcents || 0) - (v.gref || 0)) : 0;
   if (want === null) want = card + giftLeft;
+  else if (cap) want = Math.min(want, card + giftLeft);
   if (want <= 0) return { error: "nothing left to give back", status: 409 };
   const onGift = Math.min(giftLeft, want - card);
   if (card + onGift < want) return { error: "more than this order can give back", status: 409 };

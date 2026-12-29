@@ -37,7 +37,7 @@ import { ownerContact, sendContact } from "./contact.js";
 import { lateCheck, lateInfo, refundProbe, lateNewDate, latePreflight, lateRule, lateState } from "./late.js";
 import { vaultBegin, vaultCleanup, vaultDone, vaultGet, vaultPart, vaultPreflight, vaultRemove } from "./vault.js";
 import { leadsCron, ownerLeads, threadsCallback } from "./leads.js";
-import { checkout, connectBegin, connectCallback, connectPreflight, connectStatus, connectStop, connectWebhook, paidOrders, paidStatus, refund, refundRef } from "./stripeconnect.js";
+import { checkout, connectBegin, connectCallback, connectPreflight, connectStatus, connectStop, connectWebhook, paidOrders, paidStatus, refund, refundOrder } from "./stripeconnect.js";
 import { seoPage, productImage, sitemap } from "./seo.js";
 import { anonWrote, visitorGate, VISITOR_POSTS } from "./budget.js";
 import { guardBody, guardHidden, guardList, guardScan, guardStatus, guardValue, idShown, ownerGuard, ownerPhoto, ownerView, reportPreflight, reportSend } from "./guard.js";
@@ -392,7 +392,7 @@ export default {
     if (event.cron !== "17 3 * * *") return;
     ctx.waitUntil(founderDeadlines(env).catch(() => {}));
     ctx.waitUntil(vaultCleanup(env).catch(() => {}));
-    ctx.waitUntil(lateCheck(env, (fn, x) => nodeCall(env, fn, x), (store, kind, info) => lateMail(env, "https://peer-craft.com", store, kind, info), (acct, ref) => refundRef(env, acct, ref)).catch(() => {}));
+    ctx.waitUntil(lateCheck(env, (fn, x) => nodeCall(env, fn, x), (store, kind, info) => lateMail(env, "https://peer-craft.com", store, kind, info), (acct, ref, cents) => refundOrder(env, acct, ref, cents)).catch(() => {}));
     const v = await env.MEMBERS.get("members");
     if (v) await env.MEMBERS.put("backup:members:" + new Date().toISOString().slice(0, 10), v, { expirationTtl: 35 * 86400 });
     const fv = await env.MEMBERS.get("founders");

@@ -75,4 +75,20 @@ check(refunds.length === 1, "never refunded twice");
   check((await (await refundProbe(env, t + 2 * 3600e3)).json()).refunds === false, "refund check: key without refund permission");
   globalThis.fetch = real;
 }
+// A paid order keeps the ship-by date it got first: changing the making time later doesn't move it.
+{
+  const c5 = "e".repeat(64), P5 = PROD, T5 = Date.now();
+  orders[c5] = { product_id: P5, title: "Yorgan", kind: "physical", status: "placed", placed_at: T5 * 1000, cancelled: false, total_fiat: "80.00" };
+  const got = [];
+  const run5 = t => lateCheck(env, nodeCall, mail, async (a, r, cents) => { got.push(cents); return { refunded: cents }; }, t);
+  await lateRule(env, post({ store: STORE, secret: SEC, days: { [P5]: 28 } }), owns);
+  await watchPaid(env, [c5], "acct_1");
+  await run5(T5 + DAY);
+  await lateRule(env, post({ store: STORE, secret: SEC, days: { [P5]: 3 } }), owns);
+  await run5(T5 + 17 * DAY);
+  check(got.length === 0, "making time shortened after payment: no early refund");
+  await lateRule(env, post({ store: STORE, secret: SEC, days: { [P5]: 120 } }), owns);
+  await run5(T5 + 38 * DAY);
+  check(got.length === 1 && got[0] === 8000, "making time lengthened after payment: refund still on day 38, only this order's 80.00");
+}
 if (fails) process.exit(1);
