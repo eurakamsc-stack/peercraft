@@ -17,6 +17,13 @@ const W = {
   tr: { pick: "Seçebilirsin", pers: "Sana özel: sipariş verirken şunu yazıyorsun", digital: "Dijital dosya: ödeme yapınca hemen indirebilirsin.", days: (d: string) => `${d} gün içinde kargoya verilir.`, toOrder: "Siparişe göre hazırlanır." },
 };
 
+/** The title already names the kind ("…necklace" and "Necklaces"): the start of each word is compared. */
+const said = (title: string, kind: string, lang: string) => {
+  const w = (x: string) => x.toLocaleLowerCase(lang).split(/[^\p{L}\p{N}]+/u).filter(y => y.length > 2).map(y => y.slice(0, 5));
+  const t = new Set(w(title));
+  return w(kind).some(y => t.has(y));
+};
+
 /** The detail rows the seller filled in (no hidden helper fields). */
 function rows(f: Facts): [string, string][] {
   const a = cleanAttrs(f.attrs, f.category, f.sub);
@@ -27,7 +34,7 @@ function rows(f: Facts): [string, string][] {
 /** A short, plain description from the answers. */
 export function localText(f: Facts): string {
   const w = f.lang === "tr" ? W.tr : W.en;
-  const head = f.title.trim().replace(/[.!]*$/, "") + (f.kindName && !f.title.toLocaleLowerCase(f.lang).includes(f.kindName.toLocaleLowerCase(f.lang)) ? ` (${f.kindName})` : "") + ".";
+  const head = f.title.trim().replace(/[.!]*$/, "") + (f.kindName && !said(f.title, f.kindName, f.lang) ? ` (${f.kindName})` : "") + ".";
   const list = rows(f).map(([k, v]) => `• ${k}: ${v}`);
   const choices = f.opts.filter(o => o.name.trim() && o.values.trim()).map(o => `${w.pick} – ${o.name.trim()}: ${o.values.trim()}`);
   const end = [f.pers.trim() ? `${w.pers}: “${f.pers.trim()}”` : "",

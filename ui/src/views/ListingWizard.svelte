@@ -75,15 +75,37 @@
 
   // The buyer's choice: one ready list (lengths, sizes…) where the seller unticks what they don't make.
   // Lists for the kind of item come first (a necklace: chain lengths before ring sizes).
-  let allLists = $derived(listsFor(p.category).filter(l => l.cats.includes(p.category))
+  let allLists = $derived(listsFor(p.category).filter(l => l.cats.includes(p.category) && !(kind === "digital" && (l.k === "frame" || l.k === "giftwrap")))
     .map((l, i) => ({ l, r: l.k === "giftwrap" ? 3 : l.subs?.includes(sub) ? 0 : l.subs ? 2 : 1, i })).sort((a, b) => a.r - b.r || a.i - b.i).map(x => x.l));
   let moreLists = $state(false);
   let lists = $derived(moreLists ? allLists : allLists.slice(0, 6));
   let listK = $state("");
   let listOn = $state<string[]>([]);
   let ownChoice = $state(false);
-  const listVals = (k: string) => lists.find(l => l.k === k)?.values($lang) ?? [];
-  function pickList(k: string) { listK = k; ownChoice = false; listOn = []; writeChoice(); }
+  // Values the seller adds to a ready list (Dec 29, Özge: "satıcının kendisinin elle girebilmesi de gerekiyor").
+  let extraVals = $state<string[]>([]), ownVal = $state("");
+  // Size lists (print, paper, cushion…): width and height boxes and a unit, as many sizes as wanted (Canva sizes vary).
+  const SIZE_LISTS = ["printCm", "printIn", "paper", "docSize", "cushion", "rug", "bed"];
+  let isSize = $derived(SIZE_LISTS.includes(listK));
+  let sw = $state(""), sh = $state(""), su = $state("cm");
+  function addSize() {
+    const n = (v: string) => v.trim().replace(",", ".");
+    if (!(Number(n(sw)) > 0 && Number(n(sh)) > 0)) return;
+    ownVal = `${n(sw)} x ${n(sh)} ${su}`; sw = sh = "";
+    addOwnVal();
+  }
+  const listVals = (k: string) => [...(lists.find(l => l.k === k)?.values($lang) ?? []), ...extraVals];
+  function pickList(k: string) { listK = k; ownChoice = false; listOn = []; extraVals = []; ownVal = ""; writeChoice(); }
+  function addOwnVal() {
+    const all = listVals(listK).map(x => x.toLocaleLowerCase());
+    const add = ownVal.split(",").map(x => x.trim().slice(0, 40)).filter(Boolean);
+    for (const v of add) {
+      const at = all.indexOf(v.toLocaleLowerCase());
+      if (at < 0) { extraVals = [...extraVals, v]; all.push(v.toLocaleLowerCase()); if (!listOn.includes(v)) listOn = [...listOn, v]; }
+      else { const x = listVals(listK)[at]; if (!listOn.includes(x)) listOn = listVals(listK).filter(y => listOn.includes(y) || y === x); }
+    }
+    ownVal = ""; writeChoice();
+  }
   function flipVal(v: string) { listOn = listOn.includes(v) ? listOn.filter(x => x !== v) : listVals(listK).filter(x => listOn.includes(x) || x === v); writeChoice(); }
   function writeChoice() {
     const l = lists.find(x => x.k === listK);
@@ -243,6 +265,23 @@
         <div class="chips vals">
           {#each listVals(listK) as v (v)}<button class="chip sm" class:on={listOn.includes(v)} onclick={() => flipVal(v)}>{v}</button>{/each}
         </div>
+        {#if isSize}
+          <form class="addv" onsubmit={e => { e.preventDefault(); addSize(); }}>
+            <span class="lbl">{$t("lwChAddSize")}</span>
+            <div class="wh">
+              <input class="mid" bind:value={sw} inputmode="decimal" maxlength="7" placeholder={$t("lwW")} aria-label={$t("lwW")} />
+              <span>x</span>
+              <input class="mid" bind:value={sh} inputmode="decimal" maxlength="7" placeholder={$t("lwH")} aria-label={$t("lwH")} />
+              <select bind:value={su} aria-label={$t("lwUnit")}><option value="cm">cm</option><option value="in">in</option><option value="px">px</option><option value="mm">mm</option></select>
+              <button class="ghost" disabled={!(Number(sw.replace(",", ".")) > 0 && Number(sh.replace(",", ".")) > 0)}>+ {$t("lwChAddSizeBtn")}</button>
+            </div>
+          </form>
+        {:else}
+          <form class="addv" onsubmit={e => { e.preventDefault(); addOwnVal(); }}>
+            <label>{$t("lwChAdd")}<input class="mid" bind:value={ownVal} maxlength="120" placeholder={$t("lwChAddPh2")} /></label>
+            <button class="ghost" disabled={!ownVal.trim()}>+ {$t("lwChAddBtn")}</button>
+          </form>
+        {/if}
       {/if}
       {#if ownChoice}
         <div class="two">
@@ -385,61 +424,64 @@
 </section>
 
 <style>
-  .lw { max-width: 1100px; margin: 8px auto 48px; font-size: 18px; }
-  .top { display: flex; align-items: center; gap: 20px; } .top .link { font-size: 17px; }
-  .cnt { flex: 1; text-align: center; color: var(--soft); font-weight: 600; font-size: 17px; }
-  .bar { height: 8px; border-radius: 8px; background: var(--card); margin: 16px 0 24px; overflow: hidden; }
-  .bar span { display: block; height: 100%; background: var(--brand); border-radius: 8px; transition: width .3s ease; }
-  .card { border: 1px solid var(--line); border-radius: 24px; padding: 38px 52px; display: grid; gap: 22px; min-height: 460px; align-content: start; }
-  h1 { margin: 0; font-size: clamp(32px, 3.4vw, 46px); }
-  .lead { margin: 0; color: var(--soft); font-size: 20px; } .lead.small { font-size: 17px; }
-  .opt { font-size: 16px; font-weight: 600; padding: 3px 12px; border-radius: 99px; background: var(--card); color: var(--soft); vertical-align: middle; letter-spacing: 0; }
-  .big2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
-  .pick { all: unset; box-sizing: border-box; cursor: pointer; display: grid; gap: 6px; padding: 26px 28px; border: 1.5px solid var(--line); border-radius: 20px; }
-  .pick:hover { border-color: var(--ink); } .pick:focus-visible { outline: 3px solid var(--blue); }
+  /* Calm, product-like sizes (Dec 29, Özge: the big text looked unprofessional). */
+  .lw { max-width: 880px; margin: 8px auto 48px; font-size: 15px; }
+  .top { display: flex; align-items: center; gap: 20px; } .top .link { font-size: 14px; }
+  .cnt { flex: 1; text-align: center; color: var(--soft); font-weight: 500; font-size: 13px; letter-spacing: .02em; }
+  .bar { height: 4px; border-radius: 4px; background: var(--card); margin: 12px 0 20px; overflow: hidden; }
+  .bar span { display: block; height: 100%; background: var(--brand); border-radius: 4px; transition: width .3s ease; }
+  .card { border: 1px solid var(--line); border-radius: 14px; padding: 32px 40px; display: grid; gap: 18px; min-height: 420px; align-content: start; box-shadow: 0 1px 2px rgba(0,0,0,.04); }
+  h1 { margin: 0; font-size: 26px; font-weight: 700; letter-spacing: -.01em; line-height: 1.25; }
+  .lead { margin: -8px 0 0; color: var(--soft); font-size: 15px; line-height: 1.5; } .lead.small { font-size: 14px; }
+  .opt { font-size: 12px; font-weight: 600; padding: 2px 9px; border-radius: 99px; background: var(--card); color: var(--soft); vertical-align: middle; letter-spacing: 0; }
+  .big2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .pick { all: unset; box-sizing: border-box; cursor: pointer; display: grid; gap: 4px; padding: 18px 20px; border: 1px solid var(--line); border-radius: 12px; }
+  .pick:hover { border-color: var(--soft); } .pick:focus-visible { outline: 2px solid var(--blue); }
   .pick.on { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
-  .pick b { font-size: 24px; letter-spacing: -.02em; } .pick span { color: var(--soft); font-size: 17px; }
-  .big2 .pick { padding: 40px 34px; }
-  .ways { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 14px; }
-  .chips { display: flex; flex-wrap: wrap; gap: 12px; }
-  .chip { border: 1.5px solid var(--line); background: var(--bg); color: var(--ink); border-radius: 16px; padding: 16px 26px; font: inherit; font-size: 20px; font-weight: 600; cursor: pointer; }
-  .chip:hover { border-color: var(--ink); } .chip.on { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
-  input.huge, textarea.huge { font-size: 26px; padding: 18px 22px; border-radius: 16px; border-width: 1.5px; }
-  textarea.huge { font-size: 20px; resize: vertical; }
-  input.mid { font-size: 20px; padding: 14px 18px; border-radius: 14px; }
-  input.one { max-width: 240px; }
-  .money { display: flex; align-items: center; gap: 14px; max-width: 460px; } .money span { font-size: 26px; font-weight: 700; }
-  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; max-width: 700px; } .two label, .days { font-size: 17px; } .days { max-width: 340px; }
-  .ph { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 14px; }
-  .th { position: relative; aspect-ratio: 1; border-radius: 16px; overflow: hidden; background: var(--card); }
+  .pick b { font-size: 16px; } .pick span { color: var(--soft); font-size: 14px; line-height: 1.45; }
+  .big2 .pick { padding: 24px 22px; }
+  .ways { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip { border: 1px solid var(--line); background: var(--bg); color: var(--ink); border-radius: 999px; padding: 8px 16px; font: inherit; font-size: 14px; font-weight: 500; cursor: pointer; }
+  .chip:hover { border-color: var(--soft); } .chip.on { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
+  input.huge, textarea.huge { font-size: 16px; padding: 12px 14px; border-radius: 10px; border-width: 1px; }
+  textarea.huge { font-size: 15px; line-height: 1.55; resize: vertical; }
+  input.mid { font-size: 15px; padding: 10px 12px; border-radius: 10px; }
+  input.one { max-width: 200px; }
+  .money { display: flex; align-items: center; gap: 10px; max-width: 360px; } .money span { font-size: 16px; font-weight: 600; color: var(--soft); }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; max-width: 600px; } .two label, .days { font-size: 14px; } .days { max-width: 300px; }
+  .ph { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 10px; }
+  .th { position: relative; aspect-ratio: 1; border-radius: 10px; overflow: hidden; background: var(--card); }
   .th.first { grid-column: span 2; grid-row: span 2; }
   .th img { width: 100%; height: 100%; object-fit: cover; display: block; }
-  .badge { position: absolute; left: 10px; top: 10px; background: var(--ink); color: var(--bg); font-size: 14px; font-weight: 700; padding: 3px 10px; border-radius: 99px; }
-  .x { position: absolute; right: 8px; top: 8px; width: 34px; height: 34px; border-radius: 50%; border: 0; background: rgba(0,0,0,.6); color: #fff; font-size: 20px; cursor: pointer; }
-  .drop { position: relative; display: grid; place-items: center; align-content: center; gap: 4px; aspect-ratio: 1; border: 2px dashed var(--line); border-radius: 16px; background: var(--card); cursor: pointer; color: var(--soft); }
-  .drop.alone { aspect-ratio: auto; height: 260px; grid-column: 1 / -1; }
-  .drop:hover { border-color: var(--ink); } .drop span { font-size: 40px; line-height: 1; } .drop small { font-size: 18px; font-weight: 600; }
+  .badge { position: absolute; left: 8px; top: 8px; background: var(--ink); color: var(--bg); font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 99px; }
+  .x { position: absolute; right: 6px; top: 6px; width: 26px; height: 26px; border-radius: 50%; border: 0; background: rgba(0,0,0,.55); color: #fff; font-size: 15px; cursor: pointer; }
+  .drop { position: relative; display: grid; place-items: center; align-content: center; gap: 4px; aspect-ratio: 1; border: 1.5px dashed var(--line); border-radius: 10px; background: var(--card); cursor: pointer; color: var(--soft); }
+  .drop.alone { aspect-ratio: auto; height: 200px; grid-column: 1 / -1; }
+  .drop:hover { border-color: var(--soft); } .drop span { font-size: 26px; line-height: 1; } .drop small { font-size: 14px; font-weight: 500; }
   .drop input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
-  .det :global(.grid) { grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 22px 28px; margin-top: 0; }
-  .det :global(.al) { font-size: 19px; } .det :global(.chip) { font-size: 17px; padding: 9px 16px; }
-  .det :global(input), .det :global(select) { font-size: 18px; padding: 12px 14px; } .det :global(.more) { font-size: 17px; }
+  .det :global(.grid) { grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 16px 22px; margin-top: 0; }
+  .det :global(.al) { font-size: 14px; } .det :global(.chip) { font-size: 13px; padding: 6px 12px; }
+  .det :global(input), .det :global(select) { font-size: 15px; padding: 9px 12px; } .det :global(.more) { font-size: 14px; }
   input.bad { border-color: var(--bad, #c62828) !important; box-shadow: 0 0 0 2px #fde3e1; }
-  .more { margin-top: 26px; border-top: 1px solid var(--line); padding-top: 18px; } .more summary { cursor: pointer; font-size: 19px; font-weight: 600; color: var(--accent, #2a4bd7); }
-  .row2 { display: flex; gap: 18px; align-items: center; flex-wrap: wrap; margin-top: 12px; }
-  .part { margin-top: 14px; font-size: 17px; } .sub2 { font-size: 24px; margin: 30px 0 6px; }
-  .chip.sm { font-size: 18px; padding: 10px 18px; } .chip.sm.on { background: var(--ink); color: var(--bg); } .chip.sm.on::before { content: "✓ "; } .vals { margin-top: -6px; }
-  .ch { font-size: 16px; } .ch b { font-size: 16px; letter-spacing: 0; }
-  .files { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; font-size: 18px; }
-  .ready { display: grid; grid-template-columns: 1.2fr 1fr; gap: 28px; align-items: start; }
-  .pv { border: 1px solid var(--line); border-radius: 20px; overflow: hidden; box-shadow: 0 10px 30px rgba(0,0,0,.06); }
-  .pv img, .noimg { width: 100%; height: 300px; object-fit: cover; display: block; }
+  .more { margin-top: 18px; border-top: 1px solid var(--line); padding-top: 14px; } .more summary { cursor: pointer; font-size: 14px; font-weight: 600; color: var(--accent, #2a4bd7); }
+  .row2 { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; margin-top: 4px; } .row2 .ghost { font-size: 14px; }
+  .part { margin-top: 10px; font-size: 14px; } .sub2 { font-size: 18px; margin: 22px 0 4px; }
+  .chip.sm { font-size: 14px; padding: 7px 14px; } .chip.sm.on { background: var(--ink); color: var(--bg); } .chip.sm.on::before { content: "✓ "; } .vals { margin-top: -4px; }
+  .addv { display: flex; gap: 10px; align-items: end; flex-wrap: wrap; } .addv label { display: grid; gap: 6px; font-size: 14px; flex: 1; max-width: 420px; } .addv .ghost { min-height: 40px; padding: 0 16px; font-size: 14px; }
+  .addv .lbl { width: 100%; font-size: 14px; } .wh { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; } .wh input { width: 96px; } .wh select { width: auto; font-size: 15px; padding: 9px 10px; border-radius: 10px; }
+  .ch { font-size: 14px; } .ch b { font-size: 14px; letter-spacing: 0; }
+  .files { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; font-size: 15px; }
+  .ready { display: grid; grid-template-columns: 1.2fr 1fr; gap: 22px; align-items: start; }
+  .pv { border: 1px solid var(--line); border-radius: 12px; overflow: hidden; box-shadow: 0 4px 16px rgba(0,0,0,.05); }
+  .pv img, .noimg { width: 100%; height: 260px; object-fit: cover; display: block; }
   .noimg { display: grid; place-items: center; background: var(--card); color: var(--soft); }
-  .pvt { display: grid; gap: 4px; padding: 18px 22px 22px; } .pvt b { font-size: 24px; letter-spacing: -.02em; } .pr { font-size: 26px; font-weight: 800; }
-  .later { display: grid; gap: 10px; justify-items: start; padding: 26px; border-radius: 20px; background: var(--card); }
-  .later b { font-size: 21px; } .later p { margin: 0; font-size: 17px; }
-  .act { display: flex; align-items: center; gap: 14px; margin-top: 10px; padding-top: 22px; border-top: 1px solid var(--line); }
-  .act .sp { flex: 1; } .act .ghost { min-height: 52px; padding: 0 24px; font-size: 17px; } .act .link { font-size: 18px; }
-  .big { min-height: 58px; font-size: 19px; padding: 0 34px; }
-  .err { margin: 0; color: var(--bad); font-weight: 600; font-size: 17px; }
-  @media (max-width: 800px) { .card { padding: 26px 20px; } .big2, .ready, .two { grid-template-columns: 1fr; } .th.first { grid-column: span 1; grid-row: span 1; } }
+  .pvt { display: grid; gap: 3px; padding: 14px 16px 16px; } .pvt b { font-size: 16px; } .pr { font-size: 17px; font-weight: 700; }
+  .later { display: grid; gap: 8px; justify-items: start; padding: 20px; border-radius: 12px; background: var(--card); }
+  .later b { font-size: 16px; } .later p { margin: 0; font-size: 14px; line-height: 1.5; }
+  .act { display: flex; align-items: center; gap: 12px; margin-top: 6px; padding-top: 18px; border-top: 1px solid var(--line); }
+  .act .sp { flex: 1; } .act .ghost { min-height: 40px; padding: 0 18px; font-size: 14px; } .act .link { font-size: 14px; }
+  .big { min-height: 42px; font-size: 15px; padding: 0 26px; }
+  .err { margin: 0; color: var(--bad); font-weight: 600; font-size: 14px; }
+  @media (max-width: 800px) { .card { padding: 22px 18px; } .big2, .ready, .two { grid-template-columns: 1fr; } .th.first { grid-column: span 1; grid-row: span 1; } }
 </style>
