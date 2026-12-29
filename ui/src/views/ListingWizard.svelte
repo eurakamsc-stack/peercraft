@@ -46,6 +46,11 @@
     && (q !== "sub" || subs.length > 0) && (q !== "details" || hasDetails)));
   let at = $state<Q>("kind");
   let n = $derived(qs.indexOf(at));
+  // The top shows named stages (Photos, Item details…) instead of "Step 7 of 14".
+  const STAGES: [string, Q[]][] = [["lwSgKind", ["kind"]], ["lwSgPhotos", ["photos"]], ["lwSgDetails", ["title", "cat", "sub", "details", "choice", "pers"]],
+    ["lwSgPrice", ["price", "ship", "stock", "file"]], ["lwSgAbout", ["about", "notes"]], ["lwSgReady", ["ready"]]];
+  let stage = $derived(STAGES.findIndex(([, q]) => q.includes(at)));
+  const jump = (i: number) => { const q = STAGES[i][1].find(x => qs.includes(x)); if (q && i < stage) { at = q; err = ""; window.scrollTo({ top: 0 }); } };
   const go = (d: number) => { at = qs[Math.max(0, Math.min(qs.length - 1, n + d))]; err = ""; window.scrollTo({ top: 0 }); };
   let err = $state(""), fileErr = $state("");
   let persYes = $state(hasPers);
@@ -198,10 +203,18 @@
 <section class="lw">
   <header class="top">
     <button class="link" onclick={cancel}>← {$t("listings")}</button>
-    <span class="cnt">{fill($t("lwStep"), n + 1, qs.length)}</span>
+    <span class="cnt"></span>
     <button class="link" onclick={full}>{$t("lwFull")}</button>
   </header>
-  <div class="bar" aria-hidden="true"><span style={`width:${Math.round(((n + 1) / qs.length) * 100)}%`}></span></div>
+  <ol class="stages">
+    {#each STAGES as [k], i}
+      <li class:done={i < stage} class:now={i === stage}>
+        <button type="button" disabled={i >= stage} onclick={() => jump(i)} aria-current={i === stage ? "step" : undefined}>
+          <span class="dot">{#if i < stage}✓{:else}{i + 1}{/if}</span><span class="nm">{k === "lwSgPrice" && kind === "digital" ? $t("lwSgPriceDig") : $t(k as any)}</span>
+        </button>
+      </li>
+    {/each}
+  </ol>
 
   <div class="card" data-step={at}>
     {#if at === "kind"}
@@ -440,6 +453,20 @@
   .lw { max-width: 880px; margin: 8px auto 48px; font-size: 15px; }
   .top { display: flex; align-items: center; gap: 20px; } .top .link { font-size: 14px; }
   .cnt { flex: 1; text-align: center; color: var(--soft); font-weight: 500; font-size: 13px; letter-spacing: .02em; }
+  .stages { list-style: none; display: flex; margin: 16px 0 24px; padding: 0; gap: 0; }
+  .stages li { flex: 1; position: relative; display: flex; justify-content: center; }
+  .stages li::before { content: ""; position: absolute; top: 13px; left: -50%; right: 50%; height: 2px; background: var(--line); z-index: 0; }
+  .stages li:first-child::before { display: none; }
+  .stages li.done::before, .stages li.now::before { background: var(--brand); }
+  .stages button { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; gap: 6px; background: none; border: 0; padding: 0; cursor: pointer; color: var(--soft); font: inherit; }
+  .stages button:disabled { cursor: default; }
+  .stages .dot { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-size: 13px; font-weight: 600; background: var(--bg); border: 2px solid var(--line); }
+  .stages .nm { font-size: 12.5px; font-weight: 500; white-space: nowrap; }
+  .stages .done .dot { background: var(--brand); border-color: var(--brand); color: #fff; }
+  .stages .done button:hover .nm { color: var(--ink); text-decoration: underline; }
+  .stages .now .dot { border-color: var(--brand); color: var(--brand); }
+  .stages .now .nm { color: var(--ink); font-weight: 600; }
+  @media (max-width: 620px) { .stages .nm { display: none; } .stages .now .nm { display: block; position: absolute; top: 34px; } .stages { margin-bottom: 36px; } }
   .bar { height: 4px; border-radius: 4px; background: var(--card); margin: 12px 0 20px; overflow: hidden; }
   .bar span { display: block; height: 100%; background: var(--brand); border-radius: 4px; transition: width .3s ease; }
   .card { border: 1px solid var(--line); border-radius: 14px; padding: 32px 40px; display: grid; gap: 18px; min-height: 420px; align-content: start; box-shadow: 0 1px 2px rgba(0,0,0,.04); }
