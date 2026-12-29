@@ -6,6 +6,7 @@
   import { fill, t } from "../lib/i18n";
   import { b64 as b64h } from "../lib/api";
   import Cover from "./Cover.svelte";
+  import { vaultAt, vaultOn } from "../lib/vault";
   import { focusOf } from "../lib/more";
 
   type Go = "shop" | "editshop" | "fin-pay" | "sales" | "settings" | "import" | "msgs" | "stats" | "marketing" | "reports" | "visibility" | "set-options";
@@ -196,7 +197,12 @@
       <b>{$t("messages")} →</b>
       <span class:hot={unread}>{fill($t("unreadN"), unread)}</span>
     </button>
-    {#if store && backupDays !== null && (backupDays < 0 || backupDays >= 7)}
+    {#if store && !vaultOn()}
+      <button class="task" onclick={() => { sessionStorage.setItem("peercraft.optTab", "backup"); go("set-options"); }}>
+        <b>{$t("taskKey")} →</b>
+        <span class="hot bad">{$t("taskKeyP")}</span>
+      </button>
+    {:else if store && Date.now() - vaultAt() > 7 * 86_400_000 && backupDays !== null && (backupDays < 0 || backupDays >= 7)}
       <button class="task" onclick={() => { sessionStorage.setItem("peercraft.optTab", "backup"); go("set-options"); }}>
         <b>{$t("taskBackup")} →</b>
         <span class="hot" class:bad={backupDays < 0}>{backupDays < 0 ? $t("taskBackupNever") : fill($t("taskBackupOld"), backupDays)}</span>

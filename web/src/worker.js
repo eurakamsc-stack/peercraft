@@ -31,6 +31,7 @@ import { productFeed } from "./feed.js";
 import { founderConfirm, founderDeadlines, founderJoin, founderSeats, ownerFounders } from "./founders.js";
 import { ownerIdeas, sendIdea } from "./ideas.js";
 import { ownerContact, sendContact } from "./contact.js";
+import { vaultBegin, vaultCleanup, vaultDone, vaultGet, vaultPart, vaultPreflight, vaultRemove } from "./vault.js";
 import { leadsCron, ownerLeads, threadsCallback } from "./leads.js";
 import { checkout, connectBegin, connectCallback, connectPreflight, connectStatus, connectStop, connectWebhook, paidOrders, paidStatus, refund } from "./stripeconnect.js";
 import { seoPage, productImage, sitemap } from "./seo.js";
@@ -320,6 +321,7 @@ export default {
     if (event.cron === "23 * * * *") ctx.waitUntil(leadsCron(env).catch(() => {}));
     if (event.cron !== "17 3 * * *") return;
     ctx.waitUntil(founderDeadlines(env).catch(() => {}));
+    ctx.waitUntil(vaultCleanup(env).catch(() => {}));
     const v = await env.MEMBERS.get("members");
     if (v) await env.MEMBERS.put("backup:members:" + new Date().toISOString().slice(0, 10), v, { expirationTtl: 35 * 86400 });
     const fv = await env.MEMBERS.get("founders");
@@ -425,6 +427,16 @@ async function route(request, env, ctx, url) {
     if (url.pathname === "/api/ideas" && request.method === "POST") return sendIdea(env, request);
     if (url.pathname === "/api/owner/ideas") return ownerIdeas(env, request, r => checkOwner(env, r));
     if (url.pathname === "/api/contact" && request.method === "POST") return sendContact(env, request);
+    // Automatic locked shop copies (recovery key): vault.js.
+    if (url.pathname.startsWith("/api/vault/")) {
+      const m = request.method, rest = url.pathname.slice(11);
+      if (m === "OPTIONS") return vaultPreflight();
+      if (rest === "begin" && m === "POST") return vaultBegin(env, request, (st, sec) => owns(env, st, sec, id => storeExists(env, id)));
+      if (rest === "part" && m === "PUT") return vaultPart(env, request, url);
+      if (rest === "done" && m === "POST") return vaultDone(env, request);
+      if (rest === "remove" && m === "POST") return vaultRemove(env, request);
+      if (m === "GET") return vaultGet(env, rest);
+    }
     if (url.pathname === "/api/owner/contact") return ownerContact(env, request, r => checkOwner(env, r));
     if (url.pathname === "/api/owner/leads") return ownerLeads(env, request, r => checkOwner(env, r));
     if (url.pathname === "/api/threads/callback") return threadsCallback(env, request);
