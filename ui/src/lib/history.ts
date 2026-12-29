@@ -135,10 +135,11 @@ export async function makeHistory(api: Api): Promise<History> {
   const sales = await each(await api.mySales().catch(() => []), o => past(o, true));
   const purchases = await each(await api.myOrders().catch(() => []), o => past(o, false));
   const names = new Map<string, string>();
-  for (const o of [...sales, ...purchases]) if (o.shop && !names.has(o.with)) names.set(o.with, o.shop);
+  // Shop names of the people this computer bought from (in a sale, "with" is the buyer, not a shop).
+  for (const o of purchases) if (o.shop && !names.has(o.with)) names.set(o.with, o.shop);
   const messages = (await api.myMessages().catch(() => [])).map(m => {
     const mine = sameHash(m.from, me), other = b64(mine ? m.to : m.from);
-    return { id: b64(m.hash), time: m.time, mine, with: other, name: names.get(other) ?? "", about: m.about ? b64(m.about) : "", text: m.text };
+    return { id: b64(m.hash), time: Math.floor(m.time / 1000), mine, with: other, name: names.get(other) ?? "", about: m.about ? b64(m.about) : "", text: m.text };
   });
   // Offline or a slow network: the note is tried again with the next copy.
   const { note, key } = await carryKey(api, store).catch(e => { console.error("[peercraft] carry key", e); return { note: null, key: null }; });
