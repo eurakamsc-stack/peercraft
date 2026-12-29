@@ -166,6 +166,10 @@ export async function checkout(env, request, node, origin) {
     "metadata[peercraft]": "1", "metadata[codes]": codes.map(c => c.slice(0, 64)).join(","),
     "payment_intent_data[description]": "PeerCraft: " + name,
   });
+  // For the late-order rule (late.js): the shop and each order's listing, in the codes' order.
+  const prods = orders.map(o => o.product_id).join(",");
+  form.set("metadata[store]", store);
+  if (prods.length <= 500) form.set("metadata[prods]", prods);
   const useId = gift ? "u" + crypto.randomUUID() : "";
   if (gift) {
     form.set("metadata[giftuse]", useId); form.set("metadata[gift]", gift.id); form.set("metadata[gshares]", shares.join(","));
@@ -217,7 +221,10 @@ export async function connectWebhook(env, request) {
     const gift = /^[0-9a-f]{64}$/.test(o.metadata.gift || "") ? o.metadata.gift : "";
     if (gift && o.metadata.giftuse) await setUse(env, o.metadata.giftuse, { state: "paid" }).catch(() => {});
     await markPaid(env, codes, acct, { pi: typeof o.payment_intent === "string" ? o.payment_intent : "", gift, shares: String(o.metadata.gshares || "").split(",") });
-    if (acct) await watchPaid(env, codes, acct).catch(() => {});
+    if (acct) {
+      const all = String(o.metadata.codes || "").split(","), prods = String(o.metadata.prods || "").split(",");
+      await watchPaid(env, codes, acct, { store: String(o.metadata.store || ""), prodOf: Object.fromEntries(all.map((c, i) => [c, prods[i] || ""])) }).catch(() => {});
+    }
   }
   return json({ ok: true });
 }

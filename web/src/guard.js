@@ -716,9 +716,11 @@ export async function guardHidden(env, ctx) {
 
 // ---- owner panel --------------------------------------------------------------------------------
 /** GET /api/owner/guard, POST {kind, id, action: "ok"|"block"|"wait"} or {report, done: true}. */
-// The owner's yes for a shop also puts its listings online that were only held because the check
-// had not finished (AI not answering): nothing was found in them. A listing whose words the list
-// flags, or that the check found something in, stays on the owner's list; new edits are checked.
+// The owner's yes for a shop is a yes for the shop, not for listings nobody has looked at. A held
+// listing (the check had not finished: AI not answering) goes online with it only when all its
+// photos were read and nothing was found. The others stay held and are put on the owner's list at
+// once ("ask"), so the owner can look at each one, or the check finishes them when the AI is back.
+// A listing whose words the list flags stays on the owner's list with the reason.
 async function warmPhotos(env, id) {
   if (!env.NODE_ORIGIN) return;
   const dna = (await (await fetch(new URL("/dna_hash", env.NODE_ORIGIN))).text()).trim();
@@ -741,8 +743,9 @@ async function releaseHeld(env, g, store, node) {
     const hits = wordCheck(itemText(p)).map(h => h.topic);
     const next = hits.length
       ? { ...r, s: "wait", by: "auto", why: sortWhy(hits), at: now, todo: false, child: hits.includes("child") }
-      : { ...r, s: "ok", by: "owner", at: now, todo: true, look: false, fp: itemFp(p), fp2: itemFp2(p), u: p.updated_at,
-        ph: [...new Set([...(r.ph || []), ...(r.stuck || [])])], stuck: [], pf: {} };
+      : r.pall && !(r.stuck || []).length
+        ? { ...r, s: "ok", by: "owner", at: now, todo: true, look: false, fp: itemFp(p), fp2: itemFp2(p), u: p.updated_at, pf: {} }
+        : { ...r, ask: true };
     g.items[id] = next;
     await journal(env, "items", id, next);
   }
@@ -751,6 +754,7 @@ export async function ownerGuard(env, request, node, ctx) {
   const bad = await checkOwner(env, request);
   if (bad) return bad;
   const g = await loadGuard(env, true);
+  let nodeNote = "";
   if (request.method === "POST") {
     const b = await request.json().catch(() => ({}));
     if (b.report) {
@@ -760,7 +764,7 @@ export async function ownerGuard(env, request, node, ctx) {
       const bag = b.kind === "shop" ? g.shops : g.items;
       const r = bag[b.id];
       if (!r || !["ok", "block", "wait"].includes(b.action)) return json({ error: "unknown" }, 404);
-      Object.assign(r, { s: b.action, by: "owner", at: Date.now(), todo: false, look: false });
+      Object.assign(r, { s: b.action, by: "owner", at: Date.now(), todo: false, look: false, ask: false });
       if (b.action === "ok") {
         r.child = false; if (b.kind === "shop") r.okd = true;
         // Photos the AI could not read were looked at by the owner: not sent again.
@@ -776,21 +780,26 @@ export async function ownerGuard(env, request, node, ctx) {
         if (b.kind !== "shop" && ctx) ctx.waitUntil(warmPhotos(env, b.id).catch(() => {}));
       }
       await journal(env, b.kind === "shop" ? "shops" : "items", b.id, r);
-      if (b.kind === "shop") await nodeHide(env, b.id, b.action === "block").catch(() => {});
+      if (b.kind === "shop") {
+        nodeNote = await nodeHide(env, b.id, b.action === "block");
+        if (nodeNote !== "sent") console.warn("guard: shop " + (b.action === "block" ? "hide" : "show") + " not passed to the node (" + (nodeNote === "off" ? "GUARD_NODE_KEY not set" : "node did not accept it") + ")");
+      }
       if (b.kind === "shop" && b.action === "ok") await releaseHeld(env, g, b.id, node);
     }
     await saveGuard(env, g);
   }
   const rows = (bag, kind) => Object.entries(bag).map(([id, r]) => ({ kind, id, s: r.s, by: r.by, why: (r.why || []).map(t => TOPICS[t] || t),
-    child: !!r.child, look: !!r.look && r.s === "ok", aiOnly: !!r.aiOnly, ai: r.s === "check" ? "fail" : r.ai || "", held: r.s === "check" ? r.failAt || r.at || 0 : 0, at: r.at, title: kind === "shop" ? r.name : r.title, shop: r.sname || g.shops[r.store]?.name || "", store: r.store || "", okd: !!r.okd }));
+    child: !!r.child, look: !!r.look && r.s === "ok", aiOnly: !!r.aiOnly, ai: r.s === "check" ? "fail" : r.ai || "", held: r.s === "check" ? r.failAt || r.at || 0 : 0, ask: !!r.ask && r.s === "check", at: r.at, title: kind === "shop" ? r.name : r.title, shop: r.sname || g.shops[r.store]?.name || "", store: r.store || "", okd: !!r.okd }));
   const all = [...rows(g.shops, "shop"), ...rows(g.items, "item")];
   return json({
     mode: setMode(env), ai: aiOn(env), started: g.started || 0,
+    // After a yes/no for a shop: was it passed to the node too ("sent" | "failed" | "off")?
+    ...(nodeNote ? { node: nodeNote } : {}), nodeHide: !!(env.GUARD_NODE_KEY && env.NODE_ORIGIN),
     // "look": still shown, but the AI noticed something on a re-check of an old listing.
     // A new listing the check could not finish within an hour (the AI not answering) is shown to
     // the owner too, who can look at it and decide instead of waiting the 6 hours.
     waiting: all.filter(r => r.s === "wait" || r.look || (guardMode(env) >= 2 && r.kind === "shop" && !r.okd && r.s !== "block")
-      || (r.s === "check" && r.held && Date.now() - r.held > HELD_MS)),
+      || (r.s === "check" && (r.ask || (r.held && Date.now() - r.held > HELD_MS)))),
     blocked: all.filter(r => r.s === "block"),
     checked: all.filter(r => r.s === "ok").length,
     reports: g.reports.map(({ who, ...r }) => ({ ...r, reason: TOPICS[r.reason] || r.reason, child: r.reason === "child",
@@ -870,9 +879,15 @@ export async function lookImageCheck(env, bytes, type) {
   return r.bad.length ? "bad" : "ok";
 }
 
-/** Asks the node to hide (or show again) a whole shop for its gateway too (postbox.py /hide). */
+/** Asks the node to hide (or show again) a whole shop for its gateway too (postbox.py /hide).
+ *  Needs the secret GUARD_NODE_KEY. Answers "sent", "failed", or "off" when the key or the node
+ *  address is not set: the shop is then hidden on the website and in apps (guardHidden) only, and
+ *  the owner panel says so instead of this step being skipped without a word. */
 async function nodeHide(env, store, hide) {
-  if (!env.GUARD_NODE_KEY || !env.NODE_ORIGIN) return;
-  await fetch(new URL("/hide", env.NODE_ORIGIN), { method: "POST", headers: { "content-type": "application/json", "x-guard-key": env.GUARD_NODE_KEY },
-    body: JSON.stringify({ store, hide }) });
+  if (!env.GUARD_NODE_KEY || !env.NODE_ORIGIN) return "off";
+  try {
+    const r = await fetch(new URL("/hide", env.NODE_ORIGIN), { method: "POST", headers: { "content-type": "application/json", "x-guard-key": env.GUARD_NODE_KEY },
+      body: JSON.stringify({ store, hide }) });
+    return r.ok ? "sent" : "failed";
+  } catch { return "failed"; }
 }

@@ -2197,7 +2197,7 @@ async function lateBox(code, o) {
   try { j = await (await fetch('/api/late/' + code)).json(); } catch {}
   if (j.refunded) { el.innerHTML = `<p class="stat ok">${esc(L.lDone)}</p>`; return; }
   const help = `<details class="keep"><summary>${esc(L.lHelp)}</summary><p>${esc(L.lSteps)}</p></details>`;
-  if (j.rule && j.shipBy) { el.innerHTML = `<p class="keep">📦 ${esc(L.lShip.replace('{n}', day(j.shipBy)))}${j.moved ? ' ' + esc(L.lMoved) : ''}<br>${esc(L.lBack.replace('{n}', day(j.refundOn)))}</p>`; return; }
+  if (j.rule && j.shipBy) { el.innerHTML = `<p class="keep">📦 ${esc(L.lShip.replace('{n}', day(j.shipBy)))}${j.moved ? ' ' + esc(L.lMoved) + (j.was ? ' <s>' + esc(day(j.was)) + '</s>' : '') : ''}<br>${esc(L.lBack.replace('{n}', day(j.refundOn)))}</p>${j.moved ? help : ''}`; return; }
   el.innerHTML = help;
 }
 // Card order on a shop with Stripe connected: "Paid" mark, or a "Pay now" button (same basket together).

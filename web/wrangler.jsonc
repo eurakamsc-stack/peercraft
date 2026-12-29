@@ -33,6 +33,9 @@
     "GUARD_MODE": "1",
     "GUARD_AI": "1",
     "GUARD_AI_PER_RUN": "8",
+    // Locked shop copies (src/vault.js): all copies together, in MB. One free D1 database holds 500 MB
+    // and is shared with the other tables; raise this only with a bigger database.
+    "VAULT_TOTAL_MB": "350",
     // Marketing Automation (src/leads.js): Threads app id of the Meta app "PeerCraft" (public).
     // Its secret THREADS_APP_SECRET is set in the Cloudflare dashboard.
     "THREADS_APP_ID": "1337071618584877"
@@ -47,7 +50,9 @@
   // Visitor forms (web/src/budget.js): at most 10 a minute from one visitor to one form.
   "ratelimits": [{ "name": "ORDER_BURST", "namespace_id": "4101", "simple": { "limit": 60, "period": 60 } },
     { "name": "ANON_POST", "namespace_id": "4102", "simple": { "limit": 10, "period": 60 } },
-    { "name": "PUBLIC_MISS", "namespace_id": "4103", "simple": { "limit": 300, "period": 60 } }],
+    { "name": "PUBLIC_MISS", "namespace_id": "4103", "simple": { "limit": 300, "period": 60 } },
+    // Sellers' own saves (web/src/budget.js, shopLimited): at most 30 a minute per shop and kind of save.
+    { "name": "SHOP_POST", "namespace_id": "4104", "simple": { "limit": 30, "period": 60 } }],
   "d1_databases": [{ "binding": "VISITS", "database_name": "peercraft-visits", "database_id": "b003c2d6-33fb-492f-98b9-8a2ae0d30e8f" }],
   // Keep secrets set in the dashboard when deploying.
   "keep_vars": true,
