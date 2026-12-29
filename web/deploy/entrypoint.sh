@@ -75,7 +75,13 @@ if hc client call -p $ADMIN list-apps | jq -e --arg id "$APP_ID" '.[] | select(.
 fi
 if ! hc client call -p $ADMIN list-apps | jq -e --arg id "$APP_ID" '.[] | select(.installed_app_id == $id)' >/dev/null; then
   echo "[peercraft] installing $HAPP_PATH on network seed $NETWORK_SEED"
-  hc client call -p $ADMIN install-app --app-id "$APP_ID" "$HAPP_PATH" "$NETWORK_SEED"
+  # The key made beforehand (release prep on the old network) is the one the network settings name
+  # in `nodes`; without it, a fresh key.
+  if [ -s /data/next-agent-key ]; then
+    hc client call -p $ADMIN install-app --app-id "$APP_ID" --agent-key "$(cat /data/next-agent-key)" "$HAPP_PATH" "$NETWORK_SEED"
+  else
+    hc client call -p $ADMIN install-app --app-id "$APP_ID" "$HAPP_PATH" "$NETWORK_SEED"
+  fi
 fi
 echo "$WANT" > /data/installed-happ
 hc client call -p $ADMIN enable-app "$APP_ID" >/dev/null || true
