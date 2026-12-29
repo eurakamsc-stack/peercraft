@@ -11,14 +11,16 @@
   // The late-order rule must be accepted to connect (Özge, Dec 29): see LateRule.svelte.
   let ticked = $state(false);
   let st = $state<StripeStatus | null>(null);
-  let busy = $state(false), opened = $state(false), err = $state(false);
+  let busy = $state(false), opened = $state(false), err = $state(false), ruleErr = $state(false);
   const check = async () => { busy = true; st = await stripeStatus(storeId);
     if (st?.connected && !hasLink) { err = false; try { await cardLink(true); } catch { err = true; } }
     busy = false; };
   $effect(() => { if (storeId) untrack(check); });
   async function connect() {
-    busy = true; err = false;
-    await lateRule(storeId, true, api ? (await makingDays(api)).days : undefined);
+    busy = true; err = false; ruleErr = false;
+    // No connecting unless the rule was really saved on the site.
+    const rule = await lateRule(storeId, true, api ? (await makingDays(api).catch(() => ({ days: {} }))).days : undefined);
+    if (!rule?.accepted) { ruleErr = true; busy = false; return; }
     opened = await stripeConnect(storeId); err = !opened; busy = false;
   }
   async function stop() {
@@ -47,6 +49,7 @@
     </div>
     {#if opened}<p class="muted small">{$t("scOpened")}</p>{/if}
     {#if err}<p class="err small">{$t("scErr")}</p>{/if}
+    {#if ruleErr}<p class="err small">{$t("lrNotSaved")}</p>{/if}
   {/if}
 </div>
 

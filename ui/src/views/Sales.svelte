@@ -8,7 +8,7 @@
   import { parsePers } from "../lib/pers";
   import { fill, t } from "../lib/i18n";
   import { stripePaid, stripeRefund } from "../lib/stripeconnect";
-  import { lateState, newDate } from "../lib/late";
+  import { lateBack, lateState, newDate } from "../lib/late";
   import { isBlockedAgent } from "../lib/block";
   import { isIyziLink } from "../lib/iyzico";
   import IyziPay from "./IyziPay.svelte";
@@ -53,6 +53,21 @@
     if (!err) lateDates = { ...lateDates, [ref]: when };
     ndMsg = { ...ndMsg, [r.order.key]: err ? fill($t("ndErr"), err) : fill($t("ndSaved"), new Date(when).toLocaleDateString()) };
   }
+  /** The late-order rule gave this order's money back: it is closed, nothing is left to send. */
+  const moneyBack = (r: Row) => !r.delivered && !!r.order.value.web_ref && (lateRefunded.has(r.order.value.web_ref) || lateBack(r.order.value.web_ref));
+  /** Writes the usual "refunded" mark on such an order, once, for what was not refunded before:
+   *  statements and the buyer's order then show it like any other refund. */
+  const noting = new Set<string>();
+  async function noteLateRefund(r: Row) {
+    if (noting.has(r.order.key)) return;
+    noting.add(r.order.key);
+    try {
+      const marks = await api.orderMarks(r.order.hash);
+      const left = orderCents(r.order.value) - marks.refunded;
+      if (left > 0 && !marks.cancelled) { await api.markOrder(r.order.hash, "refunded", (left / 100).toFixed(2)); r.marks = await api.orderMarks(r.order.hash); }
+      else r.marks = marks;
+    } catch { noting.delete(r.order.key); }
+  }
   const viaStripe = (o: Order) => o.method === "card" && !!o.web_ref && o.pay_note === "Stripe";
 
   async function load() {
@@ -66,9 +81,6 @@
     const ask = sales.map(s => s.value).filter(viaStripe).map(o => o.web_ref!);
     const known = ask.length && stores[0] ? await stripePaid(stores[0].key, ask) : null;
     const confirmed = new Set(known?.paid ?? []);
-    // The late-order rule (lib/late.ts): orders it refunded, and new dates agreed with buyers.
-    const late = confirmed.size && stores[0] ? await lateState(stores[0].key, [...confirmed]) : { refunded: [], dates: {} };
-    lateRefunded = new Set(late.refunded); lateDates = late.dates;
     rows = await Promise.all(sales.map(async order => {
       const rec = await api.latestProduct(order.value.product_hash).catch(() => null);
       const product = rec ? item<Product>(rec).value : null;
@@ -99,6 +111,15 @@
       };
     }));
     loaded = true;
+    // The late-order rule (lib/late.ts): orders it refunded, and new dates agreed with buyers.
+    // Asked for card orders still waiting to be sent (in pages, however many there are).
+    const waiting = rows.filter(r => r.stripe && r.physical && !r.delivered && !r.marks.cancelled && r.order.value.web_ref);
+    if (waiting.length && stores[0]) {
+      const late = await lateState(stores[0].key, waiting.map(r => r.order.value.web_ref!));
+      lateRefunded = new Set(late.refunded);
+      if (late.ok) lateDates = late.dates;
+      for (const r of rows) if (moneyBack(r)) await noteLateRefund(r);
+    }
     if (auto) for (const r of rows) if (open(r) && !r.paid && isHotOrder(r.order.value)) await verify(r);
     // Digital files paid on Stripe go out by themselves.
     if (auto) for (const r of rows) if (open(r) && !r.physical && r.stripe) await confirmPaid(r);
@@ -187,7 +208,7 @@
   }
 
   async function ship(r: Row) {
-    if (r.busy) return;
+    if (r.busy || moneyBack(r)) return;
     if (!r.carrier.trim() && !r.tracking.trim()) { r.status = $t("needCarrier"); return; }
     r.busy = true;
     try {
@@ -277,7 +298,7 @@
   }
   /** What the buyer chose besides the item: faster shipping, gift wrap. */
   const extras = (o: Order) => [o.ship_upgrade ? `🚀 ${o.ship_upgrade}` : "", o.gift_wrap ? `🎀 ${$t("gwT")}` : ""].filter(Boolean);
-  const open = (r: Row) => !r.delivered && !r.marks.cancelled;
+  const open = (r: Row) => !r.delivered && !r.marks.cancelled && !moneyBack(r);
 
   // The seller's own steps between "new" and "shipped", like "Packing". Kept on this computer.
   const keep = <T,>(k: string, d: T): T => { try { return JSON.parse(localStorage.getItem(k) ?? "") ?? d; } catch { return d; } };
@@ -419,6 +440,9 @@
             {#if r.marks.cancelled}<b class="unpaid">✕ {$t("evCancelled")}</b>
             {:else if r.delivered}<span class="ok">✓ {r.order.value.method === "cash" ? $t("handedOver") : r.physical ? $t("shipped") : $t("delivered")}</span>
               {#if r.order.value.method !== "cash"}{#each r.parcels as p}<div class="small">📦 {p.carrier} {p.tracking}</div>{/each}{/if}
+            {:else if moneyBack(r)}
+              <b class="unpaid">↩ {$t("lateRefunded")}</b>
+              <div class="small">{$t("lateClosed")}</div>
             {:else if r.order.value.method === "cash"}
               <div class="muted small">{$t("pickupOrder")}</div>
               <button class="btn" disabled={r.busy} onclick={() => handedOver(r)}>{$t("markHandedOver")}</button>
@@ -437,13 +461,10 @@
                 <button class="btn" disabled={r.busy} onclick={() => ship(r)}>{$t("markShipped")}</button>
                 {#if r.status}<div class="small err">{r.status}</div>{/if}
                 {#if r.stripe && r.physical && r.order.value.web_ref}
-                  {#if lateRefunded.has(r.order.value.web_ref)}<div class="small err">↩ {$t("lateRefunded")}</div>
-                  {:else}
-                    {#if lateDates[r.order.value.web_ref]}<div class="small">{fill($t("ndNow"), new Date(lateDates[r.order.value.web_ref]).toLocaleDateString())}</div>{/if}
-                    <label class="small muted">{$t("ndLabel")} <input type="date" bind:value={ndPick[r.order.key]} min={new Date(Date.now() + 864e5).toISOString().slice(0, 10)} /></label>
-                    <button class="link" disabled={!ndPick[r.order.key]} onclick={() => saveNewDate(r)}>{$t("ndSave")}</button>
-                    {#if ndMsg[r.order.key]}<div class="small">{ndMsg[r.order.key]}</div>{/if}
-                  {/if}
+                  {#if lateDates[r.order.value.web_ref]}<div class="small">{fill($t("ndNow"), new Date(lateDates[r.order.value.web_ref]).toLocaleDateString())}</div>{/if}
+                  <label class="small muted">{$t("ndLabel")} <input type="date" bind:value={ndPick[r.order.key]} min={new Date(Date.now() + 864e5).toISOString().slice(0, 10)} /></label>
+                  <button class="link" disabled={!ndPick[r.order.key]} onclick={() => saveNewDate(r)}>{$t("ndSave")}</button>
+                  {#if ndMsg[r.order.key]}<div class="small">{ndMsg[r.order.key]}</div>{/if}
                 {/if}
               </div>
             {:else if !isHotOrder(r.order.value)}
@@ -462,7 +483,7 @@
             {#if isBlockedAgent(b64(r.order.author))}<div class="small muted">🚫 {$t("blkOrder")}</div>{/if}
             <div class="acts2 small">
               {#if open(r)}<button class="link" onclick={() => openForm(r, "cancel")}>{$t("evCancel")}</button>{/if}
-              {#if !r.free && (!open(r) || r.stripe)}<button class="link" onclick={() => openForm(r, "refund")}>{$t("evRefund")}</button>{/if}
+              {#if !r.free && !moneyBack(r) && (!open(r) || r.stripe)}<button class="link" onclick={() => openForm(r, "refund")}>{$t("evRefund")}</button>{/if}
               {#if r.delivered && r.physical && r.order.value.method !== "cash" && r.parcels.length < 10}<button class="link" onclick={() => openForm(r, "parcel")}>{$t("evParcel")}</button>{/if}
             </div>
             {#if form?.key === r.order.key}
