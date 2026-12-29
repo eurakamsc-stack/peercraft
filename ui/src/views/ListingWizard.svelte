@@ -46,6 +46,11 @@
     && (q !== "sub" || subs.length > 0) && (q !== "details" || hasDetails)));
   let at = $state<Q>("kind");
   let n = $derived(qs.indexOf(at));
+  // The top shows named stages (Photos, Item details…) instead of "Step 7 of 14".
+  const STAGES: [string, Q[]][] = [["lwSgKind", ["kind"]], ["lwSgPhotos", ["photos"]], ["lwSgDetails", ["title", "cat", "sub", "details", "choice", "pers"]],
+    ["lwSgPrice", ["price", "ship", "stock", "file"]], ["lwSgAbout", ["about", "notes"]], ["lwSgReady", ["ready"]]];
+  let stage = $derived(STAGES.findIndex(([, q]) => q.includes(at)));
+  const jump = (i: number) => { const q = STAGES[i][1].find(x => qs.includes(x)); if (q && i < stage) { at = q; err = ""; window.scrollTo({ top: 0 }); } };
   const go = (d: number) => { at = qs[Math.max(0, Math.min(qs.length - 1, n + d))]; err = ""; window.scrollTo({ top: 0 }); };
   let err = $state(""), fileErr = $state("");
   let persYes = $state(hasPers);
@@ -198,17 +203,30 @@
 <section class="lw">
   <header class="top">
     <button class="link" onclick={cancel}>← {$t("listings")}</button>
-    <span class="cnt">{fill($t("lwStep"), n + 1, qs.length)}</span>
+    <span class="cnt"></span>
     <button class="link" onclick={full}>{$t("lwFull")}</button>
   </header>
-  <div class="bar" aria-hidden="true"><span style={`width:${Math.round(((n + 1) / qs.length) * 100)}%`}></span></div>
+  <ol class="stages">
+    {#each STAGES as [k], i}
+      <li class:done={i < stage} class:now={i === stage}>
+        <button type="button" disabled={i >= stage} onclick={() => jump(i)} aria-current={i === stage ? "step" : undefined}>
+          <span class="dot">{#if i < stage}✓{:else}{i + 1}{/if}</span><span class="nm">{k === "lwSgPrice" && kind === "digital" ? $t("lwSgPriceDig") : $t(k as any)}</span>
+        </button>
+      </li>
+    {/each}
+  </ol>
 
   <div class="card" data-step={at}>
     {#if at === "kind"}
       <h1>{$t("lwKindH")}</h1>
+      <p class="lead">{$t("lwKindP")}</p>
       <div class="big2">
-        <button class="pick" class:on={kind === "physical"} onclick={() => { kind = "physical"; go(1); }}><b>{$t("lwKindPhys")}</b><span>{$t("lwKindPhysP")}</span></button>
-        <button class="pick" class:on={kind === "digital"} onclick={() => { kind = "digital"; go(1); }}><b>{$t("lwKindDig")}</b><span>{$t("lwKindDigP")}</span></button>
+        <button class="pick kindc" class:on={kind === "physical"} onclick={() => { kind = "physical"; go(1); }}>
+          <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7.5 12 3l9 4.5v9L12 21l-9-4.5z M3 7.5l9 4.5 9-4.5 M12 12v9" /></svg>
+          <b>{$t("lwKindPhys")}</b><span>{$t("lwKindPhysP")}</span><i class="go">→</i></button>
+        <button class="pick kindc" class:on={kind === "digital"} onclick={() => { kind = "digital"; go(1); }}>
+          <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H6.5A1.5 1.5 0 0 0 5 4.5v15A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5V8z M14 3v5h5 M12 11v6 M9.5 14.5 12 17l2.5-2.5" /></svg>
+          <b>{$t("lwKindDig")}</b><span>{$t("lwKindDigP")}</span><i class="go">→</i></button>
       </div>
 
     {:else if at === "photos"}
@@ -435,6 +453,20 @@
   .lw { max-width: 880px; margin: 8px auto 48px; font-size: 15px; }
   .top { display: flex; align-items: center; gap: 20px; } .top .link { font-size: 14px; }
   .cnt { flex: 1; text-align: center; color: var(--soft); font-weight: 500; font-size: 13px; letter-spacing: .02em; }
+  .stages { list-style: none; display: flex; margin: 16px 0 24px; padding: 0; gap: 0; }
+  .stages li { flex: 1; position: relative; display: flex; justify-content: center; }
+  .stages li::before { content: ""; position: absolute; top: 13px; left: -50%; right: 50%; height: 2px; background: var(--line); z-index: 0; }
+  .stages li:first-child::before { display: none; }
+  .stages li.done::before, .stages li.now::before { background: var(--brand); }
+  .stages button { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; gap: 6px; background: none; border: 0; padding: 0; cursor: pointer; color: var(--soft); font: inherit; }
+  .stages button:disabled { cursor: default; }
+  .stages .dot { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-size: 13px; font-weight: 600; background: var(--bg); border: 2px solid var(--line); }
+  .stages .nm { font-size: 12.5px; font-weight: 500; white-space: nowrap; }
+  .stages .done .dot { background: var(--brand); border-color: var(--brand); color: #fff; }
+  .stages .done button:hover .nm { color: var(--ink); text-decoration: underline; }
+  .stages .now .dot { border-color: var(--brand); color: var(--brand); }
+  .stages .now .nm { color: var(--ink); font-weight: 600; }
+  @media (max-width: 620px) { .stages .nm { display: none; } .stages .now .nm { display: block; position: absolute; top: 34px; } .stages { margin-bottom: 36px; } }
   .bar { height: 4px; border-radius: 4px; background: var(--card); margin: 12px 0 20px; overflow: hidden; }
   .bar span { display: block; height: 100%; background: var(--brand); border-radius: 4px; transition: width .3s ease; }
   .card { border: 1px solid var(--line); border-radius: 14px; padding: 32px 40px; display: grid; gap: 18px; min-height: 420px; align-content: start; box-shadow: 0 1px 2px rgba(0,0,0,.04); }
@@ -447,6 +479,11 @@
   .pick.on { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
   .pick b { font-size: 16px; } .pick span { color: var(--soft); font-size: 14px; line-height: 1.45; }
   .big2 .pick { padding: 24px 22px; }
+  .kindc { position: relative; gap: 6px; padding: 26px 24px 24px !important; transition: border-color .15s, box-shadow .15s, transform .15s; }
+  .kindc:hover { box-shadow: 0 6px 18px rgba(0,0,0,.07); transform: translateY(-1px); }
+  .kindc .ic { width: 34px; height: 34px; padding: 9px; border-radius: 10px; background: var(--card); fill: none; stroke: var(--ink); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; margin-bottom: 8px; }
+  .kindc b { font-size: 17px; } .kindc .go { position: absolute; right: 20px; top: 26px; font-style: normal; color: var(--soft); font-size: 18px; }
+  .kindc:hover .go { color: var(--ink); }
   .ways { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; }
   .chips { display: flex; flex-wrap: wrap; gap: 8px; }
   .chip { border: 1px solid var(--line); background: var(--bg); color: var(--ink); border-radius: 999px; padding: 8px 16px; font: inherit; font-size: 14px; font-weight: 500; cursor: pointer; }
