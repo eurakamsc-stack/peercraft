@@ -289,7 +289,7 @@
       {:else if view === "finances" || view === "fin-account" || view === "fin-statements"}
         {#key view}<Finances {api} part={view === "fin-statements" ? "statements" : "account"} go={v => go(v)} />{/key}
       {:else if view === "shop"}
-        <MyShop {api} filter={sideSearch} editShop={() => go("editshop")} nav={v => go(v)} saved={() => (myStore = null)} />
+        <MyShop {api} filter={sideSearch} editShop={() => go("dash")} nav={v => go(v)} saved={() => (myStore = null)} />
       {:else if view === "stats" || view === "service"}
         {#key view}<Stats {api} part={view === "service" ? "service" : "traffic"} />{/key}
       {:else if view === "msgs" || view === "reports" || view === "help"}

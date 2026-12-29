@@ -353,7 +353,10 @@
     }
     loaded = true;
   }
-  load().then(() => { if (mode === "edit" && store) startEdit(); else if (!store) restoreShopDraft(); });
+  // "Add my first item" in the first-run setup (Setup.svelte) opens the form at once.
+  const askedNew = sessionStorage.getItem("peercraft.newListing") === "1";
+  if (askedNew) sessionStorage.removeItem("peercraft.newListing");
+  load().then(() => { if (mode === "edit" && store) startEdit(); else if (!store) restoreShopDraft(); else if (askedNew) newListing(); });
 
   function startEdit() {
     s = { ...emptyStore, ...store!.value } as typeof s;
@@ -434,7 +437,15 @@
     profilePick = "";
   }
 
-  function newListing() { draftId = null; cancelEdit(); pFiles = []; formOpen = true; window.scrollTo({ top: 0 }); }
+  function newListing() {
+    draftId = null; cancelEdit(); pFiles = []; formOpen = true; window.scrollTo({ top: 0 });
+    // First-run setup (Setup.svelte): a digital-only seller starts on a file, a shipping seller with their profile.
+    if (!products.length) {
+      if (readLS<{ ship?: string }>("peercraft.setup", {}).ship === "digital") kind = "digital";
+      else if (profiles[0] && !lastShipping) { profilePick = profiles[0].name; applyProfile(profiles[0].name); }
+    }
+  }
+
   function closeForm() { cancelEdit(); pFiles = []; formOpen = false; previewing = false; draftId = null; }
   /** Another cover photo: its visible part starts in the middle again. */
   const noFocus = () => (p.more = withMore(p.more, { focus: undefined }));

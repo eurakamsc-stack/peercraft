@@ -7,6 +7,9 @@
   import { b64 as b64h } from "../lib/api";
   import Cover from "./Cover.svelte";
   import { focusOf } from "../lib/more";
+  import Setup from "./Setup.svelte";
+  import { carryDone } from "../lib/carry";
+  import { setup, stepsReal } from "../lib/setup";
 
   type Go = "shop" | "editshop" | "fin-pay" | "sales" | "settings" | "import" | "msgs" | "stats" | "marketing" | "reports" | "visibility" | "set-options";
   let { api, go, only = "" }: { api: Api; go: (v: Go) => void; only?: string } = $props();
@@ -59,7 +62,13 @@
     reviewList = rl;
     rating = { avg: rl.length ? rl.reduce((n, r) => n + r.rating, 0) / rl.length : 0, n: rl.length };
   }
-  load();
+  // First-run setup: shown while there is no shop (once the carry-over of a new version is done),
+  // and again from the "Finish setting up" card. It stays open until the seller leaves it.
+  let setupOpen = $state(false);
+  let started = false;
+  $effect(() => { if ($carryDone && !started) { started = true; load().then(() => { if (!store && !only) setupOpen = true; }); } });
+  let setupLeft = $derived(store && !$setup.finished && !$setup.hidden ? stepsReal(store.value, $setup).filter(Boolean).length : 3);
+  const fromSetup = (v: "shop" | "import" | "fin-pay" | "dash") => { setupOpen = false; if (v === "dash") load(); else go(v); };
 
   const physical = (s: Sale) => isPhysical(s.product) || !!s.order.value.ship_to;
   const units = (s: Sale) => (physical(s) ? s.order.value.quantity || 1 : 1);
@@ -138,10 +147,12 @@
   const stars = (a: number) => "★".repeat(Math.round(a)) + "☆".repeat(5 - Math.round(a));
 </script>
 
-{#if !loaded}
+{#if setupOpen}
+  <Setup {api} go={fromSetup} done={load} />
+{:else if !loaded || !$carryDone}
   <p class="muted">{$t("dashOpening")}</p>
 {:else if !store}
-  <div class="empty">{$t("openShopFirst")} <div style="margin-top:14px"><button class="btn" onclick={() => go("editshop")}>{$t("openShop")}</button></div></div>
+  <div class="empty">{$t("openShopFirst")} <div style="margin-top:14px"><button class="btn" onclick={() => (setupOpen = true)}>{$t("openShop")}</button></div></div>
 {:else}
   {#if only !== "stats"}
   <section class="hello">
@@ -168,6 +179,15 @@
       <div><b>{fill($t("visBanner"), visIssues)}</b><p>{$t("visBannerP")}</p></div>
       <div class="row2"><button class="ghost" onclick={() => { visLater = true; sessionStorage.setItem("peercraft.visLater", "1"); }}>{$t("notNow")}</button>
         <button class="btn" onclick={() => go("visibility")}>{$t("seeVisibility")}</button></div>
+    </div>
+  {/if}
+
+  {#if setupLeft < 3}
+    <div class="setupcard">
+      <div class="sring" style={`--p:${Math.round((setupLeft / 3) * 100)}`}><span>{setupLeft}/3</span></div>
+      <div class="stx"><b>{$t("suCardH")}</b><p>{fill($t("suCardP"), setupLeft)}</p></div>
+      <div class="row2"><button class="ghost" onclick={() => setup.update(x => ({ ...x, hidden: true }))}>{$t("suCardHide")}</button>
+        <button class="btn" onclick={() => { setup.update(x => ({ ...x, closed: false })); setupOpen = true; }}>{$t("suCardGo")}</button></div>
     </div>
   {/if}
 
@@ -283,6 +303,10 @@
 {/if}
 
 <style>
+  .setupcard { display: flex; align-items: center; gap: 18px; border: 1.5px solid var(--ink); border-radius: 16px; padding: 16px 20px; margin: 0 0 22px; }
+  .setupcard .stx { flex: 1; } .setupcard p { margin: 2px 0 0; color: var(--soft); }
+  .sring { --p: 0; width: 56px; height: 56px; border-radius: 50%; flex: none; display: grid; place-items: center; background: conic-gradient(var(--brand) calc(var(--p) * 1%), var(--card) 0); }
+  .sring span { width: 44px; height: 44px; border-radius: 50%; background: var(--bg); display: grid; place-items: center; font-weight: 700; font-size: 14px; }
   .hello { display: flex; gap: 20px; align-items: center; margin-bottom: 36px; }
   .logo { width: 84px; height: 84px; border-radius: 14px; overflow: hidden; background: var(--card); display: grid; place-items: center; flex: none; }
   .logo img { width: 100%; height: 100%; object-fit: cover; }
