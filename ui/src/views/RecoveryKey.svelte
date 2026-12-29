@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { Api } from "../lib/api";
-  import { newKey, saveVault, startVault, stopVault, vaultAt, vaultError, vaultKey, vaultLeftOut } from "../lib/vault";
+  import { newKey, saveVault, startVault, stopVault, vaultAt, vaultError, vaultKey, vaultLeftOut, vaultMedia } from "../lib/vault";
   import { fill, t } from "../lib/i18n";
 
   // Settings > Back up your shop, at the top: the recovery key and the automatic copy (lib/vault.ts).
@@ -10,8 +10,8 @@
   let key = $state(vaultKey());
   let fresh = $state(""), tail = $state(""), shown = $state(false), copied = $state(false);
   let busy = $state(false), msg = $state(""), note = $state("");
-  let at = $state(vaultAt()), err = $state(vaultError()), left = $state(vaultLeftOut());
-  const refresh = () => { key = vaultKey(); at = vaultAt(); err = vaultError(); left = vaultLeftOut(); };
+  let at = $state(vaultAt()), err = $state(vaultError()), left = $state(vaultLeftOut()), media = $state(vaultMedia());
+  const refresh = () => { key = vaultKey(); at = vaultAt(); err = vaultError(); left = vaultLeftOut(); media = vaultMedia(); };
 
   async function make() { fresh = await newKey(); tail = ""; msg = ""; }
   async function copy(k: string) { try { await navigator.clipboard.writeText(k); copied = true; setTimeout(() => (copied = false), 2000); } catch {} }
@@ -23,16 +23,27 @@
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 5000);
   }
+  // Printed from a hidden frame inside this page (as packing slips are, lib/slip.ts): the desktop
+  // app opens no new windows. Text nodes only; the frame is removed after printing.
   function print(k: string) {
-    const w = window.open("", "_blank", "width=600,height=400");
-    if (!w) return;
-    const d = w.document;
+    const f = document.createElement("iframe");
+    f.setAttribute("aria-hidden", "true");
+    f.style.cssText = "position:fixed;right:0;bottom:0;width:0;height:0;border:0";
+    document.body.append(f);
+    const w = f.contentWindow, d = w?.document;
+    if (!w || !d) { f.remove(); return; }
     d.title = "PeerCraft";
     const h = d.createElement("h2"); h.textContent = "PeerCraft · " + $t("rkShowTitle");
     const p = d.createElement("p"); p.textContent = k; p.style.cssText = "font: 700 22px monospace; letter-spacing: 1px";
     const s = d.createElement("p"); s.textContent = $t("rkShowHelp");
+    d.body.style.cssText = "font: 15px/1.5 system-ui, sans-serif; margin: 32px; color: #111";
     d.body.append(h, p, s);
-    w.print();
+    let gone = false;
+    const away = () => { if (!gone) { gone = true; f.remove(); } };
+    w.addEventListener("afterprint", () => setTimeout(away, 500));
+    // Where "afterprint" never comes, the key still doesn't stay in the page for long.
+    setTimeout(away, 10 * 60_000);
+    setTimeout(() => { w.focus(); w.print(); }, 100);
   }
   async function turnOn() {
     if (tail.trim().toUpperCase() !== fresh.slice(-4)) { msg = $t("rkConfirmBad"); return; }
@@ -66,6 +77,7 @@
     <p class="okm">✓ {$t("rkOn")} {at ? fill($t("rkLast"), when(at)) : $t("rkNotYet")}</p>
     {#if err}<p class="err small">{$t("rkFailed")}</p>{/if}
     {#if left.length}<p class="muted small">{fill($t("rkLeftOut"), left.join(", "))}</p>{/if}
+    {#if media}<p class="warn small">⚠ {$t(media === "first" ? "rkPhotosFirst" : "rkPhotosNone")}</p>{/if}
     {#if shown}
       <p class="key">{key}</p>
       <div class="row">
@@ -108,4 +120,5 @@
   .link { background: none; border: 0; padding: 0; text-decoration: underline; color: inherit; cursor: pointer; font: inherit; font-size: 14px; }
   .okm { color: var(--ok); font-weight: 600; margin: 0; }
   .small { font-size: 13px; margin: 0; }
+  .warn { color: var(--bad, #b91c1c); font-weight: 600; }
 </style>

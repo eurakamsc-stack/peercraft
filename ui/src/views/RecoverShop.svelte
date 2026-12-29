@@ -30,7 +30,7 @@
 
 <div class="back">
   <b>{$t("rkBackTitle")}</b>
-  <p class="muted small">{$t("rkBackHelp")}</p>
+  <p class="muted small">{$t("rkBackHelp")} <b>{$t("rkOwnOnly")}</b></p>
   <div class="row">
     <input class="key" placeholder={$t("rkBackPh")} bind:value={typed} autocomplete="off" spellcheck="false" onkeydown={e => e.key === "Enter" && !busy && go()} />
     <button class="btn" onclick={go} disabled={busy || typed.replace(/[\s-]/g, "").length < 32}>{busy ? "…" : $t("rkBackBtn")}</button>
