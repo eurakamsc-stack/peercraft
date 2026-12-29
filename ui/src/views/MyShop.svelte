@@ -1329,6 +1329,7 @@
   <ListingWizard bind:p bind:ship bind:kind bind:free bind:pFiles bind:profilePick bind:sub bind:attrs bind:opts currency={store.value.currency ?? ""} {takesFiat} {takesHot} {canFree} {cats} {profiles}
     maxPhotos={MAX_PHOTOS} {busy} {msg} problems={problems} addFiles={addFiles} {applyProfile} publish={tryPublish} full={() => { wiz = false; window.scrollTo({ top: 0 }); }}
     draft={() => { saveDraft(); closeForm(); }} cancel={closeForm} hasPers={!!more.pers.trim()}
+    storeId={b64(store.hash)} persAsk={more.pers} gotTags={tg => { if (!more.tags.trim()) more.tags = tg.join(", "); }}
       parts={{ media: sMedia, ai: sAi, trans: sTrans, tags: sTags, opts: sOpts, pers: sPers, shipMore: sShipMore, profSave: sProfSave, own: sOwn, settings: sSettings }} />
 {:else}
   <nav class="crumbs"><button class="link" onclick={closeForm}>{$t("listings")}</button> › <span>{editingProduct ? editingProduct.value.title : $t("newListing")}</span></nav>

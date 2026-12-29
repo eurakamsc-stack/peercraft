@@ -10,7 +10,8 @@
   import { fieldsFor, type Attrs } from "../lib/attrs";
   import { listsFor } from "../lib/optlists";
   import AttrFields from "./AttrFields.svelte";
-  import type { Snippet } from "svelte";
+  import { aiText, localText, type Facts } from "../lib/lwtext";
+  import { untrack, type Snippet } from "svelte";
   /** Parts of the full form (MyShop.svelte), so nothing the full form offers is missing here. */
   type Parts = Record<"media" | "ai" | "trans" | "tags" | "opts" | "pers" | "shipMore" | "profSave" | "own" | "settings", Snippet>;
 
@@ -21,7 +22,7 @@
     p = $bindable(), ship = $bindable(), kind = $bindable(), free = $bindable(), pFiles = $bindable(), profilePick = $bindable(),
     sub = $bindable(), attrs = $bindable(), opts = $bindable(),
     currency, takesFiat, takesHot, canFree, cats, profiles, maxPhotos, busy, msg, problems,
-    addFiles, applyProfile, publish, full, draft, cancel, parts, hasPers,
+    addFiles, applyProfile, publish, full, draft, cancel, parts, hasPers, storeId = "", persAsk = "", gotTags = () => {},
   }: {
     p: P; ship: Ship; kind: "physical" | "digital"; free: boolean; pFiles: File[]; profilePick: string;
     sub: string; attrs: Attrs; opts: { name: string; values: string }[];
@@ -29,6 +30,8 @@
     busy: boolean; msg: string; problems: { text: string }[];
     addFiles: (f: File[]) => Promise<void>; applyProfile: (name: string) => void; publish: () => void; full: () => void; draft: () => void; cancel: () => void;
     parts: Parts; hasPers: boolean;
+    /** For the written description: the shop (for "Write it for me"), the buyer's question, and tags Claude gave. */
+    storeId?: string; persAsk?: string; gotTags?: (t: string[]) => void;
   } = $props();
 
   // The questions, in order. Stock and shipping only for things that are posted.
@@ -131,6 +134,34 @@
     if (b) { err = b; return; }
     go(1);
   }
+  // The description writes itself from the answers so far (Dec 29, Özge: asking again here is silly).
+  // A plain text comes at once; Claude's text from the same answers and the photos replaces it
+  // while the seller has not changed it. Changed answers rewrite it, a text of the seller's own stays.
+  let autoText = $state(""), lastFacts = "", writing = $state(false), byAi = $state(false);
+  function facts(): Facts {
+    const s = subs.find(x => x.k === sub);
+    return { lang: $lang, kind, title: p.title, category: p.category, sub,
+      kindName: sub === "other" ? String(attrs.other_kind ?? "").trim() : s ? subName(s, $lang) : "",
+      attrs: $state.snapshot(attrs) as Attrs, opts: $state.snapshot(opts), pers: persYes ? persAsk : "", days: ship.processing_days };
+  }
+  async function writeAbout(force = false) {
+    const f = facts(), key = JSON.stringify(f);
+    const mine = p.description.trim() && p.description !== autoText;
+    if (mine && !force) return;
+    if (key === lastFacts && !force) return;
+    lastFacts = key; byAi = false;
+    p.description = autoText = localText(f);
+    writing = true;
+    const r = await aiText(storeId, f, photos, currency);
+    writing = false;
+    // Only if the seller has not started typing meanwhile.
+    if (r && p.description === autoText && lastFacts === key) {
+      p.description = autoText = r.text.slice(0, 5000); byAi = true;
+      if (r.tags.length) gotTags(r.tags);
+    }
+  }
+  $effect(() => { if (at === "about") untrack(() => writeAbout()); });
+
   let shown = $derived(takesFiat ? (free && kind === "digital" ? $t("freePrice") : p.price_fiat ? `${p.price_fiat} ${currency}` : "") : p.price_hot ? `${p.price_hot} HOT` : "");
   let shipLine = $derived(kind === "digital" ? $t("lwDigitalLine")
     : `${Number(ship.shipping_fiat || 0) ? fill($t("lwShipLine"), `${ship.shipping_fiat} ${currency}`) : $t("lwFreeShip")} · ${fill($t("lwDays"), ship.processing_days || "0")}`);
@@ -302,10 +333,13 @@
       {/if}
 
     {:else if at === "about"}
-      <h1>{$t("lwAboutH")} <span class="opt">{$t("lwOptional")}</span></h1>
-      <p class="lead">{$t("lwAboutP")}</p>
-      <div class="part">{@render parts.ai()}</div>
-      <textarea class="huge" bind:value={p.description} rows="6" maxlength="5000" placeholder={$t("lwAboutPh")} aria-label={$t("description")}></textarea>
+      <h1>{$t("lwAboutH")}</h1>
+      <p class="lead">{$t(writing ? "lwAboutBusy" : p.description === autoText && autoText ? (byAi ? "lwAboutAi" : "lwAboutMine") : "lwAboutP")}</p>
+      <textarea class="huge" bind:value={p.description} rows="10" maxlength="5000" placeholder={$t("lwAboutPh")} aria-label={$t("description")}></textarea>
+      <div class="row2">
+        <button class="ghost" disabled={writing} onclick={() => writeAbout(true)}>✨ {$t("lwAboutAgain")}</button>
+        {#if p.description}<button class="link" disabled={writing} onclick={() => { p.description = ""; autoText = ""; }}>{$t("lwAboutClear")}</button>{/if}
+      </div>
       <details class="more"><summary>{$t("lwMoreAbout")}</summary><div class="part">{@render parts.tags()}{@render parts.trans()}</div></details>
 
     {:else if at === "notes"}
@@ -391,6 +425,7 @@
   .det :global(input), .det :global(select) { font-size: 18px; padding: 12px 14px; } .det :global(.more) { font-size: 17px; }
   input.bad { border-color: var(--bad, #c62828) !important; box-shadow: 0 0 0 2px #fde3e1; }
   .more { margin-top: 26px; border-top: 1px solid var(--line); padding-top: 18px; } .more summary { cursor: pointer; font-size: 19px; font-weight: 600; color: var(--accent, #2a4bd7); }
+  .row2 { display: flex; gap: 18px; align-items: center; flex-wrap: wrap; margin-top: 12px; }
   .part { margin-top: 14px; font-size: 17px; } .sub2 { font-size: 24px; margin: 30px 0 6px; }
   .chip.sm { font-size: 18px; padding: 10px 18px; } .chip.sm.on { background: var(--ink); color: var(--bg); } .chip.sm.on::before { content: "✓ "; } .vals { margin-top: -6px; }
   .ch { font-size: 16px; } .ch b { font-size: 16px; letter-spacing: 0; }
