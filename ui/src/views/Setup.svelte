@@ -43,6 +43,22 @@
   let name = $state(""), currency = $state("USD"), place = $state(""), logo = $state(""), banner = $state(""), rulesOk = $state(false);
   try { const d = JSON.parse(localStorage.getItem("peercraft.shopDraft") || "null"); if (d?.s?.name) { name = d.s.name; currency = d.s.currency || "USD"; place = d.s.location ?? ""; logo = d.s.logo ?? ""; banner = d.s.banner ?? ""; } } catch {}
   if ($lang === "tr" && !localStorage.getItem("peercraft.shopDraft")) currency = "TRY";
+  // Optional "can we write to you?" box on the first screen (web/src/helpme.js). Sent only when the
+  // person types an address, ticks the box and presses the button; never blocks the wizard.
+  let helpEmail = $state(""), helpOk = $state(false), helpBusy = $state(false), helpNote = $state("");
+  let helpSent = $state(localStorage.getItem("peercraft.helpme") || "");
+  async function sendHelp() {
+    const e = helpEmail.trim();
+    if (!/^[^\s@<>"]+@[^\s@<>"]+\.[A-Za-z]{2,}$/.test(e)) { helpNote = $t("suHelpBad"); return; }
+    if (!helpOk) { helpNote = $t("suHelpTick"); return; }
+    helpBusy = true; helpNote = "";
+    const ua = navigator.userAgent, os = /Windows/.test(ua) ? "windows" : /Mac OS/.test(ua) ? "mac" : /Linux/.test(ua) ? "linux" : "";
+    try {
+      const r = await fetch("https://peer-craft.com/api/helpme", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ email: e, lang: $lang, os }) });
+      if (r.ok) { helpSent = e; localStorage.setItem("peercraft.helpme", e); } else helpNote = r.status === 400 ? $t("suHelpBad") : $t("suHelpFail");
+    } catch { helpNote = $t("suHelpFail"); }
+    helpBusy = false;
+  }
   async function onLogo(e: Event) { const f = (e.target as HTMLInputElement).files?.[0]; if (f) logo = await imageToDataUrl(f, 300).catch(() => ""); }
   async function onBanner(e: Event) { const f = (e.target as HTMLInputElement).files?.[0]; if (f) banner = await imageToDataUrl(f, 1600).catch((err: any) => { msg = err?.message ?? ""; return ""; }); }
   async function createShop() {
@@ -175,6 +191,17 @@
       <li><span class="num">3</span><div><b>{$t("su2H")}</b><span class="muted">{$t("su2Card")} · PayPal · {$t("su2Pickup")}</span></div></li>
       <li><span class="num">4</span><div><b>{$t("su3H")}</b><span class="muted">{$t("su3Price")} · {$t("su3Countries")}</span></div></li>
     </ol>
+    <div class="help">
+      <div class="hh"><b>{$t("suHelpH")}</b><span class="opt">{$t("suHelpOpt")}</span></div>
+      {#if helpSent}<p class="sent">✓ {fill($t("suHelpSent"), helpSent)}</p>
+      {:else}
+        <p class="muted">{$t("suHelpP")}</p>
+        <div class="hrow"><input type="email" bind:value={helpEmail} placeholder="you@example.com" aria-label={$t("suHelpH")} maxlength="120" />
+          <button class="ghost" disabled={busy || helpBusy || !helpEmail.trim()} onclick={sendHelp}>{$t("suHelpSend")}</button></div>
+        <label class="check"><input type="checkbox" bind:checked={helpOk} /> <span>{$t("suHelpOk")}</span></label>
+        {#if helpNote}<p class="hnote">{helpNote}</p>{/if}
+      {/if}
+    </div>
     <div class="act"><button class="btn" onclick={() => (step = 1)}>{$t("suStart")} →</button></div>
 
   {:else if step === 1}
@@ -374,6 +401,12 @@
   .pl img { width: 100%; height: 100%; object-fit: cover; }
   .pg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; padding: 20px; }
   .pg i { aspect-ratio: 1; border-radius: 12px; background: var(--card); }
+  .help { display: grid; gap: 12px; padding: 24px; border-radius: 18px; border: 1px dashed var(--line); }
+  .help .hh { display: flex; gap: 12px; align-items: baseline; flex-wrap: wrap; } .help .hh b { font-size: 20px; }
+  .help .opt { font-size: 14px; font-weight: 600; padding: 2px 10px; border-radius: 99px; background: var(--card); color: var(--soft); }
+  .help p { margin: 0; } .help .muted { font-size: 16px; }
+  .hrow { display: flex; gap: 10px; flex-wrap: wrap; } .hrow input { flex: 1; min-width: 260px; max-width: 520px; } .hrow .ghost { min-height: 48px; padding: 0 20px; }
+  .help .check span { font-size: 15px; } .hnote { color: var(--bad); font-size: 15px; } .sent { color: var(--ok); font-weight: 600; font-size: 17px; }
   .check { display: flex; gap: 12px; align-items: flex-start; font-weight: 500; }
   .check input { margin-top: 6px; width: 20px; height: 20px; }
   .ways { display: grid; gap: 14px; } .ways.g2 { grid-template-columns: 1fr 1fr; align-items: start; }

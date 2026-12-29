@@ -107,6 +107,7 @@ agents). Run with `cargo test` after `npm run build:happ`.
 | Categories, subcategories, details | `lib/subcats.ts`, `lib/attrs.ts` (lists in `web/public/*.json`) |
 | Import from other shops, "Complete my listings" | `lib/importer.ts`, `lib/gaps.ts`, `views/ImportProducts.svelte`, `views/Gaps.svelte` |
 | First-run setup (shop, getting paid, shipping, then first listing) | `lib/setup.ts`, `views/Setup.svelte` (shown from `views/Dashboard.svelte`; waits for `carryDone` in `lib/carry.ts`) |
+| "Can we write to you if you need help?" (optional e-mail on the setup intro) | `views/Setup.svelte` → `web/src/helpme.js` (`/api/helpme`, D1 table `helpme`), owner panel tab "Yardım isteyenler" |
 | Extra listing facts kept in `more` | `lib/more.ts` |
 | Card payments | `lib/stripeconnect.ts` (Stripe Connect), `lib/iyzico.ts` (Türkiye), `lib/settings.ts` + `lib/eth.ts` (HOT) |
 | Shop look, stats, sale on listings | `lib/look.ts`, `lib/shopstats.ts`, `lib/itemsale.ts` |
