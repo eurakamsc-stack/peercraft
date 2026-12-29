@@ -106,9 +106,13 @@ async function mainWindow(b, ms) {
     if (version && kept !== 'kept') throw new Error(`settings on this computer were lost (got ${kept})`);
     log('settings on this computer kept:', kept);
   }
-  // Both phases: the shop and its listing are in the Shop Manager.
-  await nav('Listings');
-  await p.locator('main').getByText(ITEM).first().waitFor({ timeout: 120_000 });
+  // Both phases: the shop and its listing are in the Shop Manager. After a big update the app
+  // shows its welcome page once the shop is back, which can take the window off Listings: ask again.
+  for (let i = 0; ; i++) {
+    await nav('Listings');
+    try { await p.locator('main').getByText(ITEM).first().waitFor({ timeout: 15_000 }); break; }
+    catch (e) { if (i >= 8) throw e; }
+  }
   await p.screenshot({ path: `shots/${phase}-2-listings.png` });
   await nav('Info & appearance');
   await p.locator('main').getByText(SHOP).first().waitFor({ timeout: 60_000 });
