@@ -7,6 +7,7 @@
   import { toast } from "./lib/toast";
   import { startCarry } from "./lib/carry";
   import { loadMoved, registerShop } from "./lib/movekey";
+  import { keepVault } from "./lib/vault";
   import { startAway } from "./lib/away";
   import { watchHidden } from "./lib/safety";
   import { myShop } from "./lib/backup";
@@ -73,6 +74,8 @@
     if (!api) return;
     const a = api;
     setTimeout(() => { myShop(a).then(s => { if (s) registerShop(a, s.hash); }).catch(() => {}); }, 20_000);
+    // The locked copy for the recovery key (Settings > Back up your shop), renewed while the app is open.
+    keepVault(a);
     // A shop the uninstaller hid comes back; the farewell file is kept ready (lib/away.ts).
     setTimeout(() => { startAway(a).catch(() => {}); }, 30_000);
   });
@@ -102,27 +105,30 @@
     settings: "M12 15.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM19.4 13l2.1 1.6-2 3.5-2.5-1a7.6 7.6 0 0 1-2.2 1.3L14.5 21h-5l-.4-2.6a7.6 7.6 0 0 1-2.2-1.3l-2.5 1-2-3.5L4.6 13a7.8 7.8 0 0 1 0-2.6L2.5 8.8l2-3.5 2.5 1A7.6 7.6 0 0 1 9.1 5L9.5 2.4h5l.4 2.6a7.6 7.6 0 0 1 2.2 1.3l2.5-1 2 3.5-2.2 1.6a7.8 7.8 0 0 1 0 2.6z",
   };
   type Sub = { v?: View; k: string; href?: string };
-  type Entry = { k: string; d: string; v?: View; kids?: Sub[] };
+  type Entry = { k: string; d: string; v?: View; kids?: Sub[]; more?: boolean };
   // Same order and grouping as the Shop Manager sellers already know.
   const pages: Entry[] = [
     { v: "dash", k: "dashboard", d: I.dash },
     { v: "shop", k: "listings", d: I.shop },
-    { v: "msgs", k: "messages", d: I.msgs },
     { v: "sales", k: "ordersNav", d: I.sales },
-    { v: "visibility", k: "nVisibility", d: I.vis },
-    { k: "stats", d: I.stats, kids: [{ v: "stats", k: "nTraffic" }] },
-    { v: "service", k: "serviceTitle", d: I.service },
-    { v: "reports", k: "reportsNav", d: I.reports },
-    { k: "marketing", d: I.marketing, kids: [{ v: "mk-sales", k: "nSalesDisc" }, { v: "mk-social", k: "nSocial" }, { v: "mk-show", k: "vitTitle" }] },
+    { v: "msgs", k: "messages", d: I.msgs },
     { k: "finances", d: I.finances, kids: [{ v: "fin-account", k: "nPayAccount" }, { v: "fin-statements", k: "nStatements" }, { v: "fin-pay", k: "nPaySettings" }] },
-    { v: "apps", k: "nApps", d: I.apps },
-    { k: "help", d: I.help, kids: [{ v: "help", k: "nHelpCenter" }, { k: "nHandbook", href: "https://peer-craft.com/faq/#sellers" }, { k: "nSiteFaq", href: "https://peer-craft.com/faq/" }] },
+    // Dec 29 (simple Shop Manager): the rest waits under "More", nothing is gone.
+    { v: "visibility", k: "nVisibility", d: I.vis, more: true },
+    { k: "stats", d: I.stats, kids: [{ v: "stats", k: "nTraffic" }], more: true },
+    { v: "service", k: "serviceTitle", d: I.service, more: true },
+    { v: "reports", k: "reportsNav", d: I.reports, more: true },
+    { k: "marketing", d: I.marketing, kids: [{ v: "mk-sales", k: "nSalesDisc" }, { v: "mk-social", k: "nSocial" }, { v: "mk-show", k: "vitTitle" }], more: true },
+    { v: "apps", k: "nApps", d: I.apps, more: true },
+    { k: "help", d: I.help, kids: [{ v: "help", k: "nHelpCenter" }, { k: "nHandbook", href: "https://peer-craft.com/faq/#sellers" }, { k: "nSiteFaq", href: "https://peer-craft.com/faq/" }], more: true },
     { k: "settingsNav", d: I.settings, kids: [{ v: "set-shop", k: "nYourShop" }, { v: "set-info", k: "nInfo" }, { v: "set-options", k: "nOptions" }, { v: "set-shipping", k: "nShipping" }, { v: "set-policies", k: "nPolicies" }, { v: "set-team", k: "nTeam" }] },
   ];
   /** Shops of other people this person helps with get their own line at the top. */
   let side = $derived($helping.length ? [{ v: "helping" as View, k: "nHelping", d: I.team }, ...pages] : pages);
   const groupOf = (v: View) => side.find(e => e.kids?.some(c => c.v === v))?.k ?? "";
   let openGroup = $state("");
+  let moreOpen = $state(false);
+  let inMore = $derived(side.some(e => e.more && (e.v === view || e.kids?.some(c => c.v === view))));
   // Notifications: new sales and new messages, checked every 30 s while the app is open.
   let newSales = $state(0);
   let newMsgs = $state(0);
@@ -239,7 +245,7 @@
         <input type="search" placeholder={$t("search")} aria-label={$t("searchListings")} bind:value={sideSearch} oninput={() => { if (view !== "shop") go("shop"); }} />
       </form>
       {/if}
-      {#each side as e}
+      {#snippet entry(e: Entry)}
         {#if e.kids}
           <button class="grp" class:on={groupOf(view) === e.k && openGroup !== e.k} aria-expanded={openGroup === e.k} title={$t(e.k as any)} onclick={() => { if (!sideOpen) { sideOpen = true; openGroup = e.k; } else openGroup = openGroup === e.k ? "" : e.k; }}>
             <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d={e.d} fill="currentColor" fill-rule="evenodd"/></svg><span class="lbl">{$t(e.k as any)}</span><span class="chev" aria-hidden="true">{openGroup === e.k ? "▴" : "▾"}</span>
@@ -255,7 +261,11 @@
             <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d={e.d} fill="currentColor" fill-rule="evenodd"/></svg><span class="lbl">{$t(e.k as any)}</span>
           </button>
         {/if}
-      {/each}
+      {/snippet}
+      {#each side.filter(e => !e.more) as e}{@render entry(e)}{/each}
+      <button class="morebtn" aria-expanded={moreOpen || inMore} title={$t("nMore")} onclick={() => { sideOpen = true; moreOpen = !moreOpen; }}>
+        <span class="lbl">{$t("nMore")}</span><span class="chev" aria-hidden="true">{moreOpen || inMore ? "▴" : "▾"}</span></button>
+      {#if moreOpen || inMore}{#each side.filter(e => e.more) as e}{@render entry(e)}{/each}{/if}
       {#if sideOpen}
       <h3>{$t("channels")}</h3>
       <button onclick={() => go("editshop")}><span class="ch">P</span><span class="two">PeerCraft<small>{myStore?.name ?? "…"}</small></span><span class="pen" aria-hidden="true">✎</span></button>
@@ -371,6 +381,7 @@
   .ssearch:focus-within { background: var(--hover); }
   .side button:not(.burger) { all: unset; box-sizing: border-box; cursor: pointer; display: flex; align-items: center; gap: 16px; padding: 10px 14px; border-radius: 10px; font-size: 16px; color: var(--ink); }
   .side button:not(.burger):hover { background: var(--hover); }
+  .side .morebtn { color: var(--soft) !important; margin-top: 6px; border-top: 1px solid var(--line); border-radius: 0 !important; padding-top: 14px !important; }
   .side .chev { margin-left: auto; font-size: 13px; color: var(--soft); }
   .side .kid.kid { all: unset; box-sizing: border-box; cursor: pointer; display: block; padding: 8px 14px 8px 52px; border-radius: 10px; font-size: 15px; color: var(--ink); }
   .side .kid:hover { background: var(--hover); }

@@ -4,12 +4,15 @@
   import { isLocked, lock, unlock, type Locked } from "../lib/lock";
   import { requestMove } from "../lib/movekey";
   import { fill, t } from "../lib/i18n";
+  import RecoveryKey from "./RecoveryKey.svelte";
+  import RecoverShop from "./RecoverShop.svelte";
 
   // Shop backup. FULL (recommended): shop, listings, past sales with buyers' addresses,
   // messages and this computer's settings, locked with the seller's password. If the
   // computer is lost, restoring it on a new one brings everything back and asks the site
   // to put the new shop in place of the old one. QUICK: shop and listings only, no password.
-  let { api, done }: { api: Api; done?: () => void } = $props();
+  // hasShop: recovery key on top to turn it on, or (no shop yet) to bring a shop back with it.
+  let { api, done, hasShop = true }: { api: Api; done?: () => void; hasShop?: boolean } = $props();
   let busy = $state(false);
   let msg = $state("");
   let ok = $state("");
@@ -101,6 +104,7 @@
 <div class="panel bk">
   <h2>{$t("bkTitle")}</h2>
   <p class="muted">{$t("bkFullHelp")}</p>
+  {#if hasShop}<RecoveryKey {api} />{:else}<RecoverShop {api} {done} />{/if}
   <p class="last" class:old={!last || ago(last) >= 7}>{last ? fill($t("bkLast"), when(last), ago(last)) : $t("bkNever")}</p>
 
   <div class="box">

@@ -2,15 +2,15 @@
   // "Details" part of the listing form: fields change with the category (lib/attrs.ts).
   import { fieldsFor, fieldName, valueName, typedBefore, UNITS, type Attrs } from "../lib/attrs";
   import { t, lang, fill } from "../lib/i18n";
-  let { category, sub, attrs = $bindable() }: { category: string; sub: string; attrs: Attrs } = $props();
+  // `first`: how many fields show before "more"; `bare`: no heading (the listing wizard asks its own question).
+  let { category, sub, attrs = $bindable(), first = 9, bare = false }: { category: string; sub: string; attrs: Attrs; first?: number; bare?: boolean } = $props();
   // "What it is" for subcategory Other has its own box under the subcategory list.
   let fields = $derived(fieldsFor(category, sub).filter(([k]) => k !== "other_kind"));
   // Long lists start with the first ones (and those already filled); the rest open with one click.
-  const FIRST = 9;
   let all = $state(false);
   const filled = (k: string) => attrs[k] != null && attrs[k] !== "" && !(Array.isArray(attrs[k]) && !(attrs[k] as string[]).length);
-  let hidden = $derived(all || fields.length <= FIRST + 2 ? 0 : fields.filter(([k], i) => i >= FIRST && !filled(k)).length);
-  let shown = $derived(hidden ? fields.filter(([k], i) => i < FIRST || filled(k)) : fields);
+  let hidden = $derived(all || fields.length <= first + 2 ? 0 : fields.filter(([k], i) => i >= first && !filled(k)).length);
+  let shown = $derived(hidden ? fields.filter(([k], i) => i < first || filled(k)) : fields);
   const many = (k: string) => (Array.isArray(attrs[k]) ? (attrs[k] as string[]) : []);
   function toggle(k: string, v: string, max: number) {
     const l = many(k);
@@ -28,8 +28,8 @@
 
 {#if fields.length}
   <div class="attrs">
-    <h3>{$t("attrTitle")}</h3>
-    <p class="muted small">{$t("attrHelp")}</p>
+    {#if !bare}<h3>{$t("attrTitle")}</h3>
+    <p class="muted small">{$t("attrHelp")}</p>{/if}
     <div class="grid">
     {#each shown as [k, f] (k)}
       <div class="af" class:wide={f.t === "many" || f.t === "yes" || f.t === "text"}>
