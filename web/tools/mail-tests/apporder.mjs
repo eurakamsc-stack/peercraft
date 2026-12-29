@@ -1,0 +1,27 @@
+// node web/tools/mail-tests/apporder.mjs : "new order from the app" e-mails (appOrderMail in src/mail.js), fake D1 and KV.
+import { fakeD1 } from "../guard-tests/d1.mjs";
+import { appOrderMail } from "../../src/mail.js";
+const sent = [];
+globalThis.fetch = async (url, o) => { sent.push(JSON.parse(o.body)); return { ok: true, json: async () => ({}) }; };
+const kv = new Map([["notify:uhCEkSTORE00000000000000000000000000000000000000000", JSON.stringify({ email: "seller@example.com", stop: "k", lang: "tr" })]]);
+const env = { VISITS: fakeD1(), RESEND_API_KEY: "x", MAIL_FROM: "PeerCraft <o@peer-craft.com>", MEMBERS: { get: async (k, o) => { const v = kv.get(k); return v && o?.type === "json" ? JSON.parse(v) : v ?? null; } } };
+const STORE = "uhCEkSTORE00000000000000000000000000000000000000000", PROD = "uhCkkPROD000000000000000000000000000000000000000000";
+const getProduct = async id => id === PROD ? { product: { title: "Kolye <b>", store: { id: STORE } } } : null;
+let n = 0; const order = () => "uhCkkORDER" + String(n++).padStart(43, "0");
+const req = (b, ip = "1.2.3.4") => new Request("https://peer-craft.com/api/notify/apporder", { method: "POST", body: JSON.stringify(b), headers: { "cf-connecting-ip": ip } });
+let fails = 0; const check = (c, m) => { if (!c) { fails++; console.log("FAIL", m); } else console.log("ok  ", m); };
+const go = (b, ip) => appOrderMail(env, req(b, ip), getProduct, "https://peer-craft.com");
+const o1 = order();
+check((await go({ product: PROD, order: o1 })).status === 200 && sent.length === 1, "seller e-mailed");
+check(sent[0].to?.includes?.("seller@example.com") || JSON.stringify(sent[0]).includes("seller@example.com"), "to the confirmed address");
+check(sent[0].html.includes("Kolye &lt;b&gt;") && !sent[0].html.includes("Kolye <b>") && sent[0].html.includes("uygulamasından"), "title escaped in the mail, Turkish text");
+await go({ product: PROD, order: o1 });
+check(sent.length === 1, "same order only once");
+await go({ product: "uhCkkNOPE0000000000000000000000000000000000000000000", order: order() });
+check(sent.length === 1, "unknown listing: nothing sent");
+check((await go({ product: PROD, order: "bad" })).status === 400, "bad id refused");
+for (let i = 0; i < 40; i++) await go({ product: PROD, order: order() }, "9.9.9." + (i % 3));
+check(sent.length === 30, "at most 30 a day per shop (got " + sent.length + ")");
+let last; for (let i = 0; i < 25; i++) last = await go({ product: PROD, order: order() }, "7.7.7.7");
+check(last.status === 429, "one visitor limited");
+process.exit(fails ? 1 : 0);

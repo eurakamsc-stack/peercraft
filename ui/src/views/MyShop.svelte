@@ -925,7 +925,7 @@
   <p class="muted">…</p>
 {:else if !store && mode !== "edit"}
   <div class="emptyl"><p>{$t("listingsNeedShop")}</p><p class="muted small">{$t("importAfterShop")}</p><button class="btn" onclick={editShop}>{$t("openShop")}</button></div>
-  <Backup {api} done={load} />
+  <Backup {api} done={load} hasShop={false} />
 {:else if store && part === "info"}
   <!-- Shop home editor: colour row on top, the real shop page below with ✎ buttons, side drawer for each part. -->
   <div class="vedit">

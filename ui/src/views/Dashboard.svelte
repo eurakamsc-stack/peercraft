@@ -6,6 +6,7 @@
   import { fill, t } from "../lib/i18n";
   import { b64 as b64h } from "../lib/api";
   import Cover from "./Cover.svelte";
+  import { vaultAt, vaultOn } from "../lib/vault";
   import { focusOf } from "../lib/more";
   import Setup from "./Setup.svelte";
   import { carryDone } from "../lib/carry";
@@ -25,6 +26,13 @@
   const lastBackup = Number(localStorage.getItem("peercraft.lastBackup") || 0);
   const backupDays: number | null = lastBackup ? Math.floor((Date.now() - lastBackup) / 86_400_000) : -1;
   let days = $state(30);
+  // Order e-mails (Settings > Order e-mails): off = the seller misses orders while the app is closed.
+  let mailOff = $state(false);
+  $effect(() => {
+    const id = store?.key;
+    if (id) fetch(`https://peer-craft.com/api/notify/${encodeURIComponent(id)}`, { cache: "no-store" }).then(r => r.json())
+      .then(x => { if (id === store?.key) mailOff = !!x?.enabled && !x?.email; }).catch(() => {});
+  });
   // Visits on the website in the period (null: the site can't be reached).
   let seen = $state<number | null>(null);
   $effect(() => {
@@ -162,7 +170,10 @@
     if (soldOut) out.push({ n: soldOut, text: $t("dbSoldOut"), btn: $t("dbOpen"), go: to("shop") });
     if (noFile) out.push({ n: noFile, text: $t("dbNoFile"), btn: $t("dbOpen"), go: to("shop") });
     if (low) out.push({ n: low, text: $t("dbLow"), btn: $t("dbOpen"), go: to("shop") });
-    if (backupDays !== null && (backupDays < 0 || backupDays >= 7)) out.push({ n: 1, text: backupDays < 0 ? $t("taskBackupNever") : fill($t("taskBackupOld"), backupDays), btn: $t("taskBackup"), bad: backupDays < 0,
+    if (mailOff) out.push({ n: 1, text: $t("taskMailP"), btn: $t("taskMail"), bad: true, go: () => go("settings") });
+    if (!vaultOn()) out.push({ n: 1, text: $t("taskKeyP"), btn: $t("taskKey"), bad: true,
+      go: () => { sessionStorage.setItem("peercraft.optTab", "backup"); go("set-options"); } });
+    else if (Date.now() - vaultAt() > 7 * 86_400_000 && backupDays !== null && (backupDays < 0 || backupDays >= 7)) out.push({ n: 1, text: backupDays < 0 ? $t("taskBackupNever") : fill($t("taskBackupOld"), backupDays), btn: $t("taskBackup"), bad: backupDays < 0,
       go: () => { sessionStorage.setItem("peercraft.optTab", "backup"); go("set-options"); } });
     if (visIssues && !late) out.push({ n: visIssues, text: $t("dbFind"), btn: $t("dbOpen"), go: to("visibility") });
     return out;

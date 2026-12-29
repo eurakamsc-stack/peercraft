@@ -476,7 +476,11 @@ export function api(client: AppClient) {
       if (isHiddenItem(b64(order.product_hash))) throw new Error(get(t)("sfNoOrder"));
       const files = await Promise.all(sent.files.map(async f => ({ b: f.box, n: f.name, m: f.mime,
         ...(await call<{ hash: ActionHash; key: Uint8Array }>("add_order_file", { data: f.data })) })));
-      return item<Order>(await call<Record>("place_order", { order, address, details: detailsText(sent, files) }));
+      const made = item<Order>(await call<Record>("place_order", { order, address, details: detailsText(sent, files) }));
+      // The seller's order e-mail (web/src/mail.js appOrderMail): the site can't see app orders.
+      fetch("https://peer-craft.com/api/notify/apporder", { method: "POST", headers: { "content-type": "application/json" },
+        body: JSON.stringify({ product: b64(order.product_hash), order: made.key }) }).catch(() => {});
+      return made;
     },
     /** The sealed personalization of an order as text (see lib/orderdetails.ts). */
     readDetails: (h: ActionHash) => call<string | null>("read_details", h),

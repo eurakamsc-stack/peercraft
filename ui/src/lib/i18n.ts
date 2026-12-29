@@ -5,8 +5,9 @@ import { EN5, TR5 } from "./i18n-five";
 import { EN6, TR6 } from "./i18n-safety";
 import { EN7, TR7 } from "./i18n-history";
 import { EN8, TR8 } from "./i18n-setup";
-import { EN9, TR9 } from "./i18n-lwiz";
+import { EN9 as ENLW, TR9 as TRLW } from "./i18n-lwiz";
 import { EN8 as ENAWAY, TR8 as TRAWAY } from "./i18n-away";
+import { EN9, TR9 } from "./i18n-vault";
 import { derived, writable } from "svelte/store";
 
 const en = {
@@ -102,7 +103,7 @@ const en = {
   spUsedBy: "Used by {n} listings", spUseAll: "Use for all listings", spAllConfirm: "Use this profile for all {n} physical listings? Their shipping price, countries and preparation days will change.",
   spName: "Profile name", spNew: "New profile", spSaveUpdate: "Save and update {n} listings", spSaveOnly: "Save only the profile", spUpdating: "Updating listing {n} of {m}…",
   spUpdated: "{n} listings updated.", spFailed: "{n} could not be updated; try again.", freeShip: "Free shipping", worldwideW: "worldwide", prepDays: "ready in {n} days",
-  omTitle: "Order e-mails", omHelp: "Get an e-mail when someone orders from your shop on peer-craft.com. Buyers also get a confirmation with the link to their order.",
+  omTitle: "Order e-mails", omHelp: "Get an e-mail for every new order, from peer-craft.com or from the PeerCraft app, even while this app is closed. With the mail app on your phone, your phone tells you at once. Buyers on the website also get a confirmation with the link to their order.",
   omSoon: "Coming soon: e-mails are being switched on.", omNow: "Order e-mails go to {n}.", omOn: "Send me order e-mails", omChange: "Change e-mail",
   omSent: "We sent a link to {n}. Click it to confirm (check spam too).", omWait: "Please wait two minutes and try again.", omFail: "Couldn't send. Check your internet and try again.", omBad: "Type a valid e-mail address.",
   vitTitle: "Web showcase on peer-craft.com", vitHelp: "The app is free forever. Being shown on peer-craft.com is free for the first 3 months, then $5 a month.",
@@ -147,7 +148,7 @@ const en = {
   priceRange: "Price", min: "Min", max: "Max", shipsToCountry: "Ships to", clearFilters: "Clear filters", nResults: "{n} results",
   notifSale: "You have a new order.", notifMsg: "You have a new message.",
 };
-type Dict = typeof en & typeof EN2 & typeof EN3 & typeof EN4 & typeof EN5 & typeof EN6 & typeof EN7 & typeof EN8 & typeof ENAWAY & typeof EN9;
+type Dict = typeof en & typeof EN2 & typeof EN3 & typeof EN4 & typeof EN5 & typeof EN6 & typeof EN7 & typeof EN8 & typeof ENAWAY & typeof EN9 & typeof ENLW;
 const tr: typeof en = {
   discover: "Keşfet", myShop: "Mağazam", orders: "Siparişlerim", sales: "Satışlarım", settings: "Ödeme ayarları",
   search: "Takı, seramik, şablon, müzik ara…", all: "Tümü",
@@ -241,7 +242,7 @@ const tr: typeof en = {
   spUsedBy: "{n} ilan kullanıyor", spUseAll: "Bütün ilanlarda kullan", spAllConfirm: "Bu profil {n} fiziksel ilanın hepsinde kullanılsın mı? Kargo ücretleri, ülkeleri ve hazırlama süreleri değişecek.",
   spName: "Profil adı", spNew: "Yeni profil", spSaveUpdate: "Kaydet ve {n} ilanı güncelle", spSaveOnly: "Sadece profili kaydet", spUpdating: "İlan güncelleniyor: {n} / {m}…",
   spUpdated: "{n} ilan güncellendi.", spFailed: "{n} ilan güncellenemedi, tekrar dene.", freeShip: "Ücretsiz kargo", worldwideW: "tüm dünya", prepDays: "{n} günde hazır",
-  omTitle: "Sipariş e-postaları", omHelp: "peer-craft.com'da mağazandan biri sipariş verince e-posta al. Alıcılar da siparişlerinin bağlantısıyla bir onay e-postası alır.",
+  omTitle: "Sipariş e-postaları", omHelp: "Her yeni siparişte e-posta al: peer-craft.com'dan da PeerCraft uygulamasından da, bu uygulama kapalıyken bile. Telefonunda e-posta uygulaması varsa telefonun hemen haber verir. Sitedeki alıcılar da siparişlerinin bağlantısıyla bir onay e-postası alır.",
   omSoon: "Yakında: e-postalar açılıyor.", omNow: "Sipariş e-postaları {n} adresine gidiyor.", omOn: "Bana sipariş e-postası gönder", omChange: "E-postayı değiştir",
   omSent: "{n} adresine bir bağlantı gönderdik. Onaylamak için tıkla (spam klasörüne de bak).", omWait: "İki dakika bekleyip tekrar dene.", omFail: "Gönderilemedi. İnternetini kontrol edip tekrar dene.", omBad: "Geçerli bir e-posta adresi yaz.",
   vitTitle: "peer-craft.com'da web vitrini", vitHelp: "Uygulama sonsuza kadar ücretsiz. peer-craft.com'da görünmek ilk 3 ay bedava, sonra ayda $5.",
@@ -298,8 +299,8 @@ export const lang = writable<"en" | "tr">(start as "en" | "tr");
 lang.subscribe(l => {
   try { localStorage.setItem("peercraft.lang", l); } catch {}
 });
-const enAll: Dict = { ...en, ...EN2, ...EN3, ...EN4, ...EN5, ...EN6, ...EN7, ...EN8, ...ENAWAY, ...EN9 };
-const trAll: Dict = { ...tr, ...TR2, ...TR3, ...TR4, ...TR5, ...TR6, ...TR7, ...TR8, ...TRAWAY, ...TR9 };
+const enAll: Dict = { ...en, ...EN2, ...EN3, ...EN4, ...EN5, ...EN6, ...EN7, ...EN8, ...ENAWAY, ...EN9, ...ENLW };
+const trAll: Dict = { ...tr, ...TR2, ...TR3, ...TR4, ...TR5, ...TR6, ...TR7, ...TR8, ...TRAWAY, ...TR9, ...TRLW };
 export const t = derived(lang, l => (k: keyof Dict) => (l === "tr" ? trAll : enAll)[k]);
 
 /** Fill "{n}" in a translated text. */
