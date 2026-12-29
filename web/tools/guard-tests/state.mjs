@@ -179,7 +179,9 @@ ok(g.items[hd.id].s === "check" && !w.includes(hd.id), "held for minutes: not on
 g.items[hd.id].failAt = Date.now() - 2 * 3_600_000; kv.set("guard", JSON.stringify(g)); await G.loadGuard(env, true);
 w = (await (await G.ownerGuard(env, own(null), node)).json()).waiting.map(r => r.id);
 ok(w.includes(hd.id), "held over an hour: on the owner's list");
-const byHd = async (fn, x) => fn === "web_get_product" ? (x === hd.id ? hd : null) : node(fn, x);
+// The node's real answer shape: { product, cover_image, reviews }.
+const page = p => p ? { product: p, cover_image: "", reviews: [] } : null;
+const byHd = async (fn, x) => fn === "web_get_product" ? page(x === hd.id ? hd : null) : node(fn, x);
 await G.ownerGuard(env, own({ kind: "shop", id: hd.store.id, action: "ok" }), async () => null);
 await G.ownerGuard(env, own({ kind: "item", id: hd.id, action: "ok" }), byHd);
 await G.loadGuard(env, true);
@@ -188,6 +190,24 @@ await new Promise(r => setTimeout(r, 5));
 await G.guardScan(env, node); await G.loadGuard(env, true);
 g = JSON.parse(kv.get("guard"));
 ok((await G.guardList(env, [...list, bp, dn, hd])).some(p => p.id === hd.id), "owner said yes: on the site, also while the AI is down " + JSON.stringify([g.items[hd.id], g.shops[hd.store.id]]).slice(0, 600));
+aiDown = false;
+// 12b. a yes given while the fingerprint could not be read (before this fix) heals on the next run
+aiDown = true;
+const hz = { ...list[9], id: "uhCkk" + "Z".repeat(48), title: "Speckled bowl print", description: "pottery image", photos: 1, updated_at: 41 };
+put([...list, bp, dn, hd, hz]);
+await G.guardScan(env, node);
+g = JSON.parse(kv.get("guard"));
+Object.assign(g.items[hz.id], { s: "ok", by: "owner", fp: "", fp2: "", ph: [], u: 41 });
+kv.set("guard", JSON.stringify(g)); await G.loadGuard(env, true);
+ok(!(await G.guardList(env, [...list, bp, dn, hd, hz])).some(p => p.id === hz.id), "old empty-fingerprint yes: not shown before the run");
+await G.guardScan(env, node); await G.loadGuard(env, true);
+ok((await G.guardList(env, [...list, bp, dn, hd, hz])).some(p => p.id === hz.id), "old empty-fingerprint yes: shown after the next run, AI down");
+const hzE = { ...hz, title: hz.title + " edited", updated_at: 42 };
+g = JSON.parse(kv.get("guard")); Object.assign(g.items[hz.id], { fp: "", fp2: "" }); kv.set("guard", JSON.stringify(g)); await G.loadGuard(env, true);
+put([...list, bp, dn, hd, hzE]);
+await G.guardScan(env, node); await G.loadGuard(env, true);
+ok(!(await G.guardList(env, [...list, bp, dn, hd, hzE])).some(p => p.id === hz.id), "edited after the yes: not healed, checked again");
+put([...list, bp, dn, hd]);
 aiDown = false;
 // 13. the owner's yes for a shop puts its held listings online; one with flagged words stays waiting
 aiDown = true;
@@ -199,7 +219,7 @@ put(L13);
 await G.guardScan(env, node);
 g = JSON.parse(kv.get("guard"));
 ok(g.items[h1.id].s === "check" && g.items[h2.id].s === "wait", "held: the spoon is in check, the pistol waits (" + g.items[h1.id].s + ", " + g.items[h2.id].s + ")");
-const byId = async (fn, x) => fn === "web_get_product" ? L13.find(p => p.id === x) || null : node(fn, x);
+const byId = async (fn, x) => fn === "web_get_product" ? page(L13.find(p => p.id === x)) : node(fn, x);
 await G.ownerGuard(env, own({ kind: "shop", id: sh13.id, action: "ok" }), byId);
 await G.loadGuard(env, true);
 let on = (await G.guardList(env, L13)).map(p => p.id);
