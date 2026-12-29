@@ -176,3 +176,25 @@ export async function appOrderMail(env, request, getProduct, origin) {
     `<p style="margin-top:0">${fillT(T.appBody, { t: esc(title) })}</p><p style="color:#666;font-size:13px"><a href="${origin}/api/notify/stop?s=${encodeURIComponent(store)}&k=${rec.stop}" style="color:#666">${T.selStop}</a></p>`)).catch(() => {});
   return json({ ok: true });
 }
+
+// Late orders (late.js): reminders to send, and the note that an order was refunded by the rule.
+Object.assign(TXT.en, {
+  lateSubj: "Order to send: {t}", lateBody: "Your order for <b>{t}</b> was due to be sent on <b>{d}</b> and is not marked as sent yet. If you already sent it, open the PeerCraft app and mark it as sent. If you agreed a new date with the buyer, put it in the app. Not marked as sent by <b>{r}</b>, the buyer's card payment is refunded automatically.",
+  refSubj: "Order refunded: {t}", refBody: "Your order for <b>{t}</b> was not marked as sent within your making time plus 10 days, so the buyer's card payment was refunded from your Stripe account, as in the PeerCraft rules you accepted.",
+});
+Object.assign(TXT.tr, {
+  lateSubj: "Gönderilecek sipariş: {t}", lateBody: "<b>{t}</b> siparişinin <b>{d}</b> tarihinde gönderilmesi gerekiyordu ve henüz gönderildi olarak işaretlenmedi. Gönderdiysen PeerCraft uygulamasını açıp gönderildi olarak işaretle. Alıcıyla yeni bir tarihte anlaştıysan onu uygulamaya yaz. <b>{r}</b> tarihine kadar gönderildi olarak işaretlenmezse alıcının kart ödemesi kendiliğinden iade edilir.",
+  refSubj: "Sipariş iade edildi: {t}", refBody: "<b>{t}</b> siparişin hazırlık süren + 10 gün içinde gönderildi olarak işaretlenmediği için alıcının kart ödemesi, kabul ettiğin PeerCraft kurallarına göre Stripe hesabından iade edildi.",
+});
+/** kind "remind" | "refunded"; info {title, shipBy, refundOn}. Only shops with order e-mails on. */
+export async function lateMail(env, origin, store, kind, info) {
+  if (!on(env)) return;
+  const rec = await env.MEMBERS.get("notify:" + store, { type: "json" });
+  if (!rec || !rec.email) return;
+  const T = tx(rec.lang), loc = rec.lang === "tr" ? "tr-TR" : "en-GB";
+  const day = ms => new Date(ms).toLocaleDateString(loc, { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+  const title = String(info.title || "").slice(0, 120);
+  const subj = fillT(kind === "refunded" ? T.refSubj : T.lateSubj, { t: title });
+  const text = fillT(kind === "refunded" ? T.refBody : T.lateBody, { t: esc(title), d: esc(day(info.shipBy)), r: esc(day(info.refundOn)) });
+  await send(env, rec.email, subj, page(subj, `<p style="margin-top:0">${text}</p><p style="color:#666;font-size:13px"><a href="${origin}/api/notify/stop?s=${encodeURIComponent(store)}&k=${rec.stop}" style="color:#666">${T.selStop}</a></p>`));
+}

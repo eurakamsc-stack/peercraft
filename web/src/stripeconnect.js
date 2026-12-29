@@ -14,6 +14,7 @@
 //   the payment, the gift card and its part of this order, and what was given back on each)
 import { verify } from "./members.js";
 import { orderRef } from "./orderref.js";
+import { watchPaid } from "./late.js";
 import { db, findGift, giveBack, issueGift, minCents, noteUse, setUse, takeFrom, unitOf, ZERO } from "./giftcard.js";
 
 const ID = /^[A-Za-z0-9_-]{20,120}$/;
@@ -216,6 +217,7 @@ export async function connectWebhook(env, request) {
     const gift = /^[0-9a-f]{64}$/.test(o.metadata.gift || "") ? o.metadata.gift : "";
     if (gift && o.metadata.giftuse) await setUse(env, o.metadata.giftuse, { state: "paid" }).catch(() => {});
     await markPaid(env, codes, acct, { pi: typeof o.payment_intent === "string" ? o.payment_intent : "", gift, shares: String(o.metadata.gshares || "").split(",") });
+    if (acct) await watchPaid(env, codes, acct).catch(() => {});
   }
   return json({ ok: true });
 }
@@ -232,35 +234,46 @@ export async function refund(env, request, owns) {
   if (!/^[0-9a-f]{64}$/.test(b.ref || "") || !Number.isInteger(want) || want <= 0 || want > 1e9) return json({ error: "bad request" }, 400);
   const a = await env.MEMBERS.get("stripeacct:" + b.store, { type: "json" });
   if (!a || !a.acct) return json({ error: "shop not connected" }, 409);
-  const key = `paidref:${b.ref}:${a.acct}`, v = await getPaid(env, key);
-  if (!v) return json({ error: "this order was not paid on Stripe" }, 404);
+  const r = await refundRef(env, a.acct, b.ref, want);
+  return r.error ? json({ error: r.error }, r.status) : json({ ok: true, refunded: r.refunded, gift: r.gift });
+}
+
+/** Gives back `want` cents of an order paid on the shop's Stripe (`want` null: all that is left).
+ *  Used by the seller's Refund button and by the late-order rule (late.js). */
+export async function refundRef(env, acct, ref, want = null) {
+  if (!ready(env)) return { error: "not set up", status: 503 };
+  const key = `paidref:${ref}:${acct}`, v = await getPaid(env, key);
+  if (!v) return { error: "this order was not paid on Stripe", status: 404 };
   const stripe = (path, init = {}) => fetch("https://api.stripe.com/v1/" + path, { ...init,
-    headers: { authorization: "Bearer " + env.STRIPE_CONNECT_KEY, "stripe-account": a.acct, "content-type": "application/x-www-form-urlencoded", ...(init.headers || {}) } });
+    headers: { authorization: "Bearer " + env.STRIPE_CONNECT_KEY, "stripe-account": acct, "content-type": "application/x-www-form-urlencoded", ...(init.headers || {}) } });
   // Payments marked before refunds existed did not keep their payment: look for it in the shop's Stripe.
-  if (!v.pi && !(v.gift && !v.cref && v.gcents)) v.pi = await findPayment(stripe, b.ref);
-  let card = 0, cur = "", pi = null;
+  if (!v.pi && !(v.gift && !v.cref && v.gcents)) v.pi = await findPayment(stripe, ref);
+  let card = 0, cur = "", pi = null, left = 0;
   if (v.pi) {
     const r = await stripe("payment_intents/" + encodeURIComponent(v.pi) + "?expand[]=latest_charge");
     pi = await r.json().catch(() => null);
-    if (!r.ok || !pi) return json({ error: "Stripe did not find the payment" }, 502);
+    if (!r.ok || !pi) return { error: "Stripe did not find the payment", status: 502 };
     cur = String(pi.currency || "").toUpperCase();
     // Stripe counts zero-decimal currencies (like JPY) in whole units; here everything is in cents.
     const whole = ZERO.includes(cur), c = u => (whole ? u * 100 : u), ch = pi.latest_charge || {};
-    card = Math.max(0, Math.min(want, c(ch.amount_captured || pi.amount_received || 0) - c(ch.amount_refunded || 0)));
+    left = Math.max(0, c(ch.amount_captured || pi.amount_received || 0) - c(ch.amount_refunded || 0));
+    card = want === null ? left : Math.min(want, left);
     if (whole) card -= card % 100;
   }
   const giftLeft = v.gift ? Math.max(0, (v.gcents || 0) - (v.gref || 0)) : 0;
+  if (want === null) want = card + giftLeft;
+  if (want <= 0) return { error: "nothing left to give back", status: 409 };
   const onGift = Math.min(giftLeft, want - card);
-  if (card + onGift < want) return json({ error: "more than this order can give back" }, 409);
+  if (card + onGift < want) return { error: "more than this order can give back", status: 409 };
   if (card) {
-    const r = await stripe("refunds", { method: "POST", headers: { "idempotency-key": `pc-refund-${b.ref}-${(v.cref || 0)}-${card}` },
-      body: new URLSearchParams({ payment_intent: v.pi, amount: String(unitOf(card, cur)), "metadata[peercraft_ref]": b.ref }) });
+    const r = await stripe("refunds", { method: "POST", headers: { "idempotency-key": `pc-refund-${ref}-${(v.cref || 0)}-${card}` },
+      body: new URLSearchParams({ payment_intent: v.pi, amount: String(unitOf(card, cur)), "metadata[peercraft_ref]": ref }) });
     const j = await r.json().catch(() => ({}));
-    if (!r.ok || !j.id) return json({ error: (j.error && j.error.message) || "Stripe error" }, 502);
+    if (!r.ok || !j.id) return { error: (j.error && j.error.message) || "Stripe error", status: 502 };
   }
   if (onGift) await giveBack(env, v.gift, onGift);
   await putPaid(env, key, { ...v, cref: (v.cref || 0) + card, gref: (v.gref || 0) + onGift }, 400 * 86400);
-  return json({ ok: true, refunded: card, gift: onGift });
+  return { refunded: card, gift: onGift, cur };
 }
 
 /** The payment of an order (by its web_ref) among the shop's last Stripe pages, or "". */

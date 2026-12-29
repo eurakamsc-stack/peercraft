@@ -2044,7 +2044,7 @@ async function renderOrder(code) {
     ${files.length === 1 && o.files_of < 2 ? `<button class="buy" data-dl="${files[0].place}">${t().download}</button>` : files.map(x => `<button class="buy dlone" data-dl="${x.place}">⬇ ${esc(x.file_name)}</button>`).join('')}
     ${files.length && files.length < o.files_of ? `<p class="shop">${esc(t().filesN.replace('{n}', files.length).replace('{m}', o.files_of))}</p>` : ''}
     <p class="keep">${t().keepLink}</p>
-    <div id="sellerNote"></div><div id="revSlot"></div><div id="askSlot"></div>
+    <div id="sellerNote"></div><div id="lateSlot"></div><div id="revSlot"></div><div id="askSlot"></div>
     ${o.thanks_code ? `<p class="offer">🎁 ${esc(t().thanksOffer.replace('{n}', o.thanks_percent))} <code>${esc(o.thanks_code)}</code></p>` : ''}
     ${o.reported ? `<p class="keep">${t().repDone}</p>` : `<button class="paylink" id="repBtn" type="button">${t().rep}</button>
     <form class="co" id="repForm" hidden novalidate><h2 style="margin:0">${t().repTitle}</h2>
@@ -2054,6 +2054,7 @@ async function renderOrder(code) {
       <button class="buy" type="submit">${t().repSend}</button></form>`}`;
   if (o.method === 'card' && o.status === 'placed' && !o.cancelled) orderPay(code, o, box);
   sellerNote(code, o);
+  if (o.kind !== 'digital' && o.status === 'placed' && !o.cancelled) lateBox(code, o);
   reviewBox(code, o);
   if (window.PCAsk) call('web_get_product', o.product_id).then(pg => { const st = pg && (pg.product || pg).store, slot = $('#askSlot'); if (st && slot) slot.innerHTML = PCAsk.button(st, {id: o.product_id, title: o.title}, true); }).catch(() => {});
   const rb = $('#repBtn'), rf = $('#repForm');
@@ -2114,6 +2115,22 @@ async function sellerNote(code, o) {
     const look = (await (await fetch(LOOK(st.id))).json()).look, el = $('#sellerNote');
     if (look && look.thanks && el) el.innerHTML = `<div class="sannounce2"><b>${esc(t().sellerNote.replace('{n}', st.name))}</b><p>${esc(look.thanks)}</p></div>`;
   } catch {}
+}
+// Late orders (web/src/late.js): ship-by day and the automatic money-back day, or what to do when it never comes.
+const LTX = {
+  en: { lShip: 'The shop should send it by {n}.', lBack: 'If it isn\'t marked as sent by {n}, your card payment comes back to you by itself.', lMoved: 'The shop agreed a new date with you.', lDone: '↩ This order wasn\'t sent in time, so your card payment was refunded. The bank can take 5 to 10 days to show it.', lHelp: 'If your order never arrives', lSteps: 'First write to the shop with the button below. If you paid with PayPal, you can open an "Item not received" case in PayPal within 180 days of paying. If you paid by card or bank, your bank can help you get the money back.' },
+  tr: { lShip: 'Mağaza bunu {n} tarihine kadar göndermeli.', lBack: '{n} tarihine kadar gönderildi olarak işaretlenmezse kartla ödediğin para kendiliğinden sana geri döner.', lMoved: 'Mağaza seninle yeni bir tarihte anlaştı.', lDone: '↩ Bu sipariş zamanında gönderilmedi, kartla ödediğin para iade edildi. Bankanın göstermesi 5-10 gün sürebilir.', lHelp: 'Siparişin hiç gelmezse', lSteps: 'Önce aşağıdaki düğmeyle mağazaya yaz. PayPal ile ödediysen, ödemeden sonraki 180 gün içinde PayPal\'da "Ürün teslim alınmadı" talebi açabilirsin. Kartla ya da havaleyle ödediysen bankan paranı geri almana yardım edebilir.' },
+  fr: { lShip: 'La boutique doit l\'envoyer avant le {n}.', lBack: 'S\'il n\'est pas marqué comme envoyé avant le {n}, votre paiement par carte vous est remboursé automatiquement.', lMoved: 'La boutique a convenu d\'une nouvelle date avec vous.', lDone: '↩ Cette commande n\'a pas été envoyée à temps, votre paiement par carte a été remboursé. La banque peut mettre 5 à 10 jours à l\'afficher.', lHelp: 'Si votre commande n\'arrive jamais', lSteps: 'Écrivez d\'abord à la boutique avec le bouton ci-dessous. Si vous avez payé avec PayPal, vous pouvez ouvrir un litige « Objet non reçu » dans PayPal dans les 180 jours suivant le paiement. Si vous avez payé par carte ou virement, votre banque peut vous aider à récupérer l\'argent.' },
+};
+async function lateBox(code, o) {
+  const L = Object.assign({}, LTX.en, LTX[lang]), el = $('#lateSlot'), day = ms => new Date(ms).toLocaleDateString(lang);
+  if (!el) return;
+  let j = {};
+  try { j = await (await fetch('/api/late/' + code)).json(); } catch {}
+  if (j.refunded) { el.innerHTML = `<p class="stat ok">${esc(L.lDone)}</p>`; return; }
+  const help = `<details class="keep"><summary>${esc(L.lHelp)}</summary><p>${esc(L.lSteps)}</p></details>`;
+  if (j.rule && j.shipBy) { el.innerHTML = `<p class="keep">📦 ${esc(L.lShip.replace('{n}', day(j.shipBy)))}${j.moved ? ' ' + esc(L.lMoved) : ''}<br>${esc(L.lBack.replace('{n}', day(j.refundOn)))}</p>`; return; }
+  el.innerHTML = help;
 }
 // Card order on a shop with Stripe connected: "Paid" mark, or a "Pay now" button (same basket together).
 async function orderPay(code, o, box) {
