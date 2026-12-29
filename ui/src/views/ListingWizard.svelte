@@ -167,9 +167,12 @@
     if (b) { err = b; return; }
     go(1);
   }
-  // The description writes itself from the answers so far (Dec 29, Özge: asking again here is silly).
-  // A plain text comes at once; Claude's text from the same answers and the photos replaces it
-  // while the seller has not changed it. Changed answers rewrite it, a text of the seller's own stays.
+  // The description writes itself from the answers so far (Dec 29, Özge: asking again here is silly):
+  // a plain text, made on this computer, comes at once. Claude's text from the same answers and the
+  // first photos is asked for only when the seller presses the button (`ai`), because that sends
+  // them to peer-craft.com; it is put in only while this step is still open and the seller has not
+  // changed the text, so nothing they have not seen is ever published.
+  // Changed answers rewrite the plain text, a text of the seller's own stays.
   let autoText = $state(""), lastFacts = "", writing = $state(false), byAi = $state(false);
   function facts(): Facts {
     const s = subs.find(x => x.k === sub);
@@ -177,18 +180,19 @@
       kindName: sub === "other" ? String(attrs.other_kind ?? "").trim() : s ? subName(s, $lang) : "",
       attrs: $state.snapshot(attrs) as Attrs, opts: $state.snapshot(opts), pers: persYes ? persAsk : "", days: ship.processing_days };
   }
-  async function writeAbout(force = false) {
+  async function writeAbout(force = false, ai = false) {
     const f = facts(), key = JSON.stringify(f);
     const mine = p.description.trim() && p.description !== autoText;
     if (mine && !force) return;
     if (key === lastFacts && !force) return;
     lastFacts = key; byAi = false;
     p.description = autoText = localText(f);
+    if (!ai) return;
     writing = true;
     const r = await aiText(storeId, f, photos, currency);
     writing = false;
-    // Only if the seller has not started typing meanwhile.
-    if (r && p.description === autoText && lastFacts === key) {
+    // Only if the seller is still here and has not started typing meanwhile.
+    if (r && at === "about" && p.description === autoText && lastFacts === key) {
       p.description = autoText = r.text.slice(0, 5000); byAi = true;
       if (r.tags.length) gotTags(r.tags);
     }
@@ -401,9 +405,10 @@
       <p class="lead">{$t(writing ? "lwAboutBusy" : p.description === autoText && autoText ? (byAi ? "lwAboutAi" : "lwAboutMine") : "lwAboutP")}</p>
       <textarea class="huge" bind:value={p.description} rows="10" maxlength="5000" placeholder={$t("lwAboutPh")} aria-label={$t("description")}></textarea>
       <div class="row2">
-        <button class="ghost" disabled={writing} onclick={() => writeAbout(true)}>✨ {$t("lwAboutAgain")}</button>
+        <button class="ghost" disabled={writing || !photos.length} onclick={() => writeAbout(true, true)}>✨ {$t(byAi ? "lwAboutAgain" : "lwAboutWithAi")}</button>
         {#if p.description}<button class="link" disabled={writing} onclick={() => { p.description = ""; autoText = ""; }}>{$t("lwAboutClear")}</button>{/if}
       </div>
+      <p class="muted small">{$t("lwAboutSends")}</p>
       <details class="more"><summary>{$t("lwMoreAbout")}</summary><div class="part">{@render parts.tags()}{@render parts.trans()}</div></details>
 
     {:else if at === "notes"}
