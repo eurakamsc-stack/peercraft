@@ -8,6 +8,7 @@
   import ShipProfiles from "./ShipProfiles.svelte";
   import StoreExtras from "./StoreExtras.svelte";
   import OrderMail from "./OrderMail.svelte";
+  import CloseShop from "./CloseShop.svelte";
   import type { Api } from "../lib/api";
   import { theme, type Theme } from "../lib/theme";
   import { curPref, autoCur, CURRENCIES } from "../lib/fx";
@@ -52,6 +53,7 @@
 {#if has("options")}
 {#if api}<OrderMail {api} />{/if}
 {#if api && part === "all"}<Backup {api} />{/if}
+{#if api && part === "all"}<CloseShop {api} />{/if}
 <LocalNetwork />
 {/if}
 {#if has("ai")}<AiAssistants />{/if}
