@@ -206,9 +206,14 @@
   <div class="card" data-step={at}>
     {#if at === "kind"}
       <h1>{$t("lwKindH")}</h1>
+      <p class="lead">{$t("lwKindP")}</p>
       <div class="big2">
-        <button class="pick" class:on={kind === "physical"} onclick={() => { kind = "physical"; go(1); }}><b>{$t("lwKindPhys")}</b><span>{$t("lwKindPhysP")}</span></button>
-        <button class="pick" class:on={kind === "digital"} onclick={() => { kind = "digital"; go(1); }}><b>{$t("lwKindDig")}</b><span>{$t("lwKindDigP")}</span></button>
+        <button class="pick kindc" class:on={kind === "physical"} onclick={() => { kind = "physical"; go(1); }}>
+          <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7.5 12 3l9 4.5v9L12 21l-9-4.5z M3 7.5l9 4.5 9-4.5 M12 12v9" /></svg>
+          <b>{$t("lwKindPhys")}</b><span>{$t("lwKindPhysP")}</span><i class="go">→</i></button>
+        <button class="pick kindc" class:on={kind === "digital"} onclick={() => { kind = "digital"; go(1); }}>
+          <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H6.5A1.5 1.5 0 0 0 5 4.5v15A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5V8z M14 3v5h5 M12 11v6 M9.5 14.5 12 17l2.5-2.5" /></svg>
+          <b>{$t("lwKindDig")}</b><span>{$t("lwKindDigP")}</span><i class="go">→</i></button>
       </div>
 
     {:else if at === "photos"}
@@ -447,6 +452,11 @@
   .pick.on { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
   .pick b { font-size: 16px; } .pick span { color: var(--soft); font-size: 14px; line-height: 1.45; }
   .big2 .pick { padding: 24px 22px; }
+  .kindc { position: relative; gap: 6px; padding: 26px 24px 24px !important; transition: border-color .15s, box-shadow .15s, transform .15s; }
+  .kindc:hover { box-shadow: 0 6px 18px rgba(0,0,0,.07); transform: translateY(-1px); }
+  .kindc .ic { width: 34px; height: 34px; padding: 9px; border-radius: 10px; background: var(--card); fill: none; stroke: var(--ink); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; margin-bottom: 8px; }
+  .kindc b { font-size: 17px; } .kindc .go { position: absolute; right: 20px; top: 26px; font-style: normal; color: var(--soft); font-size: 18px; }
+  .kindc:hover .go { color: var(--ink); }
   .ways { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; }
   .chips { display: flex; flex-wrap: wrap; gap: 8px; }
   .chip { border: 1px solid var(--line); background: var(--bg); color: var(--ink); border-radius: 999px; padding: 8px 16px; font: inherit; font-size: 14px; font-weight: 500; cursor: pointer; }
