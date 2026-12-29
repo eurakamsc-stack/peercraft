@@ -5,7 +5,7 @@ globalThis.caches = { default: { match: async () => null, put: async () => {} } 
 const G = await import("../../src/guard.js");
 const list = JSON.parse(fs.readFileSync(new URL("./list.json", import.meta.url)));
 const kv = new Map(); let kvDown = false, aiDown = false, aiTexts = [];
-const env = { GUARD_MODE: "2", GUARD_AI: "1", OWNER_KEY: "k", GUARD_AI_PER_RUN: "50", VISITS: fakeD1(), MEMBERS: {
+const env = { GUARD_MODE: "1", GUARD_AI: "1", OWNER_KEY: "k", GUARD_AI_PER_RUN: "50", VISITS: fakeD1(), MEMBERS: {
   get: async (k, o) => { const v = kv.get(k); return v == null ? null : o?.type === "json" ? JSON.parse(v) : v; },
   put: async (k, v) => { if (kvDown) throw new Error("KV limit"); kv.set(k, v); } },
   AI: { run: async (m, inp) => { if (aiDown) throw new Error("down"); const t = JSON.stringify(inp); aiTexts.push(t); return { response: t.includes("SECRETTAIL") ? '{"bad":["drugs"]}' : '{"bad":[]}' }; } } };
@@ -217,3 +217,11 @@ aiDown = true;
 g = JSON.parse(kv.get("guard"));
 ok(g.items[h1.id].s === "check" && g.items[h1.id].failAt > 0, "the edited listing is held with its time, so it reaches the owner too (" + g.items[h1.id].s + ")");
 aiDown = false;
+// 14. a brand-new shop with a clean listing goes up by itself (no owner step), mode 1
+if (env.GUARD_MODE === "1") {
+  const ns = { id: "uhCkk" + "Z".repeat(47) + "s", name: "Fresh Pottery" };
+  const np = { ...list[10], id: "uhCkk" + "W".repeat(48), title: "Hand thrown mug", description: "stoneware", photos: 2, updated_at: 71, store: ns };
+  put([...list, np]);
+  await G.guardScan(env, node); await G.guardScan(env, node); await G.loadGuard(env, true);
+  ok((await G.guardList(env, [...list, np])).some(p => p.id === np.id), "new shop, clean listing: on the site by itself");
+}

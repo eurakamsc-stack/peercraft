@@ -25,10 +25,12 @@
     // Order e-mails (web/src/mail.js): need the secret RESEND_API_KEY.
     "MAIL_FROM": "PeerCraft <orders@peer-craft.com>",
     "OWNER_EMAIL": "info@aillo.ca",
-    // Safety check (src/guard.js): "2" = new or changed listings are checked before the site shows
-    // them, doubtful ones wait for the owner, and each new shop waits once for the owner's OK.
+    // Safety check (src/guard.js): "1" = new or changed shops and listings are checked before the
+    // site shows them and doubtful ones wait for the owner; clean ones go up by themselves (owner,
+    // Dec 29: with thousands of sellers nothing may wait for a person). "2" also holds each new
+    // shop once for the owner's OK.
     // GUARD_AI "1" also lets Cloudflare Workers AI look at photos and text (costs Neurons).
-    "GUARD_MODE": "2",
+    "GUARD_MODE": "1",
     "GUARD_AI": "1",
     "GUARD_AI_PER_RUN": "8",
     // Marketing Automation (src/leads.js): Threads app id of the Meta app "PeerCraft" (public).

@@ -157,6 +157,8 @@ export function shopShown(env, g, st) {
   if (r && r.s === "block") return false;
   if (guardMode(env) === 0) return true;
   if (!r || r.s === "wait") return false;
+  // A new shop whose logo and banner are not checked yet (the owner has not said yes either).
+  if (r.s === "check" && !r.okd) return false;
   if (guardMode(env) >= 2 && !r.okd) return false;
   if (st.name !== undefined && r.fv === 2 && r.fp !== shopFp(st) && !shopWordsOk(st)) return false;
   return true;
