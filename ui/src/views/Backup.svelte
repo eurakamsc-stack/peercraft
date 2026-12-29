@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { Api } from "../lib/api";
-  import { archive, isBackup, makeBackup, renameIds, restoreBackup, restoreExtras, type ShopBackup } from "../lib/backup";
+  import { archive, isBackup, makeBackup, renameIds, restoreBackup, restoreExtras, trustOf, type ShopBackup } from "../lib/backup";
   import { isLocked, lock, unlock, type Locked } from "../lib/lock";
   import { requestMove } from "../lib/movekey";
   import { fill, t } from "../lib/i18n";
@@ -79,14 +79,16 @@
       if (!b) { msg = $t("bkPwWrong"); return; }
       if (!isBackup(b)) { msg = $t("bkBadFile"); return; }
       locked = null; openPw = "";
-      await restore(b);
+      await restore(b, true);
     } finally { busy = false; }
   }
-  async function restore(b: ShopBackup) {
+  // wasLocked: opened with the seller's password. A plain file only gives listings and harmless settings.
+  async function restore(b: ShopBackup, wasLocked = false) {
     busy = true;
     try {
+      const trust = await trustOf(api, b, wasLocked);
       const r = await restoreBackup(api, b);
-      const n = restoreExtras(b, r.created);
+      const n = restoreExtras(b, r.created, trust);
       renameIds(r.ids);
       past = archive();
       ok = $t("bkRestored").replace("{n}", String(r.added)) + (r.failed ? " " + $t("bkFailed").replace("{n}", String(r.failed)) : "");
@@ -124,6 +126,7 @@
   <div class="row">
     <label class="ghost file">{$t("bkRestore")}<input type="file" accept=".json,application/json" onchange={pick} disabled={busy} /></label>
   </div>
+  <p class="muted small">{$t("bkOwnOnly")}</p>
   {#if locked}
     <div class="box">
       <b>{$t("bkLockedFile")}</b>

@@ -34,7 +34,10 @@ const ARCHIVE = "peercraft.archive";
 export const archive = (): Archive | null => { try { return JSON.parse(localStorage.getItem(ARCHIVE) || "null"); } catch { return null; } };
 
 // This computer's own settings worth keeping (order stages, saved replies, shipping profiles...).
-const LOCAL_SKIP = /^peercraft\.(moveSecret|moveSecretFor|archive|shopDraft|lastBackup|team|carry\w+|farewell\w*|vault(At|Mark|Err|Left|Checked))$/;
+// Secrets that belong to this computer alone stay out of every copy: the recovery key (the seller
+// has it on paper and types it again), the helper list, the shop's site secret (it travels in its
+// own field of a full backup), and marks about copies.
+const LOCAL_SKIP = /^peercraft\.(moveSecret\w*|archive|shopDraft|lastBackup|team|carry\w+|farewell\w*|vault\w+|modHidden|hidden2?)$/;
 function localSettings(): Record<string, string> {
   const out: Record<string, string> = {};
   for (let i = 0; i < localStorage.length; i++) {
@@ -55,18 +58,48 @@ export function renameIds(ids: [string, string][]) {
     if (now !== v) localStorage.setItem(k, now);
   }
 }
-/** Settings from a backup: those this computer doesn't have yet, or (`all`) in place of its own. */
-export function restoreSettings(b: ShopBackup, all = false) {
-  for (const [k, v] of Object.entries(b.local ?? {})) {
+/** How far the settings inside a copy are believed:
+ *  "own"    = this computer's own carry-over file, or a full backup that holds this very shop's secret;
+ *  "locked" = a password-locked full backup or a recovery copy that the shop here was just made from;
+ *  "file"   = anything else (a plain file, or a copy of some other shop). */
+export type Trust = "own" | "locked" | "file";
+// From any file: how things look and the seller's own lists. Nothing here gives anyone rights,
+// names a secret, or changes what is sent or paid.
+const SAFE = new Set(["lang", "theme", "currency", "country", "listLang", "listLayout", "orderStages", "savedReplies",
+  "shipProfiles", "shipProfileOf", "profiles", "schedule", "msgLabels", "hiddenTips", "attrTyped", "ownNotes"].map(k => "peercraft." + k));
+// Never from a file, whatever it is: secrets and rights of one computer, and marks that only
+// mean something where they were made.
+const NEVER = /^peercraft\.(moveSecret\w*|team|carry\w+|carriedDone|farewell\w*|vault\w+|paidOrders|archive|shopDraft|lastBackup|net|hidden2?|modHidden|lateDays|lateBack|updateLater)$/;
+function mayRestore(k: string, trust: Trust): boolean {
+  if (!k.startsWith("peercraft.")) return false;
+  if (trust === "own") return true;
+  if (NEVER.test(k)) return false;
+  return trust === "locked" || SAFE.has(k);
+}
+/** Call BEFORE the copy is put back. `locked`: it was opened with the seller's password or recovery key. */
+export async function trustOf(api: Api, b: ShopBackup, locked: boolean): Promise<Trust> {
+  if (!locked) return "file";
+  const mine = await myShop(api).catch(() => null);
+  if (!mine) return "locked";
+  const secret = localStorage.getItem("peercraft.moveSecret");
+  return !!secret && b.move_secret === secret && b.store_id === b64(mine.hash) ? "own" : "file";
+}
+/** Settings from a copy: those this computer doesn't have yet, or (`all`) in place of its own.
+ *  Only the names its `trust` allows are taken (the carry-over file is this computer's own). */
+export function restoreSettings(b: ShopBackup, all = false, trust: Trust = "file") {
+  if (!b.local || typeof b.local !== "object") return;
+  for (const [k, v] of Object.entries(b.local)) {
+    if (typeof v !== "string" || !mayRestore(k, trust)) continue;
     // Website mailbox keys (webinbox.ts) join the ones here: each opens its own messages.
     if (k === "peercraft.inboxKeys") {
+      if (trust === "file") continue;
       try {
         const have = JSON.parse(localStorage.getItem(k) || "[]"), add = JSON.parse(v);
         if (Array.isArray(have) && Array.isArray(add)) localStorage.setItem(k, JSON.stringify([...have, ...add.filter(x => x && !have.some((h: { pub?: string }) => h?.pub === x.pub))]));
       } catch {}
       continue;
     }
-    if (k.startsWith("peercraft.") && (all || localStorage.getItem(k) === null)) localStorage.setItem(k, v);
+    if (all || localStorage.getItem(k) === null) localStorage.setItem(k, v);
   }
 }
 
@@ -156,15 +189,17 @@ export async function makeBackup(api: Api, withVideos = false, full = false, mor
 }
 
 /** Full backups: keeps past sales and messages readable on this computer, and puts back
- *  settings this computer doesn't have yet. Returns the number of past sales. */
-export function restoreExtras(b: ShopBackup, newShop: boolean): number {
+ *  settings this computer doesn't have yet (see `Trust`). Returns the number of past sales. */
+export function restoreExtras(b: ShopBackup, newShop: boolean, trust: Trust = "file"): number {
   if (!b.sales && !b.messages) return 0;
   const old = archive();
   const merged: Archive = { saved: b.saved, shop: b.store.name, sales: b.sales ?? [], messages: b.messages ?? [] };
-  if (old && old.saved > b.saved) return old.sales.length;
+  // A file that isn't proven to be this shop's never takes the place of the history kept here.
+  if (old && (old.saved > b.saved || trust === "file")) return old.sales.length;
   try { localStorage.setItem(ARCHIVE, JSON.stringify(merged)); } catch {}
-  restoreSettings(b);
-  if (newShop && b.move_secret) localStorage.setItem("peercraft.moveSecret", b.move_secret);
+  restoreSettings(b, false, trust);
+  // The shop's site secret is only taken over with a copy the seller opened with their password or key.
+  if (newShop && trust !== "file" && typeof b.move_secret === "string" && /^[0-9a-f]{64}$/.test(b.move_secret)) localStorage.setItem("peercraft.moveSecret", b.move_secret);
   return merged.sales.length;
 }
 

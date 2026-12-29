@@ -5,6 +5,10 @@
     <link rel="icon" type="image/svg+xml" href="/vite.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>PeerCraft</title>
+    <!-- No Content-Security-Policy yet (audit note A-11): one has to be tried inside the real desktop
+         shell first (its own page address, the conductor's local WebSocket, wallet and video
+         addresses, styles set from scripts); a wrong one would stop the app from starting.
+         The app never renders other people's text as HTML. -->
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;800&display=swap" />
   </head>
   <body>

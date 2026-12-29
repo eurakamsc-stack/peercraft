@@ -70,7 +70,7 @@ async function putBack(api: Api, b: ShopBackup, progress: Progress) {
   // First, so that everything the new shop saves on the site is signed with the same secret.
   if (b.move_secret) localStorage.setItem("peercraft.moveSecret", b.move_secret);
   // A new version starts with standard settings (language, colours...): the seller's own win.
-  restoreSettings(b, !tries);
+  restoreSettings(b, !tries, "own");
   const r = await restoreBackup(api, b, progress);
   // Which listing became which: carried reviews (history.ts) are put on the new ones.
   if (r.ids.length) {
