@@ -32,6 +32,7 @@ import { noteShopView, shopStats, statsPreflight } from "./shopstats.js";
 import { productFeed } from "./feed.js";
 import { founderConfirm, founderDeadlines, founderJoin, founderSeats, ownerFounders } from "./founders.js";
 import { ownerIdeas, sendIdea } from "./ideas.js";
+import { helpJoin, helpPreflight, ownerHelp } from "./helpme.js";
 import { ownerContact, sendContact } from "./contact.js";
 import { leadsCron, ownerLeads, threadsCallback } from "./leads.js";
 import { checkout, connectBegin, connectCallback, connectPreflight, connectStatus, connectStop, connectWebhook, paidOrders, paidStatus, refund } from "./stripeconnect.js";
@@ -461,6 +462,9 @@ async function route(request, env, ctx, url) {
     if (url.pathname === "/api/founders/confirm" && request.method === "GET") return founderConfirm(env, url);
     if (url.pathname === "/api/ideas" && request.method === "POST") return sendIdea(env, request);
     if (url.pathname === "/api/owner/ideas") return ownerIdeas(env, request, r => checkOwner(env, r));
+    if (url.pathname === "/api/helpme" && request.method === "OPTIONS") return helpPreflight();
+    if (url.pathname === "/api/helpme" && request.method === "POST") return helpJoin(env, request);
+    if (url.pathname === "/api/owner/helpme") return ownerHelp(env, request, r => checkOwner(env, r));
     if (url.pathname === "/api/contact" && request.method === "POST") return sendContact(env, request);
     if (url.pathname === "/api/owner/contact") return ownerContact(env, request, r => checkOwner(env, r));
     if (url.pathname === "/api/owner/leads") return ownerLeads(env, request, r => checkOwner(env, r));

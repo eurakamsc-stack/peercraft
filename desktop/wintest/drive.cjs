@@ -73,16 +73,39 @@ async function mainWindow(b, ms) {
   if (version && v !== version) throw new Error(`expected v${version}, the app shows v${v}`);
 
   if (phase === 'create') {
-    await p.getByRole('button', { name: 'Open your shop' }).click();
-    await sleep(2000);
-    await p.getByLabel('Shop name', { exact: true }).fill(SHOP);
-    await p.getByLabel('PayPal.me name').fill('wintestshop');
-    // From 0.9.7 a new shop must confirm the banned items list (older versions have no box).
-    const rules = p.getByRole('checkbox', { name: /I have read the banned items list/ });
-    if (await rules.count()) await rules.first().check();
-    await p.getByRole('button', { name: 'Create shop' }).click();
-    await p.getByText('✓ Saved').first().waitFor({ timeout: 120_000 });
-    log('shop created');
+    // From 0.9.8 a fresh app opens the setup wizard instead of the empty dashboard.
+    const wizard = p.getByRole('heading', { name: "Let's get your shop ready" });
+    if (await wizard.isVisible().catch(() => false)) {
+      await p.screenshot({ path: `shots/${phase}-1b-setup.png` });
+      await p.getByRole('button', { name: /^Start/ }).click();
+      await p.getByLabel('Shop name', { exact: true }).fill(SHOP);
+      await p.getByRole('checkbox', { name: /I have read the banned items list/ }).first().check();
+      await p.getByRole('button', { name: 'Save and continue' }).click();
+      await p.getByRole('heading', { name: 'Tell buyers about your shop' }).waitFor({ timeout: 120_000 });
+      log('shop created in the setup wizard');
+      await p.getByRole('button', { name: "I'll do this later" }).click();
+      await p.getByRole('heading', { name: 'How do buyers pay you?' }).waitFor({ timeout: 60_000 });
+      await p.getByText('PayPal', { exact: true }).first().click();
+      await p.getByRole('textbox', { name: 'PayPal.me' }).fill('wintestshop');
+      await p.getByRole('button', { name: 'Save and continue' }).click();
+      await p.getByRole('heading', { name: 'How do you send your items?' }).waitFor({ timeout: 120_000 });
+      await p.getByRole('button', { name: "I'll do this later" }).click();
+      await p.getByRole('heading', { name: 'Your shop is ready' }).waitFor({ timeout: 60_000 });
+      await p.screenshot({ path: `shots/${phase}-1c-setup-done.png` });
+      await p.getByRole('button', { name: 'Go to my dashboard' }).click();
+      await sleep(2000);
+    } else {
+      await p.getByRole('button', { name: 'Open your shop' }).click();
+      await sleep(2000);
+      await p.getByLabel('Shop name', { exact: true }).fill(SHOP);
+      await p.getByLabel('PayPal.me name').fill('wintestshop');
+      // From 0.9.7 a new shop must confirm the banned items list (older versions have no box).
+      const rules = p.getByRole('checkbox', { name: /I have read the banned items list/ });
+      if (await rules.count()) await rules.first().check();
+      await p.getByRole('button', { name: 'Create shop' }).click();
+      await p.getByText('✓ Saved').first().waitFor({ timeout: 120_000 });
+      log('shop created');
+    }
     await nav('Listings');
     await sleep(2000);
     await p.getByRole('button', { name: '+ Add a listing' }).first().click();
@@ -103,6 +126,8 @@ async function mainWindow(b, ms) {
       kept = await p.evaluate(() => localStorage.getItem('peercraft.wintest'));
       if (kept !== 'kept') await sleep(2000);
     }
+    // An updated app with a shop must never show the setup wizard.
+    if (await p.getByRole('heading', { name: "Let's get your shop ready" }).isVisible().catch(() => false)) throw new Error('the setup wizard opened for a shop that already exists');
     if (version && kept !== 'kept') throw new Error(`settings on this computer were lost (got ${kept})`);
     log('settings on this computer kept:', kept);
   }

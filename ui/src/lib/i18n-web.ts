@@ -1,5 +1,6 @@
 // Texts for messages from website buyers (webinbox.ts, WebMessages.svelte). Merged into i18n.ts.
 export const EN4 = {
+  fContact: "Contact us", ctTitle: "Still need help?", ctBody: "Write to the PeerCraft team. A person reads every message and answers by e-mail.",
   wmApp: "In the app",
   wmSite: "From the website",
   wmNone: "No messages from website buyers yet. Buyers on peer-craft.com can now ask you questions from your listings and your shop page.",
@@ -19,6 +20,7 @@ export const EN4 = {
   nameTaken: "The name \"{n}\" is already taken by another shop. Choose another name for your shop.",
 };
 export const TR4: Record<keyof typeof EN4, string> = {
+  fContact: "Bize yazın", ctTitle: "Hâlâ yardım mı lazım?", ctBody: "PeerCraft ekibine yaz. Her mesajı bir insan okur ve e-postayla cevap verir.",
   wmApp: "Uygulamadan",
   wmSite: "Siteden",
   wmNone: "Henüz siteden mesaj yok. peer-craft.com'daki alıcılar artık ürünlerinden ve dükkân sayfandan sana soru sorabilir.",

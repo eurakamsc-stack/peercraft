@@ -1,3 +1,4 @@
+import { writable } from "svelte/store";
 // Carry the shop over to a new big version by itself (desktop app only).
 // The app keeps a fresh copy of the seller's shop in a file outside the versioned data
 // (see desktop/pc-carry.ts). When a new big version starts with no shop yet, it puts the
@@ -88,8 +89,11 @@ async function putBack(api: Api, b: ShopBackup, progress: Progress) {
 type Progress = (done: number, all: number) => void;
 /** Call once when the app starts. `restored` gets the number of listings put back; `progress` is
  *  called for each listing while they are being put back, and with (0, 0) when that is over. */
+/** True once the start-up carry-over has finished (or there was nothing to carry): only then does
+ *  "no shop" mean a new seller, so the first-run setup waits for it (views/Setup.svelte). */
+export const carryDone = writable(false);
 export async function startCarry(api: Api, restored: (n: number, shop: string) => void, progress: Progress = () => {}) {
-  const b = bridge(); if (!b) return;
+  const b = bridge(); if (!b) { carryDone.set(true); return; }
   const done = localStorage.getItem(DONE);
   if (done) {
     localStorage.removeItem(DONE);
@@ -113,6 +117,7 @@ export async function startCarry(api: Api, restored: (n: number, shop: string) =
     }
   } catch (e) { console.error("[peercraft] carry-over", e); }
   progress(0, 0);
+  carryDone.set(true);
   // Reviews from the earlier network go back on the shop's listings (once each; tried at every start).
   carryReviews(api).catch(e => console.error("[peercraft] carried reviews", e));
   // Keep the copy fresh: now, every 10 minutes, and when the window is hidden.
