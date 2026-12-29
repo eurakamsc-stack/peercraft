@@ -402,7 +402,7 @@ async function route(request, env, ctx, url) {
     if (url.pathname === "/api/guard/hidden" && request.method === "GET") return guardHidden(env, ctx);
     if (url.pathname === "/api/guard/report" && request.method === "OPTIONS") return reportPreflight();
     if (url.pathname === "/api/guard/report" && request.method === "POST") return reportSend(env, request);
-    if (url.pathname === "/api/owner/guard") return ownerGuard(env, request, (fn, x) => nodeCall(env, fn, x));
+    if (url.pathname === "/api/owner/guard") return ownerGuard(env, request, (fn, x) => nodeCall(env, fn, x), ctx);
     if (url.pathname === "/api/guard/nodehash" && request.method === "GET") return nodeHashPage(env);
     if (url.pathname === "/api/owner/guard/view") return ownerView(env, request, (fn, x) => nodeCall(env, fn, x));
     if (url.pathname === "/api/owner/guard/photo") return ownerPhoto(env, request, (fn, x) => nodeCall(env, fn, x));
