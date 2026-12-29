@@ -301,7 +301,7 @@ function gshow(j) {
   $('#gblock').innerHTML = j.blocked.map(r => `<tr><td>${gwhat(r)}</td><td>${esc(r.kind === 'shop' ? '' : r.shop)}</td><td>${gwhy(r)}</td><td>${d(r.at)}</td><td>${r.child ? '' : btns(r, [['ok', 'Tekrar göster']])}<button data-gm="${esc(r.id)}" data-gc="${r.child ? 1 : 0}">Ağdan da gizle</button></td></tr>`).join('') || '<tr><td colspan="5" class="muted">Gizlenen bir şey yok.</td></tr>';
 }
 // Hide key (PeerCraft 1.0): the panel only prepares the request and publishes what was signed.
-async function mapi(body) {
+async function modapi(body) {
   const r = await fetch('/api/owner/moderate', {method: body ? 'POST' : 'GET', headers: {authorization: 'Bearer ' + key, 'content-type': 'application/json'}, body: body ? JSON.stringify(body) : undefined});
   const j = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(j.error || 'Olmadı (' + r.status + ')');
@@ -310,7 +310,7 @@ async function mapi(body) {
 $('#gmodsend').onclick = async () => {
   const m = $('#gmodmsg'); m.textContent = '…';
   try {
-    const j = await mapi({signed: $('#gmodin').value.trim()});
+    const j = await modapi({signed: $('#gmodin').value.trim()});
     m.textContent = j.act === 'hide' ? 'Yayınlandı: uygulamada da gizlendi (herkese birkaç dakikada ulaşır).' : 'Yayınlandı: yeniden görünecek.';
     $('#gmodin').value = '';
   } catch (x) { m.textContent = x.message; }
@@ -319,7 +319,7 @@ document.addEventListener('click', async e => {
   const gm = e.target.closest && e.target.closest('button[data-gm]');
   if (gm) {
     try {
-      const {dna} = await mapi();
+      const {dna} = await modapi();
       const line = `peercraft-gizle:1:${dna}:${gm.dataset.gm}:hide:${gm.dataset.gc === '1' ? 'child' : 'other'}`;
       await navigator.clipboard.writeText(line).catch(() => {});
       $('#gmodreq').textContent = 'Kopyalandı (kopyalanmadıysa bunu seç ve kopyala): ' + line;
