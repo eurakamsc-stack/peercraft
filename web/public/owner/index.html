@@ -413,7 +413,7 @@ let leads = null;
 async function lapi(body) {
   const r = await fetch('/api/owner/leads', {method: body ? 'POST' : 'GET', headers: {authorization: 'Bearer ' + key, 'content-type': 'application/json'}, body: body ? JSON.stringify(body) : undefined});
   const j = await r.json().catch(() => ({}));
-  if (!r.ok) { const m = {'daily limit': `Bugünlük sınır doldu (${j.limit} cevap). Hesabın spam sayılmaması için yarın devam et.`, 'same text': 'Bu metni daha önce gönderdin. Biraz değiştir, aynı metin tekrar tekrar gitmesin.', 'already sent': 'Bu kişiye zaten cevap gitti.', 'threads not connected': 'Threads henüz bağlı değil.', 'bad link': 'Bu bir Threads paylaşım bağlantısı değil.', 'no text': 'Paylaşımın yazısı okunamadı.', threads: 'Threads cevabı kabul etmedi: ' + (j.detail || '')}; throw new Error(m[j.error] || j.error || r.status); }
+  if (!r.ok) { const m = {'daily limit': `Bugünlük sınır doldu (${j.limit} cevap). Hesabın spam sayılmaması için yarın devam et.`, 'same text': 'Bu metni daha önce gönderdin. Biraz değiştir, aynı metin tekrar tekrar gitmesin.', 'already sent': 'Bu kişiye zaten cevap gitti.', 'threads not connected': 'Threads henüz bağlı değil.', 'bad link': 'Bu bir Threads paylaşım bağlantısı değil.', 'no text': 'Paylaşımın yazısı okunamadı.', 'no app': 'Meta uygulamasının gizli anahtarı (THREADS_APP_SECRET) Cloudflare\'de yok.', threads: 'Threads cevabı kabul etmedi: ' + (j.detail || '')}; throw new Error(m[j.error] || j.error || r.status); }
   return j;
 }
 function lshow(j) {
@@ -426,6 +426,8 @@ function lshow(j) {
   $('#lsetup').innerHTML = s.threads
     ? `<span class="ok">✓ Threads bağlı.</span> Her gün saat ${esc((s.hours || []).join(':00 ve '))}:00'da (Toronto) kendiliğinden arar. ${run}<br><span class="muted small">Bugün gönderilen: ${esc(s.sentToday)} / ${esc(s.sendCap)}. Cevaplar İngilizce yazılır, Threads okuyana kendi dilinde çevirir. Aranan sözler: ${esc((lkind === 'buyer' ? s.buyerQueries || [] : s.queries || []).join(' · '))}</span>`
     : `<span class="no">✗ Threads henüz bağlı değil.</span> Bağlanınca her gün kendiliğinden arar ve buraya aday koyar. O zamana kadar bulduğun bir paylaşımın bağlantısını aşağıya yapıştırırsan cevabını yine yazar. <span class="muted small">Kurulum adımları Claude'da.</span>`;
+  if (s.connect) $('#lsetup').insertAdjacentHTML('beforeend', `<div style="margin-top:10px"><button id="lcon"${s.threads ? '' : ' class="p"'}>${s.threads ? 'Threads\'i yeniden bağla' : 'Threads\'i bağla'}</button></div>`);
+  if (threadsBack) { $('#lsetup').insertAdjacentHTML('afterbegin', `<div class="${threadsBack === 'ok' ? 'ok' : 'no'}" style="margin-bottom:8px">${threadsBack === 'ok' ? '✓ Threads hesabı bağlandı.' : threadsBack === 'expired' ? '✗ Bağlantının süresi doldu, düğmeye tekrar bas.' : '✗ Threads bağlanmadı, izin verilmedi. Tekrar dene.'}</div>`); }
   $('#lrun').hidden = !s.threads;
   $('#lk').innerHTML = [['Yeni aday', c.new || 0], ['Gönderilen', c.sent || 0], ['Cevap veren', c.answered || 0], ['Dükkân açan', c.shop || 0]].map(([k, v]) => `<div><b>${esc(v)}</b><span class="muted">${esc(k)}</span></div>`).join('');
   lrows();
@@ -443,6 +445,9 @@ function lrows() {
     ${Object.keys(LS).filter(k => k !== r.status && k !== 'new').map(k => `<button data-l="${k}">${LS[k][0]}</button>`).join('')}</div></div>`).join('') || '<p class="muted">Bu listede aday yok.</p>';
 }
 $('#lf').onchange = lrows;
+const threadsBack = new URLSearchParams(location.search).get('threads');
+if (threadsBack) history.replaceState(null, '', location.pathname);
+$('#lsetup').addEventListener('click', async e => { const b = e.target.closest('#lcon'); if (!b) return; b.disabled = true; try { location.href = (await lapi({connect: true})).url; } catch (x) { alert(x.message); b.disabled = false; } });
 $('#lkind').onclick = e => { const b = e.target.closest('button[data-k]'); if (!b) return; lkind = b.dataset.k; if (leads) lshow(leads); };
 $('#lrun').onclick = async e => { e.target.disabled = true; e.target.textContent = 'Arıyor…'; try { lshow(await lapi({run: true})); } catch (x) { alert(x.message); } e.target.disabled = false; e.target.textContent = 'Şimdi ara'; };
 $('#laddb').onclick = async e => { const u = $('#ladd').value.trim(); if (!u) return; e.target.disabled = true; try { lshow(await lapi({add: u, kind: lkind})); $('#ladd').value = ''; $('#lf').value = 'new'; lrows(); } catch (x) { alert(x.message); } e.target.disabled = false; };
@@ -506,4 +511,5 @@ function vshow(v) {
   rows('#vcty', v.countries, land); rows('#vpg', v.pages, k => PG[k] || k);
 }
 if (key) load();
+if (threadsBack) go('leads');
 </script></main></body></html>

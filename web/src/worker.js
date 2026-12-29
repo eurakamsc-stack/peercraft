@@ -30,7 +30,7 @@ import { noteShopView, shopStats, statsPreflight } from "./shopstats.js";
 import { productFeed } from "./feed.js";
 import { founderConfirm, founderDeadlines, founderJoin, founderSeats, ownerFounders } from "./founders.js";
 import { ownerIdeas, sendIdea } from "./ideas.js";
-import { leadsCron, ownerLeads } from "./leads.js";
+import { leadsCron, ownerLeads, threadsCallback } from "./leads.js";
 import { checkout, connectBegin, connectCallback, connectPreflight, connectStatus, connectStop, connectWebhook, paidOrders, paidStatus, refund } from "./stripeconnect.js";
 import { seoPage, productImage, sitemap } from "./seo.js";
 import { anonWrote, visitorGate, VISITOR_POSTS } from "./budget.js";
@@ -424,6 +424,7 @@ async function route(request, env, ctx, url) {
     if (url.pathname === "/api/ideas" && request.method === "POST") return sendIdea(env, request);
     if (url.pathname === "/api/owner/ideas") return ownerIdeas(env, request, r => checkOwner(env, r));
     if (url.pathname === "/api/owner/leads") return ownerLeads(env, request, r => checkOwner(env, r));
+    if (url.pathname === "/api/threads/callback") return threadsCallback(env, request);
     if (url.pathname.startsWith("/api/ai/") && request.method === "OPTIONS") return aiPreflight();
     if (url.pathname.startsWith("/api/ask") && request.method === "OPTIONS") return askPreflight();
     if (url.pathname === "/api/review" && request.method === "OPTIONS") return reviewPreflight();
