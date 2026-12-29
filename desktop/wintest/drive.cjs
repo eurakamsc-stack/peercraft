@@ -97,7 +97,12 @@ async function mainWindow(b, ms) {
     await p.evaluate(() => localStorage.setItem('peercraft.wintest', 'kept'));
   }
   if (phase === 'check') {
-    const kept = await p.evaluate(() => localStorage.getItem('peercraft.wintest'));
+    // After a big update the settings come back with the shop copy, a few seconds after start.
+    let kept = null;
+    for (let i = 0; i < 30 && kept !== 'kept'; i++) {
+      kept = await p.evaluate(() => localStorage.getItem('peercraft.wintest'));
+      if (kept !== 'kept') await sleep(2000);
+    }
     if (version && kept !== 'kept') throw new Error(`settings on this computer were lost (got ${kept})`);
     log('settings on this computer kept:', kept);
   }
