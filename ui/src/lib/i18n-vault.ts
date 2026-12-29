@@ -34,6 +34,8 @@ export const EN9 = {
   rkMoveAsked: "PeerCraft has been asked to put this shop in place of your old one (usually within a day).",
   taskKey: "Get your recovery key",
   taskKeyP: "So your shop is never lost if your computer breaks.",
+  taskMail: "Turn on order e-mails",
+  taskMailP: "So your phone tells you about every order, even while this app is closed.",
 };
 export const TR9: Record<keyof typeof EN9, string> = {
   rkTitle: "Otomatik yedek",
@@ -70,4 +72,6 @@ export const TR9: Record<keyof typeof EN9, string> = {
   rkMoveAsked: "PeerCraft'tan bu dükkânı eskisinin yerine koyması istendi (genelde bir gün içinde).",
   taskKey: "Kurtarma anahtarını al",
   taskKeyP: "Bilgisayarın bozulsa bile dükkânın kaybolmasın.",
+  taskMail: "Sipariş e-postalarını aç",
+  taskMailP: "Bu uygulama kapalıyken bile her siparişte telefonun sana haber versin.",
 };

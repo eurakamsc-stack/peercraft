@@ -21,7 +21,7 @@ import { getOrderFile, keepOrderFiles, saveOrderFile } from "./orderfile.js";
 import { movePreflight, movedMap, ownerMoves, shopCarried, shopCarry, shopKey, shopMove, shopMoved } from "./shopmove.js";
 import { fx } from "./fx.js";
 import { aiListing, aiPreflight, aiStatus } from "./ai.js";
-import { mailPreflight, notifyConfirm, notifyInfo, notifyStart, notifyStop, orderMails } from "./mail.js";
+import { appOrderMail, mailPreflight, notifyConfirm, notifyInfo, notifyStart, notifyStop, orderMails } from "./mail.js";
 import { checkOwner, filterList, loadMembers, memberInfo, ownerApi, shown, stripeWebhook } from "./members.js";
 import { noteDownload, ownerDownloads, tellNewShops } from "./downloads.js";
 import { noteOrder, ownerOverview } from "./overview.js";
@@ -454,6 +454,7 @@ async function route(request, env, ctx, url) {
     if (url.pathname === "/api/ask/answered" && request.method === "POST") return askAnswered(env, request, th => nodeCall(env, "web_notes", { id: th, kind: "web-reply" }), id => storeExists(env, id));
     if (url.pathname.startsWith("/api/notify/") && request.method === "OPTIONS") return mailPreflight();
     if (url.pathname === "/api/notify/start" && request.method === "POST") return notifyStart(env, request, id => storeExists(env, id), url.origin, (st, sec) => owns(env, st, sec, id => storeExists(env, id)));
+    if (url.pathname === "/api/notify/apporder" && request.method === "POST") return appOrderMail(env, request, id => shownCall(env, "web_get_product", id), url.origin);
     if (url.pathname === "/api/notify/confirm" && request.method === "GET") return notifyConfirm(env, url);
     if (url.pathname === "/api/notify/stop" && request.method === "GET") return notifyStop(env, url);
     if (url.pathname.startsWith("/api/notify/") && request.method === "GET") return notifyInfo(env, decodeURIComponent(url.pathname.slice(12)));

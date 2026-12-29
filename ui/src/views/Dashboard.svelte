@@ -23,6 +23,13 @@
   const lastBackup = Number(localStorage.getItem("peercraft.lastBackup") || 0);
   const backupDays: number | null = lastBackup ? Math.floor((Date.now() - lastBackup) / 86_400_000) : -1;
   let days = $state(30);
+  // Order e-mails (Settings > Order e-mails): off = the seller misses orders while the app is closed.
+  let mailOff = $state(false);
+  $effect(() => {
+    const id = store?.key;
+    if (id) fetch(`https://peer-craft.com/api/notify/${encodeURIComponent(id)}`, { cache: "no-store" }).then(r => r.json())
+      .then(x => { if (id === store?.key) mailOff = !!x?.enabled && !x?.email; }).catch(() => {});
+  });
   // Visits on the website in the period (null: the site can't be reached).
   let seen = $state<number | null>(null);
   $effect(() => {
@@ -197,6 +204,12 @@
       <b>{$t("messages")} →</b>
       <span class:hot={unread}>{fill($t("unreadN"), unread)}</span>
     </button>
+    {#if store && mailOff}
+      <button class="task" onclick={() => go("settings")}>
+        <b>{$t("taskMail")} →</b>
+        <span class="hot bad">{$t("taskMailP")}</span>
+      </button>
+    {/if}
     {#if store && !vaultOn()}
       <button class="task" onclick={() => { sessionStorage.setItem("peercraft.optTab", "backup"); go("set-options"); }}>
         <b>{$t("taskKey")} →</b>
