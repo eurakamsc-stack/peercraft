@@ -72,7 +72,7 @@
   // The buyer's choice: one ready list (lengths, sizes…) where the seller unticks what they don't make.
   // Lists for the kind of item come first (a necklace: chain lengths before ring sizes).
   let allLists = $derived(listsFor(p.category).filter(l => l.cats.includes(p.category))
-    .map((l, i) => ({ l, r: l.subs?.includes(sub) ? 0 : l.subs ? 2 : 1, i })).sort((a, b) => a.r - b.r || a.i - b.i).map(x => x.l));
+    .map((l, i) => ({ l, r: l.k === "giftwrap" ? 3 : l.subs?.includes(sub) ? 0 : l.subs ? 2 : 1, i })).sort((a, b) => a.r - b.r || a.i - b.i).map(x => x.l));
   let moreLists = $state(false);
   let lists = $derived(moreLists ? allLists : allLists.slice(0, 6));
   let listK = $state("");
