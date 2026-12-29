@@ -187,6 +187,7 @@
 {:else}
   <h1>{$t("nHelpCenter")}</h1>
   <p class="row"><a class="ghost pill" href="https://peer-craft.com/help/" target="_blank" rel="noreferrer">peer-craft.com/help ↗</a><a class="ghost pill" href="https://peer-craft.com/faq/#sellers" target="_blank" rel="noreferrer">{$t("nHandbook")} ↗</a><a class="ghost pill" href="https://peer-craft.com/ideas/?who=seller" target="_blank" rel="noreferrer">{$t("nIdeas")} ↗</a></p>
+  <div class="card"><b>{$t("ctTitle")}</b><p>{$t("ctBody")}</p><p class="row"><a class="pill" href="https://peer-craft.com/contact/?from=app&amp;topic=sell" target="_blank" rel="noreferrer">{$t("fContact")} ↗</a></p></div>
   {#each [1, 2, 3, 4] as n}
     <details class="card"><summary><b>{$t(("hq" + n) as any)}</b></summary><p>{$t(("ha" + n) as any)}</p></details>
   {/each}

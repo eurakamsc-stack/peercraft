@@ -7,6 +7,7 @@
   import { toast } from "./lib/toast";
   import { startCarry } from "./lib/carry";
   import { loadMoved, registerShop } from "./lib/movekey";
+  import { startAway } from "./lib/away";
   import { watchHidden } from "./lib/safety";
   import { myShop } from "./lib/backup";
   import { answerOnVacation, forgetVacation, vacReply } from "./lib/autoreply";
@@ -72,6 +73,8 @@
     if (!api) return;
     const a = api;
     setTimeout(() => { myShop(a).then(s => { if (s) registerShop(a, s.hash); }).catch(() => {}); }, 20_000);
+    // A shop the uninstaller hid comes back; the farewell file is kept ready (lib/away.ts).
+    setTimeout(() => { startAway(a).catch(() => {}); }, 30_000);
   });
   // Requests from the seller's own AI app (Settings > AI assistant), desktop only.
   $effect(() => { if (api) startAiBridge(api); });
@@ -289,7 +292,7 @@
       {:else if view === "finances" || view === "fin-account" || view === "fin-statements"}
         {#key view}<Finances {api} part={view === "fin-statements" ? "statements" : "account"} go={v => go(v)} />{/key}
       {:else if view === "shop"}
-        <MyShop {api} filter={sideSearch} editShop={() => go("editshop")} nav={v => go(v)} saved={() => (myStore = null)} />
+        <MyShop {api} filter={sideSearch} editShop={() => go("dash")} nav={v => go(v)} saved={() => (myStore = null)} />
       {:else if view === "stats" || view === "service"}
         {#key view}<Stats {api} part={view === "service" ? "service" : "traffic"} />{/key}
       {:else if view === "msgs" || view === "reports" || view === "help"}
