@@ -1328,7 +1328,8 @@
 {:else if wiz && !editingProduct && store}
   <ListingWizard bind:p bind:ship bind:kind bind:free bind:pFiles bind:profilePick bind:sub bind:attrs bind:opts currency={store.value.currency ?? ""} {takesFiat} {takesHot} {canFree} {cats} {profiles}
     maxPhotos={MAX_PHOTOS} {busy} {msg} problems={problems} addFiles={addFiles} {applyProfile} publish={tryPublish} full={() => { wiz = false; window.scrollTo({ top: 0 }); }}
-    draft={() => { saveDraft(); closeForm(); }} cancel={closeForm} />
+    draft={() => { saveDraft(); closeForm(); }} cancel={closeForm} hasPers={!!more.pers.trim()}
+      parts={{ media: sMedia, ai: sAi, trans: sTrans, tags: sTags, opts: sOpts, pers: sPers, shipMore: sShipMore, profSave: sProfSave, own: sOwn, settings: sSettings }} />
 {:else}
   <nav class="crumbs"><button class="link" onclick={closeForm}>{$t("listings")}</button> › <span>{editingProduct ? editingProduct.value.title : $t("newListing")}</span></nav>
   <h1 class="ftitle">{editingProduct ? $t("editProduct") : $t("newListing")}</h1>
@@ -1359,26 +1360,14 @@
           <label class="drop">+ {$t("addPhotos")}<input type="file" accept="image/*" multiple onchange={onAnyPhotos} /></label>
         {/if}
       </div>
-      {#if p.cover_image}{#key p.cover_image}<CoverFocus bind:more={p.more} src={p.cover_image} />{/key}{/if}
-      <h3>{$t("videoTitle")}</h3>
-      <p class="muted small">{$t("videoHelp")}</p>
-      {#each videos as v, i}
-        <div class="vid"><!-- svelte-ignore a11y_media_has_caption --><video src={v} controls muted playsinline></video><button class="link danger" onclick={() => (videos = videos.filter((_, j) => j !== i))}>{$t("delete")}</button></div>
-      {/each}
-      {#if loadingMedia}<p class="muted small">{$t("mediaLoading")}</p>
-      {:else if videos.length < 2}<label class="drop vdrop">+ {$t("videoAdd")}<input type="file" accept="video/mp4,video/webm" onchange={onVideo} /></label>{/if}
+      {@render sMedia()}
     </section>
     <section class="fcard" id="f-about">
       <h2>{$t("tabAbout")}</h2>
-      {#if store}
-        <AiFill storeId={b64(store.hash)} currency={store.value.currency} photos={[p.cover_image, ...p.images].filter(Boolean)} {kind} category={p.category} {sub}
-          form={{ price: p.price_fiat, stock: ship.stock, shipping: ship.shipping_fiat, days: ship.processing_days, countries: readCountries(ship.ships_to), options: formOptions, pers: more.pers, persPrice: more.persPrice }}
-          last={lastShipping} editing={!!editingProduct}
-          answered={applyAnswers} apply={applyAi} addPhotos={addPageMedia} toImport={() => { closeForm(); showImport = true; }} />
-      {/if}
+      {@render sAi()}
       <label>{$t("title")}<input id="pf-title" class:bad={tried && bad.has("pf-title")} bind:value={p.title} maxlength="140" /></label>
       <label>{$t("description")}<textarea bind:value={p.description} rows="6" maxlength="5000"></textarea></label>
-      <Translations bind:more={p.more} title={p.title} description={p.description} />
+      {@render sTrans()}
       <label>{$t("category")}<select bind:value={p.category}>{#each cats as c}<option value={c}>{$t(c)}</option>{/each}</select></label>
       {#if subsOf(p.category).length}
         <label>{$t("subcategory")}<select bind:value={sub}><option value="">{$t("subChoose")}</option>{#each subsOf(p.category) as x}<option value={x.k}>{subName(x, $lang)}</option>{/each}<option value="other">{$t("subOther")}</option></select></label>
@@ -1386,62 +1375,15 @@
           <label>{$t("subOtherWhat")}<input value={(attrs.other_kind as string) ?? ""} oninput={e => (attrs.other_kind = e.currentTarget.value)} maxlength="80" placeholder={$t("subOtherPh")} /></label>
         {/if}
       {/if}
-      <label>{$t("tagsLabel")}<input bind:value={more.tags} placeholder={$t("tagsPh")} /></label>
-      <p class="muted small">{fill($t("tagsHelp"), cleanTags(more.tags).length)}</p>
+      {@render sTags()}
       <AttrFields category={p.category} {sub} bind:attrs />
     </section>
     <section class="fcard" id="f-options">
       <h2>{$t("options")}</h2>
       <p class="muted small">{$t("optionsHelp")}</p>
-      {#each opts as o, i}
-        <div class="two">
-          <input bind:value={o.name} maxlength="40" placeholder={$t(i === 0 ? "optNamePh1" : i === 1 ? "optNamePh2" : "optNamePh3")} aria-label={$t("optName")} />
-          <input bind:value={o.values} placeholder={i === 0 ? "40 cm, 45 cm, 50 cm" : $t(i === 1 ? "optValsPh2" : "optValsPh3")} aria-label={$t("optValues")} />
-        </div>
-        <OptLists category={p.category} use={(name, values) => { o.name = name; o.values = values.join(", "); }} />
-      {/each}
-      {#if formOptions.some(o => o.name && o.values.length)}
-        {#if takesFiat}<ChoiceTable options={formOptions} bind:value={more.prices} kind="price" head={`${$t("priceFiat")} (${store.value.currency})`} placeholder={p.price_fiat || "25.00"} />{/if}
-        {#if kind === "physical"}<ChoiceTable options={formOptions} bind:value={more.stocks} kind="stock" head={$t("stockShort")} placeholder="0" />{/if}
-      {/if}
-      {#if listingPhotos.length > 1 && opts.some((_, i) => usable(i))}
-        <div class="optph">
-          <label class="check"><input type="checkbox" checked={!!optPics} onchange={e => (optPics = e.currentTarget.checked ? { o: opts.findIndex((_, i) => usable(i)), m: {} } : null)} /> {$t("optPhOn")}</label>
-          <p class="muted small">{$t("optPhHelp")}</p>
-          {#if optPics}
-            {#if opts.filter((_, i) => usable(i)).length > 1}
-              <select aria-label={$t("optName")} value={optPics.o} onchange={e => (optPics = { o: Number(e.currentTarget.value), m: {} })}>
-                {#each opts as o, i}{#if usable(i)}<option value={i}>{o.name.trim()}</option>{/if}{/each}
-              </select>
-            {/if}
-            {#each picValues as v (v)}
-              <div class="oprow" role="group" aria-label={v}>
-                <b>{v}</b>
-                {#each listingPhotos as ph, i}
-                  <button type="button" class="opbtn" aria-pressed={optPics.m[v] === ph} aria-label={`${v}: ${i + 1} / ${listingPhotos.length}`}
-                    onclick={() => { const m = optPics!.m; if (m[v] === ph) delete m[v]; else m[v] = ph; }}><img src={ph} alt="" /></button>
-                {/each}
-              </div>
-            {/each}
-          {/if}
-        </div>
-      {/if}
+      {@render sOpts()}
       <h3>{$t("persTitle")}</h3>
-      {#if askedBefore.length && (!more.pers.trim() || more.persExtra.length < 4)}
-        <label class="half">{$t("persAgain")}<select value="" onchange={e => { askAgain(e.currentTarget.value); e.currentTarget.value = ""; }}>
-          <option value="">{$t("attrPick")}</option>{#each askedBefore as q (q)}<option value={q}>{parsePers(q).text || q}</option>{/each}</select></label>
-      {/if}
-      <PersEdit bind:value={more.pers} bind:price={more.persPrice} cur={takesFiat ? store.value.currency || "USD" : ""} label={$t("persLabel")} placeholder={$t("persPh")} />
-      {#if more.pers.trim()}<label class="check"><input type="checkbox" bind:checked={more.persReq} /> {$t("persReq")}</label>
-        {#each more.persExtra as f, i}
-          <div class="persx">
-            <PersEdit bind:value={f.prompt} bind:price={f.price} cur={takesFiat ? store.value.currency || "USD" : ""} label={fill($t("persN"), i + 2)} placeholder={$t("persPh2")} />
-            <label class="check"><input type="checkbox" bind:checked={f.required} /> {$t("persReq")}</label>
-            <button class="link danger" onclick={() => (more.persExtra = more.persExtra.filter((_, j) => j !== i))}>{$t("delete")}</button>
-          </div>
-        {/each}
-        {#if more.persExtra.length < 4}<button class="link" onclick={() => (more.persExtra = [...more.persExtra, { prompt: "", required: false, price: "" }])}>＋ {$t("persAdd")}</button>{/if}
-      {/if}
+      {@render sPers()}
     </section>
     <section class="fcard" id="f-price">
       <h2>{$t("tabPrice")}</h2>
@@ -1479,70 +1421,18 @@
           {#if takesFiat}<label>{$t("shippingFiat")}<input id="pf-ship" class:bad={tried && bad.has("pf-ship")} bind:value={ship.shipping_fiat} inputmode="decimal" placeholder="0" /></label>{/if}
           {#if takesHot}<label>{$t("shipping")}<input id="pf-shiphot" class:bad={tried && bad.has("pf-shiphot")} bind:value={ship.shipping_hot} inputmode="decimal" placeholder="0" /></label>{/if}
         </div>
-        {#if takesFiat}
-          <label class="half">{$t("shipExtra")}<input bind:value={ship.shipping_extra_fiat} inputmode="decimal" placeholder="0" /></label>
-          <p class="muted small">{$t("shipExtraHelp")}</p>
-        {/if}
-        <label>{$t("shipsTo")}<input bind:value={ship.ships_to} placeholder="TR, DE, US" /></label>
-        {#if takesFiat}
-          <h3>{$t("shipRates")}</h3>
-          <p class="muted small">{$t("shipRatesHelp")}</p>
-          {#if ship.rates.length}
-            <table class="vary">
-              <thead><tr><th>{$t("shipCountry")}</th><th>{$t("shipFirst")} ({store.value.currency})</th><th>{$t("shipEachMore")}</th><th></th></tr></thead>
-              <tbody>
-                {#each ship.rates as r, i}
-                  <tr>
-                    <td><input bind:value={r.country} maxlength="2" placeholder="US" aria-label={$t("shipCountry")} oninput={() => (r.country = r.country.toUpperCase())} /></td>
-                    <td><input bind:value={r.price} inputmode="decimal" placeholder="0" aria-label={$t("shipFirst")} /></td>
-                    <td><input bind:value={r.extra} inputmode="decimal" placeholder="0" aria-label={$t("shipEachMore")} /></td>
-                    <td><button class="link danger" aria-label={$t("delete")} onclick={() => (ship.rates = ship.rates.filter((_, j) => j !== i))}>×</button></td>
-                  </tr>
-                {/each}
-              </tbody>
-            </table>
-          {/if}
-          <button class="link" onclick={() => (ship.rates = [...ship.rates, { country: "", price: "", extra: "" }])}>＋ {$t("shipAddCountry")}</button>
-        {/if}
+      {@render sShipMore()}
         <label class="half">{$t("processing")}<input id="pf-days" class:bad={tried && bad.has("pf-days")} bind:value={ship.processing_days} inputmode="numeric" placeholder="3" /></label>
-        <div class="profrow">
-          <input bind:value={profileName} maxlength="40" placeholder={$t("profileNamePh")} aria-label={$t("profileNamePh")} />
-          <button class="ghost sm" disabled={!profileName.trim()} onclick={saveProfile}>{$t("saveProfile")}</button>
-        </div>
+      {@render sProfSave()}
       {/if}
     </section>
     <section class="fcard" id="f-own">
       <h2>{$t("ownT")}</h2>
-      <p class="muted small">{$t("ownHelp")}</p>
-      <label class="half">{$t("ownSku")}<input bind:value={own.sku} maxlength="60" placeholder={$t("ownSkuPh")} /></label>
-      {#if firstChoices.length && opts[0].name.trim()}
-        <details class="ownby" open={Object.keys(own.by).length > 0}>
-          <summary>{fill($t("ownBy"), opts[0].name.trim())}</summary>
-          <table class="vary"><tbody>
-            {#each firstChoices as c (c)}<tr><td>{c}</td><td><input bind:value={own.by[c]} maxlength="60" aria-label={`${c} ${$t("ownSku")}`} /></td></tr>{/each}
-          </tbody></table>
-        </details>
-      {/if}
-      {#if kind === "physical"}
-        <div class="ownrow">
-          <label>{$t("ownW")}<input bind:value={own.w} inputmode="decimal" /></label>
-          <label>{$t("ownUnit")}<select bind:value={own.wu}>{#each ["g", "kg", "oz", "lb"] as u}<option value={u}>{u}</option>{/each}</select></label>
-        </div>
-        <div class="ownrow">
-          <label>{$t("ownL")}<input bind:value={own.l} inputmode="decimal" /></label>
-          <label>{$t("ownB")}<input bind:value={own.b} inputmode="decimal" /></label>
-          <label>{$t("ownH")}<input bind:value={own.h} inputmode="decimal" /></label>
-          <label>{$t("ownUnit")}<select bind:value={own.su}>{#each ["cm", "mm", "in"] as u}<option value={u}>{u}</option>{/each}</select></label>
-        </div>
-      {/if}
-      <label>{$t("ownNote")}<textarea bind:value={own.note} rows="2" maxlength="1000" placeholder={$t("ownNotePh")}></textarea></label>
+      {@render sOwn()}
     </section>
     <section class="fcard" id="f-settings">
       <h2>{$t("tabSettings")}</h2>
-      {#if store.value.sections?.length}
-        <label class="half">{$t("section")}<select bind:value={p.section}><option value="">—</option>{#each store.value.sections as sec}<option value={sec}>{sec}</option>{/each}</select></label>
-      {:else}<p class="muted small">{$t("noSectionsYet")} <button class="link" onclick={editShop}>{$t("editShop")}</button></p>{/if}
-      <label class="check"><input type="checkbox" bind:checked={p.featured} /> {$t("featuredLabel")}</label>
+      {@render sSettings()}
     </section>
   </div>
   {#if previewing}
@@ -1569,6 +1459,159 @@
   </div>
   {#if msg}<p class="err">{msg}</p>{/if}
 {/if}
+
+
+<!-- Parts of the full form that the listing wizard shows too (same fields, same state). -->
+{#snippet sMedia()}
+      {#if p.cover_image}{#key p.cover_image}<CoverFocus bind:more={p.more} src={p.cover_image} />{/key}{/if}
+      <h3>{$t("videoTitle")}</h3>
+      <p class="muted small">{$t("videoHelp")}</p>
+      {#each videos as v, i}
+        <div class="vid"><!-- svelte-ignore a11y_media_has_caption --><video src={v} controls muted playsinline></video><button class="link danger" onclick={() => (videos = videos.filter((_, j) => j !== i))}>{$t("delete")}</button></div>
+      {/each}
+      {#if loadingMedia}<p class="muted small">{$t("mediaLoading")}</p>
+      {:else if videos.length < 2}<label class="drop vdrop">+ {$t("videoAdd")}<input type="file" accept="video/mp4,video/webm" onchange={onVideo} /></label>{/if}
+{/snippet}
+
+{#snippet sAi()}
+      {#if store}
+        <AiFill storeId={b64(store.hash)} currency={store?.value.currency} photos={[p.cover_image, ...p.images].filter(Boolean)} {kind} category={p.category} {sub}
+          form={{ price: p.price_fiat, stock: ship.stock, shipping: ship.shipping_fiat, days: ship.processing_days, countries: readCountries(ship.ships_to), options: formOptions, pers: more.pers, persPrice: more.persPrice }}
+          last={lastShipping} editing={!!editingProduct}
+          answered={applyAnswers} apply={applyAi} addPhotos={addPageMedia} toImport={() => { closeForm(); showImport = true; }} />
+      {/if}
+{/snippet}
+
+{#snippet sTrans()}
+      <Translations bind:more={p.more} title={p.title} description={p.description} />
+{/snippet}
+
+{#snippet sTags()}
+      <label>{$t("tagsLabel")}<input bind:value={more.tags} placeholder={$t("tagsPh")} /></label>
+      <p class="muted small">{fill($t("tagsHelp"), cleanTags(more.tags).length)}</p>
+{/snippet}
+
+{#snippet sOpts()}
+      {#each opts as o, i}
+        <div class="two">
+          <input bind:value={o.name} maxlength="40" placeholder={$t(i === 0 ? "optNamePh1" : i === 1 ? "optNamePh2" : "optNamePh3")} aria-label={$t("optName")} />
+          <input bind:value={o.values} placeholder={i === 0 ? "40 cm, 45 cm, 50 cm" : $t(i === 1 ? "optValsPh2" : "optValsPh3")} aria-label={$t("optValues")} />
+        </div>
+        <OptLists category={p.category} use={(name, values) => { o.name = name; o.values = values.join(", "); }} />
+      {/each}
+      {#if formOptions.some(o => o.name && o.values.length)}
+        {#if takesFiat}<ChoiceTable options={formOptions} bind:value={more.prices} kind="price" head={`${$t("priceFiat")} (${store?.value.currency})`} placeholder={p.price_fiat || "25.00"} />{/if}
+        {#if kind === "physical"}<ChoiceTable options={formOptions} bind:value={more.stocks} kind="stock" head={$t("stockShort")} placeholder="0" />{/if}
+      {/if}
+      {#if listingPhotos.length > 1 && opts.some((_, i) => usable(i))}
+        <div class="optph">
+          <label class="check"><input type="checkbox" checked={!!optPics} onchange={e => (optPics = e.currentTarget.checked ? { o: opts.findIndex((_, i) => usable(i)), m: {} } : null)} /> {$t("optPhOn")}</label>
+          <p class="muted small">{$t("optPhHelp")}</p>
+          {#if optPics}
+            {#if opts.filter((_, i) => usable(i)).length > 1}
+              <select aria-label={$t("optName")} value={optPics.o} onchange={e => (optPics = { o: Number(e.currentTarget.value), m: {} })}>
+                {#each opts as o, i}{#if usable(i)}<option value={i}>{o.name.trim()}</option>{/if}{/each}
+              </select>
+            {/if}
+            {#each picValues as v (v)}
+              <div class="oprow" role="group" aria-label={v}>
+                <b>{v}</b>
+                {#each listingPhotos as ph, i}
+                  <button type="button" class="opbtn" aria-pressed={optPics.m[v] === ph} aria-label={`${v}: ${i + 1} / ${listingPhotos.length}`}
+                    onclick={() => { const m = optPics!.m; if (m[v] === ph) delete m[v]; else m[v] = ph; }}><img src={ph} alt="" /></button>
+                {/each}
+              </div>
+            {/each}
+          {/if}
+        </div>
+      {/if}
+{/snippet}
+
+{#snippet sPers()}
+      {#if askedBefore.length && (!more.pers.trim() || more.persExtra.length < 4)}
+        <label class="half">{$t("persAgain")}<select value="" onchange={e => { askAgain(e.currentTarget.value); e.currentTarget.value = ""; }}>
+          <option value="">{$t("attrPick")}</option>{#each askedBefore as q (q)}<option value={q}>{parsePers(q).text || q}</option>{/each}</select></label>
+      {/if}
+      <PersEdit bind:value={more.pers} bind:price={more.persPrice} cur={takesFiat ? store?.value.currency || "USD" : ""} label={$t("persLabel")} placeholder={$t("persPh")} />
+      {#if more.pers.trim()}<label class="check"><input type="checkbox" bind:checked={more.persReq} /> {$t("persReq")}</label>
+        {#each more.persExtra as f, i}
+          <div class="persx">
+            <PersEdit bind:value={f.prompt} bind:price={f.price} cur={takesFiat ? store?.value.currency || "USD" : ""} label={fill($t("persN"), i + 2)} placeholder={$t("persPh2")} />
+            <label class="check"><input type="checkbox" bind:checked={f.required} /> {$t("persReq")}</label>
+            <button class="link danger" onclick={() => (more.persExtra = more.persExtra.filter((_, j) => j !== i))}>{$t("delete")}</button>
+          </div>
+        {/each}
+        {#if more.persExtra.length < 4}<button class="link" onclick={() => (more.persExtra = [...more.persExtra, { prompt: "", required: false, price: "" }])}>＋ {$t("persAdd")}</button>{/if}
+      {/if}
+{/snippet}
+
+{#snippet sShipMore()}
+        {#if takesFiat}
+          <label class="half">{$t("shipExtra")}<input bind:value={ship.shipping_extra_fiat} inputmode="decimal" placeholder="0" /></label>
+          <p class="muted small">{$t("shipExtraHelp")}</p>
+        {/if}
+        <label>{$t("shipsTo")}<input bind:value={ship.ships_to} placeholder="TR, DE, US" /></label>
+        {#if takesFiat}
+          <h3>{$t("shipRates")}</h3>
+          <p class="muted small">{$t("shipRatesHelp")}</p>
+          {#if ship.rates.length}
+            <table class="vary">
+              <thead><tr><th>{$t("shipCountry")}</th><th>{$t("shipFirst")} ({store?.value.currency})</th><th>{$t("shipEachMore")}</th><th></th></tr></thead>
+              <tbody>
+                {#each ship.rates as r, i}
+                  <tr>
+                    <td><input bind:value={r.country} maxlength="2" placeholder="US" aria-label={$t("shipCountry")} oninput={() => (r.country = r.country.toUpperCase())} /></td>
+                    <td><input bind:value={r.price} inputmode="decimal" placeholder="0" aria-label={$t("shipFirst")} /></td>
+                    <td><input bind:value={r.extra} inputmode="decimal" placeholder="0" aria-label={$t("shipEachMore")} /></td>
+                    <td><button class="link danger" aria-label={$t("delete")} onclick={() => (ship.rates = ship.rates.filter((_, j) => j !== i))}>×</button></td>
+                  </tr>
+                {/each}
+              </tbody>
+            </table>
+          {/if}
+          <button class="link" onclick={() => (ship.rates = [...ship.rates, { country: "", price: "", extra: "" }])}>＋ {$t("shipAddCountry")}</button>
+        {/if}
+{/snippet}
+
+{#snippet sProfSave()}
+        <div class="profrow">
+          <input bind:value={profileName} maxlength="40" placeholder={$t("profileNamePh")} aria-label={$t("profileNamePh")} />
+          <button class="ghost sm" disabled={!profileName.trim()} onclick={saveProfile}>{$t("saveProfile")}</button>
+        </div>
+{/snippet}
+
+{#snippet sOwn()}
+      <p class="muted small">{$t("ownHelp")}</p>
+      <label class="half">{$t("ownSku")}<input bind:value={own.sku} maxlength="60" placeholder={$t("ownSkuPh")} /></label>
+      {#if firstChoices.length && opts[0].name.trim()}
+        <details class="ownby" open={Object.keys(own.by).length > 0}>
+          <summary>{fill($t("ownBy"), opts[0].name.trim())}</summary>
+          <table class="vary"><tbody>
+            {#each firstChoices as c (c)}<tr><td>{c}</td><td><input bind:value={own.by[c]} maxlength="60" aria-label={`${c} ${$t("ownSku")}`} /></td></tr>{/each}
+          </tbody></table>
+        </details>
+      {/if}
+      {#if kind === "physical"}
+        <div class="ownrow">
+          <label>{$t("ownW")}<input bind:value={own.w} inputmode="decimal" /></label>
+          <label>{$t("ownUnit")}<select bind:value={own.wu}>{#each ["g", "kg", "oz", "lb"] as u}<option value={u}>{u}</option>{/each}</select></label>
+        </div>
+        <div class="ownrow">
+          <label>{$t("ownL")}<input bind:value={own.l} inputmode="decimal" /></label>
+          <label>{$t("ownB")}<input bind:value={own.b} inputmode="decimal" /></label>
+          <label>{$t("ownH")}<input bind:value={own.h} inputmode="decimal" /></label>
+          <label>{$t("ownUnit")}<select bind:value={own.su}>{#each ["cm", "mm", "in"] as u}<option value={u}>{u}</option>{/each}</select></label>
+        </div>
+      {/if}
+      <label>{$t("ownNote")}<textarea bind:value={own.note} rows="2" maxlength="1000" placeholder={$t("ownNotePh")}></textarea></label>
+{/snippet}
+
+{#snippet sSettings()}
+      {#if store?.value.sections?.length}
+        <label class="half">{$t("section")}<select bind:value={p.section}><option value="">—</option>{#each store?.value.sections as sec}<option value={sec}>{sec}</option>{/each}</select></label>
+      {:else}<p class="muted small">{$t("noSectionsYet")} <button class="link" onclick={editShop}>{$t("editShop")}</button></p>{/if}
+      <label class="check"><input type="checkbox" bind:checked={p.featured} /> {$t("featuredLabel")}</label>
+{/snippet}
 
 <style>
   input.bad { border-color: var(--bad); box-shadow: 0 0 0 2px color-mix(in srgb, var(--bad) 25%, transparent); }

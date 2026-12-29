@@ -10,6 +10,9 @@
   import { fieldsFor, type Attrs } from "../lib/attrs";
   import { listsFor } from "../lib/optlists";
   import AttrFields from "./AttrFields.svelte";
+  import type { Snippet } from "svelte";
+  /** Parts of the full form (MyShop.svelte), so nothing the full form offers is missing here. */
+  type Parts = Record<"media" | "ai" | "trans" | "tags" | "opts" | "pers" | "shipMore" | "profSave" | "own" | "settings", Snippet>;
 
   type Ship = { shipping_hot: string; shipping_fiat: string; stock: string; ships_to: string; processing_days: string; shipping_extra_fiat: string; rates: { country: string; price: string; extra: string }[] };
   type Prof = { name: string; shipping_fiat: string; shipping_hot: string; ships_to: string; processing_days: string };
@@ -18,20 +21,21 @@
     p = $bindable(), ship = $bindable(), kind = $bindable(), free = $bindable(), pFiles = $bindable(), profilePick = $bindable(),
     sub = $bindable(), attrs = $bindable(), opts = $bindable(),
     currency, takesFiat, takesHot, canFree, cats, profiles, maxPhotos, busy, msg, problems,
-    addFiles, applyProfile, publish, full, draft, cancel,
+    addFiles, applyProfile, publish, full, draft, cancel, parts, hasPers,
   }: {
     p: P; ship: Ship; kind: "physical" | "digital"; free: boolean; pFiles: File[]; profilePick: string;
     sub: string; attrs: Attrs; opts: { name: string; values: string }[];
     currency: string; takesFiat: boolean; takesHot: boolean; canFree: boolean; cats: readonly string[]; profiles: Prof[]; maxPhotos: number;
     busy: boolean; msg: string; problems: { text: string }[];
     addFiles: (f: File[]) => Promise<void>; applyProfile: (name: string) => void; publish: () => void; full: () => void; draft: () => void; cancel: () => void;
+    parts: Parts; hasPers: boolean;
   } = $props();
 
   // The questions, in order. Stock and shipping only for things that are posted.
   // What comes after the category follows what was picked: the kind of item, then its own
   // details (a necklace: metal, stone, chain; a painting: technique, width, height), then the
   // choice the buyer makes (a necklace: length in cm; a print: size).
-  const ALL = ["kind", "photos", "title", "cat", "sub", "details", "choice", "price", "ship", "stock", "file", "about", "ready"] as const;
+  const ALL = ["kind", "photos", "title", "cat", "sub", "details", "choice", "pers", "price", "ship", "stock", "file", "about", "notes", "ready"] as const;
   type Q = (typeof ALL)[number];
   let subs = $derived(subsOf(p.category));
   let hasDetails = $derived(fieldsFor(p.category, sub).some(([k]) => k !== "other_kind"));
@@ -41,6 +45,7 @@
   let n = $derived(qs.indexOf(at));
   const go = (d: number) => { at = qs[Math.max(0, Math.min(qs.length - 1, n + d))]; err = ""; window.scrollTo({ top: 0 }); };
   let err = $state("");
+  let persYes = $state(hasPers);
   // A note like "Write a name first" goes away as soon as the seller changes something.
   $effect(() => { void [p.title, priceVal, shipWay, stockWay, ship.stock, ship.shipping_fiat, pFiles.length, free]; err = ""; });
 
@@ -65,7 +70,11 @@
   const feeText = (pr: Prof) => (Number(pr.shipping_fiat || 0) ? `${pr.shipping_fiat} ${currency}` : $t("lwFreeShip"));
 
   // The buyer's choice: one ready list (lengths, sizes…) where the seller unticks what they don't make.
-  let lists = $derived(listsFor(p.category).filter(l => l.cats.includes(p.category)).slice(0, 6));
+  // Lists for the kind of item come first (a necklace: chain lengths before ring sizes).
+  let allLists = $derived(listsFor(p.category).filter(l => l.cats.includes(p.category))
+    .map((l, i) => ({ l, r: l.subs?.includes(sub) ? 0 : l.subs ? 2 : 1, i })).sort((a, b) => a.r - b.r || a.i - b.i).map(x => x.l));
+  let moreLists = $state(false);
+  let lists = $derived(moreLists ? allLists : allLists.slice(0, 6));
   let listK = $state("");
   let listOn = $state<string[]>([]);
   let ownChoice = $state(false);
@@ -132,7 +141,7 @@
   </header>
   <div class="bar" aria-hidden="true"><span style={`width:${Math.round(((n + 1) / qs.length) * 100)}%`}></span></div>
 
-  <div class="card">
+  <div class="card" data-step={at}>
     {#if at === "kind"}
       <h1>{$t("lwKindH")}</h1>
       <div class="big2">
@@ -153,6 +162,7 @@
             <input type="file" accept="image/*" multiple onchange={onPhotos} /></label>
         {/if}
       </div>
+      <details class="more"><summary>{$t("lwMoreMedia")}</summary><div class="part">{@render parts.media()}</div></details>
 
     {:else if at === "title"}
       <h1>{$t("lwTitleH")}</h1>
@@ -173,8 +183,12 @@
       <p class="lead">{$t("lwSubP")}</p>
       <div class="chips">
         {#each subs as x}<button class="chip" class:on={sub === x.k} onclick={() => { sub = x.k; go(1); }}>{subName(x, $lang)}</button>{/each}
-        <button class="chip" class:on={sub === "other"} onclick={() => { sub = "other"; go(1); }}>{$t("lwOther")}</button>
+        <button class="chip" class:on={sub === "other"} onclick={() => (sub = "other")}>{$t("lwOther")}</button>
       </div>
+      {#if sub === "other"}
+        <!-- svelte-ignore a11y_autofocus -->
+        <label class="days">{$t("subOtherWhat")}<input class="mid" value={(attrs.other_kind as string) ?? ""} oninput={e => (attrs.other_kind = e.currentTarget.value)} maxlength="80" placeholder={$t("subOtherPh")} autofocus /></label>
+      {/if}
 
     {:else if at === "details"}
       <h1>{$t("lwDetH")} <span class="opt">{$t("lwOptional")}</span></h1>
@@ -186,6 +200,7 @@
       <p class="lead">{$t("lwChP")}</p>
       <div class="chips">
         {#each lists as l (l.k)}<button class="chip" class:on={listK === l.k && !ownChoice} onclick={() => pickList(l.k)}>{$t(("ol_" + l.k) as any)}</button>{/each}
+        {#if allLists.length > lists.length}<button class="chip" onclick={() => (moreLists = true)}>{$t("nMore")}…</button>{/if}
         <button class="chip" class:on={ownChoice} onclick={() => { ownChoice = true; listK = ""; }}>{$t("lwChOwn")}</button>
         <button class="chip" onclick={noChoice}>{$t("lwChNo")}</button>
       </div>
@@ -201,6 +216,17 @@
           <label>{$t("lwChVals")}<input class="mid" bind:value={opts[0].values} placeholder={$t("lwChValsPh")} /></label>
         </div>
       {/if}
+
+      <details class="more"><summary>{$t("lwMoreOpts")}</summary><div class="part">{@render parts.opts()}</div></details>
+
+    {:else if at === "pers"}
+      <h1>{$t("lwPersH")} <span class="opt">{$t("lwOptional")}</span></h1>
+      <p class="lead">{$t("lwPersP")}</p>
+      <div class="chips">
+        <button class="chip" class:on={!persYes} onclick={() => { persYes = false; go(1); }}>{$t("lwPersNo")}</button>
+        <button class="chip" class:on={persYes} onclick={() => (persYes = true)}>{$t("lwPersYes")}</button>
+      </div>
+      {#if persYes}<div class="part">{@render parts.pers()}</div>{/if}
 
     {:else if at === "price"}
       <h1>{$t("lwPriceH")}</h1>
@@ -218,6 +244,9 @@
           <span>{takesFiat ? currency : "HOT"}</span>
         </div>
         <p class="lead small">{$t("lwPriceP")}</p>
+        {#if takesFiat && takesHot}
+          <label class="days">{$t("priceHotOpt")}<input class="mid" bind:value={p.price_hot} inputmode="decimal" placeholder="1200" /></label>
+        {/if}
       {/if}
 
     {:else if at === "ship"}
@@ -238,6 +267,12 @@
       {/if}
       {#if shipWay && shipWay !== "own"}
         <label class="days">{$t("processing")}<input class="mid" bind:value={ship.processing_days} inputmode="numeric" placeholder="3" /></label>
+      {/if}
+      {#if shipWay === "own" && takesHot && takesFiat}
+        <label class="days">{$t("shipping")}<input class="mid" bind:value={ship.shipping_hot} inputmode="decimal" placeholder="0" /></label>
+      {/if}
+      {#if shipWay}
+        <details class="more"><summary>{$t("lwMoreShip")}</summary><div class="part">{@render parts.shipMore()}{@render parts.profSave()}</div></details>
       {/if}
 
     {:else if at === "stock"}
@@ -266,7 +301,16 @@
     {:else if at === "about"}
       <h1>{$t("lwAboutH")} <span class="opt">{$t("lwOptional")}</span></h1>
       <p class="lead">{$t("lwAboutP")}</p>
+      <div class="part">{@render parts.ai()}</div>
       <textarea class="huge" bind:value={p.description} rows="6" maxlength="5000" placeholder={$t("lwAboutPh")} aria-label={$t("description")}></textarea>
+      <details class="more"><summary>{$t("lwMoreAbout")}</summary><div class="part">{@render parts.tags()}{@render parts.trans()}</div></details>
+
+    {:else if at === "notes"}
+      <h1>{$t("lwNotesH")} <span class="opt">{$t("lwOptional")}</span></h1>
+      <p class="lead">{$t("lwNotesP")}</p>
+      <div class="part">{@render parts.own()}</div>
+      <h2 class="sub2">{$t("tabSettings")}</h2>
+      <div class="part">{@render parts.settings()}</div>
 
     {:else}
       <h1>{$t("lwReadyH")}</h1>
@@ -292,7 +336,7 @@
     <footer class="act">
       {#if n > 0}<button class="ghost" onclick={() => go(-1)}>← {$t("back")}</button>{/if}
       <span class="sp"></span>
-      {#if at === "about"}<button class="link" onclick={() => go(1)}>{$t("lwSkip")}</button>{/if}
+      {#if at === "about" || at === "notes" || at === "pers" || at === "details" || at === "choice"}<button class="link" onclick={() => go(1)}>{$t("lwSkip")}</button>{/if}
       {#if at === "ready"}
         <button class="ghost" onclick={draft}>{$t("saveDraft")}</button>
         <button class="btn big" onclick={publish} disabled={busy}>{busy ? $t("saving") : $t("publishBtn")}</button>
@@ -342,6 +386,8 @@
   .det :global(.grid) { grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 22px 28px; margin-top: 0; }
   .det :global(.al) { font-size: 19px; } .det :global(.chip) { font-size: 17px; padding: 9px 16px; }
   .det :global(input), .det :global(select) { font-size: 18px; padding: 12px 14px; } .det :global(.more) { font-size: 17px; }
+  .more { margin-top: 26px; border-top: 1px solid var(--line); padding-top: 18px; } .more summary { cursor: pointer; font-size: 19px; font-weight: 600; color: var(--accent, #2a4bd7); }
+  .part { margin-top: 14px; font-size: 17px; } .sub2 { font-size: 24px; margin: 30px 0 6px; }
   .chip.sm { font-size: 18px; padding: 10px 18px; } .chip.sm.on { background: var(--ink); color: var(--bg); } .chip.sm.on::before { content: "✓ "; } .vals { margin-top: -6px; }
   .ch { font-size: 16px; } .ch b { font-size: 16px; letter-spacing: 0; }
   .files { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; font-size: 18px; }
