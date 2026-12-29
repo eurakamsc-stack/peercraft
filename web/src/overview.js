@@ -3,6 +3,7 @@
 //   No buyer, item or amount. Read by GET /api/owner/overview (Bearer OWNER_KEY).
 import { loadMembers } from "./members.js";
 import { movedMap } from "./shopmove.js";
+import { loadAway } from "./away.js";
 
 const DAY = 86400_000;
 const json = (v, status = 200) =>
@@ -31,8 +32,8 @@ async function nodeUp(env) {
 export async function ownerOverview(env, request, checkOwner) {
   const bad = await checkOwner(request);
   if (bad) return bad;
-  const [up, m, moved, kept, orders, stripe] = await Promise.all([
-    nodeUp(env), loadMembers(env), movedMap(env), env.MEMBERS.get("pub:list", { type: "json" }), all(env, "ord:"), all(env, "stripeacct:")]);
+  const [up, m, moved, kept, orders, stripe, away] = await Promise.all([
+    nodeUp(env), loadMembers(env), movedMap(env), env.MEMBERS.get("pub:list", { type: "json" }), all(env, "ord:"), all(env, "stripeacct:"), loadAway(env, true)]);
   let list = [];
   try { list = JSON.parse(kept?.body || "[]"); } catch {}
   const shops = {};
@@ -42,7 +43,7 @@ export async function ownerOverview(env, request, checkOwner) {
   const paidBy = new Set(stripe.map(k => k.name.slice("stripeacct:".length)));
   const at = orders.map(k => ({ at: Number(k.name.split(":")[1]), s: k.metadata?.s }));
   for (const o of at) if (shops[o.s]) shops[o.s].orders++;
-  for (const s of Object.values(shops)) s.card = paidBy.has(s.id);
+  for (const s of Object.values(shops)) { s.card = paidBy.has(s.id); if (away[s.id]) s.away = away[s.id].why; }
   const within = (a, n) => a.filter(x => x > Date.now() - n * DAY).length;
   const t = at.map(o => o.at), open = Object.values(shops).filter(s => s.items);
   return json({
