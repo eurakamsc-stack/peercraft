@@ -152,6 +152,13 @@ agents). Run with `cargo test` after `npm run build:happ`.
   stay out of the inbox, notifications and automatic answers. Every helper request type has a
   rights check in the owner's app (`team.ts`).
 - **Never log order addresses** or buyer details. The node's access logging stays off.
+- **Settings from a backup.** `restoreSettings` (`ui/src/lib/backup.ts`) takes only the names its
+  `Trust` level allows: a plain file gives harmless settings, a password-locked backup or recovery
+  copy a little more, and only this computer's own carry-over file everything. A new setting that
+  holds a secret or a right belongs in `LOCAL_SKIP` and `NEVER` there. The recovery key is never
+  put in a copy.
+- **Big version names.** History and carry files use Kangaroo's rule (`0.9`, then `1`, `2`...):
+  `bigOf` in `desktop/pc-history.ts` and `ui/src/lib/history.ts`, `breaking` in `ui/src/lib/update.ts`.
 
 ## Known weak spots
 
