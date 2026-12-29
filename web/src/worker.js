@@ -177,6 +177,23 @@ async function keepList(env, target, res) {
   }
   if (!old || old.dna !== dna || old.body !== body) await env.MEMBERS.put("pub:list", JSON.stringify({ dna, at: Date.now(), body }));
 }
+async function dropFromList(env, target, id, body, request) {
+  if (body.trim() !== "null" || typeof id !== "string" || !env.MEMBERS) return;
+  const dna = target.pathname.split("/")[2];
+  const kept = await env.MEMBERS.get("pub:list", { type: "json" });
+  if (!kept || kept.dna !== dna) return;
+  const list = JSON.parse(kept.body);
+  if (!Array.isArray(list) || !list.some(p => p && p.id === id)) return;
+  const i = list.findIndex(p => p && p.id === id);
+  const gone = list[i];
+  list.splice(i, 1);
+  // slimList keeps each shop's logo on its first listing only: hand it on.
+  if (gone && gone.store && gone.store.logo) { const nx = list.find(p => p && p.store && p.store.id === gone.store.id); if (nx && !nx.store.logo) nx.store.logo = gone.store.logo; }
+  const text = JSON.stringify(list);
+  await env.MEMBERS.put("pub:list", JSON.stringify({ dna, at: Date.now(), body: text }));
+  const key = new Request(new URL(`/gw/${dna}/peercraft/marketplace/web_list_products`, new URL(request.url).origin).toString(), { method: "GET" });
+  await caches.default.put(key, new Response(text, { headers: { "content-type": "application/json", "cache-control": "public, max-age=86400", "x-pc-fetched": String(Date.now()) } }));
+}
 export async function warmList(env) {
   if (!env.NODE_ORIGIN) return;
   const dna = (await (await fetch(new URL("/dna_hash", env.NODE_ORIGIN))).text()).trim();
@@ -191,6 +208,9 @@ async function cachedPublic(request, target, fn, ctx, env) {
   const refresh = async () => {
     const r = await fromNode(target, fn, env);
     if (r) { await cache.put(key, r.clone()); if (fn === "web_list_products") await keepList(env, target, r); }
+    // The node no longer has this listing (deleted, or its shop hidden): take it off the kept list
+    // now, even while the node is too slow to send the whole list again.
+    if (r && fn === "web_get_product") await dropFromList(env, target, payloadOf(target), await r.clone().text(), request).catch(() => {});
     return r;
   };
   if (!hit && fn === "web_list_products" && env.MEMBERS) {
