@@ -771,7 +771,7 @@ function loadFilterData() {
   if (AIDX) return;
   AIDX = {};
   Promise.all([fetch('/api/attrs').then(r => r.json()), attrDef()])
-    .then(([i, d]) => { AIDX = (i && i.idx) || {}; ADEF = d; if ((state.cat || state.store) && !location.hash.startsWith('#/p/')) renderList(); })
+    .then(([i, d]) => { AIDX = (i && i.idx) || {}; ADEF = d; if ((state.cat || state.store || location.hash.length <= 2) && !location.hash.startsWith('#/p/')) renderList(); })
     .catch(() => {});
 }
 const FKEYS = ['recipient', 'color', 'occasion', 'holiday', 'style', 'metal', 'scent', 'sizes', 'medium', 'pet', 'age', 'files'];
@@ -841,7 +841,7 @@ function openFilters(base) {
     <form id="fform"><fieldset><legend>${esc(T_.fOffers)}</legend>${check('free', '1', T_.freeShip, f.free)}${check('sale', '1', T_.fSale, f.sale)}${check('pers', '1', T_.fPers, f.pers)}</fieldset>
     ${base.some(p => p.rating_count) ? `<fieldset><legend>${esc(T_.fRev)}</legend>${check('rev4', '1', '★ ' + T_.fRev4, f.rev4)}</fieldset>` : ''}
     ${base.some(p => p.in_stock === false) ? `<fieldset><legend>${esc(T_.fAvail)}</legend>${check('stock', '1', T_.fStock, f.stock)}</fieldset>` : ''}
-    ${state.cc ? `<fieldset><legend>${esc(T_.fLoc)}</legend>${radio('loc', '', T_.fAny, f.loc !== 'mine')}${radio('loc', 'mine', countryName(state.cc, lang), f.loc === 'mine')}</fieldset>` : ''}
+    ${state.cc && !state.store ? `<fieldset><legend>${esc(T_.fLoc)}</legend>${radio('loc', '', T_.fAny, f.loc !== 'mine')}${radio('loc', 'mine', countryName(state.cc, lang), f.loc === 'mine')}</fieldset>` : ''}
     ${hasPhys && hasDig ? `<fieldset><legend>${esc(T_.fFmt)}</legend>${radio('fmt', '', T_.hubAll || T_.all, !f.fmt)}${radio('fmt', 'physical', T_.fPhys, f.fmt === 'physical')}${radio('fmt', 'digital', T_.fDig, f.fmt === 'digital')}</fieldset>` : ''}
     <fieldset><legend>${esc(T_.fPrice)} (${esc(fCur())})</legend>${radio('price', '', T_.fAnyPrice, !pKey && !custom)}${PRICES.map(x => radio('price', x[0], priceLabel(x[0]), pKey === x[0])).join('')}
       <div class="fminmax"><input name="pmin" inputmode="decimal" placeholder="${esc(T_.fMin)}" aria-label="${esc(T_.fMin)}" value="${custom && f.pmin != null ? f.pmin : ''}"><span>–</span><input name="pmax" inputmode="decimal" placeholder="${esc(T_.fMax)}" aria-label="${esc(T_.fMax)}" value="${custom && f.pmax != null && f.pmax !== Infinity ? f.pmax : ''}"></div></fieldset>
@@ -870,6 +870,7 @@ function closeFilters() { const b = $('#fbox'); if (b) b.innerHTML = ''; documen
 document.addEventListener('click', e => {
   if (e.target.closest('[data-fopen]') && state.store) { openFilters(shopBase()); return; }
   if (e.target.closest('[data-fopen]') && state.q.trim() && !state.store) { openFilters(visible()); return; }
+  if (e.target.closest('[data-fopen]') && !state.cat) { openFilters(visible()); return; }
   if (e.target.closest('[data-fopen]')) { const c = state.cat, kinds = GROUPS[c] || [c]; openFilters((state.products || []).filter(p => kinds.includes(p.category) && (!state.sub || subOf(p) === state.sub))); return; }
   if (e.target.closest('[data-fclose]')) { closeFilters(); return; }
   if (e.target.closest('[data-fclearform]')) { e.preventDefault(); $('#fform').querySelectorAll('input').forEach(i => { if (i.type === 'checkbox') i.checked = false; else if (i.type === 'radio') i.checked = i.value === ''; else i.value = ''; }); $('#fform').dispatchEvent(new Event('input')); return; }
@@ -1199,8 +1200,18 @@ function renderList() {
     document.title = state.q.trim() + ' · PeerCraft';
     fillImages(main); return;
   }
-  main.innerHTML = note + (state.fav ? '' : frontRow(list)) + `<div class="intro">${state.fav ? `<div><h1>${t().favTitle}</h1><p>${t().favEmpty}</p></div>` : `<h1 class="sr">${esc(t().title)}</h1><span></span>`}<span class="count">${t().count(list.length)}</span></div>` +
-    `<div class="grid">${list.length ? list.map(card).join('') : `<div class="empty">${t().none}</div>`}</div>`;
+  // Home: sort menu + "More filters" side panel above all items (same panel as shop and category pages).
+  let shown = list, bar = '';
+  if (!state.fav) {
+    loadFilterData();
+    shown = sortCat(applyF(list));
+    const T_ = t(), sort = state.catSort || 'new', nf = fCount();
+    bar = `<div class="sfbox"><label class="ssort">${esc(T_.sortBy)} <select id="catSort">${[['pop', T_.sPopular], ['rev', T_.sRev], ['new', T_.sNew], ['old', T_.sOld], ['low', T_.sLow], ['high', T_.sHigh]]
+      .map(([k, l]) => `<option value="${k}" ${k === sort ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></label>` +
+      `<button class="fbtn" data-fopen>☰ ${esc(T_.fMore)}${nf ? ` <b>${nf}</b>` : ''}</button></div>`;
+  }
+  main.innerHTML = note + (state.fav || fCount() ? '' : frontRow(list)) + `<div class="intro">${state.fav ? `<div><h1>${t().favTitle}</h1><p>${t().favEmpty}</p></div>` : `<h1 class="sr">${esc(t().title)}</h1><span class="count">${t().count(shown.length)}</span>`}${state.fav ? `<span class="count">${t().count(list.length)}</span>` : bar}</div>` +
+    (state.fav ? '' : filterChips()) + `<div class="grid">${shown.length ? shown.map(card).join('') : `<div class="empty">${t().none}</div>`}</div>`;
   fillImages(main);
 }
 
