@@ -3,69 +3,101 @@
 <meta name="theme-color" content="#121110"><meta name="color-scheme" content="dark"><meta name="robots" content="noindex,nofollow"><title>PeerCraft · Sahip</title>
 <link rel="icon" href="/favicon.svg">
 <style>
-body{font-family:system-ui,-apple-system,Segoe UI,sans-serif;margin:0;background:#f3eee7;color:#1b1b1b}
-.top{display:flex;align-items:center;gap:12px;background:#141414;color:#fff;border-radius:16px;padding:16px 20px;margin-bottom:22px}
-.logo{font-weight:800;font-size:22px;letter-spacing:-.3px}.logo b{color:#ff5b1f}
-.tag{background:#ff5b1f;color:#fff;font-size:12px;font-weight:700;padding:5px 11px;border-radius:999px}
-.login{max-width:460px;padding:24px}.login h2{margin:0 0 6px;font-size:20px}.login input{width:100%;box-sizing:border-box;margin:8px 0}
-.login button{width:100%;padding:11px;margin-top:4px}.small{font-size:13px}
-main{max-width:1100px;margin:0 auto;padding:28px 20px}
-h1{font-size:26px;margin:0 0 4px}.muted{color:#666}
-.card{background:#fff;border:1px solid #e9e2d8;border-radius:16px;padding:16px 18px;margin:16px 0}
-input{font:inherit;padding:9px 12px;border:1px solid #ccc;border-radius:10px;width:260px}
-button{font:inherit;padding:7px 12px;border-radius:10px;border:1px solid #ccc;background:#fff;cursor:pointer}
-button.p{background:#ff5b1f;color:#fff;border-color:#ff5b1f;font-weight:700}
-table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;padding:9px 8px;border-bottom:1px solid #eee}
-th{font-weight:600;color:#555}.st{font-weight:600;border-radius:99px;padding:2px 9px;font-size:12px}
-.trial{background:#e8f0ff;color:#1d4ed8}.active{background:#e3f6ea;color:#167a3a}.free{background:#f3e8ff;color:#7e22ce}
-.canceled{background:#fff4e0;color:#a15c00}.expired{background:#fde8e8;color:#b91c1c}
-.new{background:#e8f0ff;color:#1d4ed8}.accepted{background:#e3f6ea;color:#167a3a}.rejected{background:#eee;color:#555}.wait{background:#fff4e0;color:#a15c00}
-.ok{color:#167a3a}.no{color:#b91c1c}.kpis{display:flex;gap:26px;flex-wrap:wrap}.kpis b{font-size:24px;display:block}
-td button{padding:4px 8px;font-size:12px;margin:1px}dialog{width:min(640px,94vw);max-height:94vh;box-sizing:border-box;background:#1d1b19;color:#d9d4cd;border:1px solid #3b3631;border-radius:18px;padding:20px 22px}dialog::backdrop{background:rgba(0,0,0,.65)}dialog h2{margin:0}dialog iframe{width:100%;height:min(52vh,560px);border:0;border-radius:12px;background:#f3eee7;color-scheme:light}.chk{display:block;margin:10px 0 14px}.chk input{width:18px;height:18px;vertical-align:-3px;margin-right:6px}.acts{display:flex;justify-content:flex-end;gap:10px}.fshop{margin-top:8px;font-size:13px;line-height:1.7}.fshop select{font:inherit;padding:6px 8px;border-radius:8px;background:#262320;color:#d9d4cd;border:1px solid #3b3631;max-width:240px}
-nav{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 18px}nav button{border-radius:999px;padding:9px 16px}nav button.on{background:#141414;color:#fff;border-color:#141414}
-nav i{font-style:normal;background:#ff5b1f;color:#fff;border-radius:99px;font-size:12px;font-weight:700;padding:1px 7px;margin-left:7px}nav i:empty{display:none}#lkind{margin:0 0 8px}#lkind i{font-style:normal;font-size:12px;font-weight:700;margin-left:7px;opacity:.85}#lkind i:empty{display:none}
-h2{font-size:18px;margin:24px 0 0}.state{border-radius:14px;padding:12px 16px;font-weight:600;background:#e3f6ea;color:#167a3a}.state.bad{background:#fde8e8;color:#b91c1c}
-.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin:14px 0 0}.tile{background:#fff;border:1px solid #e9e2d8;border-radius:16px;padding:16px 18px;text-align:left;cursor:pointer}
-.tile b{display:block;font-size:30px;line-height:1.1;margin:4px 0}.tile span{font-size:13px;color:#666}.card{overflow-x:auto}
-.links{display:flex;gap:10px;flex-wrap:wrap}.links a{padding:9px 14px;border:1px solid #ddd;border-radius:10px;color:inherit;text-decoration:none}
-.todo{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 0}
-[hidden]{display:none!important}
-/* Dark panel. */
-:root{color-scheme:dark}
-body{background:#121110;color:#d9d4cd}.top{background:#1d1b19}.muted,.tile span,th{color:#9b948b}
-.card,.tile{background:#1d1b19;border-color:#302c28;color:inherit}th,td{border-color:#2c2925}
-input,button,.links a{background:#262320;color:#d9d4cd;border-color:#3b3631}button.p,nav i,.tag{background:#d9501f;border-color:#d9501f;color:#fff}
-nav button.on{background:#3a2419;color:#ff9a6e;border-color:#d9501f}.logo{color:#e8e3dc}a{color:#ff9a6e}.links a{color:#d9d4cd}
-.ok{color:#6fc38c}.no{color:#f08a8a}.state{background:#16291d;color:#7fce9a}.state.bad{background:#341a1a;color:#f29b9b}
+/* Dark owner dashboard: sidebar on the left, one page at a time on the right. */
+:root{color-scheme:dark;--bg:#0f0e0d;--side:#151311;--card:#1b1917;--card2:#221f1c;--line:#2b2723;--line2:#3a352f;--tx:#e7e2db;--mu:#968e84;--ac:#e0612a;--acs:#36211a;--act:#ff9a6e;--ok:#6fc38c;--no:#f08a8a}
+*{box-sizing:border-box}
+body{font-family:Inter,system-ui,-apple-system,Segoe UI,sans-serif;margin:0;background:var(--bg);color:var(--tx);font-size:14px;line-height:1.5}
+main{min-height:100vh}
+a{color:var(--act)}.muted{color:var(--mu)}.small{font-size:13px}.ok{color:var(--ok)}.no{color:var(--no)}[hidden]{display:none!important}
+.logo{font-weight:800;font-size:21px;letter-spacing:-.3px;color:var(--tx)}.logo b{color:var(--ac)}
+.tag{background:var(--acs);color:var(--act);font-size:11px;font-weight:700;padding:3px 9px;border-radius:999px;letter-spacing:.3px;text-transform:uppercase}
+input,select,textarea{font:inherit;padding:9px 12px;border:1px solid var(--line2);border-radius:10px;background:var(--card2);color:var(--tx)}
+input{width:260px}input:focus,select:focus,textarea:focus{outline:2px solid var(--ac);outline-offset:0;border-color:transparent}
+button{font:inherit;font-size:13px;padding:7px 12px;border-radius:9px;border:1px solid var(--line2);background:var(--card2);color:var(--tx);cursor:pointer;transition:background .15s,border-color .15s}
+button:hover{border-color:#57503f;background:#2a2622}button:disabled{opacity:.55;cursor:default}
+button.p{background:var(--ac);color:#fff;border-color:var(--ac);font-weight:600}button.p:hover{background:#ef6d35}
+/* Login */
+.login{max-width:420px;margin:12vh auto 0;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:28px}
+.login h2{margin:14px 0 6px;font-size:20px}.login input{width:100%;margin:10px 0}.login button{width:100%;padding:11px;margin-top:4px}
+/* Shell */
+.shell{display:grid;grid-template-columns:264px 1fr;min-height:100vh}
+.side{background:var(--side);border-right:1px solid var(--line);padding:20px 14px;position:sticky;top:0;height:100vh;overflow-y:auto;display:flex;flex-direction:column;gap:18px}
+.brand{display:flex;align-items:center;gap:10px;padding:2px 8px 6px}
+nav{display:flex;flex-direction:column;gap:2px}
+nav .grp{font-size:11px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;color:#6f685f;padding:14px 10px 6px}
+nav button{display:flex;align-items:center;gap:10px;width:100%;text-align:left;border:0;background:none;color:#bdb6ad;padding:9px 10px;border-radius:9px;font-size:14px}
+nav button:hover{background:#1f1c19;color:var(--tx)}nav button.on{background:var(--acs);color:var(--act);font-weight:600}
+nav svg{width:18px;height:18px;flex:none;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;opacity:.9}
+nav i{font-style:normal;margin-left:auto;background:var(--ac);color:#fff;border-radius:99px;font-size:11px;font-weight:700;padding:1px 8px;min-width:20px;text-align:center}nav i:empty{display:none}
+.slinks{margin-top:auto;border-top:1px solid var(--line);padding-top:14px;display:flex;flex-direction:column;gap:2px}
+.slinks span{font-size:11px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;color:#6f685f;padding:0 10px 6px}
+.slinks a{color:#bdb6ad;text-decoration:none;padding:7px 10px;border-radius:9px;font-size:13px}.slinks a:hover{background:#1f1c19;color:var(--tx)}.slinks a::after{content:" ↗";opacity:.5}
+.content{padding:26px 34px 60px;min-width:0;max-width:1240px}
+.bar{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:22px;padding-bottom:18px;border-bottom:1px solid var(--line)}
+h1{font-size:24px;margin:0;letter-spacing:-.3px}.bar p{margin:4px 0 0}
+.state{flex:none;border-radius:999px;padding:6px 14px;font-weight:600;font-size:13px;background:#14261a;color:#7fce9a;border:1px solid #1f3d29}.state:empty{display:none}.state.bad{background:#341a1a;color:#f29b9b;border-color:#5a2626}
+/* Cards, numbers, tables */
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 20px;margin:0 0 16px;overflow-x:auto}
+h2{font-size:15px;font-weight:700;margin:26px 0 10px;color:var(--tx)}section>h2:first-child{margin-top:0}
+.ph{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}.ph h2{margin:0}
+.lnk{border:0;background:none;color:var(--act);padding:4px 6px}.lnk:hover{background:none;text-decoration:underline}
+.kpis{display:flex;gap:12px 34px;flex-wrap:wrap;align-items:flex-end}.kpis>div>b{font-size:26px;display:block;line-height:1.15;letter-spacing:-.4px}.kpis span{font-size:13px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px;margin:0 0 16px}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px;text-align:left;cursor:pointer;color:inherit}
+.tile:hover{border-color:#4a4239;background:var(--card)}.tile span{font-size:13px;color:var(--mu)}.tile b{display:block;font-size:30px;line-height:1.15;margin:6px 0 2px;letter-spacing:-.5px}
+.hgrid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:16px;align-items:start}.hgrid .card{margin:0}
+.todo{display:flex;align-items:center;gap:14px;padding:11px 0;border-bottom:1px solid var(--line)}.todo:last-child{border-bottom:0}
+.todo .n{flex:none;min-width:34px;height:34px;border-radius:10px;background:var(--acs);color:var(--act);font-weight:800;font-size:15px;display:grid;place-items:center;padding:0 6px}
+.todo .t{flex:1}.todo.urgent .n{background:#5a1f1f;color:#ffb3b3}.todo.urgent .t{color:#f29b9b;font-weight:700}
+.empty{display:flex;align-items:center;gap:10px;padding:18px 4px;color:#7fce9a;font-weight:600}
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;padding:10px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;font-size:12px;color:var(--mu);text-transform:uppercase;letter-spacing:.4px;white-space:nowrap}tbody tr:hover td{background:#1f1c1a}tbody tr:last-child td{border-bottom:0}
+td button{padding:4px 9px;font-size:12px;margin:2px 2px 2px 0}
+.st{font-weight:600;border-radius:99px;padding:2px 9px;font-size:12px;white-space:nowrap}
 .trial,.new{background:#1b2742;color:#9dbcff}.active,.accepted{background:#16291d;color:#7fce9a}.free{background:#2c1d3d;color:#cba6f7}
-.canceled,.wait{background:#33260f;color:#e8b860}.late{background:#341a1a;color:#f29b9b}.expired{background:#341a1a;color:#f29b9b}.rejected{background:#2b2825;color:#aaa39a}
-.bars{display:flex;align-items:flex-end;gap:3px;height:140px;margin-top:18px;border-bottom:1px solid #3b3631}.bars i{flex:1;max-width:60px;background:#d9501f;border-radius:3px 3px 0 0;min-height:0}.bax{display:flex;justify-content:space-between;font-size:12px;color:#9b948b;padding-top:6px}
+.canceled,.wait{background:#33260f;color:#e8b860}.late,.expired{background:#341a1a;color:#f29b9b}.rejected{background:#2b2825;color:#aaa39a}
+.links{display:flex;gap:10px;flex-wrap:wrap}
+.bars{display:flex;align-items:flex-end;gap:4px;height:150px;margin-top:8px;border-bottom:1px solid var(--line2)}.bars i{flex:1;max-width:56px;background:linear-gradient(#e0612a,#b8481a);border-radius:4px 4px 0 0;min-height:2px}.bars i:hover{background:#ff9a6e}
+.bax{display:flex;justify-content:space-between;font-size:12px;color:var(--mu);padding-top:6px}
+.vcols{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:0 16px}.vcols h2{margin:0 0 6px}.vcols td:last-child{text-align:right;font-weight:600}
+/* Founders, invite dialog */
+.fshop{margin-top:8px;font-size:13px;line-height:1.7}.fshop select{padding:6px 8px;border-radius:8px;max-width:240px}
+dialog{width:min(640px,94vw);max-height:94vh;background:var(--card);color:var(--tx);border:1px solid var(--line2);border-radius:18px;padding:20px 22px}dialog::backdrop{background:rgba(0,0,0,.7)}dialog h2{margin:0}
+dialog iframe{width:100%;height:min(52vh,560px);border:0;border-radius:12px;background:#f3eee7;color-scheme:light}.chk{display:block;margin:10px 0 14px}.chk input{width:18px;height:18px;vertical-align:-3px;margin-right:6px}.acts{display:flex;justify-content:flex-end;gap:10px}
+/* Safety */
 .gchild{border:2px solid #b91c1c!important}.gchild h2{margin-top:0;color:#f29b9b}.gchild ol{line-height:1.7}
-.lead{background:#1d1b19;border:1px solid #302c28;border-radius:16px;padding:14px 16px;margin:12px 0}.lead .h{display:flex;gap:10px;flex-wrap:wrap;align-items:center;font-size:14px}.lead .h b{font-size:15px}
-.lead .sum{margin:8px 0;font-size:15px}.lead details{font-size:13px;color:#9b948b;margin:6px 0}.lead details p{white-space:pre-wrap;overflow-wrap:anywhere;margin:6px 0}
-.lead textarea{width:100%;box-sizing:border-box;min-height:84px;font:inherit;font-size:14px;background:#262320;color:#d9d4cd;border:1px solid #3b3631;border-radius:10px;padding:9px 12px}
-.lead .b{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.stars{color:#e8b860;letter-spacing:1px}.lbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.lbar select{font:inherit;padding:8px 10px;border-radius:10px;background:#262320;color:#d9d4cd;border:1px solid #3b3631}.lbar input{flex:1;min-width:220px}
-.vcols{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:0 14px}.vcols h2{margin:0 0 6px}.vcols td:last-child{text-align:right;font-weight:600}
+/* Marketing Automation */
+#lkind{margin:0 0 8px}#lkind i{font-style:normal;font-size:12px;font-weight:700;margin-left:7px;opacity:.85}#lkind i:empty{display:none}
+.lead{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin:12px 0}.lead .h{display:flex;gap:10px;flex-wrap:wrap;align-items:center;font-size:14px}.lead .h b{font-size:15px}
+.lead .sum{margin:8px 0;font-size:15px}.lead details{font-size:13px;color:var(--mu);margin:6px 0}.lead details p{white-space:pre-wrap;overflow-wrap:anywhere;margin:6px 0}
+.lead textarea{width:100%;min-height:84px;font-size:14px}
+.lead .b{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.stars{color:#e8b860;letter-spacing:1px}.lbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.lbar select{padding:8px 10px}.lbar input{flex:1;min-width:220px}
+/* Phone: the menu becomes a row on top. */
+@media (max-width:860px){
+.shell{grid-template-columns:1fr}.side{position:sticky;top:0;z-index:5;height:auto;flex-direction:row;align-items:center;gap:8px;padding:10px 12px;overflow-x:auto;border-right:0;border-bottom:1px solid var(--line)}
+.brand{padding:0 6px 0 0}.brand .tag{display:none}nav{flex-direction:row;gap:4px}nav .grp,.slinks{display:none}nav button{width:auto;white-space:nowrap;padding:8px 11px}
+.content{padding:18px 14px 50px}.bar{flex-direction:column;gap:10px}.hgrid{grid-template-columns:1fr;margin-bottom:16px}#p-home{display:flex;flex-direction:column}#p-home .hgrid{order:-1}.tile{padding:12px 14px}.tiles{grid-template-columns:repeat(2,1fr);gap:10px}.tile b{font-size:24px}input{width:100%}}
 </style></head><body><main>
-<div class="top"><span class="logo">peer<b>craft</b></span><span class="tag">Yönetim</span></div>
-<h1>PeerCraft yönetim paneli</h1>
-<p class="muted">Dükkânlar, siparişler, indirmeler ve başvurular tek yerde.</p>
-<div class="card login" id="login">
-  <h2>Giriş</h2>
+<div class="login" id="login">
+  <span class="logo">peer<b>craft</b></span> <span class="tag">Yönetim</span>
+  <h2>Yönetim paneline giriş</h2>
   <p>Cloudflare'de <b>OWNER_KEY</b> olarak kaydettiğin şifreyi yaz.</p>
   <input id="key" type="password" placeholder="Yönetim şifren" autocomplete="current-password"> <button class="p" id="go">Giriş yap</button>
   <p id="err" class="no"></p>
   <p class="muted small">Bu bilgisayar şifreni hatırlar, bir dahaki sefere tekrar yazman gerekmez. Bu sayfa sadece senin için; başka kimseyle paylaşma.</p>
 </div>
-<div id="out" hidden>
-<nav id="nav"><button data-p="home">Genel bakış</button><button data-p="shops">Dükkânlar</button><button data-p="founders">Kurucu satıcılar<i id="nf"></i></button><button data-p="ideas">İstekler<i id="ni"></i></button><button data-p="leads">Marketing Automation<i id="nl"></i></button><button data-p="visits">Ziyaretçiler</button><button data-p="downloads">İndirmeler</button><button data-p="plans">Üyelik ve taşıma<i id="nm"></i></button><button data-p="guard">Güvenlik<i id="ng"></i></button></nav>
+<div id="out" class="shell" hidden>
+<aside class="side"><div class="brand"><span class="logo">peer<b>craft</b></span><span class="tag">Yönetim</span></div>
+<nav id="nav"><button data-p="home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg><span>Genel bakış</span></button><div class="grp">Satıcılar</div><button data-p="founders"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></svg><span>Kurucu satıcılar</span><i id="nf"></i></button><button data-p="shops"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9l1.5-5h15L21 9"/><path d="M4 9v11h16V9"/><path d="M9 20v-6h6v6"/></svg><span>Dükkânlar</span></button><button data-p="plans"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18"/></svg><span>Üyelik ve taşıma</span><i id="nm"></i></button><div class="grp">Büyüme</div><button data-p="leads"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11v2a1 1 0 001 1h3l5 4V6L7 10H4a1 1 0 00-1 1z"/><path d="M16 8a5 5 0 010 8"/></svg><span>Marketing Automation</span><i id="nl"></i></button><button data-p="ideas"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6"/><path d="M10 21h4"/><path d="M12 3a6 6 0 00-4 10.5c.8.8 1 1.5 1 2.5h6c0-1 .2-1.7 1-2.5A6 6 0 0012 3z"/></svg><span>İstekler</span><i id="ni"></i></button><div class="grp">Rakamlar</div><button data-p="visits"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10"/><path d="M10 20V4"/><path d="M16 20v-7"/><path d="M22 20H2"/></svg><span>Ziyaretçiler</span></button><button data-p="downloads"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M5 21h14"/></svg><span>İndirmeler</span></button><div class="grp">Koruma</div><button data-p="guard"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z"/></svg><span>Güvenlik</span><i id="ng"></i></button></nav>
+<div class="slinks"><span>Kısayollar</span><a href="/shop/" target="_blank">Siteyi aç</a><a href="https://dashboard.stripe.com/" target="_blank" rel="noopener">Stripe</a><a href="https://www.instagram.com/peercraft.shop/" target="_blank" rel="noopener">Instagram</a><a href="https://dash.cloudflare.com/" target="_blank" rel="noopener">Cloudflare</a></div></aside>
+<div class="content">
+<header class="bar"><div><h1 id="ptitle">Genel bakış</h1><p class="muted" id="psub"></p></div><span class="state" id="state"></span></header>
 <section id="p-home">
-  <div class="state" id="state"></div>
   <div class="tiles" id="tiles"></div>
-  <h2>Senden cevap bekleyenler</h2>
-  <div class="card" id="todo"></div>
-  <h2>Kısayollar</h2>
-  <div class="card links"><a href="/shop/" target="_blank">Siteyi aç</a><a href="https://dashboard.stripe.com/" target="_blank" rel="noopener">Stripe</a><a href="https://www.instagram.com/peercraft.shop/" target="_blank" rel="noopener">Instagram</a><a href="https://dash.cloudflare.com/" target="_blank" rel="noopener">Cloudflare (ziyaret sayıları)</a></div>
+  <div class="hgrid">
+    <div class="card"><div class="ph"><h2>Bugün senden bekleyenler</h2></div><div id="todo"></div></div>
+    <div class="card" id="hvis"><div class="ph"><h2>Ziyaretler</h2><button class="lnk" data-p="visits">Ayrıntı →</button></div><div class="bars" id="hbars" role="img" aria-label="Günlük ziyaretler"></div><div class="bax" id="hax"></div></div>
+  </div>
 </section>
 <section id="p-shops" hidden>
   <div class="card"><table><thead><tr><th>Dükkân</th><th>Ürün</th><th>Siteden sipariş</th><th>Kartla ödeme</th><th>İlk görüldüğü gün</th></tr></thead><tbody id="srows"></tbody></table>
@@ -139,7 +171,7 @@ nav button.on{background:#3a2419;color:#ff9a6e;border-color:#d9501f}.logo{color:
   <div class="card"><p class="muted" style="margin:0 0 10px;font-size:14px">Bilgisayarı bozulan bir satıcı dükkânını yedekten yeni bilgisayara kurunca burada bir istek görürsün. Onaylarsan eski dükkân sitede ve uygulamalarda gizlenir, üyeliği yeni dükkâna geçer. "Anahtar tutuyor ✓" ise istek büyük ihtimalle gerçek dükkân sahibinden geliyor; emin değilsen önce satıcıya yaz.</p>
   <table><thead><tr><th>Eski dükkân</th><th>Yeni dükkân</th><th>Yedekteki anahtar</th><th>Tarih</th><th>Durum</th><th></th></tr></thead><tbody id="mrows"></tbody></table></div>
 </section>
-</div>
+</div></div>
 <script>
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -434,8 +466,8 @@ $('#lrows').onclick = async e => {
 const waiting = {founders: 0, shops: 0, plans: 0, ideas: 0, guard: 0, child: 0, leads: 0};
 function todo() {
   $('#nf').textContent = waiting.founders || ''; $('#nm').textContent = waiting.plans || ''; $('#ni').textContent = waiting.ideas || ''; $('#nl').textContent = waiting.leads || ''; $('#ng').textContent = waiting.guard || '';
-  const row = (n, t, p) => n ? `<div class="todo"><span><b>${n}</b> ${t}</span><button class="p" data-p="${p}">Aç</button></div>` : '';
-  $('#todo').innerHTML = row(waiting.founders, 'kurucu satıcı başvurusu', 'founders') + row(waiting.shops, 'kurucu satıcı dükkânını açmış olabilir, listeden seç', 'founders') + row(waiting.plans, 'dükkân taşıma isteği', 'plans') + row(waiting.ideas, 'yeni kullanıcı isteği', 'ideas') + row(waiting.leads, 'yeni satıcı veya alıcı adayı, cevabı hazır', 'leads') + row(waiting.child, 'ACİL: çocuk istismarı şüphesi', 'guard') + row(waiting.guard - waiting.child, 'güvenlik kontrolü bekleyen ilan, dükkân veya şikâyet', 'guard') || '<span class="muted">Bekleyen bir şey yok.</span>';
+  const row = (n, t, p, u) => n ? `<div class="todo${u ? ' urgent' : ''}"><span class="n">${n}</span><span class="t">${t}</span><button class="p" data-p="${p}">Aç</button></div>` : '';
+  $('#todo').innerHTML = row(waiting.child, 'ACİL: çocuk istismarı şüphesi', 'guard', 1) + row(waiting.founders, 'kurucu satıcı başvurusu', 'founders') + row(waiting.shops, 'kurucu satıcı dükkânını açmış olabilir, listeden seç', 'founders') + row(waiting.plans, 'dükkân taşıma isteği', 'plans') + row(waiting.ideas, 'yeni kullanıcı isteği', 'ideas') + row(waiting.leads, 'yeni satıcı veya alıcı adayı, cevabı hazır', 'leads') + row(waiting.guard - waiting.child, 'güvenlik kontrolü bekleyen ilan, dükkân veya şikâyet', 'guard') || '<div class="empty">✓ Bugün senden bekleyen bir şey yok.</div>';
 }
 function home(o, l, v) {
   $('#state').className = 'state' + (o.up ? '' : ' bad');
@@ -445,9 +477,12 @@ function home(o, l, v) {
     .map(([p, t, n, s]) => `<button class="tile" data-p="${p}"><span>${t}</span><b>${esc(n)}</b><span>${esc(s)}</span></button>`).join('');
   $('#srows').innerHTML = o.shops.map(s => `<tr><td><a href="/shop/#/s/${encodeURIComponent(s.id)}" target="_blank">${esc(s.name || s.id.slice(0, 12) + '…')}</a></td><td>${s.items || '<span class="muted">0 (sitede görünmez)</span>'}</td><td>${s.orders}</td><td>${s.card ? '<span class="ok">✓ Stripe bağlı</span>' : '<span class="muted">–</span>'}</td><td>${d(s.first)}</td></tr>`).join('') || '<tr><td colspan="5" class="muted">Henüz dükkân yok.</td></tr>';
 }
+const PT = {home: ['Genel bakış', 'Bugün olanlar ve senden bekleyenler'], founders: ['Kurucu satıcılar', 'İlk 100 satıcı başvuruları ve davetler'], shops: ['Dükkânlar', 'Açık dükkânlar, ürünleri ve siparişleri'], plans: ['Üyelik ve taşıma', 'Web vitrini üyelikleri ve dükkân taşıma istekleri'],
+  leads: ['Marketing Automation', 'Threads\'te satıcı ve alıcı adayları, hazır cevaplar'], ideas: ['İstekler', 'Kullanıcıların peer-craft.com/ideas\'tan yazdıkları'], visits: ['Ziyaretçiler', 'Siteye kim, nereden geldi'], downloads: ['İndirmeler', 'Uygulamayı kim indirdi'], guard: ['Güvenlik', 'Kontrol bekleyen ilanlar, şikâyetler ve gizlenenler']};
 function go(p) {
   for (const x of document.querySelectorAll('section[id^="p-"]')) x.hidden = x.id !== 'p-' + p;
-  for (const b of $('#nav').children) b.classList.toggle('on', b.dataset.p === p);
+  for (const b of document.querySelectorAll('#nav button')) b.classList.toggle('on', b.dataset.p === p);
+  $('#ptitle').textContent = PT[p][0]; $('#psub').textContent = PT[p][1]; scrollTo(0, 0);
 }
 document.addEventListener('click', e => { const b = e.target.closest('[data-p]'); if (b) go(b.dataset.p); });
 go('home');
@@ -458,12 +493,14 @@ function dshow(j) {
 const land = c => { try { return c ? new Intl.DisplayNames(['tr'], {type: 'region'}).of(c) : 'Bilinmiyor'; } catch { return c; } };
 const PG = {home: 'Ana sayfa', shop: 'Mağaza', product: 'Ürün sayfası', store: 'Dükkân sayfası', category: 'Kategori', pricing: 'Fiyatlar', faq: 'Sorular', help: 'Yardım', ideas: 'İstek sayfası', terms: 'Şartlar', privacy: 'Gizlilik', other: 'Diğer'};
 function vshow(v) {
+  $('#hvis').hidden = !v;
   if (!v) { $('#vk').innerHTML = '<span class="muted">Ziyaret sayıları şu an alınamadı.</span>'; return; }
   $('#vk').innerHTML = [['Bugün', v.today], ['Son 7 gün', v.week], ['Son 30 gün', v.month], ['Toplam', v.total]].map(([k, x]) => `<div><b>${esc(x)}</b><span class="muted">${esc(k)}</span></div>`).join('');
   const day = s => new Date(s + 'T12:00').toLocaleDateString('tr-TR', {day: 'numeric', month: 'long'}), list = v.days.filter(x => x.day >= '2026-12-22'), max = Math.max(1, ...list.map(x => x.n)); // counting began that day
   $('#vbars').innerHTML = list.map(x => `<i style="height:${Math.round(x.n / max * 100)}%" title="${esc(day(x.day))}: ${x.n}"></i>`).join('');
   $('#vbars').setAttribute('aria-label', `Son 30 gün, en yüksek gün ${max} ziyaret`);
   if (list.length) $('#vax').innerHTML = (list.length > 1 ? `<span>${esc(day(list[0].day))}</span>` : '') + `<span>Bugün, ${esc(day(list.at(-1).day))}</span>`;
+  $('#hbars').innerHTML = $('#vbars').innerHTML; $('#hax').innerHTML = $('#vax').innerHTML;
   const rows = (id, list, f) => { $(id).innerHTML = list.map(r => `<tr><td>${esc(f(r.k))}</td><td>${esc(r.n)}</td></tr>`).join('') || '<tr><td class="muted">Henüz ziyaret yok.</td></tr>'; };
   rows('#vsrc', v.sources, k => k === '' ? 'Doğrudan (adresi yazan, uygulamadan gelen)' : k === 'other' ? 'Diğer' : k);
   rows('#vcty', v.countries, land); rows('#vpg', v.pages, k => PG[k] || k);
