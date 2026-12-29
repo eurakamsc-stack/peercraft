@@ -1,0 +1,34 @@
+// node web/tools/contact-tests/contact.mjs : checks the Contact us form backend (src/contact.js) with a fake D1.
+import { fakeD1 } from "../guard-tests/d1.mjs";
+import { sendContact, ownerContact } from "../../src/contact.js";
+const sent = [];
+globalThis.fetch = async (url, o) => { sent.push(JSON.parse(o.body)); return { ok: true }; };
+const env = { VISITS: fakeD1(), RESEND_API_KEY: "x", OWNER_EMAIL: "owner@example.com" };
+const req = (b, h = {}) => new Request("https://peer-craft.com/api/contact", { method: "POST", body: JSON.stringify(b),
+  headers: { "user-agent": "Mozilla/5.0 Chrome", "sec-fetch-site": "same-origin", "cf-connecting-ip": "1.2.3.4", ...h } });
+const ok = { name: "Ada <b>", email: "ada@example.com", text: "Hello, how do I open a shop?", topic: "sell", lang: "en", ms: 9000 };
+let fails = 0; const check = (c, m) => { if (!c) { fails++; console.log("FAIL", m); } else console.log("ok  ", m); };
+const st = async b => (await sendContact(env, req(b))).status;
+check(await st(ok) === 200, "good message accepted");
+check(sent.length === 1 && sent[0].reply_to === "ada@example.com" && sent[0].to[0] === "owner@example.com", "e-mailed to owner with reply-to");
+check(!sent[0].html.includes("<b>Ada <b>") && sent[0].html.includes("Ada &lt;b&gt;"), "name escaped in e-mail");
+check(await st({ ...ok, hp: "spam" }) === 200 && sent.length === 1, "honeypot: silently dropped");
+check(await st({ ...ok, ms: 500 }) === 200 && sent.length === 1, "too fast: silently dropped");
+check(await st({ ...ok, email: "nope" }) === 400, "bad e-mail refused");
+check(await st({ ...ok, name: "" }) === 400, "no name refused");
+check(await st({ ...ok, text: "hi" }) === 400, "short text refused");
+check((await sendContact(env, req(ok, { "user-agent": "curl/8" }))).status === 400, "non-browser refused");
+check(await st(ok) === 200 && await st(ok) === 200, "2nd and 3rd in the hour accepted");
+check(await st(ok) === 429, "4th in the hour refused");
+check((await sendContact(env, req(ok, { "cf-connecting-ip": "5.6.7.8" }))).status === 200, "other address still accepted");
+check(await st({ ...ok, email: "çağ@example.com" }) === 429, "(same ip still limited)");
+const own = (b) => ownerContact(env, new Request("https://x/api/owner/contact", b ? { method: "POST", body: JSON.stringify(b) } : {}), async () => null);
+let j = await (await own()).json();
+check(j.list.length === 4 && !("ip" in j.list[0]), "owner list without ip code");
+j = await (await own({ id: j.list[0].id, status: "answered" })).json();
+check(j.list.some(r => r.status === "answered"), "mark answered");
+j = await (await own({ id: j.list[0].id, remove: true })).json();
+check(j.list.length === 3, "delete");
+const deny = await ownerContact(env, new Request("https://x/api/owner/contact"), async () => new Response("no", { status: 401 }));
+check(deny.status === 401, "owner check enforced");
+process.exit(fails ? 1 : 0);

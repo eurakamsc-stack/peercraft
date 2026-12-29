@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Contact us · PeerCraft</title>
+<meta name="description" content="Write to the PeerCraft team: questions about selling, an order, payments, or anything else. We answer by e-mail.">
+<meta property="og:title" content="Contact PeerCraft"><meta property="og:image" content="https://peer-craft.com/img/og.jpg">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="canonical" href="https://peer-craft.com/contact/">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;800&display=swap">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"Inter Tight",system-ui,sans-serif;background:#111;color:#ececec;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+a{color:inherit}
+:focus-visible{outline:2px solid #ff3d7f;outline-offset:3px}
+[hidden]{display:none!important}
+.head{background:#fff;color:#111;padding-bottom:clamp(48px,6vw,90px)}
+.in{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(30px,5vw,90px);padding:clamp(30px,4.5vw,70px) 3.4vw 0;align-items:start}
+h1{font-weight:600;font-size:clamp(44px,6.4vw,104px);line-height:.96;letter-spacing:-.045em}
+.lead{color:#5f5f5f;font-size:19px;line-height:1.5;margin-top:24px;max-width:36ch}
+.mail{margin-top:30px;font-size:17px;line-height:1.5;color:#5f5f5f}.mail a{color:#111;font-weight:600}
+form,.done{background:#ff5b1f;color:#111;border-radius:24px;padding:clamp(22px,2.6vw,38px)}
+label,legend{font-weight:600;font-size:18px;display:block;margin-bottom:10px}fieldset{border:0;margin-bottom:22px}
+.who{display:flex;flex-wrap:wrap;gap:8px}.who label{margin:0;font-size:16px;cursor:pointer;position:relative}
+.who input{position:absolute;opacity:0;inset:0;width:100%;height:100%;cursor:pointer}
+.who span{display:block;border:2px solid #111;border-radius:99px;padding:10px 18px}.who input:checked+span{background:#111;color:#fff}
+.who input:focus-visible+span{outline:2px solid #fff;outline-offset:2px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:22px}
+textarea,input[type=email],input[type=text]{width:100%;font:inherit;font-size:18px;line-height:1.45;border:0;border-radius:14px;padding:16px 18px;background:#fff;color:#111}
+textarea{min-height:170px;resize:vertical}
+::placeholder{color:#767676}
+.hint{background:#111;color:#fff;border-radius:14px;padding:14px 16px;font-size:16px;line-height:1.45;margin:0 0 22px}.hint a{font-weight:600}
+.small{font-size:15px;line-height:1.45;margin-top:12px}
+.hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+.btn{font:inherit;font-weight:600;font-size:17px;border:0;border-radius:99px;padding:16px 30px;background:#111;color:#fff;cursor:pointer;margin-top:22px;text-decoration:none;display:inline-block}
+.btn:disabled{opacity:.6}
+.err{background:#111;color:#fff;border-radius:12px;padding:12px 16px;margin-top:18px;font-size:16px}
+.done h2{font-weight:800;font-size:clamp(38px,4.6vw,72px);letter-spacing:-.045em;line-height:.95}.done p{font-size:19px;line-height:1.5;margin-top:18px;max-width:34ch}
+.next{padding:clamp(60px,8vw,120px) 3.4vw}
+.next h2{font-weight:600;font-size:clamp(26px,3vw,40px);letter-spacing:-.03em;margin-bottom:26px}
+.next ul{list-style:none;border-top:1px solid #2a2a2a}
+.next li a{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:14px 40px;align-items:center;border-bottom:1px solid #2a2a2a;padding:26px 0;text-decoration:none}
+.next li a:hover b{color:#ff5b1f}
+.next b{font-weight:800;font-size:clamp(28px,4.4vw,64px);letter-spacing:-.045em;line-height:1}.next span{color:#b5b5b5;font-size:18px;line-height:1.5}
+footer{padding:0 3.4vw 26px}
+.foot{display:flex;gap:16px 28px;flex-wrap:wrap;border-top:1px solid #2a2a2a;padding-top:22px;font-size:14px;color:#a0a0a0}.foot a{text-decoration:none}.foot span:last-child{margin-left:auto}
+@media (max-width:860px){.in{grid-template-columns:1fr}.in,.next,footer{padding-left:18px;padding-right:18px}.next li a{grid-template-columns:1fr}.two{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="head">
+<header id="pchead"></header>
+<main class="in">
+  <div><h1 data-t="h"></h1><p class="lead" data-t="lead"></p>
+    <p class="mail"><span data-t="mail"></span> <a href="mailto:info@aillo.ca">info@aillo.ca</a></p></div>
+  <form id="f" novalidate>
+    <fieldset><legend data-t="about"></legend><div class="who" id="topics"></div></fieldset>
+    <p class="hint" id="hint" hidden></p>
+    <div class="two">
+      <div><label for="nm" data-t="nm"></label><input id="nm" name="name" type="text" autocomplete="name" maxlength="80" required></div>
+      <div><label for="em" data-t="em"></label><input id="em" name="email" type="email" autocomplete="email" maxlength="120" required></div>
+    </div>
+    <label for="tx" data-t="q"></label>
+    <textarea id="tx" name="text" maxlength="4000" required></textarea>
+    <div class="hp" aria-hidden="true"><label for="hp">Website</label><input id="hp" name="website" type="text" tabindex="-1" autocomplete="off"></div>
+    <p class="small" data-t="safe"></p>
+    <p class="err" id="err" role="alert" hidden></p>
+    <button class="btn" data-t="send"></button>
+  </form>
+  <div class="done" id="done" tabindex="-1" hidden><h2 data-t="dH"></h2><p data-t="dP"></p><button class="btn" type="button" id="more" data-t="more"></button></div>
+</main>
+</div>
+<section class="next"><h2 data-t="fast"></h2><ul id="next"></ul></section>
+<footer><div class="foot"><a href="/help/" data-t="help"></a><a href="/roadmap/">Roadmap</a><a href="/terms/" data-t="terms"></a><a href="/privacy/" data-t="priv"></a><a href="/prohibited/">Banned items</a><a href="/contact/">Contact us</a><span>© 2026 PeerCraft</span></div></footer>
+<script src="/nav.js"></script>
+<script>
+const TOPICS=["sell","order","pay","report","press","other"];
+const T={
+en:{t:"Contact us",h:"Write to us",lead:"A question, a problem or an idea? Write to the PeerCraft team here. A person reads every message and answers by e-mail.",
+mail:"Prefer e-mail?",about:"What is it about?",tp:{sell:"Selling or my shop",order:"An order",pay:"Payments",report:"Report a problem",press:"Press or partnership",other:"Something else"},
+hOrder:"Questions about an item or its delivery: the shop answers fastest. Open your order page from your order e-mail and write to the shop there. If the shop does not answer, write to us here.",
+hReport:"To report a listing or a shop, the Report button on its page is fastest. You can also tell us here.",
+nm:"Your name",em:"Your e-mail",q:"Your message",ph:"Write your question. If it is about an order or a shop, add its name or link.",
+safe:"We use your e-mail only to answer you. Never send card numbers or passwords.",send:"Send",sending:"Sending…",
+eN:"Please write your name.",eT:"Please write a little more, so we can help.",eE:"Please check your e-mail address: we need it to answer you.",eS:"You have sent several messages already. Please try again in an hour.",eX:"It could not be sent. Please try again, or write to info@aillo.ca.",
+dH:"Thank you!",dP:"Your message has reached us. We will answer you by e-mail.",more:"Write another message",help:"Help",terms:"Terms",priv:"Privacy",
+fast:"Maybe faster",next:[["/help/","Help center","Buying, selling and getting paid, answered."],["/help/#get-paid","Getting paid","Which ways to get paid work in your country."],["/faq/","Questions","The questions people ask most."],["/ideas/","Ideas","Something missing on PeerCraft? Tell us here."]]},
+fr:{t:"Nous contacter",h:"Écrivez-nous",lead:"Une question, un problème ou une idée ? Écrivez à l'équipe PeerCraft ici. Une personne lit chaque message et répond par e-mail.",
+mail:"Vous préférez l'e-mail ?",about:"C'est à propos de…",tp:{sell:"Vendre ou ma boutique",order:"Une commande",pay:"Paiements",report:"Signaler un problème",press:"Presse ou partenariat",other:"Autre chose"},
+hOrder:"Pour une question sur un article ou sa livraison, la boutique répond le plus vite. Ouvrez votre page de commande depuis votre e-mail de commande et écrivez-lui là. Si elle ne répond pas, écrivez-nous ici.",
+hReport:"Pour signaler une annonce ou une boutique, le bouton Signaler sur sa page est le plus rapide. Vous pouvez aussi nous le dire ici.",
+nm:"Votre nom",em:"Votre e-mail",q:"Votre message",ph:"Écrivez votre question. S'il s'agit d'une commande ou d'une boutique, ajoutez son nom ou son lien.",
+safe:"Votre e-mail sert seulement à vous répondre. N'envoyez jamais de numéro de carte ni de mot de passe.",send:"Envoyer",sending:"Envoi…",
+eN:"Écrivez votre nom.",eT:"Écrivez-en un peu plus, pour que nous puissions vous aider.",eE:"Vérifiez votre adresse e-mail : il nous la faut pour vous répondre.",eS:"Vous avez déjà envoyé plusieurs messages. Réessayez dans une heure.",eX:"L'envoi a échoué. Réessayez, ou écrivez à info@aillo.ca.",
+dH:"Merci !",dP:"Votre message nous est parvenu. Nous vous répondrons par e-mail.",more:"Écrire un autre message",help:"Aide",terms:"Conditions",priv:"Confidentialité",
+fast:"Peut-être plus rapide",next:[["/help/","Centre d'aide","Acheter, vendre et être payé : les réponses."],["/help/#get-paid","Être payé","Les moyens de paiement qui marchent dans votre pays."],["/faq/","Questions","Les questions les plus posées."],["/ideas/","Idées","Il manque quelque chose sur PeerCraft ? Dites-le ici."]]},
+tr:{t:"Bize yazın",h:"Bize yaz",lead:"Soracağın bir şey, bir sorun ya da bir fikir mi var? PeerCraft ekibine buradan yaz. Her mesajı bir insan okur ve e-postayla cevap verir.",
+mail:"E-posta mı istersin?",about:"Ne hakkında?",tp:{sell:"Satış veya dükkânım",order:"Bir sipariş",pay:"Ödemeler",report:"Sorun bildir",press:"Basın veya iş birliği",other:"Başka bir şey"},
+hOrder:"Bir ürün veya teslimat hakkında soruların için en hızlı cevabı dükkân verir. Sipariş e-postandaki bağlantıyla sipariş sayfanı aç ve dükkâna oradan yaz. Dükkân cevap vermezse buradan bize yaz.",
+hReport:"Bir ilanı veya dükkânı bildirmenin en hızlı yolu, o sayfadaki Bildir düğmesi. İstersen buradan da yazabilirsin.",
+nm:"Adın",em:"E-postan",q:"Mesajın",ph:"Sorunu yaz. Bir sipariş veya dükkânla ilgiliyse adını ya da bağlantısını ekle.",
+safe:"E-postanı sadece sana cevap vermek için kullanırız. Kart numarası veya şifre asla gönderme.",send:"Gönder",sending:"Gönderiliyor…",
+eN:"Lütfen adını yaz.",eT:"Biraz daha yazar mısın? Böylece yardım edebiliriz.",eE:"E-posta adresini kontrol et: sana cevap vermek için gerekli.",eS:"Birkaç mesaj gönderdin bile. Bir saat sonra tekrar dene.",eX:"Gönderilemedi. Tekrar dene ya da info@aillo.ca adresine yaz.",
+dH:"Teşekkürler!",dP:"Mesajın bize ulaştı. Sana e-postayla cevap vereceğiz.",more:"Bir mesaj daha yaz",help:"Yardım",terms:"Şartlar",priv:"Gizlilik",
+fast:"Belki daha hızlı",next:[["/help/","Yardım merkezi","Satın alma, satış ve ödeme alma hakkında cevaplar."],["/help/#get-paid","Ödeme alma","Ülkende hangi ödeme yolları çalışıyor."],["/faq/","Sorular","En çok sorulan sorular."],["/ideas/","Fikirler","PeerCraft'ta eksik bir şey mi var? Buradan söyle."]]}};
+let lang="en",bad="";const t0=Date.now();
+const $=i=>document.getElementById(i),f=$("f"),q=new URLSearchParams(location.search);
+const from=q.get("from")==="app"?"app":"";
+$("topics").replaceChildren(...TOPICS.map(k=>{const l=document.createElement("label"),i=document.createElement("input"),s=document.createElement("span");i.type="radio";i.name="topic";i.value=k;s.dataset.tp=k;l.append(i,s);return l}));
+const pre=q.get("topic");(f.querySelector('[name=topic][value="'+(TOPICS.includes(pre)?pre:"other")+'"]')).checked=true;
+function topic(){return new FormData(f).get("topic")}
+function hint(){const t=T[lang],k=topic(),h=$("hint");h.hidden=!(k==="order"||k==="report");h.textContent=k==="order"?t.hOrder:k==="report"?t.hReport:""}
+function err(k){bad=k;$("err").hidden=!k;$("err").textContent=k?T[lang][k]:""}
+function paint(){const t=T[lang];document.documentElement.lang=lang;document.title=t.t+" · PeerCraft";
+ document.querySelectorAll("[data-t]").forEach(e=>{e.textContent=t[e.dataset.t]});
+ document.querySelectorAll("[data-tp]").forEach(e=>{e.textContent=t.tp[e.dataset.tp]});
+ $("tx").placeholder=t.ph;err(bad);hint();
+ $("next").replaceChildren(...t.next.map(([h,b,s])=>{const l=document.createElement("li"),a=document.createElement("a"),x=document.createElement("b"),y=document.createElement("span");a.href=h;x.textContent=b;y.textContent=s;a.append(x,y);l.append(a);return l}))}
+f.addEventListener("change",e=>{if(e.target.name==="topic")hint()});
+f.addEventListener("submit",async e=>{e.preventDefault();err("");
+ const name=$("nm").value.trim(),email=$("em").value.trim(),text=$("tx").value.trim(),b=f.querySelector("button");
+ if(!name){err("eN");$("nm").focus();return}
+ if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){err("eE");$("em").focus();return}
+ if(text.length<10){err("eT");$("tx").focus();return}
+ b.disabled=true;b.textContent=T[lang].sending;
+ try{const r=await fetch("/api/contact",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({name,email,text,topic:topic(),lang,from,hp:$("hp").value,ms:Date.now()-t0})});
+  const j=await r.json().catch(()=>({}));
+  if(r.ok){f.hidden=true;$("done").hidden=false;$("done").focus({preventScroll:true});$("tx").value=""}
+  else err(r.status===429?"eS":{name:"eN",email:"eE",text:"eT"}[j.error]||"eX")}
+ catch(x){err("eX")}
+ b.disabled=false;b.textContent=T[lang].send});
+$("more").addEventListener("click",()=>{$("done").hidden=true;f.hidden=false;$("tx").focus()});
+pcHeader($("pchead"),"contact",l=>{lang=T[l]?l:"en";paint()});
+</script>
+<script src="/social.js" defer></script>
+<script src="/visit.js" defer></script>
+</body>
+</html>

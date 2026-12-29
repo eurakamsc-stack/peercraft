@@ -11,22 +11,22 @@ import html
 SHOP = ('m3', 'shop', '/shop/')
 GROUPS = [
   ('g_sell', [('pay', 's_pay', '/help/#get-paid'), ('m7', 's_start', '/start/'), ('m6', 'm6', '/pricing/'), ('ideas', 's_ideas', '/ideas/')]),
-  ('g_help', [('help', 's_help', '/help/'), ('m5', 'm5', '/faq/')]),
+  ('g_help', [('help', 's_help', '/help/'), ('m5', 'm5', '/faq/'), ('contact', 's_contact', '/contact/')]),
 ]
 CTA = ('cta', 'open', '/start/')
 
 # Words of the new menu items (the others, m5 m6 open, are already in langs.py / the home page).
 TXT = {
-  'en': dict(s_pay='Get paid in your country', shop='Shop', g_sell='Sell', g_help='Help', s_start='How to open a shop', s_ideas="What's missing?", s_help='Help center'),
-  'tr': dict(s_pay='Ülkende nasıl ödeme alırsın', shop='Mağaza', g_sell='Satış yap', g_help='Yardım', s_start='Mağaza nasıl açılır', s_ideas='Ne eksik?', s_help='Yardım merkezi'),
-  'de': dict(s_pay='So wirst du in deinem Land bezahlt', shop='Shop', g_sell='Verkaufen', g_help='Hilfe', s_start='So eröffnest du einen Shop', s_ideas='Was fehlt?', s_help='Hilfe-Center'),
-  'fr': dict(s_pay='Être payé dans votre pays', shop='Boutique', g_sell='Vendre', g_help='Aide', s_start='Ouvrir une boutique', s_ideas='Que manque-t-il ?', s_help="Centre d'aide"),
-  'es': dict(s_pay='Cobrar en tu país', shop='Tienda', g_sell='Vender', g_help='Ayuda', s_start='Cómo abrir una tienda', s_ideas='¿Qué falta?', s_help='Centro de ayuda'),
-  'it': dict(s_pay='Farti pagare nel tuo paese', shop='Negozio', g_sell='Vendere', g_help='Aiuto', s_start='Come aprire un negozio', s_ideas='Cosa manca?', s_help='Centro assistenza'),
-  'pt': dict(s_pay='Receber no seu país', shop='Loja', g_sell='Vender', g_help='Ajuda', s_start='Como abrir uma loja', s_ideas='O que está faltando?', s_help='Central de ajuda'),
-  'nl': dict(s_pay='Betaald worden in jouw land', shop='Winkel', g_sell='Verkopen', g_help='Hulp', s_start='Zo open je een winkel', s_ideas='Wat mist er?', s_help='Helpcentrum'),
-  'pl': dict(s_pay='Płatności w twoim kraju', shop='Sklep', g_sell='Sprzedawaj', g_help='Pomoc', s_start='Jak otworzyć sklep', s_ideas='Czego brakuje?', s_help='Centrum pomocy'),
-  'ja': dict(s_pay='あなたの国での受け取り方', shop='ショップ', g_sell='出品する', g_help='ヘルプ', s_start='ショップの開き方', s_ideas='足りないもの', s_help='ヘルプセンター'),
+  'en': dict(s_pay='Get paid in your country', shop='Shop', g_sell='Sell', g_help='Help', s_start='How to open a shop', s_ideas="What's missing?", s_help='Help center', s_contact='Contact us'),
+  'tr': dict(s_pay='Ülkende nasıl ödeme alırsın', shop='Mağaza', g_sell='Satış yap', g_help='Yardım', s_start='Mağaza nasıl açılır', s_ideas='Ne eksik?', s_help='Yardım merkezi', s_contact='Bize yazın'),
+  'de': dict(s_pay='So wirst du in deinem Land bezahlt', shop='Shop', g_sell='Verkaufen', g_help='Hilfe', s_start='So eröffnest du einen Shop', s_ideas='Was fehlt?', s_help='Hilfe-Center', s_contact='Kontakt'),
+  'fr': dict(s_pay='Être payé dans votre pays', shop='Boutique', g_sell='Vendre', g_help='Aide', s_start='Ouvrir une boutique', s_ideas='Que manque-t-il ?', s_help="Centre d'aide", s_contact='Nous contacter'),
+  'es': dict(s_pay='Cobrar en tu país', shop='Tienda', g_sell='Vender', g_help='Ayuda', s_start='Cómo abrir una tienda', s_ideas='¿Qué falta?', s_help='Centro de ayuda', s_contact='Contacto'),
+  'it': dict(s_pay='Farti pagare nel tuo paese', shop='Negozio', g_sell='Vendere', g_help='Aiuto', s_start='Come aprire un negozio', s_ideas='Cosa manca?', s_help='Centro assistenza', s_contact='Contattaci'),
+  'pt': dict(s_pay='Receber no seu país', shop='Loja', g_sell='Vender', g_help='Ajuda', s_start='Como abrir uma loja', s_ideas='O que está faltando?', s_help='Central de ajuda', s_contact='Fale conosco'),
+  'nl': dict(s_pay='Betaald worden in jouw land', shop='Winkel', g_sell='Verkopen', g_help='Hulp', s_start='Zo open je een winkel', s_ideas='Wat mist er?', s_help='Helpcentrum', s_contact='Contact'),
+  'pl': dict(s_pay='Płatności w twoim kraju', shop='Sklep', g_sell='Sprzedawaj', g_help='Pomoc', s_start='Jak otworzyć sklep', s_ideas='Czego brakuje?', s_help='Centrum pomocy', s_contact='Kontakt'),
+  'ja': dict(s_pay='あなたの国での受け取り方', shop='ショップ', g_sell='出品する', g_help='ヘルプ', s_start='ショップの開き方', s_ideas='足りないもの', s_help='ヘルプセンター', s_contact='お問い合わせ'),
 }
 OPEN = {'en': 'Open your shop', 'tr': 'Mağazanı aç'}  # the others are langs.L[..]['open']
 EN = dict(TXT['en'], m5='Questions', m6='Pricing')
