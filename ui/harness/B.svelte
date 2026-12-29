@@ -11,11 +11,12 @@
   localStorage.setItem("peercraft.setup", JSON.stringify({ state: "done", hidden: true }));
   localStorage.setItem("peercraft.lastBackup", String(Date.now()));
   if (v === "listing") sessionStorage.setItem("peercraft.newListing", "1");
+  localStorage.setItem("peercraft.shipProfiles", JSON.stringify([{ name: "Standart kargo", shipping_fiat: "120", shipping_hot: "0", ships_to: "TR", processing_days: "3" }]));
   const val: any = { name: "Bohem Boncuk", description: "El yapımı doğal taş takılar", wallet_address: "", logo: "", currency: "TRY", card_link: "https://peer-craft.com/shop/s/x?pay=card", paypal_me: "", pickup: "", location: "İstanbul", sections: [] };
   const store = { hash: me, key: "x", author: me, time: 1, value: val };
   const prod = (n: number, title: string) => ({ hash: new Uint8Array(39).fill(n), key: "p" + n, author: me, time: 1, value: { title, description: "", price_fiat: "450", price_hot: "", cover_image: "", images: [], category: "jewelry", store_hash: me, stock: 4, shipping_fiat: "0", processing_days: 3, ships_to: "TR", more: "" } });
   const products = [prod(1, "Ametist kolye"), prod(2, "Ay taşı küpe"), prod(3, "Turkuaz bileklik")];
-  const base: any = { me: () => me, allStores: async () => [store], getStore: async () => store, productsForStore: async () => products, latestStoreRecord: async () => null, latestProduct: async () => null, isDelivered: async () => false, fileInfo: async () => null, media: async () => null };
+  const base: any = { me: () => me, allStores: async () => [store], getStore: async () => store, productsForStore: async () => products, latestStoreRecord: async () => null, latestProduct: async () => null, isDelivered: async () => false, fileInfo: async () => null, media: async () => null, createProduct: async (v: any) => { console.log("CREATE " + JSON.stringify({ ...v, cover_image: (v.cover_image || "").slice(0, 15), images: v.images?.length, more: (v.more || "").slice(0, 80) })); return { hash: new Uint8Array(39).fill(9) }; } };
   const api: any = new Proxy(base, { get: (o, k: string) => k in o ? o[k] : async () => [] });
   const side = ["dashboard", "listings", "messages", "ordersNav", "nVisibility", "stats", "serviceTitle", "reportsNav", "marketing", "finances", "nApps", "help", "settingsNav"];
 </script>

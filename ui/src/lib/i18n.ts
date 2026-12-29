@@ -5,6 +5,7 @@ import { EN5, TR5 } from "./i18n-five";
 import { EN6, TR6 } from "./i18n-safety";
 import { EN7, TR7 } from "./i18n-history";
 import { EN8, TR8 } from "./i18n-setup";
+import { EN9, TR9 } from "./i18n-lwiz";
 import { derived, writable } from "svelte/store";
 
 const en = {
@@ -145,7 +146,7 @@ const en = {
   priceRange: "Price", min: "Min", max: "Max", shipsToCountry: "Ships to", clearFilters: "Clear filters", nResults: "{n} results",
   notifSale: "You have a new order.", notifMsg: "You have a new message.",
 };
-type Dict = typeof en & typeof EN2 & typeof EN3 & typeof EN4 & typeof EN5 & typeof EN6 & typeof EN7 & typeof EN8;
+type Dict = typeof en & typeof EN2 & typeof EN3 & typeof EN4 & typeof EN5 & typeof EN6 & typeof EN7 & typeof EN8 & typeof EN9;
 const tr: typeof en = {
   discover: "Keşfet", myShop: "Mağazam", orders: "Siparişlerim", sales: "Satışlarım", settings: "Ödeme ayarları",
   search: "Takı, seramik, şablon, müzik ara…", all: "Tümü",
@@ -296,8 +297,8 @@ export const lang = writable<"en" | "tr">(start as "en" | "tr");
 lang.subscribe(l => {
   try { localStorage.setItem("peercraft.lang", l); } catch {}
 });
-const enAll: Dict = { ...en, ...EN2, ...EN3, ...EN4, ...EN5, ...EN6, ...EN7, ...EN8 };
-const trAll: Dict = { ...tr, ...TR2, ...TR3, ...TR4, ...TR5, ...TR6, ...TR7, ...TR8 };
+const enAll: Dict = { ...en, ...EN2, ...EN3, ...EN4, ...EN5, ...EN6, ...EN7, ...EN8, ...EN9 };
+const trAll: Dict = { ...tr, ...TR2, ...TR3, ...TR4, ...TR5, ...TR6, ...TR7, ...TR8, ...TR9 };
 export const t = derived(lang, l => (k: keyof Dict) => (l === "tr" ? trAll : enAll)[k]);
 
 /** Fill "{n}" in a translated text. */

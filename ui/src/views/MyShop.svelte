@@ -28,6 +28,7 @@
   import GiftCards from "./GiftCards.svelte";
   import CoverFocus from "./CoverFocus.svelte";
   import Translations from "./Translations.svelte";
+  import ListingWizard from "./ListingWizard.svelte";
   import Gaps from "./Gaps.svelte";
   import { findChoice } from "../lib/gaps";
   import AiFill, { type AiResult, type Answers } from "./AiFill.svelte";
@@ -95,6 +96,8 @@
   let profFilter = $state("");
   let picked = $state<string[]>([]);
   let formOpen = $state(false);
+  // A new listing starts as the step-by-step questions (ListingWizard.svelte); "full form" shows everything.
+  let wiz = $state(false);
   let previewing = $state(false);
   const isSoldOut = (x: Item<Product>) => isPhysical(x.value) && x.value.stock === 0;
   const priceNum = (x: Item<Product>) => Number(x.value.price_fiat || x.value.price_hot || 0);
@@ -438,7 +441,7 @@
   }
 
   function newListing() {
-    draftId = null; cancelEdit(); pFiles = []; formOpen = true; window.scrollTo({ top: 0 });
+    draftId = null; cancelEdit(); pFiles = []; formOpen = true; wiz = true; window.scrollTo({ top: 0 });
     // First-run setup (Setup.svelte): a digital-only seller starts on a file, a shipping seller with their profile.
     if (!products.length) {
       if (readLS<{ ship?: string }>("peercraft.setup", {}).ship === "digital") kind = "digital";
@@ -646,7 +649,7 @@
     if (formTurn === turn) takeAttrs(a);
   }
   function editProduct(pr: Item<Product>) {
-    formOpen = true;
+    formOpen = true; wiz = false;
     const v = pr.value;
     editingProduct = pr;
     kind = isPhysical(v) ? "physical" : "digital";
@@ -673,7 +676,7 @@
     p = { ...emptyProduct(), category: p.category }; free = false;
     opts = emptyOpts();
     more = emptyMore(); sub = ""; attrs = {}; optPics = null; own = emptyOwn(); formTurn++;
-    videos = []; loadingMedia = false;
+    videos = []; loadingMedia = false; wiz = false;
   }
 
 
@@ -1322,6 +1325,10 @@
       <button class="link" onclick={editShop}>✎ {$t("editShop")}</button>
     </aside>
   </div>
+{:else if wiz && !editingProduct && store}
+  <ListingWizard bind:p bind:ship bind:kind bind:free bind:pFiles bind:profilePick currency={store.value.currency ?? ""} {takesFiat} {takesHot} {canFree} {cats} {profiles}
+    maxPhotos={MAX_PHOTOS} {busy} {msg} problems={problems} addFiles={addFiles} {applyProfile} publish={tryPublish} full={() => { wiz = false; window.scrollTo({ top: 0 }); }}
+    draft={() => { saveDraft(); closeForm(); }} cancel={closeForm} />
 {:else}
   <nav class="crumbs"><button class="link" onclick={closeForm}>{$t("listings")}</button> › <span>{editingProduct ? editingProduct.value.title : $t("newListing")}</span></nav>
   <h1 class="ftitle">{editingProduct ? $t("editProduct") : $t("newListing")}</h1>
