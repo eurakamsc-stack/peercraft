@@ -12,6 +12,10 @@ Run it on the node, inside the container, while it is still on the OLD network:
     docker cp pc:/tmp/carry/. web/public/carry/
 Then put the printed root into dna.yaml (carried_reviews) and commit web/public/carry/<version>/.
 
+It also writes sales.json: { old shop id: items sold } with the same rules as web_store_stats on
+the new network (sent or shipped, not cancelled or paid back, not bought by the shop's owner).
+The site adds these to a moved shop's count, so a seller's earlier sales are not lost.
+
 It reads through a gateway of its own on this container only (127.0.0.1), allowed only read
 functions, and stops it when done. Nothing on the network is changed.
 
@@ -98,6 +102,10 @@ def self_test():
     # The same five hashes as integrity tests/merkle_tool.rs, which checks the network's root.
     five = [bytes([0x84, 0x29, 0x24]) + bytes((i * 31 + j) % 256 for j in range(32)) + bytes(4) for i in range(5)]
     assert root_of([leaf(h) for h in five]).hex() == "0f9b1e9c0238324c1070526fe609f850ddc87453e43705e941b729e7ce87b553"
+    # A MessagePack order entry as Holochain writes it (map with text keys).
+    order = bytes([0x83, 0xa8]) + b"quantity" + bytes([0x03, 0xa4]) + b"kind" + bytes([0xa9]) + b"cancelled" + bytes([0xa5]) + b"price" + bytes([0xcd, 0x01, 0x00])
+    assert unpack(list(order)) == {"quantity": 3, "kind": "cancelled", "price": 256}
+    assert entry_of({"entry": {"Present": {"entry_type": "App", "entry": list(order)}}})["quantity"] == 3
     print("self-test ok")
 
 
@@ -125,6 +133,111 @@ def targets(links):
     return [raw39(l["target"]) for l in links or []]
 
 
+def unpack(buf):
+    """Just enough MessagePack for an entry: maps, arrays, text, numbers, bytes, nil and bools."""
+    buf = bytes(buf)
+    def one(i):
+        c = buf[i]
+        if c <= 0x7f: return c, i + 1
+        if 0x80 <= c <= 0x8f: return many(i + 1, c & 0x0f, True)
+        if 0x90 <= c <= 0x9f: return many(i + 1, c & 0x0f, False)
+        if 0xa0 <= c <= 0xbf: n = c & 0x1f; return buf[i + 1:i + 1 + n].decode(), i + 1 + n
+        if c >= 0xe0: return c - 0x100, i + 1
+        if c == 0xc0: return None, i + 1
+        if c in (0xc2, 0xc3): return c == 0xc3, i + 1
+        sizes = {0xc4: 1, 0xc5: 2, 0xc6: 4, 0xd9: 1, 0xda: 2, 0xdb: 4}
+        if c in sizes:
+            k = sizes[c]; n = int.from_bytes(buf[i + 1:i + 1 + k], "big"); j = i + 1 + k
+            v = buf[j:j + n]
+            return (bytes(v) if c in (0xc4, 0xc5, 0xc6) else v.decode()), j + n
+        ints = {0xcc: (1, False), 0xcd: (2, False), 0xce: (4, False), 0xcf: (8, False), 0xd0: (1, True), 0xd1: (2, True), 0xd2: (4, True), 0xd3: (8, True)}
+        if c in ints:
+            k, signed = ints[c]
+            return int.from_bytes(buf[i + 1:i + 1 + k], "big", signed=signed), i + 1 + k
+        if c in (0xdc, 0xdd, 0xde, 0xdf):
+            k = 2 if c in (0xdc, 0xde) else 4
+            return many(i + 1 + k, int.from_bytes(buf[i + 1:i + 1 + k], "big"), c in (0xde, 0xdf))
+        if c in (0xca, 0xcb): return 0, i + (5 if c == 0xca else 9)
+        raise ValueError(f"msgpack byte {c:#x}")
+
+    def many(i, n, is_map):
+        out = {} if is_map else []
+        for _ in range(n):
+            k, i = one(i)
+            if is_map:
+                v, i = one(i)
+                out[k if isinstance(k, str) else str(k)] = v
+            else:
+                out.append(k)
+        return out, i
+    return one(0)[0]
+
+
+def entry_of(record):
+    """The app entry of a record from the gateway (its MessagePack bytes), or None."""
+    e = (record or {}).get("entry")
+    if isinstance(e, dict):
+        e = e.get("Present", e)
+    raw = e.get("entry") if isinstance(e, dict) else None
+    if not (isinstance(raw, list) and all(isinstance(b, int) for b in raw)):
+        return None
+    try:
+        v = unpack(raw)
+        return v if isinstance(v, dict) else None
+    except Exception:
+        return None
+
+
+def author_of(record):
+    return record["signed_action"]["hashed"]["content"]["author"]
+
+
+def versions_of(dna, p):
+    """Every version of a listing that its own seller made (orders hang off the version bought)."""
+    revs = call(dna, "get_all_revisions_for_product", list(p)) or []
+    first = next((r for r in revs if raw39(r["signed_action"]["hashed"]["hash"]) == p), None)
+    owner = first and author_of(first)
+    out = {raw39(r["signed_action"]["hashed"]["hash"]) for r in revs if owner and author_of(r) == owner}
+    out.add(p)
+    return out
+
+
+def shop_sales(dna):
+    """{ shop id: items sold }, counted like web_store_stats: sent or shipped, not cancelled or
+    paid back, not ordered by the shop's own owner. Deleted listings count too."""
+    out = {}
+    for st in targets(call(dna, "get_all_stores", None)):
+        revs = call(dna, "get_all_revisions_for_store", list(st)) or []
+        first = next((r for r in revs if raw39(r["signed_action"]["hashed"]["hash"]) == st), None)
+        if not first:
+            continue
+        owner = author_of(first)
+        products = set(targets(call(dna, "get_products_for_store", list(st))))
+        for pair in call(dna, "get_deleted_products_for_store", list(st)) or []:
+            products.add(raw39(pair[0]["hashed"]["content"]["target_address"]))
+        n, seen = 0, set()
+        for p in products:
+            for v in versions_of(dna, p):
+                for o in targets(call(dna, "get_orders_for_product", list(v))):
+                    if o in seen:
+                        continue
+                    seen.add(o)
+                    rec = call(dna, "get_order", list(o))
+                    order = entry_of(rec)
+                    if not rec or order is None or author_of(rec) == owner:
+                        continue
+                    if not call(dna, "is_order_delivered", list(o)):
+                        continue
+                    kinds = {(entry_of(e) or {}).get("kind") for e in call(dna, "get_order_events", list(o)) or []}
+                    if kinds & {"cancelled", "refunded"}:
+                        continue
+                    q = order.get("quantity")
+                    n += q if isinstance(q, int) and q > 0 else 1
+        if n:
+            out[hash_text(st)] = n
+    return out
+
+
 def main(version):
     if not version.replace(".", "").isdigit() or version.count(".") != 1:
         sys.exit("usage: carry-proofs.py <old big version, like 0.9>")
@@ -133,7 +246,10 @@ def main(version):
                HC_GW_ADDRESS="127.0.0.1", HC_GW_PORT=str(PORT), HC_GW_ZOME_CALL_TIMEOUT_MS="120000",
                HC_GW_ALLOWED_FNS_peercraft="marketplace/get_all_products,marketplace/get_all_revisions_for_product,"
                                                    "marketplace/get_orders_for_product,marketplace/is_order_delivered,"
-                                                   "marketplace/get_reviews_for_order",
+                                                   "marketplace/get_reviews_for_order,marketplace/get_all_stores,"
+                                                   "marketplace/get_all_revisions_for_store,marketplace/get_products_for_store,"
+                                                   "marketplace/get_deleted_products_for_store,marketplace/get_order,"
+                                                   "marketplace/get_order_events",
                RUST_LOG="warn")
     gw = subprocess.Popen(["hc-http-gw"], env=env)
     try:
@@ -161,6 +277,7 @@ def main(version):
                         continue
                     reviews.add(found[0])
                     skipped += len(found) - 1
+        sales = shop_sales(dna)
     finally:
         gw.terminate()
     leaves = {leaf(r): r for r in reviews}
@@ -174,6 +291,9 @@ def main(version):
     with open(os.path.join(folder, "root.json"), "w") as f:
         json.dump({"carried_reviews": b64(root), "reviews": len(leaves), "listings": len(products), "at": int(time.time())}, f)
     print(f"{len(leaves)} reviews on {len(products)} listings ({skipped} left out: order not delivered, or a second review). carried_reviews: {b64(root)}")
+    with open(os.path.join(folder, "sales.json"), "w") as f:
+        json.dump(sales, f, sort_keys=True)
+    print(f"{sum(sales.values())} items sold by {len(sales)} shops (sales.json)")
     print(f"files in {folder}")
 
 
