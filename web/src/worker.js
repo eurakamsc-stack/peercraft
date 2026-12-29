@@ -22,7 +22,7 @@ import { awayBack, awayKey, awaySet, awayState } from "./away.js";
 import { movePreflight, movedMap, ownerMoves, shopCarried, shopCarry, shopKey, shopMove, shopMoved } from "./shopmove.js";
 import { fx } from "./fx.js";
 import { aiListing, aiPreflight, aiStatus } from "./ai.js";
-import { mailPreflight, notifyConfirm, notifyInfo, notifyStart, notifyStop, orderMails } from "./mail.js";
+import { appOrderMail, mailPreflight, notifyConfirm, notifyInfo, notifyStart, notifyStop, orderMails } from "./mail.js";
 import { checkOwner, filterList, loadMembers, memberInfo, ownerApi, shown, stripeWebhook } from "./members.js";
 import { noteDownload, ownerDownloads, tellNewShops } from "./downloads.js";
 import { noteOrder, ownerOverview } from "./overview.js";
@@ -33,6 +33,7 @@ import { founderConfirm, founderDeadlines, founderJoin, founderSeats, ownerFound
 import { ownerIdeas, sendIdea } from "./ideas.js";
 import { helpJoin, helpPreflight, ownerHelp } from "./helpme.js";
 import { ownerContact, sendContact } from "./contact.js";
+import { vaultBegin, vaultCleanup, vaultDone, vaultGet, vaultPart, vaultPreflight, vaultRemove } from "./vault.js";
 import { leadsCron, ownerLeads, threadsCallback } from "./leads.js";
 import { checkout, connectBegin, connectCallback, connectPreflight, connectStatus, connectStop, connectWebhook, paidOrders, paidStatus, refund } from "./stripeconnect.js";
 import { seoPage, productImage, sitemap } from "./seo.js";
@@ -340,6 +341,7 @@ export default {
     if (event.cron === "23 * * * *") ctx.waitUntil(leadsCron(env).catch(() => {}));
     if (event.cron !== "17 3 * * *") return;
     ctx.waitUntil(founderDeadlines(env).catch(() => {}));
+    ctx.waitUntil(vaultCleanup(env).catch(() => {}));
     const v = await env.MEMBERS.get("members");
     if (v) await env.MEMBERS.put("backup:members:" + new Date().toISOString().slice(0, 10), v, { expirationTtl: 35 * 86400 });
     const fv = await env.MEMBERS.get("founders");
@@ -454,6 +456,16 @@ async function route(request, env, ctx, url) {
     if (url.pathname === "/api/helpme" && request.method === "POST") return helpJoin(env, request);
     if (url.pathname === "/api/owner/helpme") return ownerHelp(env, request, r => checkOwner(env, r));
     if (url.pathname === "/api/contact" && request.method === "POST") return sendContact(env, request);
+    // Automatic locked shop copies (recovery key): vault.js.
+    if (url.pathname.startsWith("/api/vault/")) {
+      const m = request.method, rest = url.pathname.slice(11);
+      if (m === "OPTIONS") return vaultPreflight();
+      if (rest === "begin" && m === "POST") return vaultBegin(env, request, (st, sec) => owns(env, st, sec, id => storeExists(env, id)));
+      if (rest === "part" && m === "PUT") return vaultPart(env, request, url);
+      if (rest === "done" && m === "POST") return vaultDone(env, request);
+      if (rest === "remove" && m === "POST") return vaultRemove(env, request);
+      if (m === "GET") return vaultGet(env, rest);
+    }
     if (url.pathname === "/api/owner/contact") return ownerContact(env, request, r => checkOwner(env, r));
     if (url.pathname === "/api/owner/leads") return ownerLeads(env, request, r => checkOwner(env, r));
     if (url.pathname === "/api/threads/callback") return threadsCallback(env, request);
@@ -471,6 +483,7 @@ async function route(request, env, ctx, url) {
     if (url.pathname === "/api/ask/answered" && request.method === "POST") return askAnswered(env, request, th => nodeCall(env, "web_notes", { id: th, kind: "web-reply" }), id => storeExists(env, id));
     if (url.pathname.startsWith("/api/notify/") && request.method === "OPTIONS") return mailPreflight();
     if (url.pathname === "/api/notify/start" && request.method === "POST") return notifyStart(env, request, id => storeExists(env, id), url.origin, (st, sec) => owns(env, st, sec, id => storeExists(env, id)));
+    if (url.pathname === "/api/notify/apporder" && request.method === "POST") return appOrderMail(env, request, id => shownCall(env, "web_get_product", id), url.origin);
     if (url.pathname === "/api/notify/confirm" && request.method === "GET") return notifyConfirm(env, url);
     if (url.pathname === "/api/notify/stop" && request.method === "GET") return notifyStop(env, url);
     if (url.pathname.startsWith("/api/notify/") && request.method === "GET") return notifyInfo(env, decodeURIComponent(url.pathname.slice(12)));

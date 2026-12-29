@@ -14,6 +14,7 @@
   import { addShipProfile, hasPay, removeShipProfile, setup, shipProfiles, stepsDone, stepsReal, type ShipProfile } from "../lib/setup";
   import StripeConnect from "./StripeConnect.svelte";
   import PolicyTabs from "./PolicyTabs.svelte";
+  import RecoverShop from "./RecoverShop.svelte";
 
   type Go = "shop" | "import" | "fin-pay" | "dash";
   let { api, go, done = () => {} }: { api: Api; go: (v: Go) => void; done?: () => void } = $props();
@@ -203,6 +204,8 @@
       {/if}
     </div>
     <div class="act"><button class="btn" onclick={() => (step = 1)}>{$t("suStart")} →</button></div>
+    <!-- A seller whose computer was changed or lost brings the shop back with the recovery key (lib/vault.ts). -->
+    <details class="back"><summary>{$t("rkHaveKey")}</summary><RecoverShop {api} {done} /></details>
 
   {:else if step === 1}
     <p class="kick">{fill($t("suStep"), 1, 4)}</p>
@@ -441,4 +444,6 @@
   .sum li.ok { color: var(--ink); } .sum li span { font-weight: 700; width: 20px; } .sum li.ok span { color: var(--ok); }
   @media (max-width: 1000px) { .cols, .ways.g2, .plan, .pform { grid-template-columns: 1fr; } .prev { position: static; } }
   @media (max-width: 760px) { .lb { display: none; } .two { grid-template-columns: 1fr; } .card { padding: 24px; } .wb { padding-left: 22px; } }
+  .back { margin-top: 18px; }
+  .back summary { cursor: pointer; font-weight: 700; }
 </style>
