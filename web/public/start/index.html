@@ -75,6 +75,7 @@ button.btn{font-family:inherit;background:none;cursor:pointer}.acts{display:flex
 #verdict.v-ok{border-color:#1f9d55;background:#e9f7ef}#verdict.v-warn{border-color:#e0a100;background:#fdf6e3}#verdict.v-no{border-color:#d93025;background:#fdecea}
 .paybox .acts .btn{margin-top:6px}.paybox .btn.w{background:#111;color:#fff}.btn.o2{border:1px solid #cfcfcf;color:inherit;margin-top:6px}
 #install .btn.o2{border-color:#555;color:#fff}.dlacts{margin:-10px 0 clamp(20px,3vw,40px)}.dlacts .btn{margin-top:0}
+.ver{margin:calc(-1 * clamp(8px,1.5vw,24px)) 0 clamp(20px,3vw,40px);max-width:820px;border-left:5px solid #1f9d55;background:#14251b;border-radius:10px;padding:14px 18px;font-size:17px;line-height:1.5}.ver b{color:#fff}
 footer{padding:20px 3.4vw 26px;overflow:hidden}
 .foot{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;border-top:1px solid #2a2a2a;padding-top:22px;font-size:14px;color:#8a8a8a}.foot a{text-decoration:none}
 @media (max-width:1000px){.strip{grid-template-columns:repeat(5,1fr)}.strip .x{display:none}.hero{flex-direction:column;align-items:flex-start}.row{grid-template-columns:72px 1fr;gap:20px}.row>b{font-size:72px}.row .pic{grid-column:1/-1}}
@@ -106,7 +107,7 @@ footer{padding:20px 3.4vw 26px;overflow:hidden}
 <section id="pay"><div class="row payrow"><b>1</b><div><h3 data-t="pH"></h3><p data-t="pL"></p></div>
 <div class="paybox"><label for="cc" data-t="pC"></label><select id="cc"></select><div id="verdict" aria-live="polite"></div>
 <div class="acts"><a class="btn w" id="payMore" hidden></a><a class="btn o2" href="#install" data-t="pN"></a></div></div></div></section>
-<section id="install" style="padding-top:0"><h2 data-t="hI"></h2><div class="acts dlacts"><a class="btn w" id="get"></a><span id="swap" style="display:contents"></span></div><div id="rowsI"></div><p class="why" data-t="why"></p></section>
+<section id="install" style="padding-top:0"><h2 data-t="hI"></h2><div class="acts dlacts"><a class="btn w" id="get"></a><span id="swap" style="display:contents"></span></div><p class="ver" id="ver" hidden></p><div id="rowsI"></div><p class="why" data-t="why"></p></section>
 <section id="setup" style="padding-top:0"><h2 data-t="hS"></h2><div id="rowsS"></div></section>
 <section class="good"><h2 data-t="hK"></h2><ul id="know"></ul></section>
 <section class="ask"><h2 data-t="hQ"></h2><div><p data-t="q"></p><a class="btn w" href="mailto:info@aillo.ca?subject=PeerCraft" data-t="qb"></a></div></section>
@@ -466,7 +467,14 @@ const draw={
  linux:[t=>el("div","pic p-sand",el("div","dl",el("span","mono",t.d1),el("div","",logo(),"com.peercraft.app-….AppImage"))),
   t=>el("div","pic p-blue",el("div","term",el("span","mono",t.l1),el("code","","chmod +x com.peercraft.app-*.AppImage")))]};
 const row=(n,[h,p],pic)=>el("div","row",el("b","",String(n)),el("div","",el("h3","",h),el("p","",p)),pic);
-function paint(){const t=T[lang];document.documentElement.lang=lang;document.title=t.t+" · PeerCraft";
+// "Newest version" note under the download button: read from the latest release, never edited by hand.
+const VER={en:["Newest version: ","Already have PeerCraft? Look at the version at the bottom left of the app, under your shop name. If it is older, download this one and open it. Do not remove the old app first: your shop and listings stay."],
+fr:["Dernière version : ","Vous avez déjà PeerCraft ? Regardez la version en bas à gauche de l'application, sous le nom de votre boutique. Si elle est plus ancienne, téléchargez celle-ci et ouvrez-la. Ne supprimez pas l'ancienne avant : votre boutique et vos articles restent."],
+tr:["En yeni sürüm: ","PeerCraft zaten bilgisayarında mı? Uygulamanın sol altında, dükkân adının altında yazan sürüme bak. Daha eskiyse bunu indir ve aç. Eskisini önce silme: dükkânın ve ürünlerin yerinde kalır."]};
+let latestV="";
+function ver(){const p=document.getElementById("ver");if(!latestV){p.hidden=true;return}const [a,b]=VER[lang]||VER.en;p.replaceChildren(a,el("b","","PeerCraft "+latestV),". "+b);p.hidden=false}
+fetch("/api/latest").then(r=>r.ok?r.json():null).then(d=>{if(d&&/^\d+\.\d+\.\d+$/.test(d.version)){latestV=d.version;ver()}}).catch(()=>{});
+function paint(){const t=T[lang];ver();document.documentElement.lang=lang;document.title=t.t+" · PeerCraft";
  document.querySelectorAll("[data-t]").forEach(e=>{e.textContent=t[e.dataset.t]??PAY[lang][e.dataset.t]});
  countries();verdict();
  const g=document.getElementById("get");g.href="/download?os="+os;g.textContent={mac:t.dm,linux:t.dl,win:t.dw}[os];

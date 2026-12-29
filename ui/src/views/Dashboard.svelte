@@ -6,6 +6,7 @@
   import { fill, t } from "../lib/i18n";
   import { b64 as b64h } from "../lib/api";
   import Cover from "./Cover.svelte";
+  import UpdateBanner from "./UpdateBanner.svelte";
   import { vaultAt, vaultOn } from "../lib/vault";
   import { focusOf } from "../lib/more";
   import Setup from "./Setup.svelte";
@@ -189,6 +190,7 @@
 {:else if !store}
   <div class="empty">{$t("openShopFirst")} <div style="margin-top:14px"><button class="btn" onclick={() => (setupOpen = true)}>{$t("openShop")}</button></div></div>
 {:else}
+  <UpdateBanner />
   {#if only === "stats"}
   <div class="head2">
     <h2>{$t("stats")}</h2>
