@@ -831,7 +831,9 @@ function openFilters(base) {
   // Details: only fields and values that listings here actually have.
   const seen = {};
   for (const p of base) { const a = attrOf(p); if (a) for (const k of FKEYS) if (a[k]) for (const v of Array.isArray(a[k]) ? a[k] : [a[k]]) (seen[k] = seen[k] || new Set()).add(v); }
-  const details = FKEYS.filter(k => seen[k]).map(k => {
+  // General pages (Shop home, search): only Style, no category-specific fields like metal or colour.
+  const general = !state.cat && !state.store;
+  const details = FKEYS.filter(k => seen[k] && (!general || k === 'style')).map(k => {
     const order = ADEF && ADEF.fields[k] && ADEF.fields[k].v || [];
     const vals = [...seen[k]].sort((a, b) => (order.indexOf(a) + 1 || 999) - (order.indexOf(b) + 1 || 999));
     return `<fieldset><legend>${esc(kName(k))}</legend>${vals.map(v => check('a_' + k, v, vName(v), (f[k] || []).includes(v))).join('')}</fieldset>`;
@@ -839,8 +841,8 @@ function openFilters(base) {
   const hasPhys = base.some(p => p.kind === 'physical'), hasDig = base.some(p => p.kind !== 'physical');
   const html = `<div class="fback" data-fclose></div><aside class="fdlg" role="dialog" aria-modal="true" aria-labelledby="fdlgT"><div class="fhead"><h2 id="fdlgT">${esc(T_.fAll)}</h2><button class="fx" data-fclose aria-label="${esc(T_.fCancel)}">×</button></div>
     <form id="fform"><fieldset><legend>${esc(T_.fOffers)}</legend>${check('free', '1', T_.freeShip, f.free)}${check('sale', '1', T_.fSale, f.sale)}${check('pers', '1', T_.fPers, f.pers)}</fieldset>
-    ${base.some(p => p.rating_count) ? `<fieldset><legend>${esc(T_.fRev)}</legend>${check('rev4', '1', '★ ' + T_.fRev4, f.rev4)}</fieldset>` : ''}
-    ${base.some(p => p.in_stock === false) ? `<fieldset><legend>${esc(T_.fAvail)}</legend>${check('stock', '1', T_.fStock, f.stock)}</fieldset>` : ''}
+    ${!general && base.some(p => p.rating_count) ? `<fieldset><legend>${esc(T_.fRev)}</legend>${check('rev4', '1', '★ ' + T_.fRev4, f.rev4)}</fieldset>` : ''}
+    ${!general && base.some(p => p.in_stock === false) ? `<fieldset><legend>${esc(T_.fAvail)}</legend>${check('stock', '1', T_.fStock, f.stock)}</fieldset>` : ''}
     ${state.cc && !state.store ? `<fieldset><legend>${esc(T_.fLoc)}</legend>${radio('loc', '', T_.fAny, f.loc !== 'mine')}${radio('loc', 'mine', countryName(state.cc, lang), f.loc === 'mine')}</fieldset>` : ''}
     ${hasPhys && hasDig ? `<fieldset><legend>${esc(T_.fFmt)}</legend>${radio('fmt', '', T_.hubAll || T_.all, !f.fmt)}${radio('fmt', 'physical', T_.fPhys, f.fmt === 'physical')}${radio('fmt', 'digital', T_.fDig, f.fmt === 'digital')}</fieldset>` : ''}
     <fieldset><legend>${esc(T_.fPrice)} (${esc(fCur())})</legend>${radio('price', '', T_.fAnyPrice, !pKey && !custom)}${PRICES.map(x => radio('price', x[0], priceLabel(x[0]), pKey === x[0])).join('')}
