@@ -7,6 +7,7 @@
   import { toast } from "./lib/toast";
   import { startCarry } from "./lib/carry";
   import { loadMoved, registerShop } from "./lib/movekey";
+  import { startAway } from "./lib/away";
   import { watchHidden } from "./lib/safety";
   import { myShop } from "./lib/backup";
   import { answerOnVacation, forgetVacation, vacReply } from "./lib/autoreply";
@@ -72,6 +73,8 @@
     if (!api) return;
     const a = api;
     setTimeout(() => { myShop(a).then(s => { if (s) registerShop(a, s.hash); }).catch(() => {}); }, 20_000);
+    // A shop the uninstaller hid comes back; the farewell file is kept ready (lib/away.ts).
+    setTimeout(() => { startAway(a).catch(() => {}); }, 30_000);
   });
   // Requests from the seller's own AI app (Settings > AI assistant), desktop only.
   $effect(() => { if (api) startAiBridge(api); });
