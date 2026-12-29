@@ -17,6 +17,12 @@ export const EN9 = {
   lwReadyH: "Ready to publish", lwReadyP: "This is how buyers will see it.", lwNoPhoto: "No photo yet", lwDigitalLine: "Digital download",
   lwLaterH: "Want to add more?", lwLaterP: "Choices like size or colour, personalisation, details, video, tags and your own notes. All optional, you can add them later too.",
   lwAddMore: "Add more details",
+  // simple Shop Manager home
+  nMore: "More", dbAdd: "Add a new listing", dbSeeShop: "See my shop", dbToday: "To do today", dbAllStats: "All statistics", dbSeen: "People who saw your shop",
+  dbEarned: "You earned", dbGrow: "Make your shop stronger", dbOf: "{n} / {m}", dbSkip: "Skip", dbDo: "Add", dbOpen: "Open", dbRead: "Read",
+  dbLate: "late orders: ship them as soon as you can", dbReports: "new problem reports", dbShipToday: "orders to ship today", dbToShip: "orders to ship",
+  dbToCheck: "payments to check", dbUnread: "unread messages", dbSoldOut: "listings sold out", dbNoFile: "digital listings without a file",
+  dbLow: "listings with 2 or fewer left", dbFind: "things that make your shop harder to find",
 };
 export const TR9: Record<keyof typeof EN9, string> = {
   lwStep: "Adım {n} / {m}", lwFull: "Tam formu göster", lwNext: "İleri", lwSkip: "Geç", lwOptional: "isteğe bağlı", lwOther: "Başka",
@@ -36,4 +42,9 @@ export const TR9: Record<keyof typeof EN9, string> = {
   lwReadyH: "Yayınlamaya hazır", lwReadyP: "Alıcılar böyle görecek.", lwNoPhoto: "Henüz fotoğraf yok", lwDigitalLine: "Dijital indirme",
   lwLaterH: "Daha fazlasını eklemek ister misin?", lwLaterP: "Ölçü ya da renk seçenekleri, kişiselleştirme, özellikler, video, etiketler ve kendi notların. Hepsi isteğe bağlı, sonra da ekleyebilirsin.",
   lwAddMore: "Daha fazla ayrıntı ekle",
+  nMore: "Daha fazla", dbAdd: "Yeni ürün ekle", dbSeeShop: "Dükkânımı gör", dbToday: "Bugün yapman gerekenler", dbAllStats: "Tüm istatistikler", dbSeen: "Dükkânını görenler",
+  dbEarned: "Kazancın", dbGrow: "Dükkânını güçlendir", dbOf: "{n} / {m}", dbSkip: "Geç", dbDo: "Ekle", dbOpen: "Aç", dbRead: "Oku",
+  dbLate: "gecikmiş sipariş: hemen gönder", dbReports: "yeni sorun bildirimi", dbShipToday: "sipariş bugün kargoya verilmeli", dbToShip: "sipariş kargolanacak",
+  dbToCheck: "ödeme kontrol bekliyor", dbUnread: "okunmamış mesaj", dbSoldOut: "ürün tükendi", dbNoFile: "dijital üründe dosya yok",
+  dbLow: "üründe 2 veya daha az kaldı", dbFind: "şey dükkânının bulunmasını zorlaştırıyor",
 };

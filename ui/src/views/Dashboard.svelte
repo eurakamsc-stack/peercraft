@@ -144,6 +144,29 @@
   });
   let weekShip = $derived(open.filter(s => physical(s) && due(s) <= endToday + 6 * 864e5).length);
   let shopLink = $derived(store ? `peer-craft.com/shop/#/s/${encodeURIComponent(b64h(store.hash))}` : "");
+  /** New listing: the Listings page opens it as the step-by-step questions. */
+  function addNew() { sessionStorage.setItem("peercraft.newListing", "1"); go("shop"); }
+  type Job = { n: number; text: string; btn: string; bad?: boolean; go: () => void };
+  /** Only what waits for the seller, most urgent first; nothing at zero. */
+  let todo = $derived.by(() => {
+    const out: Job[] = [];
+    if (!store) return out;
+    const to = (v: Go) => () => go(v);
+    if (!store.value.card_link && !store.value.paypal_me && !store.value.pickup && !store.value.wallet_address) out.push({ n: 1, text: $t("addPayWay"), btn: $t("dbDo"), bad: true, go: to("fin-pay") });
+    if (late) out.push({ n: late, text: $t("dbLate"), btn: $t("dbOpen"), bad: true, go: to("sales") });
+    if (openReports) out.push({ n: openReports, text: $t("dbReports"), btn: $t("dbOpen"), bad: true, go: to("reports") });
+    if (shipToday) out.push({ n: shipToday, text: $t("dbShipToday"), btn: $t("dbOpen"), go: to("sales") });
+    if (toShip - shipToday - late > 0) out.push({ n: toShip - shipToday - late, text: $t("dbToShip"), btn: $t("dbOpen"), go: to("sales") });
+    if (toCheck > 0) out.push({ n: toCheck, text: $t("dbToCheck"), btn: $t("dbOpen"), go: to("sales") });
+    if (unread) out.push({ n: unread, text: $t("dbUnread"), btn: $t("dbRead"), go: to("msgs") });
+    if (soldOut) out.push({ n: soldOut, text: $t("dbSoldOut"), btn: $t("dbOpen"), go: to("shop") });
+    if (noFile) out.push({ n: noFile, text: $t("dbNoFile"), btn: $t("dbOpen"), go: to("shop") });
+    if (low) out.push({ n: low, text: $t("dbLow"), btn: $t("dbOpen"), go: to("shop") });
+    if (backupDays !== null && (backupDays < 0 || backupDays >= 7)) out.push({ n: 1, text: backupDays < 0 ? $t("taskBackupNever") : fill($t("taskBackupOld"), backupDays), btn: $t("taskBackup"), bad: backupDays < 0,
+      go: () => { sessionStorage.setItem("peercraft.optTab", "backup"); go("set-options"); } });
+    if (visIssues && !late) out.push({ n: visIssues, text: $t("dbFind"), btn: $t("dbOpen"), go: to("visibility") });
+    return out;
+  });
   const fmt = (n: number) => n.toLocaleString(undefined, { maximumFractionDigits: 2 });
   const stars = (a: number) => "★".repeat(Math.round(a)) + "☆".repeat(5 - Math.round(a));
 </script>
@@ -155,89 +178,9 @@
 {:else if !store}
   <div class="empty">{$t("openShopFirst")} <div style="margin-top:14px"><button class="btn" onclick={() => (setupOpen = true)}>{$t("openShop")}</button></div></div>
 {:else}
-  {#if only !== "stats"}
-  <section class="hello">
-    <div class="logo">
-      {#if store.value.logo?.startsWith("data:image/")}<img src={store.value.logo} alt="" />{:else}<span>{store.value.name.slice(0, 1).toUpperCase()}</span>{/if}
-    </div>
-    <div>
-      <h1>{fill($t(greet), store.value.name)}</h1>
-      <p class="meta">
-        {#if rating.n}<span class="stars">{stars(rating.avg)}</span> {rating.avg.toFixed(1)} ({rating.n}){:else}{$t("noRating")}{/if}
-        <span class="sep"></span>{fill($t("salesN"), delivered)}
-        <span class="sep"></span>{fill($t("activeN"), products.length)}
-      </p>
-      <a class="slink" href={"https://" + shopLink} target="_blank" rel="noreferrer">{shopLink.split("/#")[0]}</a>
-    </div>
-  </section>
-  <div class="dtabs" role="tablist">
-    <button role="tab" aria-selected={dtab === "home"} class:on={dtab === "home"} onclick={() => (dtab = "home")}>{$t("dHome")}</button>
-    <button role="tab" aria-selected={dtab === "activity"} class:on={dtab === "activity"} onclick={() => (dtab = "activity")}>{$t("recent")}</button>
-  </div>
-  {#if dtab === "home"}
-  {#if visIssues && !visLater}
-    <div class="vis">
-      <div><b>{fill($t("visBanner"), visIssues)}</b><p>{$t("visBannerP")}</p></div>
-      <div class="row2"><button class="ghost" onclick={() => { visLater = true; sessionStorage.setItem("peercraft.visLater", "1"); }}>{$t("notNow")}</button>
-        <button class="btn" onclick={() => go("visibility")}>{$t("seeVisibility")}</button></div>
-    </div>
-  {/if}
-
-  {#if setupLeft < 4}
-    <div class="setupcard">
-      <div class="sring" style={`--p:${Math.round((setupLeft / 4) * 100)}`}><span>{setupLeft}/4</span></div>
-      <div class="stx"><b>{$t("suCardH")}</b><p>{fill($t("suCardP"), setupLeft)}</p></div>
-      <div class="row2"><button class="ghost" onclick={() => setup.update(x => ({ ...x, hidden: true }))}>{$t("suCardHide")}</button>
-        <button class="btn" onclick={() => { setup.update(x => ({ ...x, closed: false })); setupOpen = true; }}>{$t("suCardGo")}</button></div>
-    </div>
-  {/if}
-
-  <h2>{$t("topTasks")}</h2>
-  <div class="tasks">
-    {#if store && !store.value.card_link && !store.value.paypal_me && !store.value.pickup && !store.value.wallet_address}
-      <button class="task" onclick={() => go("fin-pay")}>
-        <b>{$t("addPayWay")} →</b>
-        <span class="hot">{$t("addPayWayNote")}</span>
-      </button>
-    {/if}
-    <button class="task" onclick={() => go("sales")}>
-      <b>{$t("ordersShipping")} →</b>
-      <span class:hot={late} class:bad={late}>{fill($t("lateN"), late)}</span>
-      <span class:hot={shipToday}>{fill($t("shipTodayN"), shipToday)}</span>
-      <span class:hot={toCheck}>{fill($t("toCheck"), toCheck)}</span>
-      <span class:hot={toShip}>{fill($t("toShip"), toShip)}</span>
-    </button>
-    <button class="task" onclick={() => go("shop")}>
-      <b>{$t("listings")} →</b>
-      <span class:hot={soldOut}>{fill($t("soldOutN"), soldOut)}</span>
-      <span class:hot={low}>{fill($t("lowStock"), low)}</span>
-      <span class:hot={noFile}>{fill($t("needFile"), noFile)}</span>
-    </button>
-    <button class="task" onclick={() => go("msgs")}>
-      <b>{$t("messages")} →</b>
-      <span class:hot={unread}>{fill($t("unreadN"), unread)}</span>
-    </button>
-    {#if store && backupDays !== null && (backupDays < 0 || backupDays >= 7)}
-      <button class="task" onclick={() => { sessionStorage.setItem("peercraft.optTab", "backup"); go("set-options"); }}>
-        <b>{$t("taskBackup")} →</b>
-        <span class="hot" class:bad={backupDays < 0}>{backupDays < 0 ? $t("taskBackupNever") : fill($t("taskBackupOld"), backupDays)}</span>
-      </button>
-    {/if}
-    {#if openReports}
-      <button class="task" onclick={() => go("reports")}>
-        <b>{$t("reportsNav")} →</b>
-        <span class="hot bad">{fill($t("reportsN"), openReports)}</span>
-      </button>
-    {/if}
-  </div>
-  <p class="muted small">{toCheck + toShip + soldOut + noFile + unread + late === 0 ? $t("allClear") : $t("tasksNote")}</p>
-
-  {/if}
-  {/if}
-  {#if only === "stats" || dtab === "home"}
+  {#if only === "stats"}
   <div class="head2">
     <h2>{$t("stats")}</h2>
-    {#if only !== "stats"}<button class="link" onclick={() => go("stats")}>{$t("seeAll")}</button>{/if}
     <label class="per">{$t("period")}
       <select bind:value={days}>
         <option value={7}>{$t("d7")}</option><option value={30}>{$t("d30")}</option><option value={365}>{$t("d365")}</option>
@@ -253,23 +196,65 @@
     <div><span>{$t("statItems")}</span><b>{itemsSold}</b></div>
     <div><span>{$t("statBuyers")}</span><b>{buyers}</b></div>
   </div>
+  {:else}
+  <!-- Simple home (Dec 29): one big "add" button, only the jobs that wait, three numbers, one tip at a time. -->
+  <section class="hello">
+    <div class="logo">
+      {#if store.value.logo?.startsWith("data:image/")}<img src={store.value.logo} alt="" />{:else}<span>{store.value.name.slice(0, 1).toUpperCase()}</span>{/if}
+    </div>
+    <div class="hx">
+      <h1>{fill($t(greet), store.value.name)}</h1>
+      <p class="meta">{fill($t("activeN"), products.length)}<span class="sep"></span>{#if rating.n}<span class="stars">{stars(rating.avg)}</span> {rating.avg.toFixed(1)} ({rating.n}){:else}{$t("noRating")}{/if}
+        <span class="sep"></span><a class="slink" href={"https://" + shopLink} target="_blank" rel="noreferrer">{$t("dbSeeShop")}</a></p>
+    </div>
+    <button class="btn big" onclick={addNew}>+ {$t("dbAdd")}</button>
+  </section>
 
+  {#if setupLeft < 4}
+    <div class="setupcard">
+      <div class="sring" style={`--p:${Math.round((setupLeft / 4) * 100)}`}><span>{setupLeft}/4</span></div>
+      <div class="stx"><b>{$t("suCardH")}</b><p>{fill($t("suCardP"), setupLeft)}</p></div>
+      <div class="row2"><button class="ghost" onclick={() => setup.update(x => ({ ...x, hidden: true }))}>{$t("suCardHide")}</button>
+        <button class="btn" onclick={() => { setup.update(x => ({ ...x, closed: false })); setupOpen = true; }}>{$t("suCardGo")}</button></div>
+    </div>
   {/if}
-  {#if only !== "stats" && dtab === "home"}
-  <div class="cols">
-    <section>
-      <div class="acthead"><h2>{$t("ordersShipping")}</h2><button class="link" onclick={() => go("sales")}>{$t("seeAll")}</button></div>
-      <div class="ocard"><span>{$t("shipWeek")}</span><b>{fill($t("nOrders"), weekShip)}</b></div>
-    </section>
-    {#if shownTips.length}
-      <section>
-        <h2>{$t("advisor")}</h2>
-        {#each shownTips as tip (tip.h)}
-          <div class="tip"><div><b>{tip.h}</b><p>{tip.p}</p></div><div class="row2"><button class="link" onclick={() => hideTip(tip.h)}>{$t("ignore")}</button><button class="ghost" onclick={() => go(tip.to)}>{$t("go")}</button></div></div>
-        {/each}
-      </section>
-    {/if}
+
+  {#if dtab === "home"}
+  <h2>{$t("dbToday")}</h2>
+  {#if todo.length}
+    <div class="todo">
+      {#each todo as j}
+        <button class="job" onclick={j.go}>
+          <span class="cnt" class:bad={j.bad}>{j.n}</span><b>{j.text}</b><span class="go">{j.btn} ›</span>
+        </button>
+      {/each}
+    </div>
+  {:else}
+    <p class="clear">✓ {$t("allClear")}</p>
+  {/if}
+
+  <div class="h2row"><h2>{$t("d30")}</h2><button class="link" onclick={() => go("stats")}>{$t("dbAllStats")} ›</button></div>
+  <div class="nums">
+    {#if seen !== null}<div><span>{$t("dbSeen")}</span><b>{seen}</b></div>{/if}
+    <div><span>{$t("statOrders")}</span><b>{inPeriod.length}</b></div>
+    <div><span>{$t("dbEarned")}</span>
+      {#if !revenue.length}<b>0</b>{/if}
+      {#each revenue as [u, v]}<b>{u === "HOT" ? fmt(v) : v.toLocaleString(undefined, { maximumFractionDigits: 2 })} <small>{u}</small></b>{/each}</div>
   </div>
+
+  {#if shownTips.length}
+    {@const tip = shownTips[0]}
+    <div class="h2row"><h2>{$t("dbGrow")}</h2><span class="muted">{fill($t("dbOf"), 1, shownTips.length)}</span></div>
+    <div class="tip1">
+      <div><b>{tip.h}</b><p>{tip.p}</p></div>
+      <button class="link" onclick={() => hideTip(tip.h)}>{$t("dbSkip")}</button>
+      <button class="btn" onclick={() => go(tip.to)}>{$t("go")}</button>
+    </div>
+  {/if}
+  <p class="more"><button class="link" onclick={() => (dtab = "activity")}>{$t("recent")} ›</button></p>
+  {:else}
+  <p class="more"><button class="link" onclick={() => (dtab = "home")}>‹ {$t("dHome")}</button></p>
+  {/if}
   {/if}
   {#if only !== "stats" && dtab === "activity"}
   <div class="cols one">
@@ -308,7 +293,23 @@
   .setupcard .stx { flex: 1; } .setupcard p { margin: 2px 0 0; color: var(--soft); }
   .sring { --p: 0; width: 56px; height: 56px; border-radius: 50%; flex: none; display: grid; place-items: center; background: conic-gradient(var(--brand) calc(var(--p) * 1%), var(--card) 0); }
   .sring span { width: 44px; height: 44px; border-radius: 50%; background: var(--bg); display: grid; place-items: center; font-weight: 700; font-size: 14px; }
-  .hello { display: flex; gap: 20px; align-items: center; margin-bottom: 36px; }
+  .hello { display: flex; gap: 22px; align-items: center; margin-bottom: 30px; } .hello .hx { flex: 1; }
+  .hello h1 { font-size: clamp(32px, 3.4vw, 44px); } .meta { font-size: 18px; color: var(--soft) !important; }
+  .big { min-height: 58px; font-size: 19px; padding: 0 30px; flex: none; }
+  .todo { display: grid; gap: 12px; }
+  .job { all: unset; box-sizing: border-box; cursor: pointer; display: flex; align-items: center; gap: 20px; border: 1px solid var(--line); border-radius: 18px; padding: 18px 24px; font-size: 20px; }
+  .job:hover { border-color: var(--ink); } .job:focus-visible { outline: 3px solid var(--blue); }
+  .job b { flex: 1; font-weight: 600; } .job .go { font-weight: 700; font-size: 18px; color: var(--blue); }
+  .cnt { min-width: 52px; height: 52px; padding: 0 10px; box-sizing: border-box; border-radius: 14px; display: grid; place-items: center; font-weight: 800; font-size: 24px; background: var(--mine); color: #b23d0f; }
+  .cnt.bad { background: #fde3e1; color: var(--bad); }
+  .clear { font-size: 20px; color: var(--ok); font-weight: 600; background: var(--okbg); border-radius: 18px; padding: 20px 24px; margin: 0; }
+  .h2row { display: flex; align-items: baseline; justify-content: space-between; margin-top: 36px; } .h2row .link { font-size: 17px; } .h2row .muted { font-size: 17px; }
+  .nums { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; }
+  .nums div { background: var(--side); border-radius: 18px; padding: 22px 26px; display: grid; gap: 4px; } .nums span { font-size: 17px; color: var(--soft); }
+  .nums b { font-size: 42px; font-weight: 800; letter-spacing: -.03em; } .nums small { font-size: 18px; color: var(--soft); }
+  .tip1 { display: flex; align-items: center; gap: 24px; background: var(--warnbg); border-radius: 18px; padding: 24px 28px; }
+  .tip1 div { flex: 1; } .tip1 b { font-size: 21px; } .tip1 p { margin: 4px 0 0; font-size: 17px; color: var(--soft); } .tip1 .link { font-size: 17px; }
+  .more { margin: 30px 0 0; font-size: 17px; }
   .logo { width: 84px; height: 84px; border-radius: 14px; overflow: hidden; background: var(--card); display: grid; place-items: center; flex: none; }
   .logo img { width: 100%; height: 100%; object-fit: cover; }
   .logo span { font-size: 38px; font-weight: 600; color: var(--brand); }
@@ -317,13 +318,6 @@
   .sep { width: 1px; height: 16px; background: var(--line); }
   .stars { color: var(--ink); letter-spacing: 1px; }
   h2 { margin-top: 8px; }
-  .tasks { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px; }
-  .task { all: unset; box-sizing: border-box; cursor: pointer; display: grid; gap: 6px; align-content: start; padding: 20px 22px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); }
-  .task:hover { box-shadow: 0 6px 20px rgba(17, 17, 17, .08); }
-  .task:focus-visible { outline: 3px solid var(--blue); }
-  .task b { font-size: 18px; font-weight: 600; }
-  .task span { color: var(--soft); }
-  .task span.hot { color: var(--ink); font-weight: 600; }
   .head2 { display: flex; justify-content: space-between; align-items: end; gap: 16px; margin-top: 36px; }
   .per { display: flex; align-items: center; gap: 8px; font-weight: 600; }
   .per select { width: auto; }
@@ -343,24 +337,11 @@
   .amt { display: grid; justify-items: end; font-weight: 600; white-space: nowrap; }
   .amt span { color: var(--soft); font-weight: 500; }
   .amt span.ok { color: var(--ok); }
-  .task span.bad { color: var(--bad); }
   .acthead { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
   .acthead select { width: auto; }
   .th.star { display: grid; place-items: center; height: 56px; background: var(--card); font-size: 24px; }
-  .tip { display: flex; gap: 16px; justify-content: space-between; align-items: start; padding: 14px 0; border-bottom: 1px solid var(--line); }
-  .tip p { margin: 4px 0 0; color: var(--soft); }
-  .tip .ghost { flex: none; }
   .slink { color: var(--soft); font-size: 14px; }
-  .dtabs { display: flex; gap: 24px; border-bottom: 1px solid var(--line); margin: -12px 0 24px; }
-  .dtabs button { all: unset; cursor: pointer; padding: 10px 2px; font-weight: 600; color: var(--soft); border-bottom: 3px solid transparent; }
-  .dtabs button.on { color: var(--ink); border-color: var(--ink); }
-  .dtabs button:focus-visible { outline: 3px solid var(--blue); }
-  .vis { display: flex; gap: 16px; justify-content: space-between; align-items: center; flex-wrap: wrap; border: 1px solid var(--line); background: var(--card); border-radius: 12px; padding: 16px 20px; margin-bottom: 28px; }
-  .vis p { margin: 4px 0 0; color: var(--soft); }
   .row2 { display: flex; gap: 8px; align-items: center; flex: none; }
   .link { all: unset; cursor: pointer; text-decoration: underline; font-weight: 600; }
-  .head2 .link { margin-right: auto; margin-bottom: 14px; }
-  .ocard { border: 1px solid var(--line); border-radius: 12px; padding: 16px 20px; display: grid; gap: 4px; }
-  .ocard b { font-size: 22px; }
   .cols.one { grid-template-columns: minmax(0, 760px); }
 </style>
