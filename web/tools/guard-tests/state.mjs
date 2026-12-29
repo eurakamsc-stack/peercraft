@@ -179,8 +179,11 @@ ok(g.items[hd.id].s === "check" && !w.includes(hd.id), "held for minutes: not on
 g.items[hd.id].failAt = Date.now() - 2 * 3_600_000; kv.set("guard", JSON.stringify(g)); await G.loadGuard(env, true);
 w = (await (await G.ownerGuard(env, own(null), node)).json()).waiting.map(r => r.id);
 ok(w.includes(hd.id), "held over an hour: on the owner's list");
-await G.ownerGuard(env, own({ kind: "item", id: hd.id, action: "ok" }), node);
-await G.ownerGuard(env, own({ kind: "shop", id: hd.store.id, action: "ok" }), node);
+const byHd = async (fn, x) => fn === "web_get_product" ? (x === hd.id ? hd : null) : node(fn, x);
+await G.ownerGuard(env, own({ kind: "shop", id: hd.store.id, action: "ok" }), async () => null);
+await G.ownerGuard(env, own({ kind: "item", id: hd.id, action: "ok" }), byHd);
+await G.loadGuard(env, true);
+ok((await G.guardList(env, [...list, bp, dn, hd])).some(p => p.id === hd.id), "owner's yes on a held listing shows it at once (no check run needed)");
 await new Promise(r => setTimeout(r, 5));
 await G.guardScan(env, node); await G.loadGuard(env, true);
 g = JSON.parse(kv.get("guard"));
