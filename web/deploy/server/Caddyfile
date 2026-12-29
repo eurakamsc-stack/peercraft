@@ -95,6 +95,12 @@
 	handle @boot {
 		reverse_proxy node:8091
 	}
+	# Release prep files (the node's next key, the old network's review list): public by nature.
+	handle /release-prep/* {
+		root * /node/public
+		header Cache-Control "no-cache"
+		file_server
+	}
 	handle /dna_hash {
 		root * /node/public
 		header Cache-Control "no-cache"
