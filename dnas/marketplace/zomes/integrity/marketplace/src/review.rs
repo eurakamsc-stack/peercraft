@@ -17,7 +17,7 @@ fn validate_review_photos(review: &Review) -> ExternResult<ValidateCallbackResul
     if review.photos.len() > MAX_REVIEW_PHOTOS {
         return invalid("A review can have at most 3 photos");
     }
-    if review.photos.iter().any(|p| p.is_empty() || p.len() > MAX_IMAGE_CHARS) {
+    if review.photos.iter().any(|p| !is_image(p) || p.len() > MAX_IMAGE_CHARS) {
         return invalid("Review photo is too large");
     }
     Ok(ValidateCallbackResult::Valid)
@@ -55,7 +55,49 @@ pub fn validate_create_review(
     if char_len(&review.comment) > 2000 {
         return invalid("Review is too long");
     }
-    validate_review_photos(&review)
+    match crate::banned::check_texts(&[&review.comment])? {
+        ValidateCallbackResult::Valid => {}
+        other => return Ok(other),
+    }
+    if let ValidateCallbackResult::Invalid(e) = validate_review_photos(&review)? {
+        return invalid(&e);
+    }
+    one_review_per_order(&action, &review)
+}
+
+/// One review per order (1.0). The buyer placed the order on their own chain, so every validator
+/// reads the same actions: those after the order up to this review. The website node, which
+/// writes the reviews of website buyers, keeps its own one-per-order check (web.rs) and is left
+/// out here, because its chain is very long.
+fn one_review_per_order(action: &TypedAction<EntryCreationData>, review: &Review) -> ExternResult<ValidateCallbackResult> {
+    let EntryCreationData::Create(_) = &action.data else {
+        return Ok(ValidateCallbackResult::Valid);
+    };
+    let Some(prev) = action.prev_action().cloned() else {
+        return Ok(ValidateCallbackResult::Valid);
+    };
+    if crate::props::is_node(action.author())? {
+        return Ok(ValidateCallbackResult::Valid);
+    }
+    let def = ScopedEntryDefIndex::try_from(crate::UnitEntryTypes::Review)?;
+    let since_order = must_get_agent_activity(action.author().clone(), ChainFilter::until_hash(prev, review.order_hash.clone()))?;
+    for a in since_order {
+        let act = &a.action.hashed.content;
+        let is_review = matches!(act.data, ActionData::Create(_))
+            && matches!(act.entry_type(), Some(EntryType::App(d)) if d.zome_index == def.zome_index && d.entry_index == def.zome_type);
+        if !is_review {
+            continue;
+        }
+        let Some(hash) = act.entry_hash() else { continue };
+        let earlier = match must_get_entry(hash.clone())?.content {
+            Entry::App(bytes) => Review::try_from(bytes.into_sb()).map(|r| r.order_hash == review.order_hash).unwrap_or(false),
+            _ => false,
+        };
+        if earlier {
+            return invalid("This order already has your review; change that one instead");
+        }
+    }
+    Ok(ValidateCallbackResult::Valid)
 }
 
 pub fn validate_update_review(
@@ -74,6 +116,10 @@ pub fn validate_update_review(
     }
     if review.rating < 1 || review.rating > 5 || char_len(&review.comment) > 2000 {
         return invalid("Rating must be between 1 and 5 and the review at most 2000 characters");
+    }
+    match crate::banned::check_texts(&[&review.comment])? {
+        ValidateCallbackResult::Valid => {}
+        other => return Ok(other),
     }
     validate_review_photos(&review)
 }
@@ -161,5 +207,5 @@ pub fn validate_create_link_review_replies(
     if text.trim().is_empty() || tag.len() > MAX_REPLY_BYTES {
         return invalid("Reply must be 1 to about 800 characters");
     }
-    Ok(ValidateCallbackResult::Valid)
+    crate::banned::check_texts(&[text])
 }

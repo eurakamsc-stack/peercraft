@@ -49,6 +49,7 @@
   let page = $state(0);
   const PER = 28;
   let look = $state<Look | null>(null);
+  let stats = $state<{ opened_at: number; sales: number; more: boolean } | null>(null);
 
   async function load() {
     const found = (await api.allStores()).find(s => s.key === shopKey) ?? null;
@@ -57,10 +58,11 @@
     if (st) {
       products = (await api.productsForStore(st.hash)).sort((a, b) => b.time - a.time);
       reviews = (await Promise.all(products.map(p => api.reviewsForProduct(p.hash).catch(() => [])))).flat().sort((a, b) => b.time - a.time);
+      stats = await api.storeStats(found?.hash ?? st.hash);
     }
     loaded = true;
   }
-  $effect(() => { shopKey; loaded = false; sf = {}; fOpen = false; section = ""; tab = "items"; page = 0; look = null; load(); loadLook(shopKey).then(l => { if (!lookOverride) look = l; }); });
+  $effect(() => { shopKey; loaded = false; stats = null; sf = {}; fOpen = false; section = ""; tab = "items"; page = 0; look = null; load(); loadLook(shopKey).then(l => { if (!lookOverride) look = l; }); });
   $effect(() => { if (lookOverride) look = lookOverride; });
   $effect(() => { section; q; sort; sf; page = 0; });
 
@@ -131,6 +133,13 @@
   let themed = $derived(look?.color ? `--sc:${look.color};--sct:${textOn(look.color)}` : "");
   let avg = $derived(reviews.length ? reviews.reduce((s, r) => s + r.value.rating, 0) / reviews.length : 0);
   let since = $derived(store ? new Date(store.time).toLocaleDateString(undefined, { month: "long", year: "numeric" }) : "");
+  /** "2 months", "1.5 years": how long the shop has been open (the network's own day). */
+  let openFor = $derived.by(() => {
+    if (!stats) return "";
+    const days = Math.max(1, Math.floor((Date.now() - stats.opened_at) / 864e5));
+    const [v, unit] = days < 31 ? [days, "day"] : days < 365 ? [Math.floor(days / 30.44), "month"] : [Math.floor(days / 365.25 * 10) / 10, "year"];
+    try { return new Intl.NumberFormat(undefined, { style: "unit", unit, unitDisplay: "long", maximumFractionDigits: 1 }).format(v); } catch { return `${v} ${unit}`; }
+  });
 
   function price(p: Product) {
     const cur = store?.value.currency;
@@ -167,8 +176,13 @@
       {#if places.length}<p class="small places">{#each places as [name, href]}<a {href} target="_blank" rel="noopener noreferrer">{name}</a>{/each}</p>{/if}
       <p class="stats">
         {#if reviews.length}<span><b>★ {avg.toFixed(1)}</b> ({reviews.length})</span>{:else}<span class="muted">{$t("noReviewsYet")}</span>{/if}
-        <span>{fill($t("nItems"), products.length)}</span>
-        <span>{fill($t("onPeerCraftSince"), since)}</span>
+        {#if stats}
+          <span>{fill($t(stats.sales === 1 ? "nSale1" : "nSales"), `${stats.sales}${stats.more ? "+" : ""}`)}</span>
+          <span>{fill($t("onPeerCraftFor"), openFor)}</span>
+        {:else}
+          <span>{fill($t("nItems"), products.length)}</span>
+          <span>{fill($t("onPeerCraftSince"), since)}</span>
+        {/if}
       </p>
     </div>
     <div class="acts">

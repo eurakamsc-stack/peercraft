@@ -2,7 +2,16 @@ manifest_version: '0'
 name: marketplace
 integrity:
   network_seed: null
-  properties: null
+  # Network settings (props.rs). moderators: the owner's hide keys (everyday + backup, public parts
+  # only; the private keys never leave the owner's computer and paper). nodes and carried_reviews
+  # are filled in on release day.
+  properties:
+    moderators:
+    - aKwS2lDIWkQ5DaIf+a+CWEIqSPsMxymukDs9sxawl6Q=
+    - neablh3taoMMWVZ3CAGKJlYWwzQODI/4Q+OVOaVYZts=
+    nodes:
+    - uhCAkZbxBreQSipHkUCEC4RJYHPVxtG5U-R4UNlrXOm0ppMxfJrnf
+    carried_reviews: ''
   zomes:
   - name: marketplace_integrity
     hash: null

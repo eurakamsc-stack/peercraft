@@ -75,6 +75,8 @@ async function mainWindow(b, ms) {
   if (phase === 'create') {
     // From 0.9.8 a fresh app opens the setup wizard instead of the empty dashboard.
     const wizard = p.getByRole('heading', { name: "Let's get your shop ready" });
+    // The first screen can take a while after the network starts: wait for the wizard or the old start button.
+    await wizard.or(p.getByRole('button', { name: 'Open your shop' })).first().waitFor({ timeout: 120_000 }).catch(() => {});
     if (await wizard.isVisible().catch(() => false)) {
       await p.screenshot({ path: `shots/${phase}-1b-setup.png` });
       // From 0.9.9 a seller who lost a computer can bring the shop back from the first screen (recovery key).
@@ -135,20 +137,40 @@ async function mainWindow(b, ms) {
     await p.evaluate(() => localStorage.setItem('peercraft.wintest', 'kept'));
   }
   if (phase === 'check') {
+    // After a big update the settings come back with the shop copy, a few seconds after start.
+    let kept = null;
+    for (let i = 0; i < 30 && kept !== 'kept'; i++) {
+      kept = await p.evaluate(() => localStorage.getItem('peercraft.wintest'));
+      if (kept !== 'kept') await sleep(2000);
+    }
     // An updated app with a shop must never show the setup wizard.
     if (await p.getByRole('heading', { name: "Let's get your shop ready" }).isVisible().catch(() => false)) throw new Error('the setup wizard opened for a shop that already exists');
-    const kept = await p.evaluate(() => localStorage.getItem('peercraft.wintest'));
     if (version && kept !== 'kept') throw new Error(`settings on this computer were lost (got ${kept})`);
     log('settings on this computer kept:', kept);
   }
-  // Both phases: the shop and its listing are in the Shop Manager.
-  await nav('Listings');
-  await p.locator('main').getByText(ITEM).first().waitFor({ timeout: 120_000 });
+  // Both phases: the shop and its listing are in the Shop Manager. After a big update the app
+  // shows its welcome page once the shop is back, which can take the window off Listings: ask again.
+  for (let i = 0; ; i++) {
+    await nav('Listings');
+    try { await p.locator('main').getByText(ITEM).first().waitFor({ timeout: 15_000 }); break; }
+    catch (e) { if (i >= 8) throw e; }
+  }
   await p.screenshot({ path: `shots/${phase}-2-listings.png` });
   await nav('Info & appearance');
   await p.locator('main').getByText(SHOP).first().waitFor({ timeout: 60_000 });
   await p.screenshot({ path: `shots/${phase}-3-shop.png` });
   log(`OK: "${SHOP}" with "${ITEM}" is there`);
+  if (phase === 'create') {
+    // The app copies the shop outside its data folder (desktop/pc-carry.ts) to put it back after a
+    // big update (0.9 -> 1.0), every 10 minutes and whenever the window is hidden. The test closes
+    // the app within seconds, so ask for that copy now, as hiding the window would.
+    await p.evaluate(() => {
+      Object.defineProperty(document, 'hidden', { configurable: true, get: () => true });
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+    await sleep(10_000);
+    log('shop copy saved for a big update');
+  }
   // Close the app the way a person does, so the window's storage is written to disk (the test
   // stops whatever is left by force afterwards, which would lose it).
   await sleep(5000);

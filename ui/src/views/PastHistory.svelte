@@ -9,6 +9,10 @@
   let list = $state<(History & { from: string })[]>([]);
   onMount(async () => { if (hasHistory()) list = await olderHistories(); });
   const when = (ms: number) => new Date(ms).toLocaleDateString();
+  // Copies made by 0.9.7-0.9.9 keep message times in microseconds, and may name a buyer after the
+  // seller's own shop: count the time in milliseconds, and take names only from what was bought.
+  const msgWhen = (t: number) => when(t > 1e14 ? Math.floor(t / 1000) : t);
+  const shopOf = (h: History, who: string) => h.purchases.find(o => o.with === who && o.shop)?.shop ?? "";
   const total = (o: PastOrder) => [o.price, o.currency].filter(Boolean).join(" ");
   const title = { sales: "phSales", purchases: "phPurchases", messages: "phMessages" } as const;
   const rows = (h: History) => (part === "messages" ? h.messages : h[part]);
@@ -31,8 +35,8 @@
         <div class="scroll"><table>
           <thead><tr><th>{$t("fDate")}</th><th>{$t("phWith")}</th><th></th></tr></thead>
           <tbody>
-            {#each h.messages.slice().sort((a, b) => b.time - a.time) as m (m.id)}
-              <tr><td>{when(m.time)}</td><td>{m.name || m.with.slice(0, 12) + "…"}<br><i class="muted">{m.mine ? $t("phMe") : $t("phThem")}</i></td><td class="txt">{m.text}</td></tr>
+            {#each h.messages.slice().sort((a, b) => (b.time > 1e14 ? b.time / 1000 : b.time) - (a.time > 1e14 ? a.time / 1000 : a.time)) as m (m.id)}
+              <tr><td>{msgWhen(m.time)}</td><td>{shopOf(h, m.with) || m.with.slice(0, 12) + "…"}<br><i class="muted">{m.mine ? $t("phMe") : $t("phThem")}</i></td><td class="txt">{m.text}</td></tr>
             {/each}
           </tbody>
         </table></div>

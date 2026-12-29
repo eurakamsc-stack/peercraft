@@ -360,12 +360,31 @@ pub fn validate_create_store(
 }
 
 fn validate_store_fields(store: &Store) -> ExternResult<ValidateCallbackResult> {
+    match validate_store_limits(store)? {
+        ValidateCallbackResult::Valid => {}
+        other => return Ok(other),
+    }
+    // Network rule (1.0): a shop's own words are checked like a listing's.
+    let sections = store.sections.join(" ; ");
+    let sets: Vec<&str> = store.sets.iter().map(|s| s.name.as_str()).collect();
+    let upgrades: Vec<&str> = store.ship_upgrades.iter().map(|u| u.name.as_str()).collect();
+    let (sets, upgrades) = (sets.join(" ; "), upgrades.join(" ; "));
+    crate::banned::check_texts(&[
+        &store.name, &store.description, &store.tagline, &store.location, &store.announcement, &store.policies,
+        &store.vacation_note, &sections, &sets, &upgrades, &store.more,
+    ])
+}
+
+fn validate_store_limits(store: &Store) -> ExternResult<ValidateCallbackResult> {
     let n = char_len(store.name.trim());
     if n == 0 || n > 80 {
         return invalid("Store name must be 1 to 80 characters");
     }
     if char_len(&store.description) > 2000 {
         return invalid("Store description is too long");
+    }
+    if !no_image_or_image(&store.logo) || !no_image_or_image(&store.banner) {
+        return invalid("Shop pictures must be JPEG, PNG, WebP, GIF or AVIF");
     }
     if store.logo.len() > MAX_IMAGE_CHARS {
         return invalid("Store logo is too large");
@@ -432,39 +451,7 @@ pub fn validate_delete_store(
 pub fn validate_create_link_store_updates(
     action: TypedAction<CreateLinkData>,
 ) -> ExternResult<ValidateCallbackResult> {
-    let action_hash = action
-        .data
-        .base_address
-        .clone()
-        .into_action_hash()
-        .ok_or(wasm_error!(WasmErrorInner::Guest(
-            "No action hash associated with link".to_string()
-        )))?;
-    let record = must_get_valid_record(action_hash)?;
-    let _store: crate::Store = record
-        .entry()
-        .to_app_option()
-        .map_err(|e| wasm_error!(e))?
-        .ok_or(wasm_error!(WasmErrorInner::Guest(
-            "Linked action must reference an entry".to_string()
-        )))?;
-    let action_hash = action
-        .data
-        .target_address
-        .clone()
-        .into_action_hash()
-        .ok_or(wasm_error!(WasmErrorInner::Guest(
-            "No action hash associated with link".to_string()
-        )))?;
-    let record = must_get_valid_record(action_hash)?;
-    let _store: crate::Store = record
-        .entry()
-        .to_app_option()
-        .map_err(|e| wasm_error!(e))?
-        .ok_or(wasm_error!(WasmErrorInner::Guest(
-            "Linked action must reference an entry".to_string()
-        )))?;
-    if let Some(e) = link_target_by_link_author(&action)? {
+    if let Some(e) = update_link_by_owner(&action)? {
         return invalid(&e);
     }
     Ok(ValidateCallbackResult::Valid)
@@ -486,7 +473,10 @@ pub fn validate_create_link_all_stores(
         return invalid(&e);
     }
     let hash = action.data.target_address.clone().into_action_hash().unwrap();
-    let _: (Record, crate::Store) = get_entry(hash)?;
+    let _: (Record, crate::Store) = get_entry(hash.clone())?;
+    if action.data.base_address != catalogue_anchor(ALL_STORES, &hash)?.into() {
+        return invalid("Wrong part of the list");
+    }
     Ok(ValidateCallbackResult::Valid)
 }
 

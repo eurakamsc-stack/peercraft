@@ -1,5 +1,9 @@
 pub mod all_products;
 pub mod all_stores;
+pub mod carry;
+pub mod catalogue;
+pub mod migrate;
+pub mod notify;
 pub mod delivery;
 pub mod my_orders;
 pub mod note;
@@ -18,6 +22,7 @@ use marketplace_integrity::*;
 // Called the first time a zome call is made to the cell containing this zome
 #[hdk_extern]
 pub fn init() -> ExternResult<InitCallbackResult> {
+    notify::grant_notices()?;
     Ok(InitCallbackResult::Pass)
 }
 
@@ -46,6 +51,12 @@ pub enum Signal {
     EntryDeleted {
         action: SignedActionHashed,
         original_app_entry: EntryTypes,
+    },
+    /// Another app says something arrived for me (see notify.rs).
+    Notice {
+        kind: String,
+        about: ActionHash,
+        from: AgentPubKey,
     },
 }
 

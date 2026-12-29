@@ -39,7 +39,8 @@ pub fn send_message(input: SendMessageInput) -> ExternResult<ActionHash> {
     let body = ed_25519_x_salsa20_poly1305_encrypt(me.clone(), input.to.clone(), text.into_bytes().into())?;
     let hash = create_entry(&EntryTypes::Message(Message { to: input.to.clone(), about: input.about, body }))?;
     create_link(me, hash.clone(), LinkTypes::AgentToMessages, ())?;
-    create_link(input.to, hash.clone(), LinkTypes::AgentToMessages, ())?;
+    create_link(input.to.clone(), hash.clone(), LinkTypes::AgentToMessages, ())?;
+    crate::notify::notify(input.to, "message", hash.clone());
     Ok(hash)
 }
 

@@ -5,7 +5,7 @@ set -euo pipefail
 
 : "${BOOTSTRAP_URL:=https://node.peer-craft.com}"
 : "${RELAY_URL:=$BOOTSTRAP_URL}"
-: "${NETWORK_SEED:=PeerCraft-0.9.x}"
+: "${NETWORK_SEED:=PeerCraft-1.x.x}"
 : "${HAPP_PATH:=/happ/peercraft.happ}"
 # The apps' own hApp from the latest release: the node must run the very same file
 # to be on the same network (a hApp compiled elsewhere has a different DNA hash).
@@ -30,7 +30,7 @@ if [ -n "$HAPP_URL" ] && curl -fsSL --retry 3 -o /data/release.happ.new "$HAPP_U
   echo "[peercraft] using the released hApp from $HAPP_URL"
 fi
 [ -s /data/release.happ ] && HAPP_PATH=/data/release.happ
-# The apps' network is named after the release (0.9.3 -> PeerCraft-0.9.x). Take the name from the
+# The apps' network is named after the release (0.9.3 -> PeerCraft-1.x.x). Take the name from the
 # release itself: this file's setting can be up to an hour older than the hApp, and the node
 # would then sit alone on a network of its own.
 if [ -n "$HAPP_URL" ]; then
@@ -75,7 +75,14 @@ if hc client call -p $ADMIN list-apps | jq -e --arg id "$APP_ID" '.[] | select(.
 fi
 if ! hc client call -p $ADMIN list-apps | jq -e --arg id "$APP_ID" '.[] | select(.installed_app_id == $id)' >/dev/null; then
   echo "[peercraft] installing $HAPP_PATH on network seed $NETWORK_SEED"
-  hc client call -p $ADMIN install-app --app-id "$APP_ID" "$HAPP_PATH" "$NETWORK_SEED"
+  # The key made beforehand (release prep on the old network) is the one the network settings name
+  # in `nodes`; without it, a fresh key.
+  if [ -s /data/next-agent-key ]; then
+    hc client call -p $ADMIN install-app --app-id "$APP_ID" --agent-key "$(cat /data/next-agent-key)" "$HAPP_PATH" "$NETWORK_SEED" \
+      || hc client call -p $ADMIN install-app --app-id "$APP_ID" "$HAPP_PATH" "$NETWORK_SEED"
+  else
+    hc client call -p $ADMIN install-app --app-id "$APP_ID" "$HAPP_PATH" "$NETWORK_SEED"
+  fi
 fi
 echo "$WANT" > /data/installed-happ
 hc client call -p $ADMIN enable-app "$APP_ID" >/dev/null || true
@@ -104,7 +111,7 @@ fi
 
 export HC_GW_ADMIN_WS_URL="ws://127.0.0.1:$ADMIN"
 export HC_GW_ALLOWED_APP_IDS="$APP_ID"
-export HC_GW_ALLOWED_FNS_peercraft="marketplace/web_list_products,marketplace/web_get_product,marketplace/web_product_image,marketplace/web_place_order,marketplace/web_order_status,marketplace/web_download,marketplace/web_report,marketplace/web_product_photo,marketplace/web_store_banner,marketplace/web_get_store,marketplace/web_discount,marketplace/web_code,marketplace/web_download_file,marketplace/web_product_video,marketplace/web_notes"
+export HC_GW_ALLOWED_FNS_peercraft="marketplace/web_list_products,marketplace/web_get_product,marketplace/web_product_image,marketplace/web_place_order,marketplace/web_order_status,marketplace/web_download,marketplace/web_report,marketplace/web_product_photo,marketplace/web_store_banner,marketplace/web_get_store,marketplace/web_store_stats,marketplace/web_discount,marketplace/web_code,marketplace/web_download_file,marketplace/web_product_video,marketplace/web_notes,marketplace/web_moderate"
 export HC_GW_ADDRESS="${HC_GW_ADDRESS:-0.0.0.0}"
 export HC_GW_PORT="${HC_GW_PORT:-8090}"
 # The full shop list can take longer than the 10 s default (fetches from peers).

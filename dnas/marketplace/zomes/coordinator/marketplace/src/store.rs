@@ -7,13 +7,7 @@ pub fn create_store(store: Store) -> ExternResult<Record> {
     let record = get(store_hash.clone(), GetOptions::default())?.ok_or(wasm_error!(
         WasmErrorInner::Guest("Could not find the newly created Store".to_string())
     ))?;
-    let path = Path::from("all_stores");
-    create_link(
-        path.path_entry_hash()?,
-        store_hash.clone(),
-        LinkTypes::AllStores,
-        (),
-    )?;
+    crate::catalogue::add(crate::catalogue::ALL_STORES, &store_hash, LinkTypes::AllStores)?;
     Ok(record)
 }
 
@@ -23,7 +17,7 @@ pub fn get_latest_store(original_store_hash: ActionHash) -> ExternResult<Option<
         return Ok(None);
     };
     let owner = original.action().author().clone();
-    // Only the owner's own "newest version" links count.
+    // Only the owner's own "newest version" links count (the network also checks this).
     let latest = get_links(
         LinkQuery::try_new(original_store_hash, LinkTypes::StoreUpdates)?,
         GetStrategy::default(),
@@ -109,18 +103,7 @@ pub fn update_store(input: UpdateStoreInput) -> ExternResult<Record> {
 
 #[hdk_extern]
 pub fn delete_store(original_store_hash: ActionHash) -> ExternResult<ActionHash> {
-    let path = Path::from("all_stores");
-    let links = get_links(
-        LinkQuery::try_new(path.path_entry_hash()?, LinkTypes::AllStores)?,
-        GetStrategy::default(),
-    )?;
-    for link in links {
-        if let Some(hash) = link.target.into_action_hash() {
-            if hash == original_store_hash {
-                delete_link(link.create_link_hash, GetOptions::default())?;
-            }
-        }
-    }
+    crate::catalogue::remove(crate::catalogue::ALL_STORES, &original_store_hash, LinkTypes::AllStores)?;
     delete_entry(original_store_hash)
 }
 

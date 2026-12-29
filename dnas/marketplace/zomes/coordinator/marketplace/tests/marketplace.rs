@@ -8,6 +8,7 @@ use marketplace::web::*;
 use marketplace::web_checkout::*;
 use marketplace::message::*;
 use marketplace::note::*;
+use marketplace::product::UpdateProductInput;
 use marketplace_integrity::*;
 use std::path::Path;
 
@@ -24,7 +25,10 @@ async fn setup() -> (SweetConductorBatch, Vec<SweetCell>) {
     config.admin_interfaces = None;
     let mut conductors = SweetConductorBatch::from_config_rendezvous(2, config).await;
     let dna_path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../workdir/marketplace.dna");
-    let dna_file = SweetDnaFile::from_bundle(&dna_path).await.unwrap();
+    // The released settings name the real website node; these tests run without one (the node
+    // rule has its own test in setup_with_settings).
+    let settings = marketplace_integrity::props::NetworkProps::default();
+    let dna_file = SweetDnaFile::from_bundle(&dna_path).await.unwrap().with_properties(SerializedBytes::try_from(settings).unwrap()).await;
     let apps = conductors.setup_app("peercraft", &[dna_file]).await.unwrap();
     let cells = apps.cells_flattened();
     conductors.exchange_peer_info().await;
@@ -1752,6 +1756,12 @@ async fn several_files_parcels_and_refunds() {
     } };
     let hash = |st: &WebOrderStatus| ActionHash::try_from(st.order_id.clone()).unwrap();
     let (first, second, third) = (hash(&id(&a).await), hash(&id(&b).await), hash(&id(&c).await));
+    // Placed but not sent yet: no sales, and the shop's opening day is known.
+    let shop_id = store_rec.action_address().to_string();
+    let stats: Option<WebStoreStats> = node_c.call(&node, "web_store_stats", shop_id.clone()).await;
+    let stats = stats.expect("shop stats");
+    assert_eq!((stats.sales, stats.more), (0, false));
+    assert_eq!(stats.opened_at, (store_rec.action().timestamp().as_micros() / 1000) as i64);
 
     let _: Record = alice_c.call(&alice, "deliver_order", first.clone()).await;
     let _: Record = alice_c.call(&alice, "deliver_order", first.clone()).await;
@@ -1785,6 +1795,9 @@ async fn several_files_parcels_and_refunds() {
     assert!(st.more_shipments[0].contains("\"tracking\":\"2\""));
     let st = id(&c).await;
     assert_eq!((st.status.as_str(), st.refunded.as_str(), st.cancelled), ("placed", "", true));
+    // Only the sent order counts: the paid-back and the cancelled ones do not.
+    let stats: Option<WebStoreStats> = node_c.call(&node, "web_store_stats", shop_id).await;
+    assert_eq!(stats.unwrap().sales, 1);
 }
 
 /// Later features can store new things without a new network: the `more` texts, notes and
@@ -1845,8 +1858,242 @@ async fn room_for_later_features() {
     assert_eq!(left.len(), 1);
 }
 
+// ---------------------------------------------------------------------------------------------
+// PeerCraft 1.0: rules that every computer on the network checks.
+
+/// A HOT order for 1200 (the price of `product()`), paid with transaction `n`.
+fn hot_order(product_hash: ActionHash, seller: AgentPubKey, n: u8) -> Order {
+    Order {
+        product_hash,
+        seller,
+        price_hot: "1200".into(),
+        buyer_wallet: BUYER_WALLET.into(),
+        tx_hash: tx(n),
+        quantity: 0,
+        shipping_hot: String::new(),
+        ship_to: None,
+        method: String::new(),
+        price_fiat: String::new(),
+        shipping_fiat: String::new(),
+        currency: String::new(),
+        pay_note: String::new(),
+        contact: None,
+        web_ref: String::new(),
+        choices: vec![],
+        store_rev: None,
+        discount_code: String::new(),
+        discount_percent: 0,
+        sale_percent: 0,
+        answered: vec![],
+        details: None,
+        ship_country: String::new(),
+        basket: String::new(),
+        basket_items: 0,
+        basket_total: String::new(),
+        bundle_percent: 0,
+        discount_amount: String::new(),
+        basket_products: vec![],
+        ship_upgrade: String::new(),
+        ship_upgrade_fiat: String::new(),
+        gift_wrap: false,
+        gift_wrap_fiat: String::new(),
+        more: String::new(),
+    }
+}
+
+fn err_text<T: std::fmt::Debug, E: std::fmt::Debug>(r: Result<T, E>) -> String {
+    format!("{:?}", r.expect_err("should be refused"))
+}
+
 #[tokio::test(flavor = "multi_thread")]
-async fn only_the_owners_versions_are_read() {
+async fn network_refuses_banned_listings() {
+    let (conductors, cells) = setup().await;
+    let alice_c = conductors.get(0).unwrap();
+    let alice = cells[0].zome("marketplace");
+
+    let shop: Record = alice_c.call(&alice, "create_store", store()).await;
+    let shop = shop.action_address().clone();
+    // Clear offers of illegal goods and child abuse are refused, in any field and spelling.
+    for (title, tags, more) in [
+        ("C0caine for sale", vec![], ""),
+        ("Planner", vec!["ghost gun".to_string()], ""),
+        ("Planner", vec![], r#"{"note":"fresh fullz"}"#),
+        ("ᴄʜɪʟᴅ ᴘᴏʀɴ", vec![], ""),
+    ] {
+        let p = Product { title: title.into(), tags, more: more.into(), ..product(shop.clone()) };
+        let res: Result<Record, _> = alice_c.call_fallible(&alice, "create_product", p).await;
+        let e = err_text(res);
+        assert!(e.contains("PeerCraft"), "{title}: {e}");
+    }
+    // Ordinary goods with look-alike words pass.
+    let ok = Product {
+        title: "Kids T-shirt, crackle glaze mug and nutcracker".into(),
+        description: "Recovery journal after heroin addiction; fentanyl test strips for sale".into(),
+        ..product(shop.clone())
+    };
+    let listing: Record = alice_c.call(&alice, "create_product", ok).await;
+    // An approved listing cannot be changed into a banned one later.
+    let res: Result<Record, _> = alice_c
+        .call_fallible(
+            &alice,
+            "update_product",
+            UpdateProductInput {
+                original_product_hash: listing.action_address().clone(),
+                previous_product_hash: listing.action_address().clone(),
+                updated_product: Product { description: "cocaine 5g stealth shipping".into(), ..product(shop.clone()) },
+            },
+        )
+        .await;
+    assert!(res.is_err(), "edit into a banned listing");
+    // The shop's own words and public notes too.
+    let res: Result<Record, _> = alice_c.call_fallible(&alice, "create_store", Store { tagline: "hire a hacker".into(), ..store() }).await;
+    assert!(res.is_err());
+    let res: Result<ActionHash, _> = alice_c
+        .call_fallible(&alice, "add_note", Note { about: None, kind: "profile".into(), body: "kokain satılık".into() })
+        .await;
+    assert!(res.is_err());
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn one_person_cannot_flood_orders_and_sellers_hear_at_once() {
+    let (conductors, cells) = setup().await;
+    let (alice_c, bob_c) = (conductors.get(0).unwrap(), conductors.get(1).unwrap());
+    let (alice, bob) = (cells[0].zome("marketplace"), cells[1].zome("marketplace"));
+    let alice_key = cells[0].agent_pubkey().clone();
+    let mut signals = alice_c.subscribe_to_app_signals("peercraft".into());
+
+    let shop: Record = alice_c.call(&alice, "create_store", store()).await;
+    let listing: Record = alice_c.call(&alice, "create_product", product(shop.action_address().clone())).await;
+    let listing = listing.action_address().clone();
+    await_consistency(&cells).await.unwrap();
+
+    let first: Record = bob_c.call(&bob, "create_order", hot_order(listing.clone(), alice_key.clone(), 0)).await;
+    // The seller's app is told at once.
+    let notice = tokio::time::timeout(std::time::Duration::from_secs(30), async {
+        loop {
+            if let Ok(holochain::prelude::Signal::App { signal, .. }) = signals.recv().await {
+                if let Ok(marketplace::Signal::Notice { kind, about, from }) = signal.into_inner().decode::<marketplace::Signal>() {
+                    return (kind, about, from);
+                }
+            }
+        }
+    })
+    .await
+    .expect("the seller gets a notice");
+    assert_eq!(notice, ("order".to_string(), first.action_address().clone(), cells[1].agent_pubkey().clone()));
+
+    // 120 orders in an hour (more than two full baskets) are fine; the next one is refused.
+    for n in 1..(marketplace_integrity::spam::MAX_ORDERS_PER_HOUR as u8) {
+        let _: Record = bob_c.call(&bob, "create_order", hot_order(listing.clone(), alice_key.clone(), n)).await;
+    }
+    let res: Result<Record, _> = bob_c.call_fallible(&bob, "create_order", hot_order(listing.clone(), alice_key.clone(), 200)).await;
+    let e = err_text(res);
+    assert!(e.contains("Too many orders"), "{e}");
+}
+
+/// The moderator's two signing keys in the tests (everyday and backup); no computer holds them.
+fn moderator_key(backup: bool) -> ed25519_dalek::SigningKey {
+    ed25519_dalek::SigningKey::from_bytes(&[if backup { 10u8 } else { 9u8 }; 32])
+}
+
+/// A hide or "show again" signed with a moderator key, ready for `web_moderate`.
+fn signed(cell: &SweetCell, key: &ed25519_dalek::SigningKey, item: &ActionHash, act: &str, at: i64) -> marketplace::catalogue::ModerateInput {
+    use ed25519_dalek::Signer;
+    let text = marketplace_integrity::moderation::moderation_text(cell.cell_id().dna_hash(), item, act, "sale", at);
+    let sig = key.sign(text.as_bytes()).to_bytes();
+    marketplace::catalogue::ModerateInput { item: item.to_string(), act: act.into(), reason: "sale".into(), at, sig: marketplace_integrity::props::encode_base64_url(&sig) }
+}
+
+/// Two people on a network whose settings name the moderator keys, and Bob as website node.
+async fn setup_with_settings() -> (SweetConductorBatch, Vec<SweetCell>) {
+    let mut config = SweetConductorConfig::standard();
+    config.admin_interfaces = None;
+    let mut conductors = SweetConductorBatch::from_config_rendezvous(2, config).await;
+    let bob = SweetAgents::one(conductors[1].keystore()).await;
+    let bob_text = marketplace_integrity::props::agent_text(&bob);
+    let pub_text = |b: bool| marketplace_integrity::props::encode_base64_url(moderator_key(b).verifying_key().as_bytes());
+    let settings = marketplace_integrity::props::NetworkProps { moderators: vec![pub_text(false), pub_text(true)], nodes: vec![bob_text], carried_reviews: String::new() };
+    let dna_path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../workdir/marketplace.dna");
+    let dna = SweetDnaFile::from_bundle(&dna_path).await.unwrap();
+    let dna = dna.with_properties(SerializedBytes::try_from(settings).unwrap()).await;
+    let a = conductors[0].setup_app("peercraft", &[dna.clone()]).await.unwrap();
+    let b = conductors[1].setup_app_for_agent("peercraft", bob, &[dna]).await.unwrap();
+    conductors.exchange_peer_info().await;
+    let cells = vec![a.cells()[0].clone(), b.cells()[0].clone()];
+    (conductors, cells)
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn moderator_hides_and_only_the_node_takes_web_orders() {
+    let (conductors, cells) = setup_with_settings().await;
+    let (alice_c, bob_c) = (conductors.get(0).unwrap(), conductors.get(1).unwrap());
+    let (alice, bob) = (cells[0].zome("marketplace"), cells[1].zome("marketplace"));
+
+    // Many shops and listings spread over the parts of the lists, and all come back.
+    let mut listings = vec![];
+    for i in 0..6 {
+        let shop: Record = alice_c.call(&alice, "create_store", Store { name: format!("Shop {i}"), ..store() }).await;
+        let p: Record = alice_c.call(&alice, "create_product", product(shop.action_address().clone())).await;
+        let _: FileInfo = alice_c
+            .call(
+                &alice,
+                "set_product_file",
+                SetProductFileInput { product_hash: p.action_address().clone(), file_name: "a.pdf".into(), mime: "application/pdf".into(), data: vec![1, 2, 3] },
+            )
+            .await;
+        listings.push(p.action_address().clone());
+    }
+    await_consistency(&cells).await.unwrap();
+    let all: Vec<Link> = bob_c.call(&bob, "get_all_products", ()).await;
+    assert_eq!(all.len(), 6);
+    let shops: Vec<Link> = bob_c.call(&bob, "get_all_stores", ()).await;
+    assert_eq!(shops.len(), 6);
+
+    // Only the moderator KEY can hide (no app or computer holds it), and a hide removes the
+    // listing everywhere. Anyone may publish what the key signed.
+    let now = Timestamp::now().as_micros();
+    let stranger = ed25519_dalek::SigningKey::from_bytes(&[3u8; 32]);
+    let res: Result<(), _> = alice_c.call_fallible(&alice, "web_moderate", signed(&cells[0], &stranger, &listings[0], "hide", now)).await;
+    assert!(err_text(res).contains("moderator key"), "a key that is not in the settings can't hide");
+    // A signature for one listing can't be moved to another.
+    let mut moved = signed(&cells[0], &moderator_key(false), &listings[0], "hide", now);
+    moved.item = listings[1].to_string();
+    let res: Result<(), _> = alice_c.call_fallible(&alice, "web_moderate", moved).await;
+    assert!(res.is_err(), "a signature only covers its own item");
+    let res: Result<(), _> = alice_c.call_fallible(&alice, "web_moderate", signed(&cells[0], &moderator_key(false), &listings[0], "hide", now + 3_600_000_000)).await;
+    assert!(err_text(res).contains("future"));
+    let _: () = alice_c.call(&alice, "web_moderate", signed(&cells[0], &moderator_key(false), &listings[0], "hide", now)).await;
+    await_consistency(&cells).await.unwrap();
+    let all: Vec<Link> = bob_c.call(&bob, "get_all_products", ()).await;
+    assert_eq!(all.len(), 5);
+    let web: Vec<WebProduct> = alice_c.call(&alice, "web_list_products", ()).await;
+    assert!(web.iter().all(|p| p.id != listings[0].to_string()));
+    let page: Option<WebProductPage> = alice_c.call(&alice, "web_get_product", listings[0].to_string()).await;
+    assert!(page.is_none());
+    let hidden: Vec<marketplace::catalogue::HiddenItem> = alice_c.call(&alice, "get_moderated", ()).await;
+    assert_eq!((hidden.len(), hidden[0].reason.as_str()), (1, "sale"));
+    // The backup key works too, and a newer signed "show" takes the hide back for everyone.
+    let _: () = bob_c.call(&bob, "web_moderate", signed(&cells[1], &moderator_key(true), &listings[0], "show", now + 1)).await;
+    await_consistency(&cells).await.unwrap();
+    let all: Vec<Link> = alice_c.call(&alice, "get_all_products", ()).await;
+    assert_eq!(all.len(), 6);
+    // Publishing the old hide again changes nothing: the newest word counts.
+    let _: () = alice_c.call(&alice, "web_moderate", signed(&cells[0], &moderator_key(false), &listings[0], "hide", now)).await;
+    let hidden: Vec<marketplace::catalogue::HiddenItem> = alice_c.call(&alice, "get_moderated", ()).await;
+    assert!(hidden.is_empty());
+
+    // A website order (with a web_ref) from anyone but the named node is refused.
+    let bob_shop: Record = bob_c.call(&bob, "create_store", store()).await;
+    let bob_item: Record = bob_c.call(&bob, "create_product", product(bob_shop.action_address().clone())).await;
+    await_consistency(&cells).await.unwrap();
+    let fake = Order { web_ref: "ab".repeat(32), ..hot_order(bob_item.action_address().clone(), cells[1].agent_pubkey().clone(), 1) };
+    let res: Result<Record, _> = alice_c.call_fallible(&alice, "create_order", fake).await;
+    let e = err_text(res);
+    assert!(e.contains("website node"), "{e}");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn only_the_owner_changes_a_shop_or_listing_and_one_review_per_order() {
     let (conductors, cells) = setup().await;
     let (alice_c, bob_c) = (conductors.get(0).unwrap(), conductors.get(1).unwrap());
     let (alice, bob) = (cells[0].zome("marketplace"), cells[1].zome("marketplace"));
@@ -1856,26 +2103,166 @@ async fn only_the_owners_versions_are_read() {
     let bob_shop: Record = bob_c.call(&bob, "create_store", Store { name: "Other".into(), ..store() }).await;
     let bob_item: Record = bob_c.call(&bob, "create_product", product(bob_shop.action_address().clone())).await;
     await_consistency(&cells).await.unwrap();
-    // Someone else's "newest version" of Alice's shop and listing is ignored by every reader.
-    let _: Result<Record, _> = bob_c.call_fallible(&bob, "update_store", marketplace::store::UpdateStoreInput {
-        original_store_hash: shop.action_address().clone(),
-        previous_store_hash: bob_shop.action_address().clone(),
-        updated_store: Store { name: "Taken".into(), ..store() },
-    }).await;
+
+    // Bob tries to hang his own shop and listing on Alice's as their "newest version".
+    let res: Result<Record, _> = bob_c
+        .call_fallible(&bob, "update_store", marketplace::store::UpdateStoreInput {
+            original_store_hash: shop.action_address().clone(),
+            previous_store_hash: bob_shop.action_address().clone(),
+            updated_store: Store { name: "Taken".into(), ..store() },
+        })
+        .await;
+    assert!(err_text(res).contains("owner"));
     let mut taken = product(bob_shop.action_address().clone());
     taken.title = "Taken".into();
-    let _: Result<Record, _> = bob_c.call_fallible(&bob, "update_product", marketplace::product::UpdateProductInput {
-        original_product_hash: item.action_address().clone(),
-        previous_product_hash: bob_item.action_address().clone(),
-        updated_product: taken,
-    }).await;
+    let res: Result<Record, _> = bob_c
+        .call_fallible(&bob, "update_product", UpdateProductInput {
+            original_product_hash: item.action_address().clone(),
+            previous_product_hash: bob_item.action_address().clone(),
+            updated_product: taken,
+        })
+        .await;
+    assert!(err_text(res).contains("owner"));
+    let latest: Option<Record> = bob_c.call(&bob, "get_latest_store", shop.action_address().clone()).await;
+    assert_eq!(latest.unwrap().action().author(), &alice_key);
+    let page: Option<WebProductPage> = bob_c.call(&bob, "web_get_product", item.action_address().to_string()).await;
+    assert_ne!(page.map(|p| p.product.title), Some("Taken".to_string()));
+    // Alice's own updates still work and are read.
+    let mut changed = product(shop.action_address().clone());
+    changed.title = "Planner v2".into();
+    let _: Record = alice_c
+        .call(&alice, "update_product", UpdateProductInput {
+            original_product_hash: item.action_address().clone(),
+            previous_product_hash: item.action_address().clone(),
+            updated_product: changed,
+        })
+        .await;
     await_consistency(&cells).await.unwrap();
-    for c in [(alice_c, &alice), (bob_c, &bob)] {
-        let s: Option<Record> = c.0.call(c.1, "get_latest_store", shop.action_address().clone()).await;
-        assert_eq!(s.unwrap().action().author(), &alice_key);
-        let p: Option<Record> = c.0.call(c.1, "get_latest_product", item.action_address().clone()).await;
-        assert_eq!(p.unwrap().action().author(), &alice_key);
-        let page: Option<WebProductPage> = c.0.call(c.1, "web_get_product", item.action_address().to_string()).await;
-        assert_ne!(page.map(|p| p.product.title), Some("Taken".to_string()));
+    let latest: Option<Record> = bob_c.call(&bob, "get_latest_product", item.action_address().clone()).await;
+    let latest: Product = latest.unwrap().entry().to_app_option().unwrap().unwrap();
+    assert_eq!(latest.title, "Planner v2");
+
+    // Photos must be real pictures: no SVG.
+    let mut svg = product(shop.action_address().clone());
+    svg.cover_image = "data:image/svg+xml;base64,PHN2Zz4=".into();
+    let res: Result<Record, _> = alice_c.call_fallible(&alice, "create_product", svg).await;
+    assert!(err_text(res).contains("cover photo"));
+
+    // One review per order.
+    let order: Record = bob_c.call(&bob, "create_order", hot_order(item.action_address().clone(), alice_key.clone(), 1)).await;
+    let review = Review { product_hash: item.action_address().clone(), order_hash: order.action_address().clone(), rating: 5, comment: "Great".into(), photos: vec![] };
+    let _: Record = bob_c.call(&bob, "create_review", review.clone()).await;
+    let res: Result<Record, _> = bob_c.call_fallible(&bob, "create_review", review).await;
+    assert!(err_text(res).contains("already has your review"));
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn reviews_carried_from_an_earlier_network() {
+    use ed25519_dalek::{Signer, SigningKey};
+    let (conductors, cells) = setup().await;
+    let (alice_c, bob_c) = (conductors.get(0).unwrap(), conductors.get(1).unwrap());
+    let (alice, bob) = (cells[0].zome("marketplace"), cells[1].zome("marketplace"));
+    let alice_key = cells[0].agent_pubkey().clone();
+
+    // "Old network": a sale, a review and the seller's carry-key note (what the 0.9 app makes).
+    let shop: Record = alice_c.call(&alice, "create_store", store()).await;
+    let listing: Record = alice_c.call(&alice, "create_product", product(shop.action_address().clone())).await;
+    let listing = listing.action_address().clone();
+    await_consistency(&cells).await.unwrap();
+    let order: Record = bob_c.call(&bob, "create_order", hot_order(listing.clone(), alice_key.clone(), 1)).await;
+    let review = Review { product_hash: listing.clone(), order_hash: order.action_address().clone(), rating: 4, comment: "Nice planner".into(), photos: vec![] };
+    let review: Record = bob_c.call(&bob, "create_review", review).await;
+    let carry = SigningKey::from_bytes(&[7u8; 32]);
+    let b64 = |b: &[u8]| {
+        const A: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+        let mut s = String::new();
+        for c in b.chunks(3) {
+            let n = ((c[0] as u32) << 16) | ((*c.get(1).unwrap_or(&0) as u32) << 8) | *c.get(2).unwrap_or(&0) as u32;
+            for i in 0..4 {
+                s.push(if i <= c.len() { A[((n >> (18 - 6 * i)) & 63) as usize] as char } else { '=' });
+            }
+        }
+        s
+    };
+    let body = format!(r#"{{"key":"{}","shop":"{}"}}"#, b64(carry.verifying_key().as_bytes()), shop.action_address());
+    let note_hash: ActionHash = alice_c.call(&alice, "add_note", Note { about: None, kind: "carry-key".into(), body }).await;
+    await_consistency(&cells).await.unwrap();
+    let mut recs = vec![];
+    for h in [review.action_address().clone(), order.action_address().clone(), note_hash] {
+        let r: Option<Record> = alice_c.call(&alice, "get_order", h).await;
+        recs.push(r.unwrap());
     }
+    let (review_rec, order_rec, note_rec) = (recs[0].clone(), recs[1].clone(), recs[2].clone());
+    // A second, real review of the old network that the node's list leaves out.
+    let order2: Record = bob_c.call(&bob, "create_order", hot_order(listing.clone(), alice_key.clone(), 2)).await;
+    let review2 = Review { product_hash: listing.clone(), order_hash: order2.action_address().clone(), rating: 5, comment: "Again".into(), photos: vec![] };
+    let review2: Record = bob_c.call(&bob, "create_review", review2).await;
+    await_consistency(&cells).await.unwrap();
+    let r2: Option<Record> = alice_c.call(&alice, "get_order", review2.action_address().clone()).await;
+    let o2: Option<Record> = alice_c.call(&alice, "get_order", order2.action_address().clone()).await;
+
+    // At release the node lists the old network's reviews; the list's root goes in the settings.
+    use marketplace_integrity::carry::{merkle_proof, merkle_root, review_leaf};
+    let leaves = vec![review_leaf(review_rec.action_address()), [1u8; 32], [2u8; 32]];
+    let root = merkle_root(&leaves);
+    let proof: Vec<String> = merkle_proof(&leaves, &leaves[0]).unwrap().iter().map(|p| marketplace_integrity::props::encode_base64_url(p)).collect();
+    let settings = marketplace_integrity::props::NetworkProps { carried_reviews: marketplace_integrity::props::encode_base64_url(&root), ..Default::default() };
+    let dna_path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../workdir/marketplace.dna");
+    let dna = SweetDnaFile::from_bundle(&dna_path).await.unwrap().with_properties(SerializedBytes::try_from(settings).unwrap()).await;
+    let mut conductors = conductors;
+    let new_apps = conductors.setup_app("peercraft-new", &[dna]).await.unwrap();
+    conductors.exchange_peer_info().await;
+    let new_cells = new_apps.cells_flattened();
+    let (alice_c, bob_c) = (conductors.get(0).unwrap(), conductors.get(1).unwrap());
+    let (alice, bob) = (new_cells[0].zome("marketplace"), new_cells[1].zome("marketplace"));
+    let alice_key = new_cells[0].agent_pubkey().clone();
+    let new_shop: Record = alice_c.call(&alice, "create_store", store()).await;
+    let listing: Record = alice_c.call(&alice, "create_product", product(new_shop.action_address().clone())).await;
+    let listing = listing.action_address().clone();
+    await_consistency(&new_cells).await.unwrap();
+    let cells = new_cells;
+
+    // "New network": the seller (same person, new key) re-publishes it on a listing.
+    let sig = Signature::from(carry.sign(alice_key.get_raw_39()).to_bytes());
+    let carried = CarriedReview { review: review_rec.clone(), order: order_rec.clone(), carry_note: note_rec.clone(), new_key_sig: sig.clone(), product_hash: listing.clone(), proof };
+
+    // Not in the node's list: refused, even though every signature is right.
+    let missing = CarriedReview { review: r2.unwrap(), order: o2.unwrap(), proof: vec![], ..carried.clone() };
+    let res: Result<ActionHash, _> = alice_c.call_fallible(&alice, "carry_review", missing).await;
+    assert!(err_text(res).contains("list of reviews"));
+    let no_proof = CarriedReview { proof: vec![], ..carried.clone() };
+    let res: Result<ActionHash, _> = alice_c.call_fallible(&alice, "carry_review", no_proof).await;
+    assert!(err_text(res).contains("list of reviews"));
+
+    // Tampering is caught: a changed comment, a buyer who didn't sign, a wrong key signature.
+    let mut changed = carried.clone();
+    if let RecordEntry::Present(Entry::App(bytes)) = &mut changed.review.entry {
+        let mut r: Review = Review::try_from(bytes.clone().into_sb()).unwrap();
+        r.rating = 5;
+        *bytes = AppEntryBytes(SerializedBytes::try_from(r).unwrap());
+    }
+    let res: Result<ActionHash, _> = alice_c.call_fallible(&alice, "carry_review", changed).await;
+    assert!(err_text(res).contains("changed"));
+    let wrong_sig = CarriedReview { new_key_sig: Signature::from(carry.sign(b"someone else").to_bytes()), ..carried.clone() };
+    let res: Result<ActionHash, _> = alice_c.call_fallible(&alice, "carry_review", wrong_sig).await;
+    assert!(err_text(res).contains("carry key"));
+    let swapped = CarriedReview { carry_note: review_rec.clone(), ..carried.clone() };
+    let res: Result<ActionHash, _> = alice_c.call_fallible(&alice, "carry_review", swapped).await;
+    assert!(res.is_err());
+    // Someone else (Bob) cannot carry Alice's reviews onto their own listing.
+    let res: Result<ActionHash, _> = bob_c.call_fallible(&bob, "carry_review", carried.clone()).await;
+    assert!(res.is_err());
+
+    let first: ActionHash = alice_c.call(&alice, "carry_review", carried.clone()).await;
+    let again: ActionHash = alice_c.call(&alice, "carry_review", carried.clone()).await;
+    assert_eq!(first, again, "carried once");
+    // The same old review can't go onto another listing as well.
+    let other: Record = alice_c.call(&alice, "create_product", product(new_shop.action_address().clone())).await;
+    let twice = CarriedReview { product_hash: other.action_address().clone(), ..carried.clone() };
+    let res: Result<ActionHash, _> = alice_c.call_fallible(&alice, "carry_review", twice).await;
+    assert!(err_text(res).contains("already carried"));
+    await_consistency(&cells).await.unwrap();
+    let shown: Vec<marketplace::carry::CarriedView> = bob_c.call(&bob, "get_carried_reviews", listing.clone()).await;
+    assert_eq!((shown.len(), shown[0].review.rating, shown[0].review.comment.as_str()), (1, 4, "Nice planner"));
+    assert_eq!(shown[0].written_at, review_rec.action().timestamp().as_micros());
 }

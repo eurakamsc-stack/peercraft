@@ -95,6 +95,10 @@ jobs:
           code=$(docker exec pc curl -s -o /dev/null -w '%{http_code}' -X POST -d '{"code":"'"$(printf 'a%.0s' $(seq 48))"'","rating":5,"comment":"ok"}' http://127.0.0.1:8092/review)
           echo "$code"; [ "$code" = 404 ]
           docker exec pc sh -c 'ps ax' | grep -E "holochain|hc-http-gw|postbox" | grep -v grep
+          # The release tool that lists reviews for carrying (read only; this test network is empty).
+          docker cp web/deploy/carry-proofs.py pc:/tmp/carry-proofs.py
+          docker exec pc python3 /tmp/carry-proofs.py 0.9
+          docker exec pc cat /tmp/carry/0.9/root.json; echo
       - name: Check the Caddy files (pull requests only)
         if: github.event_name == 'pull_request'
         run: |

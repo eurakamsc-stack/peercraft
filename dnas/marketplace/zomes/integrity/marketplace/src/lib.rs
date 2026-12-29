@@ -22,6 +22,13 @@ pub use media::*;
 pub mod note;
 pub use note::*;
 pub mod rules;
+pub mod banned;
+pub mod props;
+pub mod spam;
+pub mod moderation;
+pub use moderation::*;
+pub mod carry;
+pub use carry::*;
 use hdi::prelude::*;
 
 pub use store::*;
@@ -44,6 +51,7 @@ pub enum EntryTypes {
     OrderFile(OrderFile),
     OrderEvent(OrderEvent),
     Note(Note),
+    CarriedReview(CarriedReview),
 }
 
 #[derive(Serialize, Deserialize)]
@@ -68,6 +76,10 @@ pub enum LinkTypes {
     ReviewReplies,
     OrderToEvents,
     Notes,
+    /// Hides made by a moderator named in the network settings (1.0).
+    Moderation,
+    /// Listing -> reviews carried from an earlier network (1.0).
+    ProductToCarriedReviews,
 }
 
 // Validation you perform during the genesis process. Nobody else on the network performs it, only you.
@@ -121,6 +133,7 @@ pub fn validate(op: Op) -> ExternResult<ValidateCallbackResult> {
                     EntryTypes::OrderFile(f) => validate_create_order_file(f),
                     EntryTypes::OrderEvent(e) => validate_create_order_event(create_action, e),
                     EntryTypes::Note(n) => validate_create_note(n),
+                    EntryTypes::CarriedReview(c) => validate_create_carried_review(create_action, c),
                     EntryTypes::ProductFile(product_file) => {
                         validate_create_product_file(create_action, product_file)
                     }
@@ -144,6 +157,7 @@ pub fn validate(op: Op) -> ExternResult<ValidateCallbackResult> {
                     EntryTypes::OrderFile(f) => validate_create_order_file(f),
                     EntryTypes::OrderEvent(e) => validate_create_order_event(create_action, e),
                     EntryTypes::Note(n) => validate_create_note(n),
+                    EntryTypes::CarriedReview(c) => validate_create_carried_review(create_action, c),
                     EntryTypes::ProductFile(product_file) => {
                         validate_create_product_file(create_action, product_file)
                     }
@@ -196,7 +210,7 @@ pub fn validate(op: Op) -> ExternResult<ValidateCallbackResult> {
                     }
                     EntryTypes::Report(_) => Ok(ValidateCallbackResult::Invalid("Reports cannot be updated".to_string())),
                     EntryTypes::Message(_) => Ok(ValidateCallbackResult::Invalid("Messages cannot be updated".to_string())),
-                    EntryTypes::Media(_) | EntryTypes::OrderFile(_) | EntryTypes::OrderEvent(_) | EntryTypes::Note(_) => Ok(ValidateCallbackResult::Invalid("Photos, videos, files, order events and notes cannot be updated".to_string())),
+                    EntryTypes::Media(_) | EntryTypes::OrderFile(_) | EntryTypes::OrderEvent(_) | EntryTypes::Note(_) | EntryTypes::CarriedReview(_) => Ok(ValidateCallbackResult::Invalid("Photos, videos, files, order events, notes and carried reviews cannot be updated".to_string())),
                     EntryTypes::Review(review) => {
                         let original_review = match Review::try_from(original_record) {
                             Ok(entry) => entry,
@@ -290,7 +304,7 @@ pub fn validate(op: Op) -> ExternResult<ValidateCallbackResult> {
                 }
                 EntryTypes::Report(_) => Ok(ValidateCallbackResult::Invalid("Reports cannot be deleted".to_string())),
                 EntryTypes::Message(_) => Ok(ValidateCallbackResult::Invalid("Messages cannot be deleted".to_string())),
-                EntryTypes::Media(_) | EntryTypes::OrderFile(_) | EntryTypes::OrderEvent(_) | EntryTypes::Note(_) => validate_delete_own(action, original_action),
+                EntryTypes::Media(_) | EntryTypes::OrderFile(_) | EntryTypes::OrderEvent(_) | EntryTypes::Note(_) | EntryTypes::CarriedReview(_) => validate_delete_own(action, original_action),
                 EntryTypes::Review(original_review) => {
                     validate_delete_review(action, original_action, original_review)
                 }
@@ -322,6 +336,8 @@ pub fn validate(op: Op) -> ExternResult<ValidateCallbackResult> {
             LinkTypes::OrderToReports | LinkTypes::AgentToReports | LinkTypes::AllReports | LinkTypes::HiddenStores => validate_create_link_reports(action),
             LinkTypes::AgentToMessages => validate_create_link_message(action),
             LinkTypes::ReviewReplies => validate_create_link_review_replies(action),
+            LinkTypes::Moderation => validate_create_link_moderation(action),
+            LinkTypes::ProductToCarriedReviews => validate_create_link_carried_reviews(action),
         },
         FlatOp::Link(OpLink::DeleteLink {
             link_type,
@@ -353,7 +369,8 @@ pub fn validate(op: Op) -> ExternResult<ValidateCallbackResult> {
             LinkTypes::AgentToOrders => {
                 validate_delete_link_agent_to_orders(action, original_action)
             }
-            LinkTypes::OrderToReports | LinkTypes::AgentToReports | LinkTypes::AllReports | LinkTypes::HiddenStores | LinkTypes::AgentToMessages | LinkTypes::ReviewReplies | LinkTypes::OrderToEvents | LinkTypes::Notes => validate_delete_link_own(action, original_action),
+            LinkTypes::OrderToReports | LinkTypes::AgentToReports | LinkTypes::AllReports | LinkTypes::HiddenStores | LinkTypes::AgentToMessages | LinkTypes::ReviewReplies | LinkTypes::OrderToEvents | LinkTypes::Notes | LinkTypes::ProductToCarriedReviews => validate_delete_link_own(action, original_action),
+            LinkTypes::Moderation => validate_delete_link_moderation(action, original_action),
         },
         FlatOp::CreateRecord(store_record) => {
             match store_record {
@@ -373,6 +390,7 @@ pub fn validate(op: Op) -> ExternResult<ValidateCallbackResult> {
                         EntryTypes::OrderFile(f) => validate_create_order_file(f),
                         EntryTypes::OrderEvent(e) => validate_create_order_event(action, e),
                         EntryTypes::Note(n) => validate_create_note(n),
+                    EntryTypes::CarriedReview(c) => validate_create_carried_review(action, c),
                         EntryTypes::ProductFile(product_file) => {
                             validate_create_product_file(action, product_file)
                         }
@@ -480,7 +498,7 @@ pub fn validate(op: Op) -> ExternResult<ValidateCallbackResult> {
                         }
                         EntryTypes::Report(_) => Ok(ValidateCallbackResult::Invalid("Reports cannot be updated".to_string())),
                     EntryTypes::Message(_) => Ok(ValidateCallbackResult::Invalid("Messages cannot be updated".to_string())),
-                    EntryTypes::Media(_) | EntryTypes::OrderFile(_) | EntryTypes::OrderEvent(_) | EntryTypes::Note(_) => Ok(ValidateCallbackResult::Invalid("Photos, videos, files, order events and notes cannot be updated".to_string())),
+                    EntryTypes::Media(_) | EntryTypes::OrderFile(_) | EntryTypes::OrderEvent(_) | EntryTypes::Note(_) | EntryTypes::CarriedReview(_) => Ok(ValidateCallbackResult::Invalid("Photos, videos, files, order events, notes and carried reviews cannot be updated".to_string())),
                         EntryTypes::Review(review) => {
                             let result = validate_create_review(creation_action, review.clone())?;
                             if let ValidateCallbackResult::Valid = result {
@@ -623,7 +641,7 @@ pub fn validate(op: Op) -> ExternResult<ValidateCallbackResult> {
                         }
                         EntryTypes::Report(_) => Ok(ValidateCallbackResult::Invalid("Reports cannot be deleted".to_string())),
                 EntryTypes::Message(_) => Ok(ValidateCallbackResult::Invalid("Messages cannot be deleted".to_string())),
-                EntryTypes::Media(_) | EntryTypes::OrderFile(_) | EntryTypes::OrderEvent(_) | EntryTypes::Note(_) => validate_delete_own(action, original_action),
+                EntryTypes::Media(_) | EntryTypes::OrderFile(_) | EntryTypes::OrderEvent(_) | EntryTypes::Note(_) | EntryTypes::CarriedReview(_) => validate_delete_own(action, original_action),
                         EntryTypes::Review(original_review) => {
                             validate_delete_review(action, original_action, original_review)
                         }
@@ -661,6 +679,8 @@ pub fn validate(op: Op) -> ExternResult<ValidateCallbackResult> {
                     LinkTypes::OrderToReports | LinkTypes::AgentToReports | LinkTypes::AllReports | LinkTypes::HiddenStores => validate_create_link_reports(action),
             LinkTypes::AgentToMessages => validate_create_link_message(action),
             LinkTypes::ReviewReplies => validate_create_link_review_replies(action),
+            LinkTypes::Moderation => validate_create_link_moderation(action),
+            LinkTypes::ProductToCarriedReviews => validate_create_link_carried_reviews(action),
                 },
                 // Complementary validation to the `Link(OpLink::DeleteLink { .. })` Op, in which the record itself is validated
                 // If you want to optimize performance, you can remove the validation for a link type here and keep it in `Link`
@@ -710,7 +730,8 @@ pub fn validate(op: Op) -> ExternResult<ValidateCallbackResult> {
                         LinkTypes::AgentToOrders => {
                             validate_delete_link_agent_to_orders(action, create_link)
                         }
-                        LinkTypes::OrderToReports | LinkTypes::AgentToReports | LinkTypes::AllReports | LinkTypes::HiddenStores | LinkTypes::AgentToMessages | LinkTypes::ReviewReplies | LinkTypes::OrderToEvents | LinkTypes::Notes => validate_delete_link_own(action, create_link),
+                        LinkTypes::OrderToReports | LinkTypes::AgentToReports | LinkTypes::AllReports | LinkTypes::HiddenStores | LinkTypes::AgentToMessages | LinkTypes::ReviewReplies | LinkTypes::OrderToEvents | LinkTypes::Notes | LinkTypes::ProductToCarriedReviews => validate_delete_link_own(action, create_link),
+                        LinkTypes::Moderation => validate_delete_link_moderation(action, create_link),
                     }
                 }
                 OpRecord::CreatePrivateEntry { .. } => Ok(ValidateCallbackResult::Valid),

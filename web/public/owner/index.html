@@ -134,6 +134,16 @@ dialog iframe{width:100%;height:min(52vh,560px);border:0;border-radius:12px;back
   <div class="card"><table><thead><tr><th>Neden</th><th>Ne</th><th>Ziyaretçinin notu</th><th>Tarih</th><th></th></tr></thead><tbody id="greps"></tbody></table></div>
   <h2>Gizlenenler</h2>
   <div class="card"><table><thead><tr><th>Ne</th><th>Dükkân</th><th>Neden</th><th>Tarih</th><th></th></tr></thead><tbody id="gblock"></tbody></table></div>
+  <h2>Ağdan gizle (gizleme anahtarıyla)</h2>
+  <div class="card" id="gmod">
+    <p class="muted" style="font-size:13px">Yukarıdaki gizleme sadece siteyi kapsar. <b>Ağdan da gizle</b> ilanı ya da dükkânı PeerCraft uygulamasında da herkesten gizler. Bunun için gizleme anahtarı gerekir; anahtar bu sayfaya hiç gelmez.</p>
+    <ol style="font-size:14px"><li>Gizlenenler listesinde <b>Ağdan da gizle</b>'ye bas: bir satır kopyalanır.</li>
+    <li>Kendi bilgisayarındaki gizleme anahtarı sayfasını aç, satırı en üstteki kutuya yapıştır, anahtar dosyanı seç, şifreni yaz, <b>İmzala</b>'ya bas.</li>
+    <li>Çıkan sonucu buraya yapıştır ve <b>Yayınla</b>'ya bas.</li></ol>
+    <p id="gmodreq" class="muted" style="font-size:13px;overflow-wrap:anywhere"></p>
+    <textarea id="gmodin" rows="3" style="width:100%" placeholder='{"item":"uhCkk...","act":"hide",...}'></textarea>
+    <button id="gmodsend">Yayınla</button> <span id="gmodmsg" class="muted"></span>
+  </div>
 </section>
 <section id="p-ideas" hidden>
   <div class="card kpis" id="ik"></div>
@@ -393,8 +403,36 @@ function gshow(j) {
     <td>${btns(r, [['ok', 'Onayla'], ['block', 'Gizle']])}<button data-gv="${esc(r.id)}">${r.kind === 'shop' ? 'Dükkânı gör' : 'İlanı gör'}</button><button data-gp="${esc(r.id)}" data-gk="${r.kind}">Fotoğraflar</button></td></tr>`).join('') || '<tr><td colspan="5" class="muted">Bekleyen bir şey yok.</td></tr>';
   $('#greps').innerHTML = j.reports.map(r => `<tr class="${r.done ? 'muted' : ''}"><td>${r.child ? '<b class="no">⚠ ' : ''}${esc(r.reason)}${r.child ? '</b>' : ''}</td><td>${r.kind === 'shop' ? 'Dükkân' : 'İlan'}: ${esc(r.title || r.id.slice(0, 12) + '…')}<br><a href="/shop/${r.kind === 'shop' ? 's' : 'p'}/${esc(r.id)}" target="_blank" rel="noopener">${r.child ? '' : 'aç'}</a></td>
     <td style="white-space:pre-wrap;overflow-wrap:anywhere;min-width:200px">${esc(r.text)}</td><td>${d(r.at)}</td><td>${r.done ? 'Bakıldı' : `<button data-gr="${esc(r.rid)}">Bakıldı</button>`}</td></tr>`).join('') || '<tr><td colspan="5" class="muted">Şikâyet yok.</td></tr>';
-  $('#gblock').innerHTML = j.blocked.map(r => `<tr><td>${gwhat(r)}</td><td>${esc(r.kind === 'shop' ? '' : r.shop)}</td><td>${gwhy(r)}</td><td>${d(r.at)}</td><td>${r.child ? '' : btns(r, [['ok', 'Tekrar göster']])}</td></tr>`).join('') || '<tr><td colspan="5" class="muted">Gizlenen bir şey yok.</td></tr>';
+  $('#gblock').innerHTML = j.blocked.map(r => `<tr><td>${gwhat(r)}</td><td>${esc(r.kind === 'shop' ? '' : r.shop)}</td><td>${gwhy(r)}</td><td>${d(r.at)}</td><td>${r.child ? '' : btns(r, [['ok', 'Tekrar göster']])}<button data-gm="${esc(r.id)}" data-gc="${r.child ? 1 : 0}">Ağdan da gizle</button></td></tr>`).join('') || '<tr><td colspan="5" class="muted">Gizlenen bir şey yok.</td></tr>';
 }
+// Hide key (PeerCraft 1.0): the panel only prepares the request and publishes what was signed.
+async function modapi(body) {
+  const r = await fetch('/api/owner/moderate', {method: body ? 'POST' : 'GET', headers: {authorization: 'Bearer ' + key, 'content-type': 'application/json'}, body: body ? JSON.stringify(body) : undefined});
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || 'Olmadı (' + r.status + ')');
+  return j;
+}
+$('#gmodsend').onclick = async () => {
+  const m = $('#gmodmsg'); m.textContent = '…';
+  try {
+    const j = await modapi({signed: $('#gmodin').value.trim()});
+    m.textContent = j.act === 'hide' ? 'Yayınlandı: uygulamada da gizlendi (herkese birkaç dakikada ulaşır).' : 'Yayınlandı: yeniden görünecek.';
+    $('#gmodin').value = '';
+  } catch (x) { m.textContent = x.message; }
+};
+document.addEventListener('click', async e => {
+  const gm = e.target.closest && e.target.closest('button[data-gm]');
+  if (gm) {
+    try {
+      const {dna} = await modapi();
+      const line = `peercraft-gizle:1:${dna}:${gm.dataset.gm}:hide:${gm.dataset.gc === '1' ? 'child' : 'other'}`;
+      await navigator.clipboard.writeText(line).catch(() => {});
+      $('#gmodreq').textContent = 'Kopyalandı (kopyalanmadıysa bunu seç ve kopyala): ' + line;
+      $('#gmod').scrollIntoView({behavior: 'smooth'});
+    } catch (x) { alert(x.message); }
+    return;
+  }
+});
 document.addEventListener('click', async e => {
   if (e.target.classList && e.target.classList.contains('gblur')) { e.target.style.filter = ''; return; }
   const a = e.target.closest('button[data-ga]'), rp = e.target.closest('button[data-gr]'), ph = e.target.closest('button[data-gp]'), gv = e.target.closest('button[data-gv]');

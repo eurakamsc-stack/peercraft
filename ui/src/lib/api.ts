@@ -269,7 +269,9 @@ export const REPORT_REASONS = ["not_received", "not_as_described", "file_problem
 export type Shipment = { carrier: string; tracking: string; note: string };
 export const SHIPMENT_MIME = "application/vnd.peercraft.shipment+json";
 export const isPhysical = (p?: Product | null) => p?.kind === "physical";
-export type Review = { product_hash: ActionHash; order_hash: ActionHash; rating: number; comment: string; photos?: string[] };
+export type Review = { product_hash: ActionHash; order_hash: ActionHash; rating: number; comment: string; photos?: string[];
+  /** Brought from an earlier network: shown and counted, but it can't be answered here. */
+  carried?: boolean };
 export type FileInfo = { file_name: string; mime: string; size: number; hash?: ActionHash | null };
 /** Files one digital listing can have. */
 export const MAX_FILES = 5;
@@ -451,8 +453,16 @@ export function api(client: AppClient) {
       return h;
     },
     media,
-    allProducts: async () => (await many<Product>(targets(await call<Link[]>("get_all_products")), "get_latest_product"))
-      .filter(x => sameHash(x.author, client.myPubKey) || (!isMoved(b64(x.value.store_hash)) && !isHiddenItem(b64(x.hash), b64(x.value.store_hash)))),
+    // Listings of shops a moderator hid are left out too (1.0; the listings' own hides are
+    // already left out by the network list).
+    allProducts: async () => {
+      const [links, hidden] = await Promise.all([
+        call<Link[]>("get_all_products"),
+        call<{ item: ActionHash }[]>("get_moderated", null).then(l => new Set(l.map(x => b64(x.item)))).catch(() => new Set<string>()),
+      ]);
+      return (await many<Product>(targets(links), "get_latest_product"))
+        .filter(x => sameHash(x.author, client.myPubKey) || (!isMoved(b64(x.value.store_hash)) && !hidden.has(b64(x.value.store_hash)) && !isHiddenItem(b64(x.hash), b64(x.value.store_hash))));
+    },
     productsForStore: async (s: ActionHash) => {
       const key = b64(s);
       let kept = listings;
@@ -527,6 +537,15 @@ export function api(client: AppClient) {
       return { events, cancelled: events.some(e => e.value.kind === "cancelled"),
         refunded: events.reduce((a, e) => a + (e.value.kind === "refunded" ? toCents(e.value.amount) : 0), 0) };
     },
+    /** Since when a shop is here and how many items it sold (sent, not cancelled or paid back). null on older networks. */
+    storeStats: async (store: ActionHash) => {
+      const st = await call<{ opened_at: number; sales: number; more: boolean } | null>("web_store_stats", b64(store)).catch(() => null);
+      if (!st) return null;
+      // Sales on older networks (kept by peer-craft.com at each big update); none when offline.
+      const old = await fetch(`https://peer-craft.com/api/shop/carried-sales/${b64(store)}`).then(r => r.ok ? r.json() : null).catch(() => null);
+      if (old && Number.isInteger(old.sales) && old.sales > 0) st.sales += old.sales;
+      return st;
+    },
     /** Why a code can't be used any more ("used" = its limit is reached), as far as this computer knows. */
     codeProblem: async (product: ActionHash, code: string) =>
       (await call<{ problem: string } | null>("web_code", { product_id: b64(product), code }).catch(() => null))?.problem ?? "",
@@ -536,8 +555,18 @@ export function api(client: AppClient) {
     isDelivered: (h: ActionHash) => call<boolean>("is_order_delivered", h),
     // reviews
     createReview: (r: Review) => call<Record>("create_review", r),
-    reviewsForProduct: async (p: ActionHash) =>
-      many<Review>(targets(await call<Link[]>("get_reviews_for_product", p)), "get_review"),
+    /** This network's reviews, then those carried from an earlier one (lib/history.ts), marked `carried`. */
+    reviewsForProduct: async (p: ActionHash) => {
+      const [own, old] = await Promise.all([
+        many<Review>(targets(await call<Link[]>("get_reviews_for_product", p)), "get_review"),
+        call<{ hash: ActionHash; review: Review; written_at: number; buyer: AgentPubKey }[]>("get_carried_reviews", p).catch(() => []),
+      ]);
+      return [...own, ...old.map(c => ({ hash: c.hash, key: b64(c.hash), author: c.buyer, time: Math.floor(c.written_at / 1000),
+        value: { ...c.review, product_hash: p, carried: true } }))] as Item<Review>[];
+    },
+    /** Puts back a review from an earlier network with its original signed records (see lib/history.ts). */
+    carryReview: (c: { review: Record; order: Record; carry_note: Record; new_key_sig: Uint8Array; product_hash: ActionHash; proof: string[] }) =>
+      call<ActionHash>("carry_review", c),
     replyToReview: (review_hash: ActionHash, text: string) => call<null>("reply_to_review", { review_hash, text }),
     reviewReply: (review_hash: ActionHash) => call<string | null>("get_review_reply", review_hash),
     reviewsForOrder: async (o: ActionHash) =>

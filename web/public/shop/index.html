@@ -115,7 +115,7 @@ header{position:sticky}.top{position:relative}
 .sbanner.collage{display:grid;grid-template-columns:repeat(5,1fr);gap:0}.sbanner.collage img{width:100%;height:100%;object-fit:cover}
 .shead2{display:flex;gap:20px;align-items:flex-start;margin:6px 0 20px;flex-wrap:wrap}.shead2 .who{flex:1;min-width:220px}.shead2 h1{margin:0 0 4px;font-size:clamp(26px,3vw,34px)}
 .slogo2{width:108px;height:108px;border-radius:12px;overflow:hidden;background:var(--tint);display:grid;place-items:center;font-size:40px;font-weight:700;flex:none;margin-top:-48px;border:4px solid var(--bg)}.slogo2 img{width:100%;height:100%;object-fit:cover}
-.stag{margin:0 0 4px;font-size:17px}.sloc{margin:0 0 6px;color:var(--soft)}.sstats{display:flex;gap:16px;margin:0;color:var(--soft);font-size:14px}.sstats b{color:var(--ink)}
+.stag{margin:0 0 4px;font-size:17px}.sloc{margin:0 0 6px;color:var(--soft)}.sstats{display:flex;flex-wrap:wrap;gap:6px 0;margin:4px 0 0;color:var(--soft);font-size:17px}.sstats b{color:var(--ink)}.sstats span{padding:0 14px;border-left:1px solid var(--line,#ddd)}.sstats span:first-child{padding-left:0;border-left:0}
 .sacts .ghostbtn{padding:0 20px;min-height:44px}
 .sannounce2{background:#f0efea;border-radius:12px;padding:14px 18px;margin:0 0 18px}.sannounce2 p{margin:4px 0 0;white-space:pre-line}.slinks{margin:8px 0 0;font-size:14px}.slinks a{font-weight:600}.giftbox{display:grid;gap:8px}.giftbox .opt{justify-self:start}.giftmsg[hidden]{display:none}
 .stabs{display:flex;gap:28px;border-bottom:1px solid var(--line);margin-bottom:22px}.stabs button{background:none;border:0;padding:12px 0;font-size:16px;font-weight:600;color:var(--soft);cursor:pointer;border-bottom:3px solid transparent;margin-bottom:-1px}.stabs button[aria-pressed=true]{color:var(--ink);border-color:var(--ink)}
@@ -418,6 +418,10 @@ pl:{slogan:'Twój sklep. Twoje dane. Twoi klienci.',sloganSub:'PeerCraft działa
 ja:{slogan:'あなたのショップ。あなたのデータ。あなたのお客さま。',sloganSub:'PeerCraftはHolochain上で動きます。間に企業も中央サーバーもありません。各ショップは持ち主のパソコンにあり、データはあなたの手元に残ります。',fHow:'しくみ',fFaq:'よくある質問',fCode:'オープンソース',fForum:'HolochainのDiscord',fDl:'アプリをダウンロード',fShop:'ショッピング',fAbout:'概要',fHelp:'ヘルプ',fNoMiddle:'仲介なし。中央サーバーなし。手数料なし。'},
 };
 for (const l in FOOT) Object.assign(T[l], FOOT[l]);
+// Shop header: "N sales" and "<time> on PeerCraft" (time words come from the browser, Intl).
+for (const [k, v] of Object.entries({en: ['{n} sale', '{n} sales', '{d} on PeerCraft'], tr: ['{n} satış', '{n} satış', 'PeerCraft\'ta {d}'], de: ['{n} Verkauf', '{n} Verkäufe', '{d} auf PeerCraft'],
+  fr: ['{n} vente', '{n} ventes', '{d} sur PeerCraft'], es: ['{n} venta', '{n} ventas', '{d} en PeerCraft'], it: ['{n} vendita', '{n} vendite', '{d} su PeerCraft'], pt: ['{n} venda', '{n} vendas', '{d} no PeerCraft'],
+  nl: ['{n} verkoop', '{n} verkopen', '{d} op PeerCraft'], pl: ['{n} sprzedaż', 'Sprzedaże: {n}', '{d} na PeerCraft'], ja: ['販売 {n}件', '販売 {n}件', 'PeerCraft で {d}']})) if (T[k]) { T[k].sale1 = v[0]; T[k].saleN = v[1]; T[k].onPC = v[2]; }
 // Etsy-style product page texts.
 const PP = {
 en:{items:'Items',aboutTab:'About',policiesTab:'Shop policies',searchShop:'Search all {n} items',allItems:'All items',announcement:'Announcement',noPolicies:'This shop has not added policies yet.',contactApp:'Contact the shop',sampleTag:'Small studio, handmade pieces',sampleAnn:'This is a sample shop that shows how shop pages look. Real makers open their own shops in the PeerCraft app.',samplePol:'Returns accepted within 14 days. Every order ships with tracking.',home:'Home',shipsFrom:'Ships from',freeShip:'Free shipping',instant:'Instant download',returnsNote:"Returns and exchanges: see the shop's policies",itemDetails:'Item details',madeBy:'Handmade by {n}',digitalBy:'Digital item by {n}',shipReturns:'Shipping and return policies',meetSeller:'Meet the seller',seeShop:'Visit the shop',moreFrom:'More from {n}',mayLike:'You may also like',listedOn:'Listed on {n}',prev:'Previous photo',next:'Next photo',sampleNote:'Sample listing: real shops appear here as sellers open them.',sampleDesc:'Made by hand in a small studio. This is a sample listing that shows how product pages look on PeerCraft.'},
@@ -1290,6 +1294,19 @@ function shopReviews(st, rated, avg, n, note) {
     ${revs.length > show ? `<button class="ghostbtn revmore" data-revmore>${esc(T_.moreRevs)}</button>` : ''}</div>`;
 }
 document.addEventListener('click', e => { if (e.target.closest('[data-revmore]')) { state.revShow = (state.revShow || 10) + 10; renderShop(''); } });
+// "★ … | 12 sales | 2 months on PeerCraft". Without the network's numbers: the item count, as before.
+function shopStatsRow(x, items) {
+  const T_ = t();
+  if (!x) return `<span>${T_.count(items)}</span>`;
+  const nf = (v, o) => { try { return new Intl.NumberFormat(lang, o).format(v); } catch { return String(v); } };
+  const n = Math.max(0, Number(x.sales) || 0);
+  const num = `<b>${esc(nf(n, n >= 10000 ? {notation: 'compact', maximumFractionDigits: 1} : {}))}${x.more ? '+' : ''}</b>`;
+  const sales = esc(n === 1 ? T_.sale1 : T_.saleN).replace('{n}', num);
+  const days = Math.max(1, Math.floor((Date.now() - x.opened_at) / 864e5));
+  const [v, unit] = days < 31 ? [days, 'day'] : days < 365 ? [Math.floor(days / 30.44), 'month'] : [Math.floor(days / 365.25 * 10) / 10, 'year'];
+  const dur = `<b>${esc(nf(v, {style: 'unit', unit, unitDisplay: 'long', maximumFractionDigits: 1}))}</b>`;
+  return `<span>${sales}</span><span>${esc(T_.onPC).replace('{d}', dur)}</span>`;
+}
 // The listings the shop's filter panel counts from: this shop only.
 const shopBase = () => (state.products || []).filter(p => p.store.id === state.store);
 function renderShop(note) {
@@ -1303,6 +1320,13 @@ function renderShop(note) {
       const to = x ? '' : ((await (await fetch('/api/shop/moved')).json()).moved || {})[state.store];
       if (to) location.replace('#/s/' + encodeURIComponent(to));
     }).catch(() => {}).finally(() => { if (state.store) renderShop(note); });
+  }
+  // Since when the shop is here and how many items it sold (real numbers from the network, 0 included).
+  state.storeStats = state.storeStats || {};
+  if (!state.store.startsWith('sample-') && !state.demo && !(state.store in state.storeStats)) {
+    state.storeStats[state.store] = null;
+    const id = state.store;
+    call('web_store_stats', id).then(x => { if (x && typeof x === 'object' && x.opened_at > 0) { state.storeStats[id] = x; if (state.store === id) renderShop(note); } }).catch(() => {});
   }
   state.looks = state.looks || {};
   if (!state.store.startsWith('sample-') && !(state.store in state.looks)) {
@@ -1371,7 +1395,7 @@ function renderShop(note) {
   main.innerHTML = note + `<div class="themed${themed ? ' has' : ''}"${themed}>${banner}
     <div class="shead2"><div class="slogo2">${logo}</div><div class="who"><h1>${esc(st.name)}</h1>
       ${st.tagline ? `<p class="stag">${esc(st.tagline)}</p>` : ''}${st.location ? `<p class="sloc">${esc(st.location)}</p>` : ''}
-      <p class="sstats">${n ? `<span><b>★ ${avg.toFixed(1)}</b> (${n})</span>` : ''}<span>${t().count(all.length)}</span></p>${sample ? '' : shopLinks(look)}</div>
+      <p class="sstats">${n ? `<span><b>★ ${avg.toFixed(1)}</b> (${n})</span>` : ''}${shopStatsRow(sample ? null : state.storeStats[state.store], all.length)}</p>${sample ? '' : shopLinks(look)}</div>
       <div class="sacts">${st.custom_orders ? `<a class="ghostbtn" href="${DOWNLOAD_URL}">✎ ${esc(T_.customReq)}</a>` : ''}${(window.PCAsk && PCAsk.button(st)) || `<a class="ghostbtn" href="${DOWNLOAD_URL}">${esc(T_.contactApp)}</a>`}${!sample && window.PCGift ? PCGift.shopButton(st, look) : ''}${!sample && window.PCReport ? PCReport.button('shop', st.id) : ''}</div></div>
     ${st.vacation ? `<div class="vacnote"><b>${esc(T_.vacation)}</b>${st.vacation_note ? `<p>${esc(st.vacation_note)}</p>` : ''}</div>` : ''}
     ${saleOf(st) ? `<div class="sannounce2"><b>${esc(T_.saleShop.replace('{n}', saleOf(st)))}</b></div>` : ''}

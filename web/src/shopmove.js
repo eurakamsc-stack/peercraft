@@ -206,3 +206,40 @@ export async function ownerMoves(env, request, checkOwner) {
 export async function shopMoved(env) {
   return json({ moved: await movedMap(env) });
 }
+
+// Sales a shop made on older networks (web/deploy/carry-proofs.py writes /carry/<version>/sales.json
+// at each big release: { old shop: items sold }). A shop that came here through moves gets the
+// sales of every shop in its chain, so "N sales" keeps counting after a big update.
+export const CARRIED_SALES = ["0.9"];
+let carriedCache = { at: 0, of: null };
+async function carriedSalesMap(env) {
+  if (carriedCache.of && Date.now() - carriedCache.at < 600_000) return carriedCache.of;
+  const all = {};
+  for (const v of CARRIED_SALES) {
+    try {
+      const r = env.ASSETS && await env.ASSETS.fetch(new Request(`https://peer-craft.com/carry/${v}/sales.json`));
+      const j = r && r.ok ? await r.json() : {};
+      for (const [k, n] of Object.entries(j || {})) if (ID.test(k) && Number.isInteger(n) && n > 0) all[k] = (all[k] || 0) + n;
+    } catch {}
+  }
+  carriedCache = { at: Date.now(), of: all };
+  return all;
+}
+export async function carriedSales(env, id) {
+  const sales = await carriedSalesMap(env);
+  if (!Object.keys(sales).length) return 0;
+  const moved = await movedMap(env);
+  let n = 0;
+  for (const [old, count] of Object.entries(sales)) {
+    // Follow old -> new -> newer, at most a few steps, and count it when the chain ends at this shop.
+    let at = old;
+    for (let i = 0; i < 10 && moved[at]; i++) at = moved[at];
+    if (at === id && old !== id) n += count;
+  }
+  return n;
+}
+// GET /api/shop/carried-sales/<shop> -> { sales } (the app adds it to its own count).
+export async function carriedSalesInfo(env, id) {
+  if (!ID.test(id || "")) return json({ error: "bad id" }, 400);
+  return new Response(JSON.stringify({ sales: await carriedSales(env, id) }), { headers: { "content-type": "application/json", "cache-control": "public, max-age=600", ...cors } });
+}

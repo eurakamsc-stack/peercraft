@@ -139,22 +139,7 @@ pub fn remove_product_file(file_hash: ActionHash) -> ExternResult<()> {
 }
 
 pub(crate) fn list_in_catalogue(product_hash: &ActionHash) -> ExternResult<()> {
-    let path = Path::from("all_products");
-    let listed = get_links(
-        LinkQuery::try_new(path.path_entry_hash()?, LinkTypes::AllProducts)?,
-        GetStrategy::default(),
-    )?
-    .into_iter()
-    .any(|l| l.target.into_action_hash().as_ref() == Some(product_hash));
-    if !listed {
-        create_link(
-            path.path_entry_hash()?,
-            product_hash.clone(),
-            LinkTypes::AllProducts,
-            (),
-        )?;
-    }
-    Ok(())
+    crate::catalogue::add(crate::catalogue::ALL_PRODUCTS, product_hash, LinkTypes::AllProducts)
 }
 
 /// What file (if any) I have attached to one of my products: the first one.

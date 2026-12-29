@@ -28,7 +28,7 @@ pub fn get_latest_product(original_product_hash: ActionHash) -> ExternResult<Opt
         return Ok(None);
     };
     let owner = original.action().author().clone();
-    // Only the owner's own "newest version" links count.
+    // Only the owner's own "newest version" links count (the network also checks this).
     let latest = get_links(
         LinkQuery::try_new(original_product_hash, LinkTypes::ProductUpdates)?,
         GetStrategy::default(),
@@ -144,18 +144,7 @@ pub fn delete_product(original_product_hash: ActionHash) -> ExternResult<ActionH
             }
         }
     }
-    let path = Path::from("all_products");
-    let links = get_links(
-        LinkQuery::try_new(path.path_entry_hash()?, LinkTypes::AllProducts)?,
-        GetStrategy::default(),
-    )?;
-    for link in links {
-        if let Some(hash) = link.target.into_action_hash() {
-            if hash == original_product_hash {
-                delete_link(link.create_link_hash, GetOptions::default())?;
-            }
-        }
-    }
+    crate::catalogue::remove(crate::catalogue::ALL_PRODUCTS, &original_product_hash, LinkTypes::AllProducts)?;
     delete_entry(original_product_hash)
 }
 

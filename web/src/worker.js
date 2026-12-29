@@ -19,10 +19,11 @@ import { attrsPreflight, saveAttrs, getAttrs, attrsIndex } from "./attrs.js";
 import { itemSalePreflight, itemSales, saveItemSale } from "./itemsale.js";
 import { getOrderFile, keepOrderFiles, saveOrderFile } from "./orderfile.js";
 import { awayBack, awayKey, awaySet, awayState } from "./away.js";
-import { movePreflight, movedMap, ownerMoves, shopCarried, shopCarry, shopKey, shopMove, shopMoved } from "./shopmove.js";
+import { carriedSales, carriedSalesInfo, movePreflight, movedMap, ownerMoves, shopCarried, shopCarry, shopKey, shopMove, shopMoved } from "./shopmove.js";
 import { fx } from "./fx.js";
 import { aiListing, aiPreflight, aiStatus } from "./ai.js";
 import { appOrderMail, lateMail, mailPreflight, notifyConfirm, notifyInfo, notifyStart, notifyStop, orderMails } from "./mail.js";
+import { ownerModerate } from "./moderate.js";
 import { checkOwner, filterList, loadMembers, memberInfo, ownerApi, shown, stripeWebhook } from "./members.js";
 import { noteDownload, ownerDownloads, tellNewShops } from "./downloads.js";
 import { noteOrder, ownerOverview } from "./overview.js";
@@ -102,7 +103,7 @@ async function relayImage(url) {
 // at once: the node takes several seconds to build the product list. A copy older than
 // FRESH_MS is still served immediately and refreshed in the background.
 // Orders, downloads and anything private are never cached.
-const PUBLIC_FNS = ["web_list_products", "web_get_store", "web_get_product", "web_product_image", "web_product_photo", "web_store_banner", "web_product_video"];
+const PUBLIC_FNS = ["web_list_products", "web_get_store", "web_store_stats", "web_get_product", "web_product_image", "web_product_photo", "web_store_banner", "web_product_video"];
 const FRESH_MS = 60_000;
 async function fromNode(target, fn, env) {
   const res = await fetch(target, { headers: { accept: "application/json" }, cf: { cacheTtl: 0 } });
@@ -112,6 +113,23 @@ async function fromNode(target, fn, env) {
   body = await withFresh(env, fn, body, payloadOf(target));
   if (fn === "web_get_store") {
     try { const st = JSON.parse(body); if (st && st.id && (await movedMap(env))[st.id]) body = "null"; } catch {}
+  }
+  // "Since when on PeerCraft": the earlier of the day this network saw the shop and the day the
+  // site first saw it (kept through moves from older networks, shopmove.js). Sales are fresh within the hour and include the shop's sales on older networks (carriedSales).
+  if (fn === "web_store_stats") {
+    try {
+      const st = JSON.parse(body), id = payloadOf(target);
+      if (st && typeof st === "object" && typeof id === "string") {
+        if ((await movedMap(env))[id]) body = "null";
+        else {
+          const first = Number(((await loadMembers(env)).stores[id] || {}).first || 0);
+          if (first > 0 && first < st.opened_at) st.opened_at = first;
+          if (Number.isInteger(st.sales)) st.sales += await carriedSales(env, id);
+          body = JSON.stringify(st);
+        }
+      }
+    } catch {}
+    return new Response(body, { headers: { "content-type": "application/json", "cache-control": "public, max-age=3600", "x-pc-fetched": String(Date.now()) } });
   }
   if (fn === "web_get_store" && env.MEMBERSHIP_ENFORCE && env.MEMBERSHIP_ENFORCE !== "0") {
     try { const st = JSON.parse(body); if (st && st.id && !shown(env, (await loadMembers(env)).stores[st.id])) body = "null"; } catch {}
@@ -272,6 +290,17 @@ async function nodeCall(env, fn, input) {
     return res.ok ? await res.json() : null;
   } catch { return null; }
 }
+/** Like nodeCall, but keeps the node's answer when it refuses (the owner panel shows why). */
+async function nodeCallRaw(env, fn, input) {
+  if (!env.NODE_ORIGIN) return { ok: false, text: "No node" };
+  try {
+    const dna = (await (await fetch(new URL("/dna_hash", env.NODE_ORIGIN))).text()).trim();
+    const bytes = new TextEncoder().encode(JSON.stringify(input));
+    const payload = btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_");
+    const res = await fetch(new URL(`/gw/${dna}/peercraft/marketplace/${fn}?payload=${encodeURIComponent(payload)}`, env.NODE_ORIGIN));
+    return { ok: res.ok, text: await res.text() };
+  } catch (e) { return { ok: false, text: String(e) }; }
+}
 // nodeCall for card payment and gift cards: a hidden listing or shop is not found.
 async function shownCall(env, fn, input) {
   const id = typeof input === "string" ? input : input && (input.product_id || input.id);
@@ -341,7 +370,7 @@ async function nodeHashPage(env) {
 }
 // Function names the node's gateway may be asked for through /gw (web/deploy/entrypoint.sh).
 const GW_FNS = new Set(["web_list_products", "web_get_product", "web_product_image", "web_place_order", "web_order_status", "web_download", "web_report",
-  "web_product_photo", "web_store_banner", "web_get_store", "web_discount", "web_code", "web_download_file", "web_product_video", "web_notes"]);
+  "web_product_photo", "web_store_banner", "web_get_store", "web_store_stats", "web_discount", "web_code", "web_download_file", "web_product_video", "web_notes"]);
 try { globalThis.fetch = gateFetch; } catch {}
 
 export default {
@@ -424,6 +453,7 @@ async function route(request, env, ctx, url) {
     if (url.pathname === "/api/guard/report" && request.method === "POST") return reportSend(env, request);
     if (url.pathname === "/api/owner/guard") return ownerGuard(env, request, (fn, x) => nodeCall(env, fn, x), ctx);
     if (url.pathname === "/api/guard/nodehash" && request.method === "GET") return nodeHashPage(env);
+    if (url.pathname === "/api/owner/moderate") return ownerModerate(env, request, async path => env.NODE_ORIGIN ? (await (await fetch(new URL(path, env.NODE_ORIGIN))).text()).trim() : "", (fn, x) => nodeCallRaw(env, fn, x));
     if (url.pathname === "/api/owner/guard/view") return ownerView(env, request, (fn, x) => nodeCall(env, fn, x));
     if (url.pathname === "/api/owner/guard/photo") return ownerPhoto(env, request, (fn, x) => nodeCall(env, fn, x));
     if (url.pathname === "/api/owner/overview") return ownerOverview(env, request, r => checkOwner(env, r));
@@ -468,6 +498,7 @@ async function route(request, env, ctx, url) {
     if (url.pathname === "/api/shop/carry" && request.method === "POST") return shopCarry(env, request, id => storeExists(env, id));
     if (url.pathname.startsWith("/api/shop/carried/") && request.method === "GET") return shopCarried(env, url.pathname.slice(18));
     if (url.pathname === "/api/shop/moved" && request.method === "GET") return shopMoved(env);
+    if (url.pathname.startsWith("/api/shop/carried-sales/") && request.method === "GET") return carriedSalesInfo(env, url.pathname.slice(24));
     if (url.pathname === "/api/owner/moves") return ownerMoves(env, request, r => checkOwner(env, r));
     if (url.pathname === "/api/founders/seats" && request.method === "GET") return founderSeats(env);
     if (url.pathname === "/api/founders" && request.method === "POST") return founderJoin(env, request);

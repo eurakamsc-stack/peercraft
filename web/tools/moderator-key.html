@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:">
+<title>PeerCraft gizleme anahtarı</title>
+<!--
+  PeerCraft 1.0 moderator key tool. Works offline: open the file in a browser, no internet needed.
+  Nothing leaves this page (the Content-Security-Policy above blocks every request).
+  1. Create: makes an Ed25519 key, locks its secret part with a password (PBKDF2-SHA256 600k +
+     AES-GCM) and downloads it as a file. The public part goes in dnas/marketplace/workdir/dna.yaml
+     (properties.moderators) before the release. Make two: everyday + backup.
+  2. Sign: opens a key file with its password and signs "hide" / "show" for one item. The result is
+     the input of the zome function web_moderate (see integrity moderation.rs for the text signed).
+-->
+<style>
+  :root { color-scheme: dark; }
+  body { background:#14161a; color:#e7e9ee; font:16px/1.5 system-ui, sans-serif; max-width:760px; margin:2rem auto; padding:0 1rem; }
+  h1 { font-size:1.4rem; } h2 { font-size:1.1rem; margin-top:2rem; border-top:1px solid #2c3038; padding-top:1.2rem; }
+  label { display:block; margin:.7rem 0 .2rem; color:#aab0bc; font-size:.9rem; }
+  input, select, textarea { width:100%; box-sizing:border-box; background:#1e2127; color:#e7e9ee; border:1px solid #363b45; border-radius:8px; padding:.55rem .7rem; font:inherit; }
+  textarea { font-family:ui-monospace, monospace; font-size:.85rem; min-height:6rem; }
+  button { margin-top:1rem; background:#4f7cff; color:#fff; border:0; border-radius:8px; padding:.6rem 1.1rem; font:inherit; cursor:pointer; }
+  button.alt { background:#2c3038; }
+  .note { color:#aab0bc; font-size:.9rem; } .ok { color:#7ddc9a; } .err { color:#ff8a8a; }
+  .box { background:#1b1e23; border:1px solid #2c3038; border-radius:10px; padding:1rem; margin-top:1rem; word-break:break-all; }
+  @media print { body { background:#fff; color:#000; } .noprint { display:none; } .box { border:1px solid #000; } }
+</style>
+</head>
+<body>
+<h1>PeerCraft gizleme anahtarı</h1>
+<p class="note noprint">Bu sayfa internete hiçbir şey göndermez. Anahtar yalnızca bu bilgisayarda oluşur ve şifreyle kilitlenir.
+Bu anahtarla bir ilanı, dükkânı ya da yorumu herkesten <b>gizleyebilir</b> veya yeniden <b>gösterebilirsin</b>. Hiçbir şey silinmez.</p>
+
+<section class="noprint">
+<h2>1. Yeni anahtar oluştur</h2>
+<p class="note">İki tane oluştur: biri her gün kullanacağın, öteki yedek (kâğıda yazdırıp güvenli bir yerde sakla).</p>
+<label for="name">Anahtarın adı</label>
+<select id="name"><option value="gunluk">Günlük anahtar</option><option value="yedek">Yedek anahtar</option></select>
+<label for="p1">Şifre (en az 12 karakter, başka hiçbir yerde kullanmadığın)</label>
+<input id="p1" type="password" autocomplete="new-password">
+<label for="p2">Şifre tekrar</label>
+<input id="p2" type="password" autocomplete="new-password">
+<button id="make">Anahtarı oluştur ve indir</button>
+<p id="makeMsg" class="note"></p>
+</section>
+
+<div id="made" class="box" hidden>
+  <p><b>PeerCraft gizleme anahtarı · <span id="madeName"></span></b></p>
+  <p>Herkese açık kısım (Claude'a gönder, ağın ayarlarına bu yazılacak):<br><code id="madePub"></code></p>
+  <p>Kilitli dosya (şifre olmadan işe yaramaz):<br><code id="madeFile"></code></p>
+  <p class="note">Şifreyi bu kâğıda yazma. Şifreyi unutursan bu anahtar açılamaz.</p>
+  <button class="alt noprint" id="print">Yazdır (yedek için)</button>
+</div>
+
+<section class="noprint">
+<h2>2. Gizle ya da yeniden göster</h2>
+<label for="req">Sahibi panelinden kopyalanan satır (varsa buraya yapıştır, aşağısı kendiliğinden dolar)</label>
+<input id="req" placeholder="peercraft-gizle:1:...">
+<label for="file">Anahtar dosyası</label>
+<input id="file" type="file" accept=".json,application/json">
+<label for="pw">Şifre</label>
+<input id="pw" type="password" autocomplete="current-password">
+<label for="dna">Ağ kodu (PeerCraft 1.0 çıkınca buraya yazılacak)</label>
+<input id="dna" placeholder="uhC0k...">
+<label for="item">Gizlenecek şeyin kodu (ilan, dükkân, yorum)</label>
+<input id="item" placeholder="uhCkk...">
+<label for="act">Ne yapılsın</label>
+<select id="act"><option value="hide">Gizle</option><option value="show">Yeniden göster</option></select>
+<label for="reason">Neden</label>
+<select id="reason">
+  <option value="child">Çocuk istismarı</option><option value="sale">Yasak satış (uyuşturucu, silah…)</option>
+  <option value="sexual">Müstehcen içerik</option><option value="fraud">Dolandırıcılık</option>
+  <option value="law">Yasaya aykırı</option><option value="other">Diğer</option>
+</select>
+<button id="sign">İmzala</button>
+<p id="signMsg" class="note"></p>
+<label for="out">Sonuç (bunu Claude'a ya da sahibi panelindeki "Gizle" kutusuna yapıştır)</label>
+<textarea id="out" readonly></textarea>
+</section>
+
+<script>
+const $ = id => document.getElementById(id);
+const enc = new TextEncoder();
+const b64url = b => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+const b64 = b => btoa(String.fromCharCode(...new Uint8Array(b)));
+const unb64 = s => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/")), c => c.charCodeAt(0));
+const ITER = 600000;
+
+async function lockKey(pass, salt) {
+  const base = await crypto.subtle.importKey("raw", enc.encode(pass), "PBKDF2", false, ["deriveKey"]);
+  return crypto.subtle.deriveKey({ name: "PBKDF2", hash: "SHA-256", salt, iterations: ITER }, base, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
+}
+
+$("make").onclick = async () => {
+  const msg = $("makeMsg");
+  msg.className = "note"; msg.textContent = "";
+  if ($("p1").value.length < 12) { msg.className = "err"; msg.textContent = "Şifre en az 12 karakter olmalı."; return; }
+  if ($("p1").value !== $("p2").value) { msg.className = "err"; msg.textContent = "İki şifre aynı değil."; return; }
+  try {
+    const pair = await crypto.subtle.generateKey({ name: "Ed25519" }, true, ["sign", "verify"]);
+    const pub = b64(await crypto.subtle.exportKey("raw", pair.publicKey));
+    const secret = await crypto.subtle.exportKey("pkcs8", pair.privateKey);
+    const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12));
+    const data = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, await lockKey($("p1").value, salt), secret);
+    const name = $("name").value;
+    const file = { peercraft_moderator_key: 1, name, pub, kdf: "PBKDF2-SHA256", iter: ITER, salt: b64(salt), iv: b64(iv), data: b64(data) };
+    const text = JSON.stringify(file);
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([text], { type: "application/json" }));
+    a.download = `peercraft-gizleme-anahtari-${name}.json`;
+    a.click();
+    $("made").hidden = false; $("madeName").textContent = $("name").selectedOptions[0].textContent;
+    $("madePub").textContent = pub; $("madeFile").textContent = text;
+    $("p1").value = $("p2").value = "";
+    msg.className = "ok"; msg.textContent = "Anahtar oluştu ve indirildi. Dosyayı bir USB belleğe de kopyala.";
+  } catch (e) {
+    msg.className = "err"; msg.textContent = "Bu tarayıcı anahtar oluşturamadı (güncel Chrome, Edge, Firefox ya da Safari gerekli). " + e;
+  }
+};
+$("print").onclick = () => window.print();
+$("req").oninput = () => {
+  const m = $("req").value.trim().match(/^peercraft-gizle:1:(uhC0k[A-Za-z0-9_-]{48}):(uhCkk[A-Za-z0-9_-]{48}):(hide|show):([a-z]+)$/);
+  if (!m) return;
+  $("dna").value = m[1]; $("item").value = m[2]; $("act").value = m[3];
+  if ([...$("reason").options].some(o => o.value === m[4])) $("reason").value = m[4];
+};
+
+$("sign").onclick = async () => {
+  const msg = $("signMsg");
+  msg.className = "note"; msg.textContent = ""; $("out").value = "";
+  try {
+    const f = $("file").files[0];
+    if (!f) throw new Error("Önce anahtar dosyasını seç.");
+    const k = JSON.parse(await f.text());
+    if (k.peercraft_moderator_key !== 1) throw new Error("Bu bir PeerCraft gizleme anahtarı dosyası değil.");
+    let secret;
+    try { secret = await crypto.subtle.decrypt({ name: "AES-GCM", iv: unb64(k.iv) }, await lockKey($("pw").value, unb64(k.salt)), unb64(k.data)); }
+    catch { throw new Error("Şifre yanlış."); }
+    const key = await crypto.subtle.importKey("pkcs8", secret, { name: "Ed25519" }, false, ["sign"]);
+    const dna = $("dna").value.trim(), item = $("item").value.trim();
+    if (!/^uhC0k[A-Za-z0-9_-]{48}$/.test(dna)) throw new Error("Ağ kodu doğru görünmüyor.");
+    if (!/^uhCkk[A-Za-z0-9_-]{48}$/.test(item)) throw new Error("Kod doğru görünmüyor (uhCkk ile başlamalı).");
+    const act = $("act").value, reason = $("reason").value;
+    const at = Date.now() * 1000;
+    // Same text as moderation_text in the integrity zome (moderation.rs).
+    const text = `peercraft-moderation:1:${dna}:${act}:${item}:${at}:${reason}`;
+    const sig = await crypto.subtle.sign({ name: "Ed25519" }, key, enc.encode(text));
+    $("out").value = JSON.stringify({ item, act, reason, at, sig: b64url(sig) });
+    $("pw").value = "";
+    msg.className = "ok"; msg.textContent = act === "hide" ? "İmzalandı. Gönderilince herkesten gizlenecek." : "İmzalandı. Gönderilince yeniden görünecek.";
+  } catch (e) { msg.className = "err"; msg.textContent = e.message || String(e); }
+};
+</script>
+</body>
+</html>
