@@ -5,7 +5,7 @@
   // A seller's shop page, laid out the same way for every shop (like Etsy):
   // banner, shop header, tabs, the seller's own sections and featured items.
   import type { Api, Item, Product, Review, Store } from "../lib/api";
-  import { b64, isPhysical, saleNow, sameHash } from "../lib/api";
+  import { b64, isPhysical, saleFor, saleNow, sameHash, stockFor } from "../lib/api";
   import { countryName } from "../lib/countries";
   import { fill, t } from "../lib/i18n";
   import Cover from "./Cover.svelte";
@@ -40,7 +40,12 @@
   let question = $state("");
   let sent = $state(false);
   let msg = $state("");
-  let sort = $state<"new" | "pop" | "old" | "low" | "high">("new");
+  let sort = $state<"new" | "pop" | "rev" | "old" | "low" | "high">("new");
+  // "More filters" side panel: what is applied (sf) and what the open panel shows (draft).
+  type SF = { free?: boolean; sale?: boolean; pers?: boolean; rev4?: boolean; stock?: boolean; kind?: "" | "physical" | "digital"; min?: string; max?: string };
+  let sf = $state<SF>({});
+  let draft = $state<SF>({});
+  let fOpen = $state(false);
   let page = $state(0);
   const PER = 28;
   let look = $state<Look | null>(null);
@@ -55,14 +60,14 @@
     }
     loaded = true;
   }
-  $effect(() => { shopKey; loaded = false; section = ""; tab = "items"; page = 0; look = null; load(); loadLook(shopKey).then(l => { if (!lookOverride) look = l; }); });
+  $effect(() => { shopKey; loaded = false; sf = {}; fOpen = false; section = ""; tab = "items"; page = 0; look = null; load(); loadLook(shopKey).then(l => { if (!lookOverride) look = l; }); });
   $effect(() => { if (lookOverride) look = lookOverride; });
-  $effect(() => { section; q; sort; page = 0; });
+  $effect(() => { section; q; sort; sf; page = 0; });
 
   let mine = $derived(!!store && sameHash(store.author, api.me()));
   let sections = $derived((store?.value.sections ?? []).map(name => ({ name, n: products.filter(p => p.value.section === name).length })).filter(s => s.n > 0));
   let filtered = $derived(products.filter(p =>
-    (!section || p.value.section === section) &&
+    (!section || p.value.section === section) && passes(p, sf) &&
     (!q.trim() || (p.value.title + " " + $titleOf(p.value) + " " + p.value.description).toLowerCase().includes(q.trim().toLowerCase()))));
   const num = (p: Product) => Number(p.price_fiat || p.price_hot || 0);
   /** Popularity: sum of review stars (so many good reviews rank first), featured items as a tie-break. */
@@ -71,10 +76,39 @@
     for (const r of reviews) { const k = b64(r.value.product_hash); m.set(k, (m.get(k) ?? 0) + r.value.rating); }
     return m;
   });
+  /** Average stars and number of reviews of each listing. */
+  let rated = $derived.by(() => {
+    const m = new Map<string, { sum: number; n: number }>();
+    for (const r of reviews) { const k = b64(r.value.product_hash), x = m.get(k) ?? { sum: 0, n: 0 }; x.sum += r.value.rating; x.n++; m.set(k, x); }
+    return m;
+  });
+  const avgOf = (p: Item<Product>) => { const x = rated.get(b64(p.hash)); return x ? x.sum / x.n : 0; };
+  const nOf = (p: Item<Product>) => rated.get(b64(p.hash))?.n ?? 0;
+  const amount = (v?: string) => { const n = parseFloat((v ?? "").replace(",", ".")); return isFinite(n) ? n : null; };
+  function passes(p: Item<Product>, f: SF): boolean {
+    const v = p.value;
+    if (f.free && !(isPhysical(v) && v.price_fiat && Number(v.shipping_fiat || 0) === 0)) return false;
+    if (f.sale && !saleFor(store?.value, v) && !$itemSale(p.key, v)) return false;
+    if (f.pers && !v.personalization) return false;
+    if (f.rev4 && !(nOf(p) && avgOf(p) >= 4)) return false;
+    if (f.stock && stockFor(v) === 0) return false;
+    if (f.kind && (f.kind === "physical") !== isPhysical(v)) return false;
+    const lo = amount(f.min), hi = amount(f.max);
+    if ((lo != null || hi != null) && !v.price_fiat) return false;
+    if (lo != null && num(v) < lo) return false;
+    if (hi != null && num(v) > hi) return false;
+    return true;
+  }
+  let nOn = $derived([sf.free, sf.sale, sf.pers, sf.rev4, sf.stock, sf.kind, sf.min || sf.max].filter(Boolean).length);
+  let draftCount = $derived(products.filter(p => (!section || p.value.section === section) && passes(p, draft)).length);
+  let hasDigital = $derived(products.some(p => !isPhysical(p.value)) && products.some(p => isPhysical(p.value)));
+  function openFilters() { draft = { ...sf }; fOpen = true; }
+  function applyFilters() { sf = { ...draft }; fOpen = false; }
   const pop = (p: Item<Product>) => (score.get(b64(p.hash)) ?? 0) * 10 + (p.value.featured ? 1 : 0);
   let sorted = $derived([...filtered].sort((a, b) =>
     sort === "old" ? a.time - b.time : sort === "low" ? num(a.value) - num(b.value) : sort === "high" ? num(b.value) - num(a.value)
-    : sort === "pop" ? pop(b) - pop(a) || b.time - a.time : b.time - a.time));
+    : sort === "pop" ? pop(b) - pop(a) || b.time - a.time
+    : sort === "rev" ? (nOf(b) ? avgOf(b) : -1) - (nOf(a) ? avgOf(a) : -1) || nOf(b) - nOf(a) || b.time - a.time : b.time - a.time));
   let pages = $derived(Math.max(1, Math.ceil(sorted.length / PER)));
   let shown = $derived(sorted.slice(page * PER, page * PER + PER));
   function goPage(n: number) { page = n; document.querySelector(".shopbody")?.scrollIntoView({ behavior: "smooth", block: "start" }); }
@@ -82,7 +116,7 @@
   type Feat = { kind: "p"; p: Item<Product> } | { kind: "s"; name: string; n: number; cover?: Item<Product> };
   let mixed = $derived(look?.featured.layout === "mixed");
   let featured = $derived.by((): Feat[] => {
-    if (section || q.trim()) return [];
+    if (section || q.trim() || nOn) return [];
     const secs: Feat[] = (look?.featured.items ?? []).filter(x => x.startsWith("s:")).map(x => x.slice(2))
       .map(name => ({ name, list: products.filter(p => p.value.section === name) })).filter(x => x.list.length)
       .map(x => ({ kind: "s" as const, name: x.name, n: x.list.length, cover: x.list.find(p => p.value.cover_image) ?? x.list[0] }));
@@ -202,12 +236,24 @@
             <select bind:value={sort}>
               <option value="new">{$t("sortNew")}</option>
               <option value="pop">{$t("sortPopular")}</option>
+              <option value="rev">{$t("sortRev")}</option>
               <option value="old">{$t("sortOld")}</option>
               <option value="low">{$t("sortPriceLow")}</option>
               <option value="high">{$t("sortPriceHigh")}</option>
             </select>
           </label>
+          <button class="ghost fbtn" onclick={openFilters}>☰ {$t("sfMore")}{#if nOn} <b>{nOn}</b>{/if}</button>
         </div>
+        {#if nOn}
+          <div class="fchips">
+            {#each [["free", "sfFree"], ["sale", "sfSale"], ["pers", "sfPers"], ["rev4", "sfRev4"], ["stock", "sfStock"]] as [k, l]}
+              {#if sf[k as "free"]}<button class="fchip" onclick={() => (sf = { ...sf, [k]: false })}>{$t(l as any)} ×</button>{/if}
+            {/each}
+            {#if sf.kind}<button class="fchip" onclick={() => (sf = { ...sf, kind: "" })}>{$t(sf.kind === "physical" ? "handmadeItems" : "digitalItems")} ×</button>{/if}
+            {#if sf.min || sf.max}<button class="fchip" onclick={() => (sf = { ...sf, min: "", max: "" })}>{sf.min || "0"} – {sf.max || "∞"} {store.value.currency ?? ""} ×</button>{/if}
+            <button class="link" onclick={() => (sf = {})}>{$t("sfClear")}</button>
+          </div>
+        {/if}
         {#if !filtered.length}<p class="muted">{$t("noMatch")}</p>{/if}
         <div class="grid items">
           {#each shown as p (p.key)}
@@ -243,6 +289,32 @@
     <p class="pre">{store.value.policies || $t("noPolicies")}</p>
   {/if}
 </div>
+{#if fOpen}
+  <button class="fback" tabindex="-1" aria-label={$t("sfCancel")} onclick={() => (fOpen = false)}></button>
+  <div class="fpanel" role="dialog" aria-modal="true" aria-label={$t("sfTitle")}>
+    <div class="fhead"><h2>{$t("sfTitle")}</h2><button class="link fx" aria-label={$t("sfCancel")} onclick={() => (fOpen = false)}>×</button></div>
+    <div class="fbody">
+      <fieldset><legend>{$t("sfOffers")}</legend>
+        <label class="ck"><input type="checkbox" bind:checked={draft.free} /> {$t("sfFree")}</label>
+        <label class="ck"><input type="checkbox" bind:checked={draft.sale} /> {$t("sfSale")}</label>
+        <label class="ck"><input type="checkbox" bind:checked={draft.pers} /> {$t("sfPers")}</label>
+      </fieldset>
+      {#if reviews.length}<fieldset><legend>{$t("sfReviews")}</legend><label class="ck"><input type="checkbox" bind:checked={draft.rev4} /> ★ {$t("sfRev4")}</label></fieldset>{/if}
+      {#if products.some(p => stockFor(p.value) === 0)}<fieldset><legend>{$t("sfAvail")}</legend><label class="ck"><input type="checkbox" bind:checked={draft.stock} /> {$t("sfStock")}</label></fieldset>{/if}
+      {#if hasDigital}
+        <fieldset><legend>{$t("itemType")}</legend>
+          {#each [["", "sfAnyType"], ["physical", "handmadeItems"], ["digital", "digitalItems"]] as [k, l]}
+            <label class="ck"><input type="radio" name="sfkind" value={k} checked={(draft.kind ?? "") === k} onchange={() => (draft.kind = k as SF["kind"])} /> {$t(l as any)}</label>
+          {/each}
+        </fieldset>
+      {/if}
+      <fieldset><legend>{$t("priceRange")} ({store?.value.currency ?? ""})</legend>
+        <div class="minmax"><input inputmode="decimal" placeholder={$t("min")} aria-label={$t("min")} bind:value={draft.min} /><span>–</span><input inputmode="decimal" placeholder={$t("max")} aria-label={$t("max")} bind:value={draft.max} /></div>
+      </fieldset>
+    </div>
+    <div class="ffoot"><button class="link" onclick={() => (draft = {})}>{$t("sfClear")}</button><button class="ghost" onclick={() => (fOpen = false)}>{$t("sfCancel")}</button><button class="btn" onclick={applyFilters}>{fill($t("sfApply"), draftCount)}</button></div>
+  </div>
+{/if}
 {/if}
 
 <style>
@@ -325,6 +397,25 @@
   .shbar .n { font-size: 14px; font-weight: 400; }
   .ssort { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; }
   .ssort select { width: auto; }
+  .fbtn { border-radius: 999px; font-weight: 600; }
+  .fbtn b { background: var(--ink, #222); color: var(--bg, #fff); border-radius: 999px; padding: 0 8px; font-size: 13px; margin-left: 4px; }
+  .fchips { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 4px 0 10px; }
+  .fchip { border: 0; background: var(--line, #eee); color: inherit; border-radius: 999px; padding: 6px 12px; cursor: pointer; font: inherit; }
+  .fback { position: fixed; inset: 0; background: #0006; z-index: 900; border: 0; padding: 0; border-radius: 0; cursor: default; }
+  .fpanel { position: fixed; top: 0; right: 0; bottom: 0; width: min(400px, 100vw); z-index: 901; background: var(--bg); box-shadow: -8px 0 30px #0003; display: flex; flex-direction: column; }
+  .fhead { display: flex; justify-content: space-between; align-items: center; padding: 16px 20px; border-bottom: 1px solid var(--line); }
+  .fhead h2 { margin: 0; font-size: 20px; }
+  .fx { font-size: 28px; line-height: 1; text-decoration: none; }
+  .fbody { flex: 1; overflow: auto; padding: 8px 20px; }
+  .fbody fieldset { border: 0; border-bottom: 1px solid var(--line); margin: 0; padding: 12px 0; display: grid; gap: 6px; }
+  .fbody legend { font-weight: 700; padding: 0; margin-bottom: 6px; }
+  .ck { display: flex; align-items: center; gap: 10px; cursor: pointer; }
+  .ck input { width: 18px; height: 18px; min-height: 0; }
+  .minmax { display: flex; gap: 8px; align-items: center; }
+  .minmax input { width: 100%; }
+  .ffoot { display: flex; gap: 10px; align-items: center; justify-content: flex-end; padding: 14px 20px; border-top: 1px solid var(--line); }
+  .ffoot .link { margin-right: auto; }
+  .ffoot button { white-space: nowrap; }
   .pager { display: flex; justify-content: center; gap: 6px; flex-wrap: wrap; margin: 8px 0 30px; }
   .pager button { min-width: 40px; height: 40px; border-radius: 999px; border: 1px solid var(--line); background: transparent; color: inherit; padding: 0 10px; cursor: pointer; }
   .pager button.on { background: var(--ink, #222); color: var(--bg, #fff); border-color: transparent; font-weight: 700; }
