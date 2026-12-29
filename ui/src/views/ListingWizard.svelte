@@ -47,7 +47,7 @@
   let at = $state<Q>("kind");
   let n = $derived(qs.indexOf(at));
   const go = (d: number) => { at = qs[Math.max(0, Math.min(qs.length - 1, n + d))]; err = ""; window.scrollTo({ top: 0 }); };
-  let err = $state("");
+  let err = $state(""), fileErr = $state("");
   let persYes = $state(hasPers);
   // A note like "Write a name first" goes away as soon as the seller changes something.
   $effect(() => { void [p.title, priceVal, shipWay, stockWay, ship.stock, ship.shipping_fiat, pFiles.length, free]; err = ""; });
@@ -127,8 +127,14 @@
   function onFile(e: Event) {
     const el = e.target as HTMLInputElement;
     const list = [...(el.files ?? [])];
-    err = list.some(f => f.size > MAX_FILE) ? $t("fileTooBig") : "";
-    pFiles = [...pFiles, ...list.filter(f => f.size <= MAX_FILE)].slice(0, MAX_FILES);
+    // Every file left out gets a reason the seller can see (Dec 29: a file "did not go in" on another computer).
+    const big = list.filter(f => f.size > MAX_FILE), empty = list.filter(f => f.size === 0);
+    const ok = list.filter(f => f.size > 0 && f.size <= MAX_FILE);
+    const all = [...pFiles, ...ok];
+    fileErr = [big.length ? `${big.map(f => f.name).join(", ")}: ${$t("fileTooBig")}` : "",
+      empty.length ? `${empty.map(f => f.name).join(", ")}: ${$t("lwFileEmpty")}` : "",
+      all.length > MAX_FILES ? fill($t("fileMax"), MAX_FILES) : ""].filter(Boolean).join(" ");
+    pFiles = all.slice(0, MAX_FILES);
     el.value = "";
   }
 
@@ -370,6 +376,7 @@
       {#if pFiles.length < MAX_FILES}
         <label class="drop alone"><span>＋</span><small>{$t("lwPickFile")}</small><input type="file" multiple onchange={onFile} /></label>
       {/if}
+      {#if fileErr}<p class="err" role="alert">{fileErr}</p>{/if}
 
     {:else if at === "about"}
       <h1>{$t("lwAboutH")}</h1>
