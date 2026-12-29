@@ -22,7 +22,7 @@ import { awayBack, awayKey, awaySet, awayState } from "./away.js";
 import { carriedSales, carriedSalesInfo, movePreflight, movedMap, ownerMoves, shopCarried, shopCarry, shopKey, shopMove, shopMoved } from "./shopmove.js";
 import { fx } from "./fx.js";
 import { aiListing, aiPreflight, aiStatus } from "./ai.js";
-import { appOrderMail, mailPreflight, notifyConfirm, notifyInfo, notifyStart, notifyStop, orderMails } from "./mail.js";
+import { appOrderMail, lateMail, mailPreflight, notifyConfirm, notifyInfo, notifyStart, notifyStop, orderMails } from "./mail.js";
 import { ownerModerate } from "./moderate.js";
 import { checkOwner, filterList, loadMembers, memberInfo, ownerApi, shown, stripeWebhook } from "./members.js";
 import { noteDownload, ownerDownloads, tellNewShops } from "./downloads.js";
@@ -34,9 +34,10 @@ import { founderConfirm, founderDeadlines, founderJoin, founderSeats, ownerFound
 import { ownerIdeas, sendIdea } from "./ideas.js";
 import { helpJoin, helpPreflight, ownerHelp } from "./helpme.js";
 import { ownerContact, sendContact } from "./contact.js";
+import { lateCheck, lateInfo, refundProbe, lateNewDate, latePreflight, lateRule, lateState } from "./late.js";
 import { vaultBegin, vaultCleanup, vaultDone, vaultGet, vaultPart, vaultPreflight, vaultRemove } from "./vault.js";
 import { leadsCron, ownerLeads, threadsCallback } from "./leads.js";
-import { checkout, connectBegin, connectCallback, connectPreflight, connectStatus, connectStop, connectWebhook, paidOrders, paidStatus, refund } from "./stripeconnect.js";
+import { checkout, connectBegin, connectCallback, connectPreflight, connectStatus, connectStop, connectWebhook, paidOrders, paidStatus, refund, refundRef } from "./stripeconnect.js";
 import { seoPage, productImage, sitemap } from "./seo.js";
 import { anonWrote, visitorGate, VISITOR_POSTS } from "./budget.js";
 import { guardBody, guardHidden, guardList, guardScan, guardStatus, guardValue, idShown, ownerGuard, ownerPhoto, ownerView, reportPreflight, reportSend } from "./guard.js";
@@ -371,6 +372,7 @@ export default {
     if (event.cron !== "17 3 * * *") return;
     ctx.waitUntil(founderDeadlines(env).catch(() => {}));
     ctx.waitUntil(vaultCleanup(env).catch(() => {}));
+    ctx.waitUntil(lateCheck(env, (fn, x) => nodeCall(env, fn, x), (store, kind, info) => lateMail(env, "https://peer-craft.com", store, kind, info), (acct, ref) => refundRef(env, acct, ref)).catch(() => {}));
     const v = await env.MEMBERS.get("members");
     if (v) await env.MEMBERS.put("backup:members:" + new Date().toISOString().slice(0, 10), v, { expirationTtl: 35 * 86400 });
     const fv = await env.MEMBERS.get("founders");
@@ -487,6 +489,16 @@ async function route(request, env, ctx, url) {
     if (url.pathname === "/api/helpme" && request.method === "POST") return helpJoin(env, request);
     if (url.pathname === "/api/owner/helpme") return ownerHelp(env, request, r => checkOwner(env, r));
     if (url.pathname === "/api/contact" && request.method === "POST") return sendContact(env, request);
+    // Late orders: the money-back rule (late.js).
+    if (url.pathname.startsWith("/api/late/")) {
+      const m = request.method, rest = url.pathname.slice(10), own = (st, sec) => owns(env, st, sec, id => storeExists(env, id));
+      if (m === "OPTIONS") return latePreflight();
+      if (rest === "rule" && m === "POST") return lateRule(env, request, own);
+      if (rest === "newdate" && m === "POST") return lateNewDate(env, request, own, (fn, x) => nodeCall(env, fn, x));
+      if (rest === "state" && m === "POST") return lateState(env, request, own);
+      if (rest === "probe" && m === "GET") return refundProbe(env);
+      if (m === "GET") return lateInfo(env, rest);
+    }
     // Automatic locked shop copies (recovery key): vault.js.
     if (url.pathname.startsWith("/api/vault/")) {
       const m = request.method, rest = url.pathname.slice(11);

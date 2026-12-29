@@ -131,7 +131,7 @@ header{position:sticky}.top{position:relative}
 .fsec .im{aspect-ratio:1;overflow:hidden}.fsec .im img{width:100%;height:100%;object-fit:cover}
 .restock{margin-top:14px;border:1px solid var(--line);border-radius:14px;padding:14px 16px}.restock p{margin:0 0 10px}.rsrow{display:flex;gap:8px;flex-wrap:wrap}.rsrow input{flex:1;min-width:180px;border:1px solid var(--line);border-radius:999px;padding:10px 16px;font:inherit}.rsmsg{margin:8px 0 0!important}.rsrow .ghostbtn{background:none;padding:0 20px;cursor:pointer;font:inherit;font-weight:700}
 .sh2{margin:4px 0 6px;font-size:22px}.sh2 small{font-size:15px;font-weight:400;color:#6b6b6b}.sgrid{grid-template-columns:repeat(4,minmax(0,1fr))!important}@media(max-width:960px){.sgrid{grid-template-columns:repeat(3,minmax(0,1fr))!important}}@media(max-width:600px){.sgrid{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
-.shbar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}.ssort{display:flex;align-items:center;gap:8px;font-weight:600;font-size:15px}.ssort select{border:1px solid var(--line);border-radius:999px;padding:8px 14px;font:inherit;font-weight:400;background:#fff}
+.sfbox{display:flex;flex-direction:column;align-items:flex-end;gap:8px}@media(max-width:640px){.sfbox{align-items:flex-start}}.shbar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}.ssort{display:flex;align-items:center;gap:8px;font-weight:600;font-size:15px}.ssort select{border:1px solid var(--line);border-radius:999px;padding:8px 14px;font:inherit;font-weight:400;background:#fff}
 .pager{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin:8px 0 40px}.pager button{min-width:42px;height:42px;border:1px solid var(--line);border-radius:999px;background:#fff;font:inherit;cursor:pointer}.pager button[aria-current=page]{background:var(--ink);color:#fff;border-color:var(--ink)}.pager button:disabled{opacity:.4;cursor:default}
 .sbody{max-width:75ch;padding-bottom:40px}
 .abvid{display:inline-flex;align-items:center;gap:12px;margin:4px 0 22px;padding:10px 22px 10px 10px;border:1px solid var(--line,#ddd);border-radius:999px;background:none;color:inherit;font:inherit;font-weight:700;text-decoration:none;cursor:pointer}.abvid:hover{background:#f0efea;color:#111}.abvid .play{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;padding-left:3px;background:var(--sc,#222);color:var(--sct,#fff)}.abframe{width:100%;aspect-ratio:16/9;border:0;border-radius:14px;margin:4px 0 22px;background:#000}
@@ -642,10 +642,12 @@ function sortCat(list) {
   const rank = new Map((state.products || []).map((p, i) => [p.id, i]));
   const pr = p => Number(p.price_fiat || p.price_hot || 0);
   const pop = p => p.rating_count * (p.rating_avg || 0) * 100 - (rank.get(p.id) || 0);
-  const cmp = {pop: (a, b) => pop(b) - pop(a), new: (a, b) => rank.get(a.id) - rank.get(b.id), old: (a, b) => rank.get(b.id) - rank.get(a.id),
+  const cmp = {pop: (a, b) => pop(b) - pop(a), rev: byReviews, new: (a, b) => rank.get(a.id) - rank.get(b.id), old: (a, b) => rank.get(b.id) - rank.get(a.id),
     low: (a, b) => pr(a) - pr(b), high: (a, b) => pr(b) - pr(a)}[state.catSort || 'new'];
   return cmp ? [...list].sort(cmp) : list;
 }
+// "Best reviews": higher stars first, then more reviews; listings without reviews last.
+const byReviews = (a, b) => (b.rating_count ? b.rating_avg || 0 : -1) - (a.rating_count ? a.rating_avg || 0 : -1) || (b.rating_count || 0) - (a.rating_count || 0);
 // Quick one-tap filters above search results (the same filters as in "All filters").
 function quickChips() {
   const f = state.f, cur = fCur(), T_ = t();
@@ -664,7 +666,7 @@ function catGrid(all, title) {
   const list = applyF(all), nf = fCount();
   const T_ = t(), PER = 48, pages = Math.max(1, Math.ceil(list.length / PER));
   const pg = Math.min(Math.max(0, state.catPage || 0), pages - 1), sort = state.catSort || 'new';
-  const sorter = `<label class="ssort">${esc(T_.sortBy)} <select id="catSort">${[['pop', T_.sPopular], ['new', T_.sNew], ['old', T_.sOld], ['low', T_.sLow], ['high', T_.sHigh]]
+  const sorter = `<label class="ssort">${esc(T_.sortBy)} <select id="catSort">${[['pop', T_.sPopular], ['rev', T_.sRev], ['new', T_.sNew], ['old', T_.sOld], ['low', T_.sLow], ['high', T_.sHigh]]
     .map(([k, l]) => `<option value="${k}" ${k === sort ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></label>`;
   const pager = pages > 1 ? `<nav class="pager" aria-label="${esc(T_.pageOf.replace('{n}', pg + 1).replace('{m}', pages))}">
     <button data-cpage="${pg - 1}" ${pg ? '' : 'disabled'} aria-label="${esc(T_.prevPage)}">‹</button>
@@ -753,6 +755,9 @@ const SGX = {"en": "This shop can't take card payments right now. Please contact
 for (const l in SGX) if (T[l]) T[l].cardGone = SGX[l];
 const CMX = {"en": {"cardMin": "Card payments start at {n}. Add another item or a higher quantity.", "cardMinO": "This order is below {n}, the smallest amount a card can pay, so it cannot be paid by card. Please place a new order."}, "tr": {"cardMin": "Kartla ödeme en az {n} olmalı. Adedi artır ya da başka bir ürün ekle.", "cardMinO": "Bu sipariş {n} altında. Kartla en az bu tutar ödenebildiği için bu sipariş ödenemiyor. Lütfen yeni bir sipariş ver."}, "de": {"cardMin": "Kartenzahlung ist ab {n} möglich. Erhöhe die Menge oder füge einen Artikel hinzu.", "cardMinO": "Diese Bestellung liegt unter {n}, dem Mindestbetrag für Kartenzahlung, und kann nicht bezahlt werden. Bitte bestelle neu."}, "fr": {"cardMin": "Le paiement par carte est possible à partir de {n}. Augmentez la quantité ou ajoutez un article.", "cardMinO": "Cette commande est inférieure à {n}, le minimum pour payer par carte. Elle ne peut pas être payée ; passez une nouvelle commande."}, "es": {"cardMin": "El pago con tarjeta es posible a partir de {n}. Aumenta la cantidad o añade otro artículo.", "cardMinO": "Este pedido es inferior a {n}, el mínimo para pagar con tarjeta, y no se puede pagar. Haz un pedido nuevo."}, "it": {"cardMin": "Il pagamento con carta è possibile da {n}. Aumenta la quantità o aggiungi un articolo.", "cardMinO": "Questo ordine è inferiore a {n}, il minimo per pagare con carta, e non può essere pagato. Fai un nuovo ordine."}, "pt": {"cardMin": "O pagamento com cartão começa em {n}. Aumente a quantidade ou adicione outro item.", "cardMinO": "Este pedido está abaixo de {n}, o mínimo para pagar com cartão, e não pode ser pago. Faça um novo pedido."}, "nl": {"cardMin": "Met kaart betalen kan vanaf {n}. Verhoog het aantal of voeg een artikel toe.", "cardMinO": "Deze bestelling is lager dan {n}, het minimum voor kaartbetaling, en kan niet worden betaald. Plaats een nieuwe bestelling."}, "pl": {"cardMin": "Płatność kartą jest możliwa od {n}. Zwiększ ilość lub dodaj inny produkt.", "cardMinO": "To zamówienie jest poniżej {n}, minimum dla płatności kartą, i nie można go opłacić. Złóż nowe zamówienie."}, "ja": {"cardMin": "カード払いは{n}からご利用いただけます。数量を増やすか、別の商品を追加してください。", "cardMinO": "このご注文は、カード払いの最低金額{n}を下回るため、お支払いいただけません。新しくご注文ください。"}};
 for (const l in CMX) Object.assign(T[l], CMX[l]);
+// Shop page filters + "Best reviews" sort.
+const SFX = {"en": {"sRev": "Best reviews", "fRev": "Customer reviews", "fRev4": "4 stars and up", "fAvail": "Availability", "fStock": "In stock only", "fMore": "More filters"}, "tr": {"sRev": "En iyi yorumlar", "fRev": "Müşteri yorumları", "fRev4": "4 yıldız ve üstü", "fAvail": "Stok durumu", "fStock": "Sadece stokta olanlar", "fMore": "Daha detaylı filtrele"}, "de": {"sRev": "Beste Bewertungen", "fRev": "Kundenbewertungen", "fRev4": "4 Sterne und mehr", "fAvail": "Verfügbarkeit", "fStock": "Nur vorrätige Artikel", "fMore": "Weitere Filter"}, "fr": {"sRev": "Meilleurs avis", "fRev": "Avis clients", "fRev4": "4 étoiles et plus", "fAvail": "Disponibilité", "fStock": "En stock uniquement", "fMore": "Plus de filtres"}, "es": {"sRev": "Mejores reseñas", "fRev": "Reseñas de clientes", "fRev4": "4 estrellas o más", "fAvail": "Disponibilidad", "fStock": "Solo con existencias", "fMore": "Más filtros"}, "it": {"sRev": "Recensioni migliori", "fRev": "Recensioni dei clienti", "fRev4": "4 stelle e più", "fAvail": "Disponibilità", "fStock": "Solo disponibili", "fMore": "Altri filtri"}, "pt": {"sRev": "Melhores avaliações", "fRev": "Avaliações de clientes", "fRev4": "4 estrelas ou mais", "fAvail": "Disponibilidade", "fStock": "Só em estoque", "fMore": "Mais filtros"}, "nl": {"sRev": "Beste beoordelingen", "fRev": "Klantbeoordelingen", "fRev4": "4 sterren en hoger", "fAvail": "Beschikbaarheid", "fStock": "Alleen op voorraad", "fMore": "Meer filters"}, "pl": {"sRev": "Najlepsze opinie", "fRev": "Opinie klientów", "fRev4": "4 gwiazdki i więcej", "fAvail": "Dostępność", "fStock": "Tylko dostępne", "fMore": "Więcej filtrów"}, "ja": {"sRev": "評価の高い順", "fRev": "カスタマーレビュー", "fRev4": "星4つ以上", "fAvail": "在庫", "fStock": "在庫ありのみ", "fMore": "その他のフィルター"}};
+for (const l in SFX) Object.assign(T[l], SFX[l]);
 // Stripe refuses card payments under 0.50 (50 in currencies without cents).
 const cardMin = cur => /^(JPY|KRW|VND|CLP|XOF|XAF|XPF|PYG|UGX|RWF|KMF|GNF|DJF|BIF|MGA|VUV)$/i.test(cur) ? 50 : 0.5;
 
@@ -770,7 +775,7 @@ function loadFilterData() {
   if (AIDX) return;
   AIDX = {};
   Promise.all([fetch('/api/attrs').then(r => r.json()), attrDef()])
-    .then(([i, d]) => { AIDX = (i && i.idx) || {}; ADEF = d; if (state.cat && !state.store && !location.hash.startsWith('#/p/')) renderList(); })
+    .then(([i, d]) => { AIDX = (i && i.idx) || {}; ADEF = d; if ((state.cat || state.store) && !location.hash.startsWith('#/p/')) renderList(); })
     .catch(() => {});
 }
 const FKEYS = ['recipient', 'color', 'occasion', 'holiday', 'style', 'metal', 'scent', 'sizes', 'medium', 'pet', 'age', 'files'];
@@ -789,6 +794,8 @@ function applyF(list) {
     if (f.free && !(p.kind === 'physical' && p.price_fiat && Number(p.shipping_fiat || 0) === 0)) return false;
     if (f.sale && !saleFor(p) && !itemSaleOf(p)) return false;
     if (f.pers && !p.personalization) return false;
+    if (f.rev4 && !(p.rating_count && (p.rating_avg || 0) >= 4)) return false;
+    if (f.stock && p.in_stock === false) return false;
     if (f.loc === 'mine' && !inCountry(p, state.cc)) return false;
     if (f.fmt && p.kind !== f.fmt) return false;
     if (f.pmin != null || f.pmax != null) { if (!p.price_fiat) return false; const v = fPrice(p); if (f.pmin != null && v < f.pmin) return false; if (f.pmax != null && v >= f.pmax) return false; }
@@ -810,6 +817,7 @@ function priceLabel(key) {
 function filterChips() {
   const f = state.f, T_ = t(), chips = [];
   if (f.free) chips.push(['free', T_.freeShip]); if (f.sale) chips.push(['sale', T_.fSale]); if (f.pers) chips.push(['pers', T_.fPers]);
+  if (f.rev4) chips.push(['rev4', '★ ' + T_.fRev4]); if (f.stock) chips.push(['stock', T_.fStock]);
   if (f.loc === 'mine') chips.push(['loc', countryName(state.cc, lang)]);
   if (f.fmt) chips.push(['fmt', f.fmt === 'physical' ? T_.fPhys : T_.fDig]);
   if (f.pmin != null || f.pmax != null) { const pr = PRICES.find(x => x[1] === (f.pmin ?? 0) && x[2] === (f.pmax ?? Infinity)); chips.push(['price', pr ? priceLabel(pr[0]) : `${f.pmin ?? 0} – ${f.pmax ?? '∞'}`]); }
@@ -835,6 +843,8 @@ function openFilters(base) {
   const hasPhys = base.some(p => p.kind === 'physical'), hasDig = base.some(p => p.kind !== 'physical');
   const html = `<div class="fback" data-fclose></div><aside class="fdlg" role="dialog" aria-modal="true" aria-labelledby="fdlgT"><div class="fhead"><h2 id="fdlgT">${esc(T_.fAll)}</h2><button class="fx" data-fclose aria-label="${esc(T_.fCancel)}">×</button></div>
     <form id="fform"><fieldset><legend>${esc(T_.fOffers)}</legend>${check('free', '1', T_.freeShip, f.free)}${check('sale', '1', T_.fSale, f.sale)}${check('pers', '1', T_.fPers, f.pers)}</fieldset>
+    ${base.some(p => p.rating_count) ? `<fieldset><legend>${esc(T_.fRev)}</legend>${check('rev4', '1', '★ ' + T_.fRev4, f.rev4)}</fieldset>` : ''}
+    ${base.some(p => p.in_stock === false) ? `<fieldset><legend>${esc(T_.fAvail)}</legend>${check('stock', '1', T_.fStock, f.stock)}</fieldset>` : ''}
     ${state.cc ? `<fieldset><legend>${esc(T_.fLoc)}</legend>${radio('loc', '', T_.fAny, f.loc !== 'mine')}${radio('loc', 'mine', countryName(state.cc, lang), f.loc === 'mine')}</fieldset>` : ''}
     ${hasPhys && hasDig ? `<fieldset><legend>${esc(T_.fFmt)}</legend>${radio('fmt', '', T_.hubAll || T_.all, !f.fmt)}${radio('fmt', 'physical', T_.fPhys, f.fmt === 'physical')}${radio('fmt', 'digital', T_.fDig, f.fmt === 'digital')}</fieldset>` : ''}
     <fieldset><legend>${esc(T_.fPrice)} (${esc(fCur())})</legend>${radio('price', '', T_.fAnyPrice, !pKey && !custom)}${PRICES.map(x => radio('price', x[0], priceLabel(x[0]), pKey === x[0])).join('')}
@@ -850,6 +860,7 @@ function openFilters(base) {
 function readForm() {
   const fm = $('#fform'), g = n => fm.querySelector(`[name="${n}"]:checked`), f = {};
   if (g('free')) f.free = true; if (g('sale')) f.sale = true; if (g('pers')) f.pers = true;
+  if (g('rev4')) f.rev4 = true; if (g('stock')) f.stock = true;
   if (g('loc') && g('loc').value) f.loc = g('loc').value; if (g('fmt') && g('fmt').value) f.fmt = g('fmt').value;
   const pr = g('price') && PRICES.find(x => x[0] === g('price').value);
   const num = n => { const v = parseFloat((fm.querySelector(`[name="${n}"]`).value || '').replace(',', '.')); return isFinite(v) ? v : null; };
@@ -861,14 +872,15 @@ function readForm() {
 }
 function closeFilters() { const b = $('#fbox'); if (b) b.innerHTML = ''; document.body.style.overflow = ''; const o = $('[data-fopen]'); if (o) o.focus(); }
 document.addEventListener('click', e => {
+  if (e.target.closest('[data-fopen]') && state.store) { openFilters(shopBase()); return; }
   if (e.target.closest('[data-fopen]') && state.q.trim() && !state.store) { openFilters(visible()); return; }
   if (e.target.closest('[data-fopen]')) { const c = state.cat, kinds = GROUPS[c] || [c]; openFilters((state.products || []).filter(p => kinds.includes(p.category) && (!state.sub || subOf(p) === state.sub))); return; }
   if (e.target.closest('[data-fclose]')) { closeFilters(); return; }
   if (e.target.closest('[data-fclearform]')) { e.preventDefault(); $('#fform').querySelectorAll('input').forEach(i => { if (i.type === 'checkbox') i.checked = false; else if (i.type === 'radio') i.checked = i.value === ''; else i.value = ''; }); $('#fform').dispatchEvent(new Event('input')); return; }
-  if (e.target.closest('[data-fapply]')) { state.f = readForm(); state.catPage = 0; closeFilters(); renderList(); return; }
+  if (e.target.closest('[data-fapply]')) { state.f = readForm(); state.catPage = 0; state.shopPage = 0; closeFilters(); renderList(); return; }
   const u = e.target.closest('[data-funset]');
-  if (u) { const k = u.dataset.funset, f = {...state.f}; if (k.includes(':')) { const [a, v] = k.split(':'); f[a] = (f[a] || []).filter(x => x !== v); } else if (k === 'price') { delete f.pmin; delete f.pmax; } else delete f[k]; state.f = f; state.catPage = 0; renderList(); return; }
-  if (e.target.closest('[data-fclear]')) { state.f = {}; state.catPage = 0; renderList(); }
+  if (u) { const k = u.dataset.funset, f = {...state.f}; if (k.includes(':')) { const [a, v] = k.split(':'); f[a] = (f[a] || []).filter(x => x !== v); } else if (k === 'price') { delete f.pmin; delete f.pmax; } else delete f[k]; state.f = f; state.catPage = 0; state.shopPage = 0; renderList(); return; }
+  if (e.target.closest('[data-fclear]')) { state.f = {}; state.catPage = 0; state.shopPage = 0; renderList(); }
 });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('#fbox') && $('#fbox').innerHTML) closeFilters(); });
 
@@ -1282,6 +1294,8 @@ function shopStatsRow(x, items) {
   const dur = `<b>${esc(nf(v, {style: 'unit', unit, unitDisplay: 'long', maximumFractionDigits: 1}))}</b>`;
   return `<span>${sales}</span><span>${esc(T_.onPC).replace('{d}', dur)}</span>`;
 }
+// The listings the shop's filter panel counts from: this shop only.
+const shopBase = () => (state.products || []).filter(p => p.store.id === state.store);
 function renderShop(note) {
   const main = $('#main'), T_ = t();
   const all = (state.products || []).filter(p => p.store.id === state.store);
@@ -1318,9 +1332,10 @@ function renderShop(note) {
   const price = p => Number(p.price_fiat || p.price_hot || 0);
   const pop = p => (p.featured ? 1e6 : 0) + p.rating_count * (p.rating_avg || 0) * 100 - (rank.get(p.id) || 0);
   const sort = state.shopSort || 'new';
-  const cmp = {pop: (a, b) => pop(b) - pop(a), new: (a, b) => rank.get(a.id) - rank.get(b.id), old: (a, b) => rank.get(b.id) - rank.get(a.id),
+  const cmp = {pop: (a, b) => pop(b) - pop(a), rev: byReviews, new: (a, b) => rank.get(a.id) - rank.get(b.id), old: (a, b) => rank.get(b.id) - rank.get(a.id),
     low: (a, b) => price(a) - price(b), high: (a, b) => price(b) - price(a)}[sort] || ((a, b) => 0);
-  const list = all.filter(p => (!state.section || secOf(p) === state.section) && (!sq || fold(p.title + ' ' + titleOf(p) + ' ' + p.description + ' ' + (p.tags || []).join(' ')).includes(fold(sq)))).sort(cmp);
+  loadFilterData();
+  const list = applyF(all).filter(p => (!state.section || secOf(p) === state.section) && (!sq || fold(p.title + ' ' + titleOf(p) + ' ' + p.description + ' ' + (p.tags || []).join(' ')).includes(fold(sq)))).sort(cmp);
   const PER = 28, pages = Math.max(1, Math.ceil(list.length / PER));
   const pg = Math.min(Math.max(0, state.shopPage || 0), pages - 1);
   const pageList = list.slice(pg * PER, pg * PER + PER);
@@ -1328,7 +1343,7 @@ function renderShop(note) {
     <button data-spage="${pg - 1}" ${pg ? '' : 'disabled'} aria-label="${esc(T_.prevPage)}">‹</button>
     ${Array.from({length: pages}, (_, i) => `<button data-spage="${i}" aria-current="${i === pg ? 'page' : 'false'}">${i + 1}</button>`).join('')}
     <button data-spage="${pg + 1}" ${pg < pages - 1 ? '' : 'disabled'} aria-label="${esc(T_.nextPage)}">›</button></nav>` : '';
-  const sorter = `<label class="ssort">${esc(T_.sortBy)} <select id="shopSort">${[['pop', T_.sPopular], ['new', T_.sNew], ['old', T_.sOld], ['low', T_.sLow], ['high', T_.sHigh]]
+  const sorter = `<label class="ssort">${esc(T_.sortBy)} <select id="shopSort">${[['pop', T_.sPopular], ['rev', T_.sRev], ['new', T_.sNew], ['old', T_.sOld], ['low', T_.sLow], ['high', T_.sHigh]]
     .map(([k, l]) => `<option value="${k}" ${k === sort ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></label>`;
   const rated = all.filter(p => p.rating_count), n = rated.reduce((a, p) => a + p.rating_count, 0);
   const avg = n ? rated.reduce((a, p) => a + p.rating_avg * p.rating_count, 0) / n : 0;
@@ -1346,7 +1361,7 @@ function renderShop(note) {
     `<button data-stab="${k}" aria-pressed="${tab === k}">${esc(l)}</button>`).join('');
   // Featured: sections the seller chose (shop look), then starred listings.
   let feat = '';
-  if (!state.section && !sq && !pg && !sample) {
+  if (!state.section && !sq && !pg && !sample && !fCount()) {
     const mixed = look && look.featured && look.featured.layout === 'mixed';
     const fs = ((look && look.featured && look.featured.items) || []).filter(x => x.startsWith('s:')).map(x => x.slice(2))
       .map(nm => [nm, all.filter(p => secOf(p) === nm)]).filter(x => x[1].length)
@@ -1362,7 +1377,7 @@ function renderShop(note) {
       <input type="search" id="shopQ" placeholder="${esc(T_.searchShop.replace('{n}', all.length))}" value="${esc(state.shopQ || '')}" aria-label="${esc(T_.searchShop.replace('{n}', all.length))}">
       <button data-sec="" aria-pressed="${!state.section}"><span>${esc(T_.all)}</span><span>${all.length}</span></button>
       ${secs.map(([nm, c]) => `<button data-sec="${esc(nm)}" aria-pressed="${state.section === nm}"><span>${esc(nm)}</span><span>${c}</span></button>`).join('')}
-    </aside><div>${feat}<div class="shbar"><h2 class="sh2">${esc(state.section || T_.allItems)} <small>(${list.length})</small></h2>${sorter}</div><div class="grid sgrid">${pageList.length ? pageList.map(card).join('') : `<div class="empty">${T_.none}</div>`}</div>${pager}</div></div>`;
+    </aside><div>${feat}<div class="shbar"><h2 class="sh2">${esc(state.section || T_.allItems)} <small>(${list.length})</small></h2><div class="sfbox">${sorter}<button class="fbtn" data-fopen>☰ ${esc(T_.fMore)}${fCount() ? ` <b>${fCount()}</b>` : ''}</button></div></div>${filterChips()}<div class="grid sgrid">${pageList.length ? pageList.map(card).join('') : `<div class="empty">${T_.none}</div>`}</div>${pager}</div></div>`;
   const themed = look && /^#[0-9a-f]{6}$/.test(look.color || '') ? ` style="--sc:${look.color};--sct:${textOn(look.color)}"` : '';
   main.innerHTML = note + `<div class="themed${themed ? ' has' : ''}"${themed}>${banner}
     <div class="shead2"><div class="slogo2">${logo}</div><div class="who"><h1>${esc(st.name)}</h1>
@@ -2068,7 +2083,7 @@ async function renderOrder(code) {
     ${files.length === 1 && o.files_of < 2 ? `<button class="buy" data-dl="${files[0].place}">${t().download}</button>` : files.map(x => `<button class="buy dlone" data-dl="${x.place}">⬇ ${esc(x.file_name)}</button>`).join('')}
     ${files.length && files.length < o.files_of ? `<p class="shop">${esc(t().filesN.replace('{n}', files.length).replace('{m}', o.files_of))}</p>` : ''}
     <p class="keep">${t().keepLink}</p>
-    <div id="sellerNote"></div><div id="revSlot"></div><div id="askSlot"></div>
+    <div id="sellerNote"></div><div id="lateSlot"></div><div id="revSlot"></div><div id="askSlot"></div>
     ${o.thanks_code ? `<p class="offer">🎁 ${esc(t().thanksOffer.replace('{n}', o.thanks_percent))} <code>${esc(o.thanks_code)}</code></p>` : ''}
     ${o.reported ? `<p class="keep">${t().repDone}</p>` : `<button class="paylink" id="repBtn" type="button">${t().rep}</button>
     <form class="co" id="repForm" hidden novalidate><h2 style="margin:0">${t().repTitle}</h2>
@@ -2078,6 +2093,7 @@ async function renderOrder(code) {
       <button class="buy" type="submit">${t().repSend}</button></form>`}`;
   if (o.method === 'card' && o.status === 'placed' && !o.cancelled) orderPay(code, o, box);
   sellerNote(code, o);
+  if (o.kind !== 'digital' && o.status === 'placed' && !o.cancelled) lateBox(code, o);
   reviewBox(code, o);
   if (window.PCAsk) call('web_get_product', o.product_id).then(pg => { const st = pg && (pg.product || pg).store, slot = $('#askSlot'); if (st && slot) slot.innerHTML = PCAsk.button(st, {id: o.product_id, title: o.title}, true); }).catch(() => {});
   const rb = $('#repBtn'), rf = $('#repForm');
@@ -2138,6 +2154,22 @@ async function sellerNote(code, o) {
     const look = (await (await fetch(LOOK(st.id))).json()).look, el = $('#sellerNote');
     if (look && look.thanks && el) el.innerHTML = `<div class="sannounce2"><b>${esc(t().sellerNote.replace('{n}', st.name))}</b><p>${esc(look.thanks)}</p></div>`;
   } catch {}
+}
+// Late orders (web/src/late.js): ship-by day and the automatic money-back day, or what to do when it never comes.
+const LTX = {
+  en: { lShip: 'The shop should send it by {n}.', lBack: 'If it isn\'t marked as sent by {n}, your card payment comes back to you by itself.', lMoved: 'The shop agreed a new date with you.', lDone: '↩ This order wasn\'t sent in time, so your card payment was refunded. The bank can take 5 to 10 days to show it.', lHelp: 'If your order never arrives', lSteps: 'First write to the shop with the button below. If you paid with PayPal, you can open an "Item not received" case in PayPal within 180 days of paying. If you paid by card or bank, your bank can help you get the money back.' },
+  tr: { lShip: 'Mağaza bunu {n} tarihine kadar göndermeli.', lBack: '{n} tarihine kadar gönderildi olarak işaretlenmezse kartla ödediğin para kendiliğinden sana geri döner.', lMoved: 'Mağaza seninle yeni bir tarihte anlaştı.', lDone: '↩ Bu sipariş zamanında gönderilmedi, kartla ödediğin para iade edildi. Bankanın göstermesi 5-10 gün sürebilir.', lHelp: 'Siparişin hiç gelmezse', lSteps: 'Önce aşağıdaki düğmeyle mağazaya yaz. PayPal ile ödediysen, ödemeden sonraki 180 gün içinde PayPal\'da "Ürün teslim alınmadı" talebi açabilirsin. Kartla ya da havaleyle ödediysen bankan paranı geri almana yardım edebilir.' },
+  fr: { lShip: 'La boutique doit l\'envoyer avant le {n}.', lBack: 'S\'il n\'est pas marqué comme envoyé avant le {n}, votre paiement par carte vous est remboursé automatiquement.', lMoved: 'La boutique a convenu d\'une nouvelle date avec vous.', lDone: '↩ Cette commande n\'a pas été envoyée à temps, votre paiement par carte a été remboursé. La banque peut mettre 5 à 10 jours à l\'afficher.', lHelp: 'Si votre commande n\'arrive jamais', lSteps: 'Écrivez d\'abord à la boutique avec le bouton ci-dessous. Si vous avez payé avec PayPal, vous pouvez ouvrir un litige « Objet non reçu » dans PayPal dans les 180 jours suivant le paiement. Si vous avez payé par carte ou virement, votre banque peut vous aider à récupérer l\'argent.' },
+};
+async function lateBox(code, o) {
+  const L = Object.assign({}, LTX.en, LTX[lang]), el = $('#lateSlot'), day = ms => new Date(ms).toLocaleDateString(lang);
+  if (!el) return;
+  let j = {};
+  try { j = await (await fetch('/api/late/' + code)).json(); } catch {}
+  if (j.refunded) { el.innerHTML = `<p class="stat ok">${esc(L.lDone)}</p>`; return; }
+  const help = `<details class="keep"><summary>${esc(L.lHelp)}</summary><p>${esc(L.lSteps)}</p></details>`;
+  if (j.rule && j.shipBy) { el.innerHTML = `<p class="keep">📦 ${esc(L.lShip.replace('{n}', day(j.shipBy)))}${j.moved ? ' ' + esc(L.lMoved) : ''}<br>${esc(L.lBack.replace('{n}', day(j.refundOn)))}</p>`; return; }
+  el.innerHTML = help;
 }
 // Card order on a shop with Stripe connected: "Paid" mark, or a "Pay now" button (same basket together).
 async function orderPay(code, o, box) {
@@ -2204,7 +2236,7 @@ function route() {
   if (cm) { const c = cm[1] in GROUPS ? cm[1] : ''; if (c !== state.cat || (cm[2] || '') !== state.sub) state.catPage = 0; state.cat = c; state.sub = c ? cm[2] || '' : ''; renderCats(); }
   const sm = location.hash.match(/^#\/s\/(.+)$/);
   const ns = sm ? decodeURIComponent(sm[1]) : '';
-  if (ns !== state.store) { state.section = ''; state.shopQ = ''; state.shopTab = 'items'; state.shopPage = 0; state.revShow = 10; }
+  if (ns !== state.store) { state.f = {}; state.section = ''; state.shopQ = ''; state.shopTab = 'items'; state.shopPage = 0; state.revShow = 10; }
   state.store = ns;
   if (state.store && !state.store.startsWith('sample-') && API) count('visit', {store: state.store});
   if (!/^#\/p\/./.test(location.hash)) state.counted = '';

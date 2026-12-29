@@ -25,3 +25,9 @@ plain text. Nothing here talks to the real site or the AI.
   dressed child wearing a necklace and a model's neckline go up; nudity, a sexual pose or text, a
   young person in underwear or swimwear, no answer or an unclear answer still wait (child findings
   still hide the shop and send the urgent mail).
+
+## AI share for re-checks (Dec 29)
+
+- `node budget.mjs`: re-checks of listings already on the site use at most `GUARD_AI_BG_DAY`
+  (default 60) AI calls a day, so a new listing always finds AI left; the next day they go on.
+  A new listing held "in check" for 15 minutes is on the owner's list (was 1 hour).
