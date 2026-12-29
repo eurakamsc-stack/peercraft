@@ -86,7 +86,7 @@ async function mainWindow(b, ms) {
       await p.getByRole('button', { name: "I'll do this later" }).click();
       await p.getByRole('heading', { name: 'How do buyers pay you?' }).waitFor({ timeout: 60_000 });
       await p.getByText('PayPal', { exact: true }).first().click();
-      await p.getByLabel('PayPal.me').fill('wintestshop');
+      await p.getByRole('textbox', { name: 'PayPal.me' }).fill('wintestshop');
       await p.getByRole('button', { name: 'Save and continue' }).click();
       await p.getByRole('heading', { name: 'How do you send your items?' }).waitFor({ timeout: 120_000 });
       await p.getByRole('button', { name: "I'll do this later" }).click();
