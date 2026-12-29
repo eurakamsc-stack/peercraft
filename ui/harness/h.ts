@@ -1,0 +1,10 @@
+import "../src/index.css";
+import { mount } from "svelte";
+import H from "./H.svelte";
+import { lang } from "../src/lib/i18n";
+const q = new URLSearchParams(location.search);
+lang.set((q.get("lang") as any) || "tr");
+if (q.get("dark")) document.documentElement.dataset.theme = "dark";
+const real = window.fetch;
+window.fetch = async (u: any, o?: any) => String(u).includes("stripe") ? new Response(JSON.stringify({ ready: true, connected: false })) : real(u, o);
+mount(H, { target: document.getElementById("app")! });
