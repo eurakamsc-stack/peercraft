@@ -362,7 +362,12 @@ export function pieces(told) {
 // A photo the AI could not read on 3 runs while it answered other checks: it is no longer sent and
 // the listing waits for the owner, who sees the photo (a photo can't keep a listing "in check").
 const STUCK = 3;
-const HELD_MS = 3_600_000;
+// A new listing the check could not finish for 15 minutes (3 runs: the AI not answering, or its
+// free daily allowance used up) is on the owner's list, so she can decide instead of waiting.
+const HELD_MS = 900_000;
+// Re-checks of listings that are already up (old photos never read, a periodic look) use at most
+// this many AI calls a day, so the free daily allowance is always left for new listings.
+const BG_PER_DAY = 150;
 async function inspect(env, text, photos, oldPh, budget, textNew, facts = "", fails = {}) {
   const hits = wordCheck(text);
   const words = new Set(hits.map(h => h.topic));
@@ -472,6 +477,9 @@ export async function guardScan(env, node) {
     changed = true;
   }
   const budget = { n: Number(env.GUARD_AI_PER_RUN || 8) };
+  const startN = budget.n, day = new Date(now).toISOString().slice(0, 10);
+  if (!g.aiday || g.aiday.d !== day) g.aiday = { d: day, bg: 0 };
+  const bgLeft = () => g.aiday.bg < Number(env.GUARD_AI_BG_DAY || BG_PER_DAY);
   const decide = (rec, res, kind, extra) => {
     // Out of checks for this run: keep the photos seen so far and go on in 5 minutes. A new
     // listing stays hidden meanwhile ("check"); something found already counts now.
@@ -552,8 +560,11 @@ export async function guardScan(env, node) {
     return r.todo || r.u !== p.updated_at ? 1 : 0;
   };
   const queue = list.map(p => [need(p), p]).filter(([n]) => n > 0).sort((a, b) => b[0] - a[0]);
-  for (const [, p] of queue) {
+  for (const [prio, p] of queue) {
     if (budget.n <= 0 && aiOn(env) && !budget.down) break;
+    // Only a re-check of a listing that is up: wait for tomorrow once today's share is used.
+    if (prio === 1 && g.items[p.id]?.s === "ok" && !bgLeft()) continue;
+    const before = budget.n;
     const rec = g.items[p.id], fp = itemFp(p), fp2 = itemFp2(p);
     const same = rec && rec.s !== "check" ? sameItem(rec, p) : false;
     const n = Math.min(Number(p.photos || 0), MAX_PHOTOS);
@@ -567,6 +578,7 @@ export async function guardScan(env, node) {
       recheck: same && rec.u === p.updated_at,
       fields: { fp, fp2, u: p.updated_at, title: p.title, store: p.store.id, sname: p.store.name, pf: failCount(rec, res) } });
     if (rec && rec.s === "check" && res.incomplete && !res.why.length) next.ph = res.ph;
+    if (prio === 1 && rec && rec.s === "ok") { g.aiday.bg += before - budget.n; if (before !== budget.n) changed = true; }
     if (next && next !== rec && !sameRec(next, rec)) { g.items[p.id] = next; changed = true; }
   }
   // A child-abuse suspicion hides the whole shop too (not a word-list-only near match).
