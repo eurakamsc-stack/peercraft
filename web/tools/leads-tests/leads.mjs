@@ -1,7 +1,7 @@
 // node tools/leads-tests/leads.mjs — seller leads (src/leads.js) on a local copy: fake D1, fake
 // Threads API and fake AI. Nothing here talks to Threads or a real AI.
 import { fakeD1 } from "../guard-tests/d1.mjs";
-import { ownerLeads, runLeads, leadsCron, QUERIES, BUYER_QUERIES } from "../../src/leads.js";
+import { ownerLeads, runLeads, leadsCron, threadsCallback, QUERIES, BUYER_QUERIES } from "../../src/leads.js";
 
 let fails = 0;
 const ok = (c, m) => { console.log((c ? "ok   " : "FAIL ") + m); if (!c) fails++; };
@@ -115,5 +115,29 @@ ok(r3.results.length === 2 && r3.results.every(r => r.status === "dropped"), "no
 calls.length = 0;
 await leadsCron(env2, Date.parse("2026-12-28T13:23:00Z"), fetcher);
 ok(calls.length === 0, "without THREADS_TOKEN the cron does nothing");
+// 9. "Threads'i bağla": sign-in link, callback swaps the code, the new token is used.
+const env4 = { VISITS: fakeD1(), AI: ai, MEMBERS: env.MEMBERS, OWNER_KEY: "k", THREADS_APP_ID: "123", THREADS_APP_SECRET: "appsecret" };
+const call4 = async b => { const r = await ownerLeads(env4, req(b), owner, fetcher, async () => {}); return [r.status, await r.json()]; };
+[s, j] = await call4();
+ok(j.setup.threads === false && j.setup.connect === true, "no token yet: panel offers Threads'i bağla");
+[s, j] = await call4({ connect: true });
+const au = new URL(j.url), st = au.searchParams.get("state");
+ok(au.host === "threads.com" && au.searchParams.get("scope").includes("threads_keyword_search") && au.searchParams.get("redirect_uri") === "https://peer-craft.com/api/threads/callback" && st.length === 32, "sign-in link asks for keyword search, with a one-time state");
+let r = await threadsCallback(env4, new Request("https://peer-craft.com/api/threads/callback?code=c&state=wrong"), fetcher);
+ok(r.headers.get("location").endsWith("threads=expired"), "a wrong state is refused");
+const ofetch = async (u, o) => {
+  u = String(u);
+  if (u.endsWith("/oauth/access_token")) return new Response(JSON.stringify(o.body.get("code") === "c" && o.body.get("client_secret") === "appsecret" ? { access_token: "short-1" } : {}), { status: 200 });
+  if (u.includes("/access_token?") && u.includes("th_exchange_token") && u.includes("short-1")) return new Response(JSON.stringify({ access_token: "long-oauth-token" }));
+  return fetcher(u, o);
+};
+r = await threadsCallback(env4, new Request(`https://peer-craft.com/api/threads/callback?code=c%23_&state=${st}`), ofetch);
+ok(r.headers.get("location").endsWith("threads=ok"), "callback swaps the code for a long-lived token");
+r = await threadsCallback(env4, new Request(`https://peer-craft.com/api/threads/callback?code=c&state=${st}`), ofetch);
+ok(r.headers.get("location").endsWith("threads=expired"), "the same sign-in link works only once");
+const seen = [];
+const rec = async (u, o) => { seen.push(String(u)); return fetcher(u, o); };
+r = await ownerLeads(env4, req({ run: true }), owner, rec, async () => {}); j = await r.json();
+ok(j.setup.threads === true && seen.some(u => u.includes("keyword_search") && u.includes("access_token=long-oauth-token")), "searches use the token from Threads'i bağla");
 console.log(fails ? `${fails} FAILED` : "all passed");
 process.exit(fails ? 1 : 0);

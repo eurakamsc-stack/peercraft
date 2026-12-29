@@ -13,6 +13,10 @@
 //                          (public posts only after Meta approves it) and, for one-tap
 //                          replies, threads_content_publish + threads_manage_replies.
 //                          It is refreshed here every week (kept in KV "leads:token").
+//   or, better, the "Threads'i bağla" button: var THREADS_APP_ID + secret THREADS_APP_SECRET
+//                          (Meta app > Threads use case > Settings), redirect URI
+//                          https://peer-craft.com/api/threads/callback. The button asks for
+//                          threads_keyword_search too, which Meta's token generator leaves out.
 //   LEADS_AI "workers"     the AI that reads posts: "workers" = Cloudflare Workers AI (free daily
 //                          allowance, shared with the safety check), "claude" = ANTHROPIC_API_KEY.
 //   LEADS_LANGS            languages searched (default: all in QUERIES). Replies are always in
@@ -25,6 +29,8 @@
 //   POST /api/owner/leads {id, send, text}      publish the reply on Threads (one tap)
 //   POST /api/owner/leads {run: true}           search now
 //   POST /api/owner/leads {add: url, kind}      add one Threads post by hand (AI writes the draft)
+//   POST /api/owner/leads {connect: true}       Threads sign-in link for "Threads'i bağla"
+//   GET  /api/threads/callback?code&state       Threads sends the owner back here; keeps the token
 //
 // Two kinds of lead: "seller" (makers looking for a place to sell) and "buyer" (people looking
 // for a handmade, vintage or digital item). A buyer lead is kept only when a listing that is
@@ -129,10 +135,20 @@ async function state(env, k) {
   try { return r ? JSON.parse(r.v) : null; } catch { return null; }
 }
 
+const SCOPES = "threads_basic,threads_content_publish,threads_manage_replies,threads_keyword_search";
+const REDIRECT = "https://peer-craft.com/api/threads/callback";
+const oauthReady = env => !!(env.THREADS_APP_ID && env.THREADS_APP_SECRET);
+/** A token from "Threads'i bağla" (kept in D1) wins over the THREADS_TOKEN secret. */
+async function hasToken(env) {
+  if (env.THREADS_TOKEN) return true;
+  const kept = await state(env, "token");
+  return !!(kept && kept.secret === "oauth" && kept.token);
+}
+
 /** The Threads token: the weekly refreshed copy, else the secret. Refreshes it when a week old. */
 async function token(env, fetcher = fetch) {
   const kept = await state(env, "token");
-  let t = kept && kept.secret === (env.THREADS_TOKEN || "").slice(-12) ? kept : null;
+  let t = kept && (kept.secret === "oauth" || kept.secret === (env.THREADS_TOKEN || "").slice(-12)) ? kept : null;
   if (!t) {
     if (!env.THREADS_TOKEN) return "";
     t = { token: env.THREADS_TOKEN, at: 0, secret: env.THREADS_TOKEN.slice(-12) };
@@ -244,8 +260,8 @@ export async function readLeads(env, ask = askAI, items = siteItems) {
 
 /** Hourly cron: runs only at LEADS_HOURS (Toronto time), once per hour slot. */
 export async function leadsCron(env, now = Date.now(), fetcher = fetch) {
-  if (!env.VISITS || !env.THREADS_TOKEN) return;
-  if (!hours(env).includes(torontoHour(now))) return;
+  if (!env.VISITS || !hours(env).includes(torontoHour(now))) return;
+  if (!(await hasToken(env))) return;
   return runLeads(env, fetcher);
 }
 
@@ -310,8 +326,13 @@ export async function ownerLeads(env, request, checkOwner, fetcher = fetch, wait
     const b = await request.json().catch(() => ({}));
     const id = String(b.id || "");
     if (b.run === true) {
-      if (!env.THREADS_TOKEN) return json({ error: "threads not connected" }, 400);
+      if (!(await hasToken(env))) return json({ error: "threads not connected" }, 400);
       await runLeads(env, fetcher);
+    } else if (b.connect === true) {
+      if (!oauthReady(env)) return json({ error: "no app" }, 400);
+      const n = [...crypto.getRandomValues(new Uint8Array(16))].map(x => x.toString(16).padStart(2, "0")).join("");
+      await note(env, "oauth", { n, at: Date.now() });
+      return json({ url: `https://threads.com/oauth/authorize?${new URLSearchParams({ client_id: env.THREADS_APP_ID, redirect_uri: REDIRECT, scope: SCOPES, response_type: "code", state: n })}` });
     } else if (typeof b.add === "string") {
       const r = await addByHand(env, b.add, fetcher, b.kind === "buyer" ? "buyer" : "seller");
       if (r.error) return json(r, 400);
@@ -343,8 +364,29 @@ export async function ownerLeads(env, request, checkOwner, fetcher = fetch, wait
   for (const r of c.results) (counts[r.kind] ||= {})[r.status] = r.n;
   return json({
     list: results, counts,
-    setup: { threads: !!env.THREADS_TOKEN, ai: (env.LEADS_AI || "workers") === "claude" && env.ANTHROPIC_API_KEY ? "claude" : env.AI ? "workers" : "",
+    setup: { threads: await hasToken(env), connect: oauthReady(env), scopes: (await state(env, "token"))?.scopes || "", ai: (env.LEADS_AI || "workers") === "claude" && env.ANTHROPIC_API_KEY ? "claude" : env.AI ? "workers" : "",
       hours: hours(env), langs: langs(env), sendCap: sendCap(env), sentToday: await sentToday(env), lastRun: await state(env, "lastrun"),
       queries: langs(env).flatMap(l => QUERIES[l] || []), buyerQueries: langs(env).flatMap(l => BUYER_QUERIES[l] || []) },
   });
+}
+
+/** Threads sends the owner back here after "Threads'i bağla". Swaps the code for a 60-day token. */
+export async function threadsCallback(env, request, fetcher = fetch) {
+  const u = new URL(request.url), back = ok => Response.redirect(`https://peer-craft.com/owner/?threads=${ok}`, 302);
+  if (!env.VISITS || !oauthReady(env)) return back("noapp");
+  const s = await state(env, "oauth");
+  if (!s || s.n !== u.searchParams.get("state") || Date.now() - s.at > 15 * 60 * 1000 || !u.searchParams.get("code")) return back("expired");
+  await note(env, "oauth", { n: "", at: 0 }); // one use only
+  try {
+    const r1 = await fetcher("https://graph.threads.com/oauth/access_token", { method: "POST", body: new URLSearchParams({
+      client_id: env.THREADS_APP_ID, client_secret: env.THREADS_APP_SECRET, grant_type: "authorization_code", redirect_uri: REDIRECT,
+      code: u.searchParams.get("code").replace(/#_$/, "") }) });
+    const short = await r1.json();
+    if (!r1.ok || !short.access_token) return back("denied");
+    const r2 = await fetcher(`https://graph.threads.com/access_token?${new URLSearchParams({ grant_type: "th_exchange_token", client_secret: env.THREADS_APP_SECRET, access_token: short.access_token })}`);
+    const long = await r2.json();
+    if (!r2.ok || !long.access_token) return back("denied");
+    await note(env, "token", { token: long.access_token, at: Date.now(), secret: "oauth", scopes: clean(u.searchParams.get("granted_scopes") || "", 300) });
+    return back("ok");
+  } catch { return back("denied"); }
 }
