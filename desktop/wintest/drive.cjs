@@ -77,9 +77,12 @@ async function mainWindow(b, ms) {
     const wizard = p.getByRole('heading', { name: "Let's get your shop ready" });
     if (await wizard.isVisible().catch(() => false)) {
       await p.screenshot({ path: `shots/${phase}-1b-setup.png` });
-      // A seller who lost a computer can bring the shop back from the first screen (recovery key).
-      await p.getByText('I have a recovery key', { exact: true }).waitFor({ timeout: 10_000 });
-      log('recovery key box on the setup intro');
+      // From 0.9.9 a seller who lost a computer can bring the shop back from the first screen (recovery key).
+      const [, mi, pa] = (v || '0.0.0').split('.').map(Number);
+      if (mi > 9 || (mi === 9 && pa >= 9) || Number((v || '0').split('.')[0]) >= 1) {
+        await p.getByText('I have a recovery key', { exact: true }).waitFor({ timeout: 10_000 });
+        log('recovery key box on the setup intro');
+      }
       await p.getByRole('button', { name: /^Start/ }).click();
       await p.getByLabel('Shop name', { exact: true }).fill(SHOP);
       await p.getByRole('checkbox', { name: /I have read the banned items list/ }).first().check();
