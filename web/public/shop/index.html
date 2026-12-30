@@ -110,7 +110,7 @@ header{position:sticky}.top{position:relative}
 .stars{color:var(--star);font-size:14px;letter-spacing:1px}.stars small{color:var(--soft);letter-spacing:0;margin-left:4px}
 .empty{grid-column:1/-1;padding:40px;text-align:center;color:var(--soft);background:var(--card);border-radius:14px}
 .skel{border-radius:10px;background:var(--card);aspect-ratio:1;animation:pulse 1.2s infinite alternate}
-@keyframes pulse{to{opacity:.5}}@media(prefers-reduced-motion:reduce){.skel{animation:none}}
+@keyframes pulse{to{opacity:.5}}.carttoast{position:fixed;top:76px;right:16px;z-index:60;max-width:340px;background:var(--bg,#fff);color:var(--ink);border:1px solid var(--line,#ddd);border-radius:14px;box-shadow:0 8px 28px rgba(0,0,0,.18);padding:14px 16px;display:flex;flex-direction:column;gap:6px;font-size:15px}.carttoast[hidden]{display:none}.carttoast .buy{margin-top:6px;text-align:center;text-decoration:none}.carttoast.show{animation:ctin .25s ease-out}@keyframes ctin{from{opacity:0;transform:translateY(-8px)}}#cartBtn.bump{animation:cbump .5s}@keyframes cbump{30%{transform:scale(1.25)}}@media(max-width:600px){.carttoast{left:12px;right:12px;max-width:none}}@media(prefers-reduced-motion:reduce){.carttoast.show,#cartBtn.bump{animation:none}}@media(prefers-reduced-motion:reduce){.skel{animation:none}}
 /* product page */
 .sbanner.collage{display:grid;grid-template-columns:repeat(5,1fr);gap:0}.sbanner.collage img{width:100%;height:100%;object-fit:cover}
 .shead2{display:flex;gap:20px;align-items:flex-start;margin:6px 0 20px;flex-wrap:wrap}.shead2 .who{flex:1;min-width:220px}.shead2 h1{margin:0 0 4px;font-size:clamp(26px,3vw,34px)}
@@ -1871,15 +1871,28 @@ function wireCheckout(p) {
     return true;
   };
   if (f.dcode) { f.dcode.addEventListener('change', checkCode); f.dcode.addEventListener('blur', checkCode); }
-  $('#addCart').addEventListener('click', () => {
-    if (missingChoice()) return;
+  // The item as it is chosen on this page, ready for the cart; null (and the missing field shown) when something is not filled in.
+  const lineNow = () => {
+    if (missingChoice()) return null;
     const needP = boxesOf(p).map((_, i) => boxEl(i)).find(el => el && el.required && !el.value.trim());
-    if (needP) { needP.focus(); needP.classList.add('bad'); return; }
-    cartAdd({id: p.id, qty: phys ? Math.min(99, Math.max(1, parseInt(f.qty.value) || 1)) : 1,
-      choices: picked(), pers: texts()[0] || '', extra: texts().slice(1), files});
+    if (needP) { needP.focus(); needP.classList.add('bad'); needP.scrollIntoView({block: 'center'}); return null; }
+    return {id: p.id, qty: phys ? Math.min(99, Math.max(1, parseInt(f.qty.value) || 1)) : 1,
+      choices: picked(), pers: texts()[0] || '', extra: texts().slice(1), files};
+  };
+  // "Add to cart": into the cart at the top of the page, with a clear sign that it worked.
+  $('#addCart').addEventListener('click', () => {
+    const line = lineNow(); if (!line) return;
+    cartAdd(line);
     const m = $('#acMsg'); m.innerHTML = `✓ ${esc(t().added)} <a href="#/cart">${esc(t().viewCart)} →</a>`; m.hidden = false;
+    cartToast();
   });
-  $('#buyNow').addEventListener('click', () => { if (missingChoice()) return; f.hidden = false; $('#buyNow').hidden = true; f.querySelector('input').focus(); });
+  // "Buy now": straight to the payment page with this item (the same item is not added twice).
+  $('#buyNow').addEventListener('click', () => {
+    const line = lineNow(); if (!line) return;
+    const i = cart.findIndex(x => sameLine(x, line));
+    if (i < 0) cartAdd(line); else { cart[i].qty = line.qty; cartSave(); }
+    location.hash = '#/cart';
+  });
   f.addEventListener('submit', async e => {
     e.preventDefault();
     const msg = $('#coMsg'); msg.hidden = true;
@@ -1920,6 +1933,17 @@ const cartLoad = () => { try { return JSON.parse(localStorage.getItem('pc-cart')
 let cart = cartLoad();
 function cartSave() { try { localStorage.setItem('pc-cart', JSON.stringify(cart)); } catch {} cartBadge(); }
 function cartBadge() { const d = $('#cartN'); if (!d) return; const n = cart.reduce((a, l) => a + (l.qty || 1), 0); d.textContent = n; d.hidden = !n; }
+// A short note under the cart icon after "Add to cart", so the buyer sees it worked even when the button is far down the page.
+function cartToast() {
+  let d = $('#cartToast');
+  if (!d) { d = document.createElement('div'); d.id = 'cartToast'; d.className = 'carttoast'; d.setAttribute('role', 'status'); document.body.appendChild(d); }
+  const n = cart.reduce((a, l) => a + (l.qty || 1), 0);
+  d.innerHTML = `<span>✓ ${esc(t().added)}</span> <span class="shop">${esc(t().cartN.replace('{n}', n))}</span> <a class="buy" href="#/cart">${esc(t().viewCart)} →</a>`;
+  d.hidden = false; d.classList.remove('show'); void d.offsetWidth; d.classList.add('show');
+  const b = $('#cartBtn'); if (b) { b.classList.remove('bump'); void b.offsetWidth; b.classList.add('bump'); }
+  clearTimeout(cartToast.t); cartToast.t = setTimeout(() => { d.hidden = true; }, 5000);
+}
+addEventListener('hashchange', () => { const d = $('#cartToast'); if (d) d.hidden = true; });
 const sameLine = (a, b) => a.id === b.id && a.choices.join('\u0001') === b.choices.join('\u0001') && (a.pers || '') === (b.pers || '') && (a.extra || []).join('\u0001') === (b.extra || []).join('\u0001') && (a.files || []).map(x => x.w).join() === (b.files || []).map(x => x.w).join();
 function cartAdd(line) {
   const i = cart.findIndex(x => sameLine(x, line));
