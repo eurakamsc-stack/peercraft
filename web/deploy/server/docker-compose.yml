@@ -43,6 +43,8 @@ services:
       - HC_GW_ZOME_CALL_TIMEOUT_MS=60000
       - SELLER_HOST=1
       - SELLER_SHOW_CODE=1
+      # The test site forwards /sell/* here; its pages send this Origin.
+      - SELLER_ORIGINS=https://test.peer-craft.com
     volumes:
       - node-test-data:/data
       - node-test-public:/public
