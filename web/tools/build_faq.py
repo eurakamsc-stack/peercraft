@@ -68,7 +68,7 @@ details p{padding:0 26px 26px;color:#444;font-size:17px;line-height:1.6;max-widt
 .cta b{font-weight:800;font-size:clamp(40px,7vw,110px);letter-spacing:-.045em;line-height:.92;text-transform:uppercase;max-width:12ch}
 .btn{display:inline-block;border-radius:99px;padding:16px 28px;font-weight:600;font-size:16px;text-decoration:none;background:#111;color:#fff}
 footer{padding:60px 3.4vw 26px;overflow:hidden}
-footer .big{font-weight:800;font-size:clamp(60px,17.5vw,300px);letter-spacing:-.06em;line-height:.8;text-transform:uppercase;white-space:nowrap}
+footer .big{font-weight:800;font-size:clamp(40px,min(15.4vw,calc((100vw - 60px)/6)),270px);letter-spacing:.03em;line-height:.8;text-transform:uppercase;white-space:nowrap}footer .big .bp{color:#fff}footer .big .bc{color:#ff5b1f}
 .foot{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-top:26px;font-size:14px;color:#777}.foot a{text-decoration:none}
 @media (max-width:1000px){.strip{grid-template-columns:repeat(5,1fr)}.strip .x{display:none}.hero{flex-direction:column;align-items:flex-start}.group{grid-template-columns:1fr}.gh{position:static}}
 @media (max-width:560px){.strip,.hero,.switch,.panel,.cta,footer{padding-left:18px;padding-right:18px}.strip{gap:8px}.card .mono{display:none}.card{justify-content:center}.switch{gap:8px}.switch button{padding:18px 16px 22px;border-radius:16px 16px 0 0}.switch .mono{display:none}.switch button b{font-size:16px;line-height:1.05}summary{padding:18px}details p{padding:0 18px 20px}}
@@ -99,7 +99,7 @@ footer .big{font-weight:800;font-size:clamp(60px,17.5vw,300px);letter-spacing:-.
 <div id="tech" class="panel" role="tabpanel" hidden></div>
 </main>
 <div class="cta"><b id="ctaB"></b><a class="btn" id="ctaA"></a></div>
-<footer><div class="big">PeerCraft</div><div class="foot"><span>Built on Holochain</span><a href="/help/" id="helpA">Help</a><a href="/ideas/">Ideas</a><a href="/roadmap/">Roadmap</a><a href="/terms/">Terms</a><a href="/privacy/">Privacy</a><a href="/prohibited/">Banned items</a><a href="/contact/">Contact us</a><span>© 2026 PeerCraft</span></div></footer>
+<footer><div class="big"><span class="bp">Peer</span><span class="bc">Craft</span></div><div class="foot"><span>Built on Holochain</span><a href="/help/" id="helpA">Help</a><a href="/ideas/">Ideas</a><a href="/roadmap/">Roadmap</a><a href="/terms/">Terms</a><a href="/privacy/">Privacy</a><a href="/prohibited/">Banned items</a><a href="/contact/">Contact us</a><span>© 2026 PeerCraft</span></div></footer>
 <script src="/nav.js"></script>
 <script>
 const F=__DATA__;

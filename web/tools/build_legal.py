@@ -254,7 +254,7 @@ h2{font-weight:600;font-size:clamp(24px,2.2vw,32px);letter-spacing:-.03em;line-h
 section p,section ul{margin:0 0 14px;color:#d2d2d2}section ul{padding-left:1.15em}section li{margin-bottom:8px}section li::marker{color:#ff5b1f}
 .mail{background:#1b1b1d;border-radius:18px;padding:22px 26px}.mail a{font-weight:600}
 footer{padding:20px 3.4vw 26px;overflow:hidden}
-footer .big{font-weight:800;font-size:clamp(60px,17.5vw,300px);letter-spacing:-.06em;line-height:.8;text-transform:uppercase;white-space:nowrap}
+footer .big{font-weight:800;font-size:clamp(40px,min(15.4vw,calc((100vw - 60px)/6)),270px);letter-spacing:.03em;line-height:.8;text-transform:uppercase;white-space:nowrap}footer .big .bp{color:#fff}footer .big .bc{color:#ff5b1f}
 .foot{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-top:26px;font-size:14px;color:#9a9a9a}
 @media (max-width:860px){.hero{flex-direction:column;align-items:flex-start}main{grid-template-columns:1fr;gap:30px}aside{display:none}}
 @media (max-width:560px){.hero,.tabs,main,footer{padding-left:18px;padding-right:18px}.tabs a{flex:1;padding:12px 6px 14px;font-size:14px;text-align:center}.tabs{gap:6px}.short{padding:22px 20px}}
@@ -267,7 +267,7 @@ footer .big{font-weight:800;font-size:clamp(60px,17.5vw,300px);letter-spacing:-.
 <nav class="tabs" aria-label="Legal"><a href="/terms/" id="tT">Terms of use</a><a href="/privacy/" id="tP">Privacy</a><a href="/prohibited/" id="tB">Banned items</a></nav>
 </div>
 <main><aside id="toc"></aside><div class="body" id="body">__STATIC__</div></main>
-<footer><div class="big" aria-hidden="true">PeerCraft</div><div class="foot"><span>Built on Holochain</span><a href="/help/">Help</a><a href="/roadmap/">Roadmap</a><a href="/terms/">Terms</a><a href="/privacy/">Privacy</a><a href="/prohibited/">Banned items</a><a href="/contact/">Contact us</a><span>© 2026 PeerCraft</span></div></footer>
+<footer><div class="big" aria-hidden="true"><span class="bp">Peer</span><span class="bc">Craft</span></div><div class="foot"><span>Built on Holochain</span><a href="/help/">Help</a><a href="/roadmap/">Roadmap</a><a href="/terms/">Terms</a><a href="/privacy/">Privacy</a><a href="/prohibited/">Banned items</a><a href="/contact/">Contact us</a><span>© 2026 PeerCraft</span></div></footer>
 <script src="/nav.js"></script>
 <script src="/social.js" defer></script>
 <script src="/visit.js" defer></script>

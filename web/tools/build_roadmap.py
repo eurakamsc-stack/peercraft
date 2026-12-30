@@ -84,7 +84,7 @@ section ul{margin:0;padding-left:1.15em;color:#d2d2d2}section li{margin-bottom:8
 .ideas{display:flex;justify-content:space-between;align-items:center;gap:20px;flex-wrap:wrap;background:#1b1b1d;border-radius:18px;padding:22px 26px;margin-top:20px;font-size:18px}
 .ideas a{font-weight:600;text-decoration:none;background:#fff;color:#111;border-radius:99px;padding:12px 24px}
 footer{padding:20px 3.4vw 26px;overflow:hidden}
-footer .big{font-weight:800;font-size:clamp(60px,17.5vw,300px);letter-spacing:-.06em;line-height:.8;text-transform:uppercase;white-space:nowrap}
+footer .big{font-weight:800;font-size:clamp(40px,min(15.4vw,calc((100vw - 60px)/6)),270px);letter-spacing:.03em;line-height:.8;text-transform:uppercase;white-space:nowrap}footer .big .bp{color:#fff}footer .big .bc{color:#ff5b1f}
 .foot{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-top:26px;font-size:14px;color:#9a9a9a}
 @media (max-width:860px){.hero{flex-direction:column;align-items:flex-start}}
 @media (max-width:560px){.hero,main,footer{padding-left:18px;padding-right:18px}.short{padding:22px 20px}.steps{padding-left:34px}.steps::before{left:7px}section::before{left:-34px}}
@@ -96,7 +96,7 @@ footer .big{font-weight:800;font-size:clamp(60px,17.5vw,300px);letter-spacing:-.
 <div class="hero"><h1 id="h1">__TITLE__</h1><p><span id="lead">__LEAD__</span><small id="date">__DATE__</small></p></div>
 </div>
 <main id="body">__STATIC__</main>
-<footer><div class="big" aria-hidden="true">PeerCraft</div><div class="foot"><span>Built on Holochain</span><a href="/help/">Help</a><a href="/ideas/">Ideas</a><a href="/roadmap/">Roadmap</a><a href="/terms/">Terms</a><a href="/privacy/">Privacy</a><a href="/prohibited/">Banned items</a><a href="/contact/">Contact us</a><span>© 2026 PeerCraft</span></div></footer>
+<footer><div class="big" aria-hidden="true"><span class="bp">Peer</span><span class="bc">Craft</span></div><div class="foot"><span>Built on Holochain</span><a href="/help/">Help</a><a href="/ideas/">Ideas</a><a href="/roadmap/">Roadmap</a><a href="/terms/">Terms</a><a href="/privacy/">Privacy</a><a href="/prohibited/">Banned items</a><a href="/contact/">Contact us</a><span>© 2026 PeerCraft</span></div></footer>
 <script src="/nav.js"></script>
 <script src="/social.js" defer></script>
 <script src="/visit.js" defer></script>
