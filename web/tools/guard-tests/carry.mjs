@@ -52,7 +52,7 @@ const n = await M.carryGuardAll(env);
 ok(n === 5, "checks carried for the shop and 4 listings: " + n);
 let s = await shown();
 ok(s.has(id("B", 0)) && s.has(id("B", 1)), "unchanged listings shown at once, AI still down");
-ok(!s.has(id("B", 2)), "edited listing not shown before it is checked");
+ok(s.has(id("B", 2)), "edited listing (clean words, photos all checked before) shown too; checked again later");
 ok(!s.has(id("B", 3)), "listing the owner hid stays hidden");
 ok((await M.carryGuardAll(env)) === 0, "running it again changes nothing");
 

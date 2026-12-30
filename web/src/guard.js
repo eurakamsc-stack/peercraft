@@ -214,15 +214,20 @@ export function itemShown(env, g, p) {
   if (r && r.s === "block") return false;
   if (guardMode(env) === 0) return true;
   if (!r || r.s !== "ok") return false;
-  // Changed words wait for the check (a few minutes), old listings too. Until all its photos have
-  // been checked once, any edit (a photo swapped for another, same count) waits too.
-  return sameItem(r, p) && (!!r.pall || r.u === undefined || r.u === p.updated_at);
+  // Until all its photos have been checked once, any edit (a photo swapped for another, same
+  // count) waits for the check (a few minutes).
+  if (sameItem(r, p)) return !!r.pall || r.u === undefined || r.u === p.updated_at;
+  // Edited after a full check (a size, a word): shown at once when the word list finds nothing in
+  // the new text. A new photo is not served until the check has seen it (photoOk), and the check,
+  // a few minutes later, can still hide the listing.
+  return !!r.pall && !!r.fp2 && textWordsOk(itemText(p));
 }
 // Shop text changed since its check: shown meanwhile only when the word list finds nothing in it
 // (the full check follows within minutes); otherwise the shop waits.
 const wordMemo = new Map();
-function shopWordsOk(st) {
-  const t = shopText(st), k = fnv(t);
+const shopWordsOk = st => textWordsOk(shopText(st));
+function textWordsOk(t) {
+  const k = fnv(t);
   if (!wordMemo.has(k)) { if (wordMemo.size > 500) wordMemo.clear(); wordMemo.set(k, !wordCheck(t).length); }
   return wordMemo.get(k);
 }
