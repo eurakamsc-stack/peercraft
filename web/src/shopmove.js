@@ -22,6 +22,7 @@ import { loadMembers } from "./members.js";
 import { send } from "./mail.js";
 import { carryStats } from "./shopstats.js";
 import { lookImages, provenKey } from "./shoplook.js";
+import { carryGuard } from "./guard.js";
 
 const ID = /^[A-Za-z0-9_-]{20,120}$/;
 const HEX = /^[0-9a-f]{64}$/;
@@ -149,6 +150,8 @@ export async function shopCarry(env, request, storeExists) {
     await doMove(env, b.old, b.new, true); // last: marks the shop as moved
   }
   if (pairs.length) await carryListings(env, b.old, b.new, pairs);
+  // The site's safety check already looked at these words and photos on the old network.
+  await carryGuard(env, b.old, b.new, pairs).catch(() => {});
   await carryStats(env, b.old, b.new, pairs).catch(() => {}); // only counts: never holds up the move
   return json({ ok: true });
 }
@@ -177,6 +180,15 @@ async function carryListings(env, oldStore, newStore, pairs) {
     if (look.featured) look.featured.items = (look.featured.items || []).map(link);
     if (JSON.stringify(look) !== before) await KV.put("look:" + newStore, JSON.stringify(look));
   }
+}
+/** Hourly: shops that moved before carryGuard existed, or whose listings the check met first. */
+export async function carryGuardAll(env) {
+  const moved = await movedMap(env);
+  if (!Object.keys(moved).length) return 0;
+  const pairs = Object.entries((await env.MEMBERS.get("carried", { type: "json" })) || {});
+  let n = 0;
+  for (const [o, to] of Object.entries(moved)) n += await carryGuard(env, o, to, pairs);
+  return n;
 }
 /** Where a listing went, following more than one big update; "" when it was never carried. */
 export async function carriedTo(env, id) {
