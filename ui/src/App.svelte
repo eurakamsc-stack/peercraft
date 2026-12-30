@@ -276,7 +276,7 @@
       <button onclick={() => go("discover")}><span class="ch lt">⌂</span><span class="two">{$t("viewWindow")}<small>{$t("viewWindowP")}</small></span></button>
       <div class="me">
         <span class="av">{#if myStore?.logo?.startsWith("data:image/")}<img src={myStore.logo} alt="" />{:else}{(myStore?.name ?? "?").charAt(0).toUpperCase()}{/if}</span>
-        <span class="two">{myStore?.name ?? ""}<small>PeerCraft v{__APP_VERSION__}</small></span>
+        <span class="two">{myStore?.name ?? ""}<small>PeerCraft {__APP_VERSION__ === "web" ? "web" : "v" + __APP_VERSION__}</small></span>
       </div>
       {/if}
     </nav>
