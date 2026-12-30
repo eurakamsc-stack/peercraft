@@ -14,6 +14,7 @@
 
   onMount(() => {
     hidden = localStorage.getItem(KEY) || "";
+    if (import.meta.env.VITE_TARGET === "web") return; // the browser version is always the newest
     const look = () => checkUpdate(current).then(u => (up = u)).catch(() => {});
     look();
     const id = setInterval(look, 6 * 3600_000);

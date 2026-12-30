@@ -1,4 +1,5 @@
 import { EN2, TR2 } from "./i18n-mgr";
+import { ENWEB, TRWEB } from "./i18n-webseller";
 import { EN3, TR3 } from "./i18n-iyzi";
 import { EN4, TR4 } from "./i18n-web";
 import { EN5, TR5 } from "./i18n-five";
@@ -301,8 +302,9 @@ export const lang = writable<"en" | "tr">(start as "en" | "tr");
 lang.subscribe(l => {
   try { localStorage.setItem("peercraft.lang", l); } catch {}
 });
-const enAll: Dict = { ...en, ...EN2, ...EN3, ...EN4, ...EN5, ...EN6, ...EN7, ...EN8, ...ENAWAY, ...EN9, ...ENLW, ...EN10, ...EN11 };
-const trAll: Dict = { ...tr, ...TR2, ...TR3, ...TR4, ...TR5, ...TR6, ...TR7, ...TR8, ...TRAWAY, ...TR9, ...TRLW, ...TR10, ...TR11 };
+const WEB = import.meta.env.VITE_TARGET === "web";
+const enAll: Dict = { ...en, ...EN2, ...EN3, ...EN4, ...EN5, ...EN6, ...EN7, ...EN8, ...ENAWAY, ...EN9, ...ENLW, ...EN10, ...EN11, ...(WEB ? ENWEB : {}) };
+const trAll: Dict = { ...tr, ...TR2, ...TR3, ...TR4, ...TR5, ...TR6, ...TR7, ...TR8, ...TRAWAY, ...TR9, ...TRLW, ...TR10, ...TR11, ...(WEB ? TRWEB : {}) };
 export const t = derived(lang, l => (k: keyof Dict) => (l === "tr" ? trAll : enAll)[k]);
 
 /** Fill "{n}" in a translated text. */
