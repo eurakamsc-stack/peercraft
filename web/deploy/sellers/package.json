@@ -1,0 +1,11 @@
+{
+  "name": "peercraft-seller-host",
+  "private": true,
+  "type": "module",
+  "description": "Runs browser sellers' Holochain agents on the PeerCraft node and passes their calls on.",
+  "scripts": { "start": "node server.mjs", "test": "node test.mjs" },
+  "dependencies": {
+    "@holochain/client": "0.21.2",
+    "@msgpack/msgpack": "2.8.0"
+  }
+}

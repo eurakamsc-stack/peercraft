@@ -22,6 +22,22 @@ WORKDIR /swap
 COPY web/deploy/swap-coordinators ./
 RUN cargo build --release --locked
 
+# Test node only (SELLER_HOST=1): the browser seller service and the browser build of the app.
+FROM node:22-bookworm-slim AS sellers
+WORKDIR /src
+COPY package.json package-lock.json ./
+COPY ui/package.json ui/package.json
+RUN npm ci --workspace ui --include-workspace-root=false --ignore-scripts --no-audit --no-fund
+COPY ui ui
+COPY web/src/guardwords.js web/src/guardwords.js
+COPY web/public/attrs.json web/public/subcats.json web/public/
+COPY web/public/shop/price.js web/public/shop/price.js
+RUN cd ui && VITE_TARGET=web npx vite build
+COPY web/deploy/sellers/package.json web/deploy/sellers/package-lock.json /sellers/
+RUN cd /sellers && npm ci --omit=dev --no-audit --no-fund
+COPY web/deploy/sellers/server.mjs web/deploy/sellers/rooms.mjs web/deploy/sellers/start.sh /sellers/
+RUN cp -r /src/ui/dist-web /sellers/ui && chmod +x /sellers/start.sh
+
 FROM debian:bookworm-slim
 RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates curl jq procps python3 && rm -rf /var/lib/apt/lists/*
 COPY --from=tools /usr/local/cargo/bin/holochain /usr/local/cargo/bin/hc /usr/local/cargo/bin/hc-http-gw /usr/local/cargo/bin/kitsune2-bootstrap-srv /usr/local/bin/
@@ -33,6 +49,8 @@ ARG SWAP_FOR=""
 RUN printf '%s' "$SWAP_FOR" > /happ/swap-for
 COPY web/deploy/conductor-config.yaml web/deploy/entrypoint.sh web/deploy/postbox.py web/deploy/carry-proofs.py /opt/peercraft/
 RUN chmod +x /opt/peercraft/entrypoint.sh
+COPY --from=sellers /usr/local/bin/node /usr/local/bin/node
+COPY --from=sellers /sellers /opt/peercraft/sellers
 VOLUME /data
 EXPOSE 8090
 ENTRYPOINT ["/opt/peercraft/entrypoint.sh"]

@@ -2,6 +2,10 @@ import type { AppClient, HolochainError } from "@holochain/client";
 import { AppWebsocket } from "@holochain/client";
 import { getContext } from "svelte";
 import { get, writable } from "svelte/store";
+import { IS_WEB, webClient, type Me } from "./lib/webseller";
+
+/** Set by main.ts in the browser version once the seller is signed in. */
+export const webMe: { me?: Me } = {};
 
 export const CLIENT_CONTEXT_KEY = Symbol("holochain-client");
 
@@ -25,7 +29,7 @@ export function createClientStore() {
     connect: async () => {
       update(s => ({ ...s, loading: true }));
       try {
-        const client = await AppWebsocket.connect();
+        const client = IS_WEB && webMe.me ? webClient(webMe.me) : await AppWebsocket.connect();
         update(s => ({ ...s, client }));
       } catch (e) {
         console.error(e);

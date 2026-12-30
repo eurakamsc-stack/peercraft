@@ -1,8 +1,14 @@
 target
 node_modules
 **/node_modules
-ui
+ui/dist
+ui/dist-web
+web/deploy/sellers/ui
 web/public
+# the app reads these three from the website (browser build on the test node)
+!web/public/attrs.json
+!web/public/subcats.json
+!web/public/shop/price.js
 *.happ
 *.webhapp
 .git
