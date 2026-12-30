@@ -273,7 +273,7 @@
       {#if sideOpen}
       <h3>{$t("channels")}</h3>
       <button onclick={() => go("editshop")}><span class="ch">P</span><span class="two">PeerCraft<small>{myStore?.name ?? "…"}</small></span><span class="pen" aria-hidden="true">✎</span></button>
-      <button onclick={() => go("mk-show")}><span class="ch lt">↗</span><span class="two">{$t("webWindow")}<small>peer-craft.com/shop</small></span></button>
+      <button onclick={() => go("mk-show")}><span class="ch lt">↗</span><span class="two">{$t("webWindow")}<small>{SITE_URL.replace(/^https?:\/\//, "")}/shop</small></span></button>
       <button onclick={() => go("discover")}><span class="ch lt">⌂</span><span class="two">{$t("viewWindow")}<small>{$t("viewWindowP")}</small></span></button>
       <div class="me">
         <span class="av">{#if myStore?.logo?.startsWith("data:image/")}<img src={myStore.logo} alt="" />{:else}{(myStore?.name ?? "?").charAt(0).toUpperCase()}{/if}</span>
@@ -369,9 +369,9 @@
   .cartico { position: relative; }
   .badge { position: absolute; top: 2px; right: 0; min-width: 18px; height: 18px; border-radius: 9px; background: #ff5b1f; color: #fff; font-size: 11px; font-weight: 700; display: grid; place-items: center; padding: 0 4px; }
   .body { padding: 28px max(16px, 2.4vw) 64px; }
-  .body.mgr { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0; padding: 0; min-height: calc(100vh - 71px); }
+  .body.mgr { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0; padding: 0; min-height: calc(var(--fullh, 100vh) - 71px); }
   .mgr main { padding: 36px clamp(20px, 4vw, 64px) 64px; }
-  .side { background: var(--side); border-right: 1px solid var(--line); padding: 22px 12px; display: flex; flex-direction: column; gap: 2px; position: sticky; top: 71px; align-self: start; height: calc(100vh - 71px); overflow-y: auto; }
+  .side { background: var(--side); border-right: 1px solid var(--line); padding: 22px 12px; display: flex; flex-direction: column; gap: 2px; position: sticky; top: 71px; align-self: start; height: calc(var(--fullh, 100vh) - 71px); overflow-y: auto; }
   .side .sh { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; margin: 0 4px 10px 12px; }
   .side h2 { font-size: 24px; font-weight: 600; margin: 0; letter-spacing: -.02em; line-height: 1.2; }
   .side .burger { all: unset; cursor: pointer; padding: 6px; border-radius: 8px; display: grid; place-items: center; }
