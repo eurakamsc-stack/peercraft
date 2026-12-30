@@ -29,8 +29,10 @@ services:
   node-test:
     image: ghcr.io/eurakamsc-stack/peercraft-node:latest
     restart: unless-stopped
-    mem_limit: 1g
-    memswap_limit: 1g
+    # 1.5 GB: its own conductor plus one seller room (~500-670 MB measured). The real node has
+    # no cap and keeps the rest of the 4 GB server.
+    mem_limit: 1536m
+    memswap_limit: 1536m
     cpus: 1.0
     environment:
       - CONDUCTOR_PASSPHRASE=${CONDUCTOR_PASSPHRASE}
@@ -45,6 +47,8 @@ services:
       - SELLER_SHOW_CODE=1
       # The test site forwards /sell/* here; its pages send this Origin.
       - SELLER_ORIGINS=https://test.peer-craft.com
+      # One seller room only (a second room would not fit in the cap above).
+      - SELLER_MAX=15
     volumes:
       - node-test-data:/data
       - node-test-public:/public
