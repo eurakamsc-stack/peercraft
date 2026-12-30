@@ -37,3 +37,12 @@ input[type="file"] { padding: 8px; }
   --ok: #6cc596; --bad: #ff8a80;
 }
 :root[data-theme="dark"] img { filter: brightness(.94); }
+
+/* Browser version only (class set by vite.config.ts): smaller, lighter type. */
+html.web { font-synthesis-weight: none; zoom: .88; }
+html.web h1, html.web h2, html.web h3 { letter-spacing: -.02em; }
+html.web b, html.web strong, html.web th, html.web label, html.web .btn, html.web .ghost, html.web .link { font-weight: 500; }
+html.web button, html.web input, html.web select, html.web textarea { font-family: inherit; }
+html.web h1 { font-size: clamp(24px, 2.4vw, 32px) !important; }
+html.web h2 { font-size: min(22px, 1em * 1.4) !important; }
+html.web h3 { font-size: min(17px, 1em * 1.15) !important; }

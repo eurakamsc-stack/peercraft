@@ -5,8 +5,15 @@ import { fileURLToPath } from "node:url";
 // https://vitejs.dev/config/
 // VITE_TARGET=web builds the browser version served at /sell/ by web/deploy/sellers.
 const web = process.env.VITE_TARGET === "web";
+// Browser version: lighter, smaller type (Ozge, Dec 30: the panel's text felt too big and bold).
+// Only weights 300-500 are loaded and bold is never faked, so 600/700/800 show as 500; see html.web in index.css.
+const webHtml = {
+  name: "peercraft-web-html",
+  transformIndexHtml: (h: string) =>
+    h.replace('<html lang="en">', '<html lang="en" class="web">').replace("wght@400;500;600;800", "wght@300;400;500"),
+};
 export default defineConfig({
-  plugins: [svelte()],
+  plugins: web ? [svelte(), webHtml] : [svelte()],
   base: web ? "/sell/" : "./",
   build: web ? { outDir: "dist-web" } : {},
   // The website's banned-words list is used as it is (one list for the site and the app).
