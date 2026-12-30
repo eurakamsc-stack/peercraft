@@ -95,6 +95,7 @@ agents). Run with `cargo test` after `npm run build:happ`.
 | `desktop/pc-farewell.ts`, `desktop/farewell-patch.mjs` | Removing the app (Windows uninstaller, Linux .deb) hides the shop on the website; never on an update |
 | `desktop/pc-ai.ts`, `mcp/server.mjs`, `ui/src/lib/ai-bridge.ts` | Optional: the seller's own AI app edits listings (no orders, money or deleting) |
 | `.github/workflows/desktop.yaml` | Builds installers; `APP_VERSION` lives here |
+| `.github/workflows/desktop-test.yaml`, `desktop/test-patch.mjs` | "PeerCraft Test" from the `staging` branch: separate app, network and site (docs/STAGING.md) |
 
 ### Features by file (app)
 
@@ -122,6 +123,7 @@ agents). Run with `cargo test` after `npm run build:happ`.
 | Path | What |
 |---|---|
 | `web/src/worker.js` | Cloudflare Worker entry: routes every `/api/*` path to the files below, forwards `/gw/*` to the node |
+| `web/src/testsite.js` | Test site only (`TEST_SITE` "1", wrangler env `test`): noindex, TEST bar, `/sell/*` to the test node |
 | `web/public/shop/index.html` | The browser shop: catalogue, basket, checkout, order page |
 | `web/public/shop/price.js` | Price sums shared with the app |
 | `web/src/stripeconnect.js` | Card checkout on the shop's own Stripe account (money goes straight to the shop) |

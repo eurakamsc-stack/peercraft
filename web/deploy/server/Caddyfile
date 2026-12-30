@@ -110,3 +110,63 @@
 		redir https://peer-craft.com{uri}
 	}
 }
+
+# TEST node (docs/STAGING.md): test-node.peer-craft.com, used only by the test site
+# test.peer-craft.com. Nothing on it is real. Same rules as above where they matter: GET-only
+# gateway, orders only through the (test) site, no access log. /sell/* is the browser seller
+# service (web/deploy/sellers/). Until the DNS record exists TEST_NODE_DOMAIN is ":8444",
+# which is not open to the internet.
+{$TEST_NODE_DOMAIN::8444} {
+	encode gzip
+	handle /gw/* {
+		@notget not method GET
+		respond @notget 405
+		@orderNotFromSite {
+			path */web_place_order
+			not {
+				import cf_ips
+				header CF-Worker peer-craft.com
+			}
+		}
+		respond @orderNotFromSite "Orders are placed on https://test.peer-craft.com" 403
+		uri strip_prefix /gw
+		reverse_proxy node-test:8090
+	}
+	handle /sell/* {
+		request_body {
+			max_size 8MB
+		}
+		reverse_proxy node-test:8095
+	}
+	@posts path /postbox /review /hide
+	handle @posts {
+		@notpost not method POST
+		respond @notpost 405
+		@notsite not {
+			import cf_ips
+			header CF-Worker peer-craft.com
+		}
+		respond @notsite 403
+		request_body {
+			max_size 16KB
+		}
+		reverse_proxy node-test:8092
+	}
+	handle /api-health {
+		rewrite * /health
+		reverse_proxy node-test:8090
+	}
+	handle /dna_hash {
+		root * /node-test/public
+		header Cache-Control "no-cache"
+		file_server
+	}
+	handle /network_seed {
+		root * /node-test/public
+		header Cache-Control "no-cache"
+		file_server
+	}
+	handle {
+		redir https://test.peer-craft.com{uri}
+	}
+}
