@@ -410,6 +410,12 @@ const HELD_MS = 900_000;
 // Re-checks of listings that are already up (old photos never read, a periodic look) use at most
 // this many AI calls a day, so the free daily allowance is always left for new listings.
 const BG_PER_DAY = 60;
+// All AI calls of the check together (new listings, shops, re-checks, second looks) stop at this
+// many a UTC day (GUARD_AI_DAY), so a paid plan's bill stays small whatever comes in. Past it the
+// check acts as when the AI is not answering: new listings go on the owner's list after 15 minutes.
+// About 65 neurons a call (a photo is ~2,500 tokens): 500 calls ~ 33K neurons, ~$0.25 a day over
+// the free 10K at $0.011 per 1,000.
+const AI_PER_DAY = 500;
 async function inspect(env, text, photos, oldPh, budget, textNew, facts = "", fails = {}) {
   const hits = wordCheck(text);
   const words = new Set(hits.map(h => h.topic));
@@ -428,13 +434,13 @@ async function inspect(env, text, photos, oldPh, budget, textNew, facts = "", fa
   // One AI call. A text check failing with no answer yet this run means the AI is down (or today's
   // free allowance is used up): the run stops asking, so an outage can't use up the checks.
   const ask = async (t, img) => {
-    budget.n--;
+    budget.n--; budget.calls++;
     const r = await aiLook(env, t, img);
     if (r) budget.ok = (budget.ok || 0) + 1;
     else if (!budget.ok && !img) { budget.n = 0; budget.down = true; }
     // "child" or "sexual" from a photo: a second look (it may go one past the run's budget).
     if (r && img && r.bad.some(x => SECOND.has(x))) {
-      budget.n--;
+      budget.n--; budget.calls++;
       const first = r.bad.filter(x => SECOND.has(x));
       const keep = confirmKeeps(await aiConfirm(env, [facts, text].filter(Boolean).join("\n"), img), first);
       r.bad = [...r.bad.filter(x => !SECOND.has(x)), ...keep];
@@ -518,9 +524,12 @@ export async function guardScan(env, node) {
     for (const p of list) g.items[p.id] = { s: "ok", by: "legacy", todo: true, fp: itemFp(p), fp2: itemFp2(p), u: p.updated_at, ph: [], title: p.title, store: p.store.id, at: now };
     changed = true;
   }
-  const budget = { n: Number(env.GUARD_AI_PER_RUN || 8) };
-  const startN = budget.n, day = new Date(now).toISOString().slice(0, 10);
-  if (!g.aiday || g.aiday.d !== day) g.aiday = { d: day, bg: 0 };
+  const day = new Date(now).toISOString().slice(0, 10);
+  if (!g.aiday || g.aiday.d !== day) g.aiday = { d: day, bg: 0, n: 0 };
+  const dayLeft = Math.max(0, Number(env.GUARD_AI_DAY || AI_PER_DAY) - (g.aiday.n || 0));
+  const budget = { n: Math.min(Number(env.GUARD_AI_PER_RUN || 8), dayLeft), calls: 0 };
+  // Today's AI calls are used up: the same as the AI not answering (word list still counts).
+  if (!dayLeft && aiOn(env)) { budget.down = true; budget.cap = true; }
   const bgLeft = () => g.aiday.bg < Number(env.GUARD_AI_BG_DAY || BG_PER_DAY);
   const decide = (rec, res, kind, extra) => {
     // Out of checks for this run: keep the photos seen so far and go on in 5 minutes. A new
@@ -615,7 +624,7 @@ export async function guardScan(env, node) {
     if (budget.n <= 0 && aiOn(env) && !budget.down) break;
     // Only a re-check of a listing that is up: wait for tomorrow once today's share is used.
     if (prio === 1 && g.items[p.id]?.s === "ok" && !bgLeft()) continue;
-    const before = budget.n;
+    const before = budget.calls;
     const rec = g.items[p.id], fp = itemFp(p), fp2 = itemFp2(p);
     const same = rec && rec.s !== "check" ? sameItem(rec, p) : false;
     const n = Math.min(Number(p.photos || 0), MAX_PHOTOS);
@@ -629,7 +638,7 @@ export async function guardScan(env, node) {
       recheck: same && rec.u === p.updated_at,
       fields: { fp, fp2, u: p.updated_at, title: p.title, store: p.store.id, sname: p.store.name, pf: failCount(rec, res) } });
     if (rec && rec.s === "check" && res.incomplete && !res.why.length) next.ph = res.ph;
-    if (prio === 1 && rec && rec.s === "ok") { g.aiday.bg += before - budget.n; if (before !== budget.n) changed = true; }
+    if (prio === 1 && rec && rec.s === "ok") { g.aiday.bg += budget.calls - before; if (before !== budget.calls) changed = true; }
     if (next && next !== rec && !sameRec(next, rec)) { g.items[p.id] = next; changed = true; }
   }
   // A child-abuse suspicion hides the whole shop too (not a word-list-only near match).
@@ -642,6 +651,7 @@ export async function guardScan(env, node) {
   for (const [id, r] of Object.entries(g.items)) if (!ids.has(id) && r.s !== "block" && now - (r.at || 0) > 30 * 86_400_000) { delete g.items[id]; changed = true; }
   // Kept: the last time the AI answered, and why it last did not (changes at most once a run).
   if (budget.ok) { if (now - (g.aiOk || 0) > 3_600_000) changed = true; g.aiOk = now; }
+  if (budget.calls) { g.aiday.n = (g.aiday.n || 0) + budget.calls; changed = true; }
   if (aiErr && aiErr.at >= now && (!g.aiErr || g.aiErr.msg !== aiErr.msg || now - g.aiErr.at > 3_600_000)) { g.aiErr = aiErr; changed = true; }
   if (changed) await saveGuard(env, g, now);
   if (fresh.length) await tellOwner(env, fresh).catch(() => {});
@@ -726,7 +736,8 @@ export async function guardStatus(env) {
     checked: items.filter(r => r.by !== "legacy").length, legacy: items.filter(r => r.by === "legacy").length,
     waiting: items.filter(r => r.s === "wait").length, look: items.filter(r => r.look && r.s === "ok").length,
     photosDone: items.filter(r => r.pall).length,
-    aiOk: g.aiOk || 0, aiErr: g.aiErr || null,
+    aiOk: g.aiOk || 0, aiErr: g.aiErr || null, aiToday: (g.aiday && g.aiday.d === new Date().toISOString().slice(0, 10) && g.aiday.n) || 0,
+    aiDayCap: Number(env.GUARD_AI_DAY || AI_PER_DAY),
     // The node answers only the website once GUARD_NODE_KEY is set on both sides.
     nodeGate: !!(env.GUARD_NODE_KEY || env.VISITS) && String(globalThis.fetch).includes("x-pc-gate") }, 200, { "access-control-allow-origin": "*" });
 }
