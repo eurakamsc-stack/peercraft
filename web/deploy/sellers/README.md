@@ -32,3 +32,4 @@ does not start `node-image.yaml`: note it below (or run the workflow by hand) to
   on the dashboard and listings, website links go to the site the panel runs on, browser price
   ($9.99, example) on the web showcase card.
 - Dec 30: the left menu fills the window height again in the browser version (the 88% zoom shrank 100vh).
+- Dec 30: the browser panel keeps answers to "get_" calls for a minute (cleared by any change or new event) and shows a loading bar.

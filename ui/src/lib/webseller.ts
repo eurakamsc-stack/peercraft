@@ -58,13 +58,19 @@ export function webClient(me: Me): AppClient {
     myPubKey,
     installedAppId: "peercraft",
     async callZome(req: { fn_name: string; payload?: unknown }) {
-      const r = await fetch(`${API}/zome`, { method: "POST", credentials: "same-origin", headers: { "content-type": "application/msgpack" },
-        body: encode({ fn: req.fn_name, payload: req.payload ?? null }) as BodyInit });
-      if (r.status === 401) { location.reload(); throw new Error("Signed out"); }
-      if (!r.ok) throw new Error(r.status === 429 ? "Too many requests: please wait a moment" : `The shop server answered ${r.status}`);
-      const d = decode(new Uint8Array(await r.arrayBuffer())) as { ok?: unknown; err?: string };
-      if (d.err !== undefined) throw new Error(d.err);
-      return d.ok;
+      // Reads ("get_…") are shared while in flight and kept for a short while, so moving between
+      // pages does not ask the shop server for the same things again. Any write, or a signal
+      // (new order, message), clears what is kept.
+      const body = encode({ fn: req.fn_name, payload: req.payload ?? null });
+      if (!req.fn_name.startsWith("get_")) { kept.clear(); return busy(send(body)); }
+      const key = req.fn_name + ":" + bytesKey(body);
+      const k = kept.get(key);
+      // Each caller gets its own copy: pages change what they are given.
+      if (k && Date.now() - k.at < KEEP_MS) return k.p.then(v => structuredClone(v));
+      const p = busy(send(body));
+      kept.set(key, { at: Date.now(), p });
+      p.catch(() => { if (kept.get(key)?.p === p) kept.delete(key); });
+      return p.then(v => structuredClone(v));
     },
     on(event: string, f: (s: unknown) => void) {
       if (event !== "signal") return () => {};
@@ -72,6 +78,7 @@ export function webClient(me: Me): AppClient {
       if (!events) {
         events = new EventSource(`${API}/signals`);
         events.onmessage = m => {
+          kept.clear();
           const bytes = Uint8Array.from(atob(m.data), c => c.charCodeAt(0));
           const sig = decode(bytes);
           for (const g of listeners) g(sig);
@@ -81,7 +88,37 @@ export function webClient(me: Me): AppClient {
     },
     async appInfo() { return null; },
   };
+  async function send(body: Uint8Array) {
+      const r = await fetch(`${API}/zome`, { method: "POST", credentials: "same-origin", headers: { "content-type": "application/msgpack" },
+        body: body as BodyInit });
+      if (r.status === 401) { location.reload(); throw new Error("Signed out"); }
+      if (!r.ok) throw new Error(r.status === 429 ? "Too many requests: please wait a moment" : `The shop server answered ${r.status}`);
+      const d = decode(new Uint8Array(await r.arrayBuffer())) as { ok?: unknown; err?: string };
+      if (d.err !== undefined) throw new Error(d.err);
+      return d.ok;
+  }
   return client as unknown as AppClient;
+}
+
+const KEEP_MS = 60_000;
+const kept = new Map<string, { at: number; p: Promise<unknown> }>();
+function bytesKey(b: Uint8Array) { let h = 2166136261, i = 0; for (; i < b.length; i++) h = Math.imul(h ^ b[i], 16777619); return `${b.length}.${h >>> 0}`; }
+
+// A thin bar at the top while the shop server is answering, so a slow page never looks stuck.
+let pending = 0, bar: HTMLDivElement | null = null, barTimer: ReturnType<typeof setTimeout> | undefined;
+function showBar(on: boolean) {
+  if (!bar) {
+    bar = document.createElement("div");
+    bar.setAttribute("role", "progressbar"); bar.setAttribute("aria-label", "Loading");
+    bar.style.cssText = "position:fixed;top:0;left:0;height:3px;width:100%;z-index:9999;pointer-events:none;opacity:0;transition:opacity .2s;background:linear-gradient(90deg,transparent,var(--brand,#ff5b1f),transparent);background-size:40% 100%;background-repeat:no-repeat;animation:pcbar 1.1s linear infinite";
+    const st = document.createElement("style"); st.textContent = "@keyframes pcbar{from{background-position:-40% 0}to{background-position:140% 0}}";
+    document.head.append(st); document.body.append(bar);
+  }
+  bar.style.opacity = on ? "1" : "0";
+}
+function busy<T>(p: Promise<T>): Promise<T> {
+  if (pending++ === 0) barTimer = setTimeout(() => showBar(true), 250);
+  return p.finally(() => { if (--pending === 0) { clearTimeout(barTimer); showBar(false); } });
 }
 
 export async function signOut() {
