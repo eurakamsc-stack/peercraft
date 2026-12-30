@@ -19,7 +19,7 @@ import { attrsPreflight, saveAttrs, getAttrs, attrsIndex } from "./attrs.js";
 import { itemSalePreflight, itemSales, saveItemSale } from "./itemsale.js";
 import { getOrderFile, keepOrderFiles, saveOrderFile } from "./orderfile.js";
 import { awayBack, awayKey, awaySet, awayState } from "./away.js";
-import { carriedSales, carriedSalesInfo, movePreflight, movedMap, ownerMoves, shopCarried, shopCarry, shopKey, shopMove, shopMoved } from "./shopmove.js";
+import { carriedSales, carriedSalesInfo, carryGuardAll, movePreflight, movedMap, ownerMoves, shopCarried, shopCarry, shopKey, shopMove, shopMoved } from "./shopmove.js";
 import { fx } from "./fx.js";
 import { aiListing, aiPreflight, aiStatus } from "./ai.js";
 import { appOrderMail, lateMail, mailPreflight, notifyConfirm, notifyInfo, notifyStart, notifyStop, orderMails } from "./mail.js";
@@ -389,6 +389,8 @@ export default {
     ctx.waitUntil(releaseHeld(env, env.STRIPE_CONNECT_KEY).catch(() => {}));
     // Twice a day: Threads search for makers looking for a place to sell (owner panel, leads.js).
     if (event.cron === "23 * * * *") ctx.waitUntil(leadsCron(env).catch(() => {}));
+    // Moved shops: what the safety check decided on the old network follows them (guard.js carryGuard).
+    if (event.cron === "23 * * * *") ctx.waitUntil(carryGuardAll(env).catch(() => {}));
     if (event.cron !== "17 3 * * *") return;
     ctx.waitUntil(founderDeadlines(env).catch(() => {}));
     ctx.waitUntil(vaultCleanup(env).catch(() => {}));
