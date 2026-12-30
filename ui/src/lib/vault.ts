@@ -10,12 +10,13 @@
 //
 // To stay small, a copy may leave out the photos and videos: the old listings are still on the
 // network, so they are read from there when the shop comes back (fillFromNetwork).
+import { SITE as SITE_URL } from "./site";
 import { decodeHashFromBase64 } from "@holochain/client";
 import { b64 as idOf, item, type Api, type Product } from "./api";
 import { makeBackup, myShop, renameIds, restoreBackup, restoreExtras, type ShopBackup } from "./backup";
 import { moveSecret, registerShop, requestMove } from "./movekey";
 
-const SITE = "https://peer-craft.com";
+const SITE = SITE_URL;
 const KEY = "peercraft.vaultKey", AT = "peercraft.vaultAt", MARK = "peercraft.vaultMark", ERR = "peercraft.vaultErr", LEFT = "peercraft.vaultLeft", CHECKED = "peercraft.vaultChecked";
 /** Most a copy may be on the site (characters of base64), as in vault.js. */
 const MAX = 40_000_000;

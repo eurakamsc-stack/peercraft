@@ -5,9 +5,11 @@
   import type { Look } from "../lib/look";
   import ShopPage from "./ShopPage.svelte";
 
-  let { api, storeId, storeValue = null, look = null, onclose, onsave = null, saving = false }: {
+  let { api, storeId, storeValue = null, look = null, onclose, onsave = null, saving = false, saved = false }: {
     api: Api; storeId: string; storeValue?: Store | null; look?: Look | null;
     onclose: () => void; onsave?: (() => void) | null; saving?: boolean;
+    /** Opened from the dashboard or listings: nothing unsaved, nothing to go back to in settings. */
+    saved?: boolean;
   } = $props();
 
   $effect(() => {
@@ -19,9 +21,9 @@
 
 <div class="live" role="dialog" aria-modal="true" aria-label={$t("lkLive")}>
   <div class="livebar">
-    <span>👁 {$t("lkLiveNote")}</span>
+    <span>👁 {saved ? $t("lkLiveSaved") : $t("lkLiveNote")}</span>
     <span class="grow"></span>
-    <button class="ghost" onclick={onclose}>{$t("lkBack")}</button>
+    <button class="ghost" onclick={onclose}>{saved ? $t("lkClose") : $t("lkBack")}</button>
     {#if onsave}<button class="btn" onclick={onsave} disabled={saving}>{saving ? $t("saving") : $t("save")}</button>{/if}
   </div>
   <div class="livepage">

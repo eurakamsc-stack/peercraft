@@ -1,10 +1,11 @@
 // A sale on chosen listings. The listing gets the lowered price itself; the price before is kept
 // on this computer (to put it back) and on the site (to show it crossed out, web/src/itemsale.js).
+import { SITE as SITE_URL } from "./site";
 import { derived, get, writable } from "svelte/store";
 import type { Product } from "./api";
 import { moveSecret } from "./movekey";
 
-const SITE = "https://peer-craft.com", KEY = "peercraft.itemSales";
+const SITE = SITE_URL, KEY = "peercraft.itemSales";
 export type ItemSale = { s: string; pct: number; until: number; was: string; now: string; wo?: string[]; no?: string[]; at?: number };
 type Sales = Record<string, ItemSale>;
 

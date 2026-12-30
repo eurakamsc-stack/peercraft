@@ -8,13 +8,14 @@
 //   with the button waits for "Open my shop again".
 // Hidden, never deleted: orders, listings and reviews stay on the network, and buyers keep their
 // order pages and downloads.
+import { SITE as SITE_URL } from "./site";
 import { writable } from "svelte/store";
 import { b64, type Api } from "./api";
 import { moveSecret } from "./movekey";
 import { myShop } from "./backup";
 import type { ActionHash } from "@holochain/client";
 
-const SITE = "https://peer-craft.com";
+const SITE = SITE_URL;
 const TOKEN = "peercraft.farewellToken", FOR = "peercraft.farewellFor";
 type Bridge = { save: (v: { store: string; token: string }) => Promise<boolean> };
 const bridge = () => (window as any).__PEERCRAFT_FAREWELL__ as Bridge | undefined;

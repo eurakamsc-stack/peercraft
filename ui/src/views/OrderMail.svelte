@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { SITE as SITE_URL } from "../lib/site";
   // Settings > Order e-mails: the seller gets an e-mail when someone orders on
   // peer-craft.com (web/src/mail.js). The address is confirmed by a link.
   import { b64, sameHash, type Api, type Item, type Store } from "../lib/api";
@@ -6,7 +7,7 @@
   import { moveSecret } from "../lib/movekey";
 
   let { api }: { api: Api } = $props();
-  const SITE = "https://peer-craft.com";
+  const SITE = SITE_URL;
   let store: Item<Store> | null = $state(null);
   let info: { enabled: boolean; email: string } | null = $state(null);
   let email = $state("");

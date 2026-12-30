@@ -1,4 +1,6 @@
 <script lang="ts">
+  import LivePreview from "./LivePreview.svelte";
+  import { SITE as SITE_URL } from "../lib/site";
   import { loadShopStats, siteDay } from "../lib/shopstats";
   import type { Api, Item, Order, Product, Store } from "../lib/api";
   import { b64, isHotOrder, item, isPhysical, keptCents, NO_MARKS, orderFiat, sameHash, shipByDate, type OrderMarks } from "../lib/api";
@@ -33,7 +35,7 @@
   let mailOff = $state(false);
   $effect(() => {
     const id = store?.key;
-    if (id) fetch(`https://peer-craft.com/api/notify/${encodeURIComponent(id)}`, { cache: "no-store" }).then(r => r.json())
+    if (id) fetch(`${SITE_URL}/api/notify/${encodeURIComponent(id)}`, { cache: "no-store" }).then(r => r.json())
       .then(x => { if (id === store?.key) mailOff = !!x?.enabled && !x?.email; }).catch(() => {});
   });
   // Stripe connected but the late-order rule not accepted yet (LateRule.svelte).
@@ -160,7 +162,8 @@
     return n;
   });
   let weekShip = $derived(open.filter(s => physical(s) && due(s) <= endToday + 6 * 864e5).length);
-  let shopLink = $derived(store ? `peer-craft.com/shop/#/s/${encodeURIComponent(b64h(store.hash))}` : "");
+  let shopLink = $derived(store ? `${SITE_URL}/shop/#/s/${encodeURIComponent(b64h(store.hash))}` : "");
+  let shopPrev = $state(false);
   /** New listing: the Listings page opens it as the step-by-step questions. */
   function addNew() { sessionStorage.setItem("peercraft.newListing", "1"); go("shop"); }
   type Job = { n: number; text: string; btn: string; bad?: boolean; go: () => void };
@@ -227,8 +230,9 @@
     <div class="hx">
       <h1>{fill($t(greet), store.value.name)}</h1>
       <p class="meta">{fill($t("activeN"), products.length)}<span class="sep"></span>{#if rating.n}<span class="stars">{stars(rating.avg)}</span> {rating.avg.toFixed(1)} ({rating.n}){:else}{$t("noRating")}{/if}
-        <span class="sep"></span><a class="slink" href={"https://" + shopLink} target="_blank" rel="noreferrer">{$t("dbSeeShop")}</a></p>
+        <span class="sep"></span><a class="slink" href={shopLink} target="_blank" rel="noreferrer">{$t("dbSeeShop")}</a></p>
     </div>
+    <button class="ghost big" onclick={() => (shopPrev = true)}>👁 {$t("lkLive")}</button>
     <button class="btn big" onclick={addNew}>+ {$t("dbAdd")}</button>
   </section>
 
@@ -309,6 +313,8 @@
   </div>
   {/if}
 {/if}
+
+{#if store && shopPrev}<LivePreview {api} storeId={store.key} onclose={() => (shopPrev = false)} saved />{/if}
 
 <style>
   .setupcard { display: flex; align-items: center; gap: 18px; border: 1.5px solid var(--ink); border-radius: 16px; padding: 16px 20px; margin: 0 0 22px; }

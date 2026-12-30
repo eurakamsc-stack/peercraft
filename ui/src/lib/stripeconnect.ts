@@ -1,7 +1,8 @@
 // Card payments with the exact amount: the shop connects its own Stripe account to PeerCraft
 // (see web/src/stripeconnect.js). The money goes straight to the shop; PeerCraft takes nothing.
+import { SITE as SITE_URL } from "./site";
 import { moveSecret } from "./movekey";
-const SITE = "https://peer-craft.com";
+const SITE = SITE_URL;
 
 /** A shop with Stripe connected needs no card link of its own: this one (its page on the website,
  *  where buyers pay by card) is saved in its place, so that the card option shows. */

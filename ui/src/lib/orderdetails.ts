@@ -3,10 +3,11 @@
 //   { a: ["answer of box 1", ...], f: [{ b: box, n: name, m: mime, h: hash, k: key }] }
 // Files sent from the website have `w` (an id on peer-craft.com) instead of `h`: the site
 // only holds the locked file (AES-GCM, the first 12 bytes are the nonce), never its key.
+import { SITE as SITE_URL } from "./site";
 import { decodeHashFromBase64, encodeHashToBase64, type ActionHash } from "@holochain/client";
 import type { Api, Item, Order } from "./api";
 
-const SITE = "https://peer-craft.com";
+const SITE = SITE_URL;
 /** Longest answer in one box, in characters. */
 export const ANSWER_MAX = 1024;
 /** Largest file a buyer can send (3 MB). */

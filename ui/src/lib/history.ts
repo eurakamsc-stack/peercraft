@@ -12,6 +12,7 @@
 //   old shop and the new one are the same person, this version leaves a "carry key" note on the old
 //   network, signed with the seller's old key: { key: <ed25519 public key> }. Only this computer has
 //   the secret part (in the copy); the next version signs its own new key with it.
+import { SITE as SITE_URL } from "./site";
 import { decode, encode } from "@msgpack/msgpack";
 import nacl from "tweetnacl";
 import type { ActionHash, Record } from "@holochain/client";
@@ -195,7 +196,7 @@ export async function olderHistories(): Promise<(History & { from: string })[]> 
 async function reviewProof(version: string, review: string): Promise<string[] | null> {
   const big = version.split(".").slice(0, 2).join(".");
   try {
-    const r = await fetch(`https://peer-craft.com/carry/${encodeURIComponent(big)}/${encodeURIComponent(review)}.json`, { cache: "no-store" });
+    const r = await fetch(`${SITE_URL}/carry/${encodeURIComponent(big)}/${encodeURIComponent(review)}.json`, { cache: "no-store" });
     if (!r.ok) return null;
     const j = await r.json();
     return Array.isArray(j?.proof) && j.proof.every((x: unknown) => typeof x === "string") ? j.proof : null;

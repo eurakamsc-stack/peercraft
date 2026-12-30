@@ -1,9 +1,10 @@
 <script lang="ts">
+  import { SITE as SITE_URL } from "../lib/site";
   // Sold out: buyers leave an e-mail and get one message when the item is back
   // (web/src/restock.js). The seller sees how many people are waiting.
   import { fill, lang, t } from "../lib/i18n";
   let { productId, mine = false }: { productId: string; mine?: boolean } = $props();
-  const SITE = "https://peer-craft.com";
+  const SITE = SITE_URL;
   let email = $state("");
   let state_ = $state<"" | "busy" | "ok" | "err">("");
   let waiting = $state(0);

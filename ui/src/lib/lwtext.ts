@@ -3,9 +3,10 @@
 // internet; then, when the shop can use "Write it for me", Claude rewrites it from the same answers
 // and the photos (web/src/ai.js). Only the text and tags are taken from that answer: the name,
 // category and details the seller picked stay as they are.
+import { SITE as SITE_URL } from "./site";
 import { aiFields, attrRows, cleanAttrs, type Attrs } from "./attrs";
 
-const SITE = "https://peer-craft.com";
+const SITE = SITE_URL;
 
 export type Facts = {
   lang: string; kind: "physical" | "digital"; title: string; category: string; sub: string; kindName: string;

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { SITE as SITE_URL } from "../lib/site";
   // First-run setup: shop, getting paid, shipping, then the first listing (lib/setup.ts).
   // Shown on the dashboard while the seller has no shop, and from the dashboard card until the
   // three steps are done. Each step saves at once, so leaving half-way loses nothing.
@@ -55,7 +56,7 @@
     helpBusy = true; helpNote = "";
     const ua = navigator.userAgent, os = /Windows/.test(ua) ? "windows" : /Mac OS/.test(ua) ? "mac" : /Linux/.test(ua) ? "linux" : "";
     try {
-      const r = await fetch("https://peer-craft.com/api/helpme", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ email: e, lang: $lang, os }) });
+      const r = await fetch(SITE_URL + "/api/helpme", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ email: e, lang: $lang, os }) });
       if (r.ok) { helpSent = e; localStorage.setItem("peercraft.helpme", e); } else helpNote = r.status === 400 ? $t("suHelpBad") : $t("suHelpFail");
     } catch { helpNote = $t("suHelpFail"); }
     helpBusy = false;
@@ -239,7 +240,7 @@
         </div>
       </aside>
     </div>
-    <label class="check"><input type="checkbox" bind:checked={rulesOk} /> <span>{$t("sfRules")} (<a href="https://peer-craft.com/prohibited/" target="_blank" rel="noopener">{$t("sfRulesLink")}</a>)</span></label>
+    <label class="check"><input type="checkbox" bind:checked={rulesOk} /> <span>{$t("sfRules")} (<a href={SITE_URL + "/prohibited/"} target="_blank" rel="noopener">{$t("sfRulesLink")}</a>)</span></label>
     {#if msg}<p class="err">{msg}</p>{/if}
     <div class="act">
       <button class="ghost" onclick={() => (step = 0)}>{$t("suBack")}</button>

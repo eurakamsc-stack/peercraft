@@ -8,6 +8,7 @@
 //
 // The secret half lives on this computer only (localStorage) and in shop backups: without it,
 // website messages can't be opened. Old keys are kept so earlier messages still open.
+import { SITE as SITE_URL } from "./site";
 import nacl from "tweetnacl";
 import { HASH_TYPE_PREFIX, HoloHashType, dhtLocationFrom32, type ActionHash } from "@holochain/client";
 import { b64, item, sameHash, type Api, type Item, type Store } from "./api";
@@ -17,7 +18,7 @@ import { isBlockedWeb } from "./block";
 
 export const MSG_KIND = "web-msg", REPLY_KIND = "web-reply";
 const KEYS = "peercraft.inboxKeys";
-const SITE = "https://peer-craft.com";
+const SITE = SITE_URL;
 export type InboxKey = { pub: string; sec: string; at: number };
 export type WebMsg = { hash: string; at: number; text: string; name: string; email: string; item: { id: string; title: string } | null; order: boolean; mine: boolean };
 export type WebThread = { from: string; to: string; thread: ActionHash; threadId: string; msgs: WebMsg[]; name: string; email: string };

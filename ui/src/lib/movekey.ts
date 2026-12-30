@@ -2,10 +2,11 @@
 // Each shop gets a random secret, kept on this computer and in every full backup; the site
 // only stores its SHA-256. After a restore on a new computer, the backup's secret asks the
 // site to put the new shop in place of the old one (the PeerCraft owner approves it).
+import { SITE as SITE_URL } from "./site";
 import { b64, sameHash, type Api } from "./api";
 import type { ActionHash } from "@holochain/client";
 
-const SITE = "https://peer-craft.com";
+const SITE = SITE_URL;
 // FOR: the shop whose secret the site has accepted ("...For2": proven on the network; apps before
 // that registered without a proof, so they register once more).
 const KEY = "peercraft.moveSecret", FOR = "peercraft.moveSecretFor2";

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { SITE as SITE_URL } from "../lib/site";
   // Browser version only (peer-craft.com/sell/): sign in with an e-mail code. A first-time
   // seller must tick the agreement, which says plainly that PeerCraft keeps their shop's key
   // on its server until they move the shop to the app (or to Holo, once that is ready).
@@ -94,7 +95,7 @@
     {/if}
     {#if busy && step === "code"}<p class="muted small">{tx.busy}</p>{/if}
     {#if err}<p class="bad">{err}</p>{/if}
-    <p class="app small">{tx.app} <a href="https://peer-craft.com/download">{tx.appLink}</a></p>
+    <p class="app small">{tx.app} <a href={SITE_URL + "/download"}>{tx.appLink}</a></p>
   </div>
 </main>
 

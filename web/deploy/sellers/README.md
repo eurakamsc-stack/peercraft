@@ -24,3 +24,10 @@ and real code e-mails.
 Local run: build the UI (`cd ui && VITE_TARGET=web npx vite build`), link `ui/dist-web` here
 as `ui`, start a local bootstrap server, then
 `HOLOCHAIN_BIN=… BOOTSTRAP_URL=http://127.0.0.1:<port> SELLER_INSECURE=1 SELLER_SHOW_CODE=1 SELLER_DATA=/tmp/sellers HAPP_PATH=… NETWORK_SEED=local node server.mjs`.
+
+The node image builds the browser UI from `ui/` (`VITE_TARGET=web`). A change under `ui/` alone
+does not start `node-image.yaml`: note it below (or run the workflow by hand) to ship it.
+
+- Dec 30: wider new-listing questions with a "Buyers will see" side panel, "Preview your shop"
+  on the dashboard and listings, website links go to the site the panel runs on, browser price
+  ($9.99, example) on the web showcase card.

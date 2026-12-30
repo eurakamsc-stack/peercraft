@@ -1,3 +1,4 @@
+import { SITE as SITE_URL } from "./site";
 import { saved } from "./toast";
 // Category details for a listing ("Details" in the listing form): which fields show depends on
 // the category and subcategory (web/public/attrs.json, shared with the website). Saved on the
@@ -6,7 +7,7 @@ import { saved } from "./toast";
 import data from "../../../web/public/attrs.json";
 import { moveSecret } from "./movekey";
 
-const SITE = "https://peer-craft.com";
+const SITE = SITE_URL;
 export type Field = { t: "text" | "one" | "many" | "yes" | "size" | "vol" | "num"; v?: string[]; max?: number; sug?: string[]; n: Record<string, string> };
 export type Attrs = Record<string, string | string[] | boolean | number | { n: number; u: string }>;
 const D = data as unknown as { fields: Record<string, Field>; values: Record<string, Record<string, string>>; cats: Record<string, string[]>; subs: Record<string, string[]>; units: Record<string, string[]> };

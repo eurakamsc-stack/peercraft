@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { SITE as SITE_URL } from "../lib/site";
   import { DIGITAL_CATEGORIES, PHYSICAL_CATEGORIES, type Api, type Item, type Product, type Store } from "../lib/api";
   import { imageToDataUrl } from "../lib/files";
   import { placePhotos } from "../lib/media";
@@ -62,7 +63,7 @@
     note = ""; msg = report = ""; header = []; rows = []; site = []; drafts = [];
     if (/\/\/([a-z0-9-]+\.)*etsy\.(com|me)([/?#]|$)/i.test(url)) { note = "etsy"; return; }
     const ask = async (path: string, more: object) => {
-      const r = await fetch(`https://peer-craft.com/api/link${path}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ store: b64(store.hash), ...more }) });
+      const r = await fetch(`${SITE_URL}/api/link${path}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ store: b64(store.hash), ...more }) });
       const j = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error(j.error ?? "unreadable");
       return j;
@@ -97,7 +98,7 @@
     // Relay first: a direct cross-origin fetch to a marketplace CDN usually fails and can hang for
     // a long time, stalling the whole import. peer-craft.com's relay is reliable, so go there first,
     // direct only as a fallback, and cap each attempt so nothing ever hangs.
-    for (const u of [site.length ? `https://peer-craft.com/api/link/img?store=${encodeURIComponent(b64(store.hash))}&u=${encodeURIComponent(url)}` : `https://peer-craft.com/img?u=${encodeURIComponent(url)}`, url]) {
+    for (const u of [site.length ? `${SITE_URL}/api/link/img?store=${encodeURIComponent(b64(store.hash))}&u=${encodeURIComponent(url)}` : `${SITE_URL}/img?u=${encodeURIComponent(url)}`, url]) {
       try {
         const ctrl = new AbortController();
         const timer = setTimeout(() => ctrl.abort(), 15000);

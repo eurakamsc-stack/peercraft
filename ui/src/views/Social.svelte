@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { SITE as SITE_URL } from "../lib/site";
   // Social media: make a ready post (picture + text + link) from the shop's own news,
   // then copy it or open a social site to share. Nothing is posted by PeerCraft itself.
   import type { Api, Item, Product, Store } from "../lib/api";
@@ -28,11 +29,11 @@
   }
   load();
 
-  const shopUrl = () => (store ? `https://peer-craft.com/shop/#/s/${encodeURIComponent(b64(store.hash))}` : "");
-  const itemUrl = (p: Item<Product>) => `https://peer-craft.com/shop/#/p/${encodeURIComponent(b64(p.hash))}`;
+  const shopUrl = () => (store ? `${SITE_URL}/shop/#/s/${encodeURIComponent(b64(store.hash))}` : "");
+  const itemUrl = (p: Item<Product>) => `${SITE_URL}/shop/#/p/${encodeURIComponent(b64(p.hash))}`;
 
   // The shop's listings as a file Facebook, Google and Pinterest read by themselves (web/src/feed.js).
-  const feedUrl = () => (store ? `https://peer-craft.com/shop/feed/${b64(store.hash)}.xml` : "");
+  const feedUrl = () => (store ? `${SITE_URL}/shop/feed/${b64(store.hash)}.xml` : "");
   let feedCopied = $state(false);
   async function copyFeed() { await navigator.clipboard.writeText(feedUrl()); feedCopied = true; setTimeout(() => (feedCopied = false), 1500); }
 

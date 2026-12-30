@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { SITE as SITE_URL } from "../lib/site";
   import { isSitePayLink } from "../lib/stripeconnect";
   import { isIyziLink } from "../lib/iyzico";
   import PersAsk from "./PersAsk.svelte";
@@ -161,7 +162,7 @@
     return `${f(a)} – ${f(b)}`;
   });
   let shopAvg = $derived(shopReviews.length ? shopReviews.reduce((s, r) => s + r.value.rating, 0) / shopReviews.length : 0);
-  let webLink = $derived(`https://peer-craft.com/shop/#/p/${encodeURIComponent(b64(product.hash))}`);
+  let webLink = $derived(`${SITE_URL}/shop/#/p/${encodeURIComponent(b64(product.hash))}`);
   let listed = $derived(new Date(product.time).toLocaleDateString(undefined, { day: "numeric", month: "long", year: "numeric" }));
   // The seller's own translation, when they wrote one in the app's language.
   let original = $state(false);
@@ -341,7 +342,7 @@
         <label class="field">{$t("quantity")}<select bind:value={qty}>{#each Array.from({ length: maxQty }, (_, i) => i + 1) as n}<option value={n}>{n}</option>{/each}</select></label>
       {/if}
       {#if methods.length}<p class="muted small">{$t("payAccepted")}: {methods.map(m => $t(methodKey(m) as any)).join(", ")}</p>{:else if store && !siteCard}<p class="vac">{$t("noPayYet")}</p>{/if}
-      {#if siteCard}<a class="btn cta" href={`https://peer-craft.com/shop/p/${product.key}`} target="_blank" rel="noreferrer">{$t("paySite")} ↗</a>{/if}
+      {#if siteCard}<a class="btn cta" href={`${SITE_URL}/shop/p/${product.key}`} target="_blank" rel="noreferrer">{$t("paySite")} ↗</a>{/if}
       {#if canCart && !soldOut}
         <button class="btn cta" onclick={toCart} disabled={!store || !choicesOk || !persOk}>{$t("addToCart")}</button>
         {#if added}<p class="ok">✓ {$t("addedToCart")} <button class="more" onclick={viewCart}>{$t("viewCart")}</button></p>{/if}

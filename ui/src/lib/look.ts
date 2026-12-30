@@ -1,10 +1,11 @@
+import { SITE as SITE_URL } from "./site";
 import { saved } from "./toast";
 // Shop appearance (free for every shop): colour theme, slideshow / collage banner,
 // featured area layout. Stored on the PeerCraft site (web/src/shoplook.js), proven
 // with the shop's move secret (movekey.ts), so it works without a breaking update.
 import { moveSecret } from "./movekey";
 
-const SITE = "https://peer-craft.com";
+const SITE = SITE_URL;
 export type LookImage = { id: string; link: string; text: string; x: number; y: number };
 export type AboutPhoto = { id: string; text: string };
 export type Person = { id: string; name: string; role: string; text: string };

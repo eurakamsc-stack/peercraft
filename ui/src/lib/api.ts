@@ -1,3 +1,4 @@
+import { SITE as SITE_URL } from "./site";
 import { isWrite, saved } from "./toast";
 import { isSitePayLink } from "./stripeconnect";
 import { isIyziLink } from "./iyzico";
@@ -494,7 +495,7 @@ export function api(client: AppClient) {
         ...(await call<{ hash: ActionHash; key: Uint8Array }>("add_order_file", { data: f.data })) })));
       const made = item<Order>(await call<Record>("place_order", { order, address, details: detailsText(sent, files) }));
       // The seller's order e-mail (web/src/mail.js appOrderMail): the site can't see app orders.
-      fetch("https://peer-craft.com/api/notify/apporder", { method: "POST", headers: { "content-type": "application/json" },
+      fetch(SITE_URL + "/api/notify/apporder", { method: "POST", headers: { "content-type": "application/json" },
         body: JSON.stringify({ product: b64(order.product_hash), order: made.key }) }).catch(() => {});
       return made;
     },
@@ -542,7 +543,7 @@ export function api(client: AppClient) {
       const st = await call<{ opened_at: number; sales: number; more: boolean } | null>("web_store_stats", b64(store)).catch(() => null);
       if (!st) return null;
       // Sales on older networks (kept by peer-craft.com at each big update); none when offline.
-      const old = await fetch(`https://peer-craft.com/api/shop/carried-sales/${b64(store)}`).then(r => r.ok ? r.json() : null).catch(() => null);
+      const old = await fetch(`${SITE_URL}/api/shop/carried-sales/${b64(store)}`).then(r => r.ok ? r.json() : null).catch(() => null);
       if (old && Number.isInteger(old.sales) && old.sales > 0) st.sales += old.sales;
       return st;
     },

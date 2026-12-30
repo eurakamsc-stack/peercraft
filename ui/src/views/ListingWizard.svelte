@@ -216,6 +216,7 @@
     {/each}
   </ol>
 
+  <div class="body" class:solo={at === "ready"}>
   <div class="card" data-step={at}>
     {#if at === "kind"}
       <h1>{$t("lwKindH")}</h1>
@@ -434,23 +435,43 @@
     {#if err}<p class="err">{err}</p>{/if}
     {#if msg}<p class="err">{msg}</p>{/if}
 
-    <footer class="act">
+    {#if at !== "kind"}<footer class="act">
       {#if n > 0}<button class="ghost" onclick={() => go(-1)}>← {$t("back")}</button>{/if}
       <span class="sp"></span>
       {#if at === "about" || at === "notes" || at === "pers" || at === "details" || at === "choice"}<button class="link" onclick={() => go(1)}>{$t("lwSkip")}</button>{/if}
       {#if at === "ready"}
         <button class="ghost" onclick={draft}>{$t("saveDraft")}</button>
         <button class="btn big" onclick={publish} disabled={busy}>{busy ? $t("saving") : $t("publishBtn")}</button>
-      {:else if at !== "kind"}
+      {:else}
         <button class="btn big" onclick={next}>{$t("lwNext")} →</button>
       {/if}
-    </footer>
+    </footer>{/if}
+  </div>
+  {#if at !== "ready"}
+    <!-- Wide screens: what buyers will see and a tip, so the sides are not empty (Özge, Dec 30). -->
+    <aside class="side">
+      <p class="sh">{$t("lwSideH")}</p>
+      <div class="pv">
+        {#if p.cover_image}<img src={p.cover_image} alt="" />{:else}<div class="noimg">{$t("lwNoPhoto")}</div>{/if}
+        <div class="pvt"><b class:muted={!p.title.trim()}>{p.title.trim() || $t("lwSideTitle")}</b>{#if shown}<span class="pr">{shown}</span>{/if}<span class="muted">{shipLine}</span></div>
+      </div>
+      <div class="tip"><b>{$t("lwSideTip")}</b><p>{$t((["lwTip0", "lwTip1", "lwTip2", "lwTip3", "lwTip4"] as const)[Math.min(stage, 4)])}</p></div>
+    </aside>
+  {/if}
   </div>
 </section>
 
 <style>
   /* Calm, product-like sizes (Dec 29, Özge: the big text looked unprofessional). */
-  .lw { max-width: 880px; margin: 8px auto 48px; font-size: 15px; }
+  .lw { max-width: 1280px; margin: 8px auto 48px; font-size: 15px; }
+  .body { display: grid; gap: 24px; align-items: start; }
+  @media (min-width: 1100px) { .body:not(.solo) { grid-template-columns: minmax(0, 1fr) 320px; } }
+  @media (max-width: 1099px) { .side { display: none; } }
+  .side { position: sticky; top: 16px; display: grid; gap: 14px; }
+  .side .sh { margin: 0; font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--soft); }
+  .side .pv img, .side .noimg { height: 220px; }
+  .tip { background: var(--card); border-radius: 12px; padding: 14px 16px; font-size: 14px; } .tip p { margin: 4px 0 0; color: var(--soft); line-height: 1.5; }
+  .card[data-step="kind"] { min-height: 0; }
   .top { display: flex; align-items: center; gap: 20px; } .top .link { font-size: 14px; }
   .cnt { flex: 1; text-align: center; color: var(--soft); font-weight: 500; font-size: 13px; letter-spacing: .02em; }
   .stages { list-style: none; display: flex; margin: 16px 0 24px; padding: 0; gap: 0; }

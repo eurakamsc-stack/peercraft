@@ -1,6 +1,7 @@
 // "A new PeerCraft version is out" check for the Shop Manager home (UpdateBanner.svelte).
 // Reads the newest release from peer-craft.com/api/latest (falls back to GitHub), so it
 // follows every release by itself and never needs editing by hand.
+import { SITE as SITE_URL } from "./site";
 
 export type Os = "win" | "mac" | "linux";
 export type Update = { latest: string; big: boolean };
@@ -32,7 +33,7 @@ async function newest(): Promise<string | null> {
     if (!parse(v).length) throw new Error("no version");
     return v;
   };
-  try { return await ask("https://peer-craft.com/api/latest", j => j?.version); } catch {}
+  try { return await ask(SITE_URL + "/api/latest", j => j?.version); } catch {}
   try { return await ask("https://api.github.com/repos/eurakamsc-stack/peercraft/releases/latest", j => j?.tag_name); } catch {}
   return null;
 }
