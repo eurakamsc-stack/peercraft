@@ -87,6 +87,10 @@ async function createAgent(id) {
   await r.call(a => a.installApp({ source: { type: "path", value: HAPP_PATH }, agent_key: agent, installed_app_id: app,
     ...(NETWORK_SEED ? { network_seed: NETWORK_SEED } : {}) }));
   await r.call(a => a.enableApp({ installed_app_id: app }));
+  // A new room needs a minute to join the network before its first seller can read anything:
+  // start the next one while this one still has a few places left.
+  const used = Object.values(db.sellers).filter(s => s.room === n).length + 1;
+  if (used >= ROOM_SIZE - 3) room(n + 1).start().catch(e => log(`room ${n + 1} early start failed`, e?.message));
   return { app, room: n, agent: encodeHashToBase64(agent), seed: NETWORK_SEED };
 }
 
