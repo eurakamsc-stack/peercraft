@@ -33,7 +33,14 @@ fi
 # The apps' network is named after the release (0.9.3 -> PeerCraft-1.x.x). Take the name from the
 # release itself: this file's setting can be up to an hour older than the hApp, and the node
 # would then sit alone on a network of its own.
-if [ -n "$HAPP_URL" ]; then
+if [ -n "${SEED_URL:-}" ]; then
+  # Test node (docs/STAGING.md): the test build publishes its network name next to its hApp.
+  SEED="$(curl -fsSL --retry 3 "$SEED_URL" | tr -d '\r\n' || true)"
+  [ -n "$SEED" ] && NETWORK_SEED="$SEED" && echo "$SEED" > /data/network_seed
+  [ -z "$SEED" ] && [ -s /data/network_seed ] && NETWORK_SEED="$(cat /data/network_seed)"
+  mkdir -p /public && echo "$NETWORK_SEED" > /public/network_seed
+  echo "[peercraft] test network: $NETWORK_SEED"
+elif [ -n "$HAPP_URL" ]; then
   TAG="$(curl -fsSI --retry 3 "$RELEASE_PAGE" | tr -d '\r' | sed -nE 's#^[Ll]ocation: .*/tag/v([0-9]+\.[0-9]+)\.[0-9]+$#\1#p' | tail -1 || true)"
   case "$TAG" in
     0.0|"") ;; # unknown: keep the setting
@@ -179,6 +186,17 @@ case "$NETWORK_SEED" in PeerCraft-0.9*)
     ) &
   fi
 ;; esac
+
+# Test node only (SELLER_HOST=1, docs/STAGING.md): the service for sellers who use the
+# browser instead of the app (web/deploy/sellers/). It talks to this conductor's admin port,
+# which is reachable inside this container only, and listens on 8095 (Caddy: /sell/*).
+if [ "${SELLER_HOST:-0}" = "1" ] && [ -x /opt/peercraft/sellers/start.sh ]; then
+  ( while true; do
+      ADMIN_WS_URL="ws://127.0.0.1:$ADMIN" NETWORK_SEED="$NETWORK_SEED" HAPP_PATH="$HAPP_PATH" DNA_FILE=/public/dna_hash \
+        /opt/peercraft/sellers/start.sh
+      echo "[peercraft] seller service stopped, restarting in 10 s"; sleep 10
+    done ) &
+fi
 
 if command -v python3 >/dev/null; then
   ( while true; do

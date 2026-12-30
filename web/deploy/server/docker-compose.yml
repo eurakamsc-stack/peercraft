@@ -21,10 +21,36 @@ services:
     volumes:
       - node-data:/data
       - node-public:/public
+  # TEST node (docs/STAGING.md): the same image on the TEST network of the "staging" build, with
+  # its own data. Its memory and CPU are capped, so it can never slow down the real node above;
+  # if it runs out of memory only this container restarts. It has no gate key and no carry-over:
+  # nothing in it is real. It uses the real node's meeting point (a different network name keeps
+  # the networks apart). SELLER_HOST runs the browser seller service (web/deploy/sellers/).
+  node-test:
+    image: ghcr.io/eurakamsc-stack/peercraft-node:latest
+    restart: unless-stopped
+    mem_limit: 1g
+    memswap_limit: 1g
+    cpus: 1.0
+    environment:
+      - CONDUCTOR_PASSPHRASE=${CONDUCTOR_PASSPHRASE}
+      - SERVE_BOOTSTRAP=0
+      - BOOTSTRAP_URL=https://node.peer-craft.com
+      - HAPP_URL=https://github.com/eurakamsc-stack/peercraft/releases/download/staging/peercraft.happ
+      - SEED_URL=https://github.com/eurakamsc-stack/peercraft/releases/download/staging/network_seed.txt
+      - NETWORK_SEED=PeerCraft Test-unset
+      - NODE_SWAP=0
+      - HC_GW_ZOME_CALL_TIMEOUT_MS=60000
+      - SELLER_HOST=1
+      - SELLER_SHOW_CODE=1
+    volumes:
+      - node-test-data:/data
+      - node-test-public:/public
   web:
     image: caddy:2
     restart: unless-stopped
-    depends_on: [node]
+    # node-test is listed so the hourly updater ("up -d node web") also starts it.
+    depends_on: [node, node-test]
     ports:
       - "80:80"
       - "443:443"
@@ -32,11 +58,15 @@ services:
       - SITE_DOMAIN=${SITE_DOMAIN:-node.peer-craft.com}
       # Same key as the node and the Worker: the gateway answers only the website (Caddyfile).
       - GUARD_NODE_KEY=${GUARD_NODE_KEY:-}
+      # The test node's name (docs/STAGING.md). Until its DNS record exists, leave it at :8444
+      # (inside the server only, so Caddy asks for no certificate).
+      - TEST_NODE_DOMAIN=${TEST_NODE_DOMAIN:-:8444}
       # Bump to make the updater recreate Caddy so it reads a changed Caddyfile.
-      - CADDYFILE_REV=9
+      - CADDYFILE_REV=10
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - node-public:/node/public:ro
+      - node-test-public:/node-test/public:ro
       - caddy-data:/data
   updater:
     image: docker:cli
@@ -53,9 +83,11 @@ services:
           base=https://raw.githubusercontent.com/eurakamsc-stack/peercraft/main/web/deploy/server
           wget -q -O docker-compose.yml.new $$base/docker-compose.yml && mv docker-compose.yml.new docker-compose.yml
           wget -q -O Caddyfile.new $$base/Caddyfile && mv Caddyfile.new Caddyfile
-          docker compose pull -q node web && docker compose up -d node web
+          docker compose pull -q node web && docker compose up -d node node-test web
         done
 volumes:
   node-data:
   node-public:
+  node-test-data:
+  node-test-public:
   caddy-data:

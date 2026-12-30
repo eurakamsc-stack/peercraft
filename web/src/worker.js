@@ -6,6 +6,7 @@
 //               page shows its sample products.
 //  /download    sends the visitor to the installer for their computer from the
 //               latest public GitHub release (falls back to the releases page).
+import { isTest, testSite } from "./testsite.js";
 import { orderLimit, forgetOrderCounts } from "./orderlimit.js";
 import { photoHeaders, photoType } from "./imagetype.js";
 import { askSend, askAnswered, askPreflight } from "./ask.js";
@@ -407,6 +408,14 @@ export default {
   async fetch(request, env, ctx) {
     await gateEnv(env);
     const url = new URL(request.url);
+    // The test site only (TEST_SITE "1", web/src/testsite.js): noindex, a "TEST" bar, /sell/*.
+    if (isTest(env)) return testSite(request, env, url, () => serve(request, env, ctx, url));
+    return serve(request, env, ctx, url);
+  },
+};
+
+async function serve(request, env, ctx, url) {
+  {
     if (request.method === "POST" && VISITOR_POSTS.has(url.pathname)) {
       let child = false;
       if (url.pathname === "/api/guard/report") child = await request.clone().json().then(b => b && b.reason === "child", () => false);
@@ -417,8 +426,8 @@ export default {
       return res;
     }
     return route(request, env, ctx, url);
-  },
-};
+  }
+}
 
 async function route(request, env, ctx, url) {
   {

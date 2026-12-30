@@ -1,0 +1,54 @@
+# Staging: trying new versions before everyone gets them
+
+PeerCraft has a TEST side next to the real one. New versions go there first; when the owner
+says they are good, the same code goes to `main` and out to everyone. Nothing on the test side
+is real, and nothing there can reach a real shop, order or payment.
+
+| | Real | Test |
+|---|---|---|
+| Branch | `main` | `staging` |
+| Desktop app | PeerCraft (`com.peercraft.app`), `desktop.yaml` | PeerCraft Test (`com.peercraft.test`), `desktop-test.yaml` |
+| Downloads | GitHub release `v<version>` (latest) | GitHub pre-release `staging` (never latest) |
+| Network | `PeerCraft-1.x.x` | `PeerCraft Test-1.0.0-t<hApp fingerprint>` |
+| Website | peer-craft.com (Worker `peercraft`) | test.peer-craft.com (Worker `peercraft-test`, `wrangler deploy --env test`) |
+| Server node | `node` at node.peer-craft.com | `node-test` at test-node.peer-craft.com (same server) |
+| Storage | KV `peercraft-members`, D1 `peercraft-visits` | KV `peercraft-test-members`, D1 `peercraft-test-visits` |
+
+## How a test version is made
+
+1. Push the change to `staging` (merge `main` into it first).
+2. `desktop-test.yaml` builds PeerCraft Test for Windows and Linux and replaces the `staging`
+   pre-release: installers, `peercraft.happ`, `network_seed.txt`.
+3. The test node notices the new `peercraft.happ` within 15 minutes and restarts on it; the
+   test site (Workers Builds on `staging`) deploys by itself.
+4. Install PeerCraft Test from the `staging` pre-release and try it, on test.peer-craft.com too.
+5. When it is good: merge `staging` into `main` (with `[release]` for an app release).
+
+When the zome code changes, the hApp fingerprint changes, so PeerCraft Test starts on a fresh
+test network; the test shop comes back from its own shop copy. UI-only changes stay on the same
+test network.
+
+## What keeps the two apart
+
+* `desktop/test-patch.mjs`: own app id and name (own program and data folder, own network),
+  own appData files (`peercraft-test-*.json`), automatic updates and the "big new version"
+  notice off, AI assistant on port 47322. No uninstall hook (removing the test app hides nothing).
+* The test app's UI talks to `https://test.peer-craft.com` (replaced in the workflow).
+* The test site has no secrets (no Stripe, Resend, Anthropic or owner key) and no Workers AI
+  binding: card payments, e-mails, AI fill and the paid AI safety check are off there.
+  `web/src/testsite.js` keeps search engines out and shows an orange TEST bar on every page.
+* The test node is capped at 1 GB of memory and 1 CPU (`docker-compose.yml`): if it runs out,
+  only it restarts. It shares the real node's meeting point; the network name keeps them apart.
+* Browser sellers (`/sell/*`): served by the seller service on the test node
+  (`SELLER_HOST=1`, `web/deploy/sellers/`), login codes shown on screen (`SELLER_SHOW_CODE=1`).
+
+## One-time setup (owner's accounts)
+
+1. Cloudflare DNS: `test-node` A record to the server's IP (5.222.123.150), **DNS only**.
+   Then set `TEST_NODE_DOMAIN` to `test-node.peer-craft.com` in `web/deploy/server/docker-compose.yml`.
+2. Cloudflare Workers & Pages: create a Worker from the GitHub repo, production branch
+   `staging`, root `web`, deploy command `npx wrangler deploy --env test`. It makes the
+   `peercraft-test` Worker and the custom domain test.peer-craft.com.
+3. GitHub: create the `staging` branch from `main`.
+
+Cost: none. Same server, same Cloudflare plan, GitHub Actions are free for a public repository.
