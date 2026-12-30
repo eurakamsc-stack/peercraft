@@ -89,7 +89,7 @@ h2{font-weight:800;font-size:clamp(44px,8vw,128px);letter-spacing:-.045em;line-h
 
 footer{padding:60px 26px 26px;overflow:hidden}
 footer .big{font-weight:800;font-size:clamp(40px,min(15.4vw,calc((100vw - 60px)/6)),270px);letter-spacing:.03em;line-height:.8;text-transform:uppercase;white-space:nowrap}footer .big .bc{color:#ff5b1f}
-.foot{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-top:26px;font-size:14px;color:#555}@media (max-width:560px){.foot{display:grid;grid-template-columns:1fr 1fr;gap:14px 20px;justify-content:start}.foot>span:first-child{grid-column:1/-1;margin-bottom:4px}.foot>span:last-child{grid-column:1/-1;margin-top:8px;padding-top:14px;border-top:1px solid #2a2a2a}}
+.foot{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-top:26px;font-size:14px;color:#555}.foot .fg{display:contents}.foot .fg>b{display:none}@media (max-width:560px){.foot{display:grid;grid-template-columns:1fr 1fr;gap:22px 18px;justify-content:start;font-size:14px}.foot .fg{display:block}.foot .fg>b{display:block;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:#ff5b1f;margin-bottom:8px;font-weight:600}.foot .fg a{display:block;padding:3px 0}.foot>span{grid-row:2;font-size:12px;color:#666;border-top:1px solid #2a2a2a;padding-top:14px}.foot>span:last-child{text-align:right}}
 .foot a{text-decoration:none}
 
 @media (max-width:900px){
@@ -226,7 +226,7 @@ footer .big{font-weight:800;font-size:clamp(40px,min(15.4vw,calc((100vw - 60px)/
 
 <footer>
   <div class="big" aria-hidden="true"><span class="bp">Peer</span><span class="bc">Craft</span></div>
-  <div class="foot"><span data-t="built">Built on Holochain</span><a href="shop/" data-t="browse2">Browse the shop</a><a href="/ideas/">Ideas</a><a href="/roadmap/">Roadmap</a><a href="/terms/">Terms</a><a href="/privacy/">Privacy</a><a href="/prohibited/">Banned items</a><a href="/contact/">Contact us</a><span>© 2026 PeerCraft</span></div>
+  <div class="foot"><span data-t="built">Built on Holochain</span><div class="fg"><b>Shop</b><a href="shop/" data-t="browse2">Browse the shop</a><a href="/ideas/">Ideas</a><a href="/roadmap/">Roadmap</a><a href="/contact/">Contact us</a></div><div class="fg"><b>Rules</b><a href="/terms/">Terms</a><a href="/privacy/">Privacy</a><a href="/prohibited/">Banned items</a></div><span>© 2026 PeerCraft</span></div>
 </footer>
 
 <script>
