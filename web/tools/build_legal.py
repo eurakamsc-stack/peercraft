@@ -255,7 +255,7 @@ section p,section ul{margin:0 0 14px;color:#d2d2d2}section ul{padding-left:1.15e
 .mail{background:#1b1b1d;border-radius:18px;padding:22px 26px}.mail a{font-weight:600}
 footer{padding:20px 3.4vw 26px;overflow:hidden}
 footer .big{font-weight:800;font-size:clamp(40px,min(15.4vw,calc((100vw - 60px)/6)),270px);letter-spacing:.03em;line-height:.8;text-transform:uppercase;white-space:nowrap}footer .big .bp{color:#fff}footer .big .bc{color:#ff5b1f}
-.foot{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-top:26px;font-size:14px;color:#9a9a9a}
+.foot{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-top:26px;font-size:14px;color:#9a9a9a}@media (max-width:560px){.foot{display:grid;grid-template-columns:1fr 1fr;gap:14px 20px;justify-content:start}.foot>span:first-child{grid-column:1/-1;margin-bottom:4px}.foot>span:last-child{grid-column:1/-1;margin-top:8px;padding-top:14px;border-top:1px solid #2a2a2a}}
 @media (max-width:860px){.hero{flex-direction:column;align-items:flex-start}main{grid-template-columns:1fr;gap:30px}aside{display:none}}
 @media (max-width:560px){.hero,.tabs,main,footer{padding-left:18px;padding-right:18px}.tabs a{flex:1;padding:12px 6px 14px;font-size:14px;text-align:center}.tabs{gap:6px}.short{padding:22px 20px}}
 </style>

@@ -69,7 +69,7 @@ details p{padding:0 26px 26px;color:#444;font-size:17px;line-height:1.6;max-widt
 .btn{display:inline-block;border-radius:99px;padding:16px 28px;font-weight:600;font-size:16px;text-decoration:none;background:#111;color:#fff}
 footer{padding:60px 3.4vw 26px;overflow:hidden}
 footer .big{font-weight:800;font-size:clamp(40px,min(15.4vw,calc((100vw - 60px)/6)),270px);letter-spacing:.03em;line-height:.8;text-transform:uppercase;white-space:nowrap}footer .big .bp{color:#fff}footer .big .bc{color:#ff5b1f}
-.foot{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-top:26px;font-size:14px;color:#777}.foot a{text-decoration:none}
+.foot{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-top:26px;font-size:14px;color:#777}@media (max-width:560px){.foot{display:grid;grid-template-columns:1fr 1fr;gap:14px 20px;justify-content:start}.foot>span:first-child{grid-column:1/-1;margin-bottom:4px}.foot>span:last-child{grid-column:1/-1;margin-top:8px;padding-top:14px;border-top:1px solid #2a2a2a}}.foot a{text-decoration:none}
 @media (max-width:1000px){.strip{grid-template-columns:repeat(5,1fr)}.strip .x{display:none}.hero{flex-direction:column;align-items:flex-start}.group{grid-template-columns:1fr}.gh{position:static}}
 @media (max-width:560px){.strip,.hero,.switch,.panel,.cta,footer{padding-left:18px;padding-right:18px}.strip{gap:8px}.card .mono{display:none}.card{justify-content:center}.switch{gap:8px}.switch button{padding:18px 16px 22px;border-radius:16px 16px 0 0}.switch .mono{display:none}.switch button b{font-size:16px;line-height:1.05}summary{padding:18px}details p{padding:0 18px 20px}}
 @media (prefers-reduced-motion:reduce){.tile{animation:none;opacity:1;transform:none}}
