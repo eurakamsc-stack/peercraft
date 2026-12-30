@@ -2,10 +2,25 @@
 // on its own test network, test node and storage. This file only adds what makes it a test:
 //   - search engines are kept out (X-Robots-Tag noindex, robots.txt disallows everything);
 //   - every page shows an orange "TEST" bar, so nobody mistakes it for the real shop;
-//   - /sell/* goes to the test node (seller sign-in and Shop Manager in the browser, web/deploy/sellers/).
+//   - /sell/* goes to the test node (seller sign-in and Shop Manager in the browser, web/deploy/sellers/);
+//   - "Open your shop" (/start/) offers two doors: shop in the browser, or download the app.
 // On the real site (TEST_SITE unset) none of this runs.
 
 const BAR = `<div style="position:sticky;top:0;z-index:2147483647;background:#e8590c;color:#fff;font:600 13px/1.4 system-ui,sans-serif;text-align:center;padding:6px 10px">TEST — PeerCraft test site. Nothing here is real: no real shops, orders or payments.</div>`;
+
+// Two doors on /start/, above the download section. The seller chooses; both stay open.
+const DOORS = `<section id="doors" style="padding-top:0"><style>
+#doors .dd{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;margin:8px 0 28px}
+#doors .door{border:1px solid #e6e6e3;border-radius:16px;padding:20px;display:grid;gap:8px;align-content:start}
+#doors .door h3{margin:0;font-size:19px}#doors .door p{margin:0;color:#6b6b6b;font-size:15px;line-height:1.45}
+#doors .door a{justify-self:start;margin-top:6px}</style>
+<h2 data-d="h">Two ways to open your shop</h2><div class="dd">
+<div class="door"><h3 data-d="bh">In your browser</h3><p data-d="bp">No download. Sign in with your e-mail and start. We keep your shop's key on our server until Holochain's browser tools are ready; you can move to the app at any time.</p><a class="btn w" href="/sell/" data-d="bb">Open in the browser</a></div>
+<div class="door"><h3 data-d="ah">With the desktop app</h3><p data-d="ap">Install PeerCraft on your computer. Your shop's key stays with you, on your own computer.</p><a class="btn o2" href="#install" data-d="ab">Download the app</a></div>
+</div><script>(function(){var T={h:"Dükkânını açmanın iki yolu",bh:"Tarayıcıda",bp:"İndirme yok. E-postanla gir ve başla. Holochain'in tarayıcı araçları hazır olana kadar dükkânının anahtarını sunucumuzda saklarız; istediğin zaman uygulamaya geçebilirsin.",bb:"Tarayıcıda aç",ah:"Masaüstü uygulamayla",ap:"PeerCraft'ı bilgisayarına kur. Dükkânının anahtarı sende, kendi bilgisayarında kalır.",ab:"Uygulamayı indir"},E={};
+document.querySelectorAll("#doors [data-d]").forEach(function(e){E[e.dataset.d]=e.textContent});
+function paint(){var tr=document.documentElement.lang==="tr";document.querySelectorAll("#doors [data-d]").forEach(function(e){e.textContent=(tr?T:E)[e.dataset.d]})}
+new MutationObserver(paint).observe(document.documentElement,{attributes:true,attributeFilter:["lang"]});paint();})()</script></section>`;
 
 export const isTest = env => env && env.TEST_SITE === "1";
 
@@ -29,7 +44,10 @@ export async function testSite(request, env, url, inner) {
   }
   const out = new Response(res.body, res);
   out.headers.set("x-robots-tag", "noindex, nofollow");
-  if ((out.headers.get("content-type") || "").includes("text/html"))
-    return new HTMLRewriter().on("body", { element(e) { e.prepend(BAR, { html: true }); } }).transform(out);
+  if ((out.headers.get("content-type") || "").includes("text/html")) {
+    let rw = new HTMLRewriter().on("body", { element(e) { e.prepend(BAR, { html: true }); } });
+    if (url.pathname === "/start/" || url.pathname === "/start") rw = rw.on("section#install", { element(e) { e.before(DOORS, { html: true }); } });
+    return rw.transform(out);
+  }
   return out;
 }
