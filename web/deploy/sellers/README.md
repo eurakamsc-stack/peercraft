@@ -33,3 +33,4 @@ does not start `node-image.yaml`: note it below (or run the workflow by hand) to
   ($9.99, example) on the web showcase card.
 - Dec 30: the left menu fills the window height again in the browser version (the 88% zoom shrank 100vh).
 - Dec 30: the browser panel keeps answers to "get_" calls for a minute (cleared by any change or new event) and shows a loading bar.
+- Dec 30: the seller service shares public reads (shop and listing lists) between browser sellers for 30 s and keeps the lists warm.
