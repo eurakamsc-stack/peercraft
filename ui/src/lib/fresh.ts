@@ -3,11 +3,12 @@
 // product list for a few minutes. So right after a save the app also sends the new details
 // to the site, which shows them on top of its copy until the network has caught up.
 // Signed with the shop's move secret, like the shop look (see look.ts).
+import { SITE as SITE_URL } from "./site";
 import { encodeHashToBase64 as b64, type ActionHash } from "@holochain/client";
 import type { Product, Store } from "./api";
 import { moveSecret } from "./movekey";
 
-const SITE = "https://peer-craft.com";
+const SITE = SITE_URL;
 
 function send(body: object) {
   fetch(`${SITE}/api/shop/fresh`, { method: "POST", headers: { "content-type": "application/json" },

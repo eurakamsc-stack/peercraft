@@ -1,8 +1,9 @@
 // Visits, listing views and favourites on peer-craft.com, counted by the site as daily totals
 // (web/src/shopstats.js). Only the shop's owner can read them, with the shop's move secret.
+import { SITE as SITE_URL } from "./site";
 import { moveSecret } from "./movekey";
 
-const SITE = "https://peer-craft.com";
+const SITE = SITE_URL;
 export type ShopStats = {
   /** The chosen period and the one before it; days with no visits are left out. */
   days: { day: string; visits: number; views: number }[];

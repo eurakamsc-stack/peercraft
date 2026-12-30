@@ -1,5 +1,6 @@
 // Show buyers prices in their own currency (by country, or their choice in Settings).
 // Only the DISPLAY changes: orders are still paid in the shop's own currency.
+import { SITE as SITE_URL } from "./site";
 import { derived, writable } from "svelte/store";
 
 type Fx = { rates: Record<string, number> | null; cur: string };
@@ -14,7 +15,7 @@ export const autoCur = derived(fxState, s => s.cur);
 let started = false;
 export function loadFx() {
   if (started) return; started = true;
-  fetch("https://peer-craft.com/api/fx", { cache: "no-store" })
+  fetch(SITE_URL + "/api/fx", { cache: "no-store" })
     .then(r => r.json())
     .then(d => { if (d?.rates?.USD) fxState.set({ rates: d.rates, cur: d.cur || "" }); })
     .catch(() => { started = false; });

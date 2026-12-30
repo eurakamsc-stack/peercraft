@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { IS_WEB } from "../lib/webseller";
+  import { SITE as SITE_URL } from "../lib/site";
   // Smaller Shop Manager pages: messages, problem reports, marketing, help.
   import type { Api, Item, Product, Report, Store } from "../lib/api";
   import { b64, isPhysical, item, saleNow, sameHash } from "../lib/api";
@@ -30,7 +32,7 @@
   }
   $effect(() => { page; loaded = false; load(); });
 
-  let shopUrl = $derived.by(() => { const s = store as Item<Store> | null; return s ? `https://peer-craft.com/shop/#/s/${encodeURIComponent(b64(s.hash))}` : ""; });
+  let shopUrl = $derived.by(() => { const s = store as Item<Store> | null; return s ? `${SITE_URL}/shop/#/s/${encodeURIComponent(b64(s.hash))}` : ""; });
   const enc = encodeURIComponent;
   let shares = $derived.by(() => {
     const u = enc(shopUrl), txt = enc(store?.value.tagline || store?.value.name || "");
@@ -79,8 +81,11 @@
   async function loadMember() {
     if (!store) return;
     try {
-      const r = await fetch(`https://peer-craft.com/api/member/${encodeURIComponent(b64(store.hash))}`, { cache: "no-store" });
+      const r = await fetch(`${SITE_URL}/api/member/${encodeURIComponent(b64(store.hash))}`, { cache: "no-store" });
       member = r.ok ? await r.json() : null; memberErr = !r.ok;
+      // Browser shops have their own price ($9.99, not decided yet) and no payment link of their own:
+      // never show the app's $5 links there, so the price shown and the amount charged can't differ.
+      if (IS_WEB && member) member.links = { ...member.links, month: "", year: "" };
     } catch { memberErr = true; }
   }
   $effect(() => { if (page === "marketing" && loaded && store) loadMember(); });
@@ -131,7 +136,7 @@
     {/if}
     {#if !part || part === "showcase"}
     <div class="card vit">
-      <div class="row between"><b>{$t("vitTitle")}</b><a class="link" href="https://peer-craft.com/pricing/" target="_blank" rel="noreferrer">{$t("vitMore")}</a></div>
+      <div class="row between"><b>{$t("vitTitle")}</b><a class="link" href={SITE_URL + "/pricing/"} target="_blank" rel="noreferrer">{$t("vitMore")}</a></div>
       <p class="muted">{$t("vitHelp")}</p>
       {#if memberErr}<p class="muted">{$t("vitOffline")}</p>
       {:else if member}
@@ -186,8 +191,8 @@
   {:else}<div class="empty">{$t("openShopFirst")}</div>{/if}
 {:else}
   <h1>{$t("nHelpCenter")}</h1>
-  <p class="row"><a class="ghost pill" href="https://peer-craft.com/help/" target="_blank" rel="noreferrer">peer-craft.com/help ↗</a><a class="ghost pill" href="https://peer-craft.com/faq/#sellers" target="_blank" rel="noreferrer">{$t("nHandbook")} ↗</a><a class="ghost pill" href="https://peer-craft.com/ideas/?who=seller" target="_blank" rel="noreferrer">{$t("nIdeas")} ↗</a></p>
-  <div class="card"><b>{$t("ctTitle")}</b><p>{$t("ctBody")}</p><p class="row"><a class="pill" href="https://peer-craft.com/contact/?from=app&amp;topic=sell" target="_blank" rel="noreferrer">{$t("fContact")} ↗</a></p></div>
+  <p class="row"><a class="ghost pill" href={SITE_URL + "/help/"} target="_blank" rel="noreferrer">peer-craft.com/help ↗</a><a class="ghost pill" href={SITE_URL + "/faq/#sellers"} target="_blank" rel="noreferrer">{$t("nHandbook")} ↗</a><a class="ghost pill" href={SITE_URL + "/ideas/?who=seller"} target="_blank" rel="noreferrer">{$t("nIdeas")} ↗</a></p>
+  <div class="card"><b>{$t("ctTitle")}</b><p>{$t("ctBody")}</p><p class="row"><a class="pill" href={SITE_URL + "/contact/?from=app&amp;topic=sell"} target="_blank" rel="noreferrer">{$t("fContact")} ↗</a></p></div>
   {#each [1, 2, 3, 4] as n}
     <details class="card"><summary><b>{$t(("hq" + n) as any)}</b></summary><p>{$t(("ha" + n) as any)}</p></details>
   {/each}

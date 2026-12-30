@@ -5,7 +5,8 @@
 // (kind "pay-link"). The buyer finds it on their order page on peer-craft.com.
 // No zome change: the shop keeps IYZI_LINK as its card link (so the card option shows) and says
 // in its `more` text which apps may write payment links ({"card":"iyzico","by":[agent keys]}).
-const SITE = "https://peer-craft.com";
+import { SITE as SITE_URL } from "./site";
+const SITE = SITE_URL;
 
 /** Saved as the shop's card link when it takes cards through iyzico. */
 export const IYZI_LINK = `${SITE}/pay/iyzico/`;

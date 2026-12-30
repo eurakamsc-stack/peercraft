@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { SITE as SITE_URL } from "./lib/site";
   import Promos from "./views/Promos.svelte";
   import Social from "./views/Social.svelte";
   import Visibility from "./views/Visibility.svelte";
@@ -123,7 +124,7 @@
     { v: "reports", k: "reportsNav", d: I.reports, more: true },
     { k: "marketing", d: I.marketing, kids: [{ v: "mk-sales", k: "nSalesDisc" }, { v: "mk-social", k: "nSocial" }, { v: "mk-show", k: "vitTitle" }], more: true },
     { v: "apps", k: "nApps", d: I.apps, more: true },
-    { k: "help", d: I.help, kids: [{ v: "help", k: "nHelpCenter" }, { k: "nHandbook", href: "https://peer-craft.com/faq/#sellers" }, { k: "nSiteFaq", href: "https://peer-craft.com/faq/" }], more: true },
+    { k: "help", d: I.help, kids: [{ v: "help", k: "nHelpCenter" }, { k: "nHandbook", href: SITE_URL + "/faq/#sellers" }, { k: "nSiteFaq", href: SITE_URL + "/faq/" }], more: true },
     { k: "settingsNav", d: I.settings, kids: [{ v: "set-shop", k: "nYourShop" }, { v: "set-info", k: "nInfo" }, { v: "set-options", k: "nOptions" }, { v: "set-shipping", k: "nShipping" }, { v: "set-policies", k: "nPolicies" }, { v: "set-team", k: "nTeam" }] },
   ];
   /** Shops of other people this person helps with get their own line at the top. */

@@ -1,10 +1,11 @@
 // The late-order money-back rule (web/src/late.js): for card orders paid on the shop's own Stripe,
 // not marked as sent 10 days after the ship-by date, the buyer's money goes back by itself.
 // The seller accepts the rule once; the app then keeps the site told of each listing's making time.
+import { SITE as SITE_URL } from "./site";
 import { isPhysical, sameHash, type Api } from "./api";
 import { moveSecret } from "./movekey";
 
-const SITE = "https://peer-craft.com", SENT = "peercraft.lateDays";
+const SITE = SITE_URL, SENT = "peercraft.lateDays";
 const post = (path: string, body: unknown) => fetch(`${SITE}/api/late/${path}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
 
 async function myStore(api: Api) {

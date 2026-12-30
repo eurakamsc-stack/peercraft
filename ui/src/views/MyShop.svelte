@@ -3,6 +3,7 @@
 </script>
 
 <script lang="ts">
+  import { SITE as SITE_URL } from "../lib/site";
   import AttrFields from "./AttrFields.svelte";
   import ChoiceTable from "./ChoiceTable.svelte";
   import { comboKey, emptyChoices, following, howMany, readChoices, type Choices } from "../lib/choices";
@@ -55,7 +56,7 @@
   const partTitle: Record<ShopPart, string> = { all: "editShop", basics: "nYourShop", info: "nInfo", pay: "nPaySettings", sales: "pYourCodes", options: "", policies: "nPolicies" };
 
   let store = $state<Item<Store> | null>(null);
-  let livePrev = $state(false);
+  let livePrev = $state(false), shopPrev = $state(false);
   let shopLook = $state<Look>(emptyLook());
   /** Shop home editor (Info & appearance): which part's drawer is open. */
   let drawer = $state<"" | "banner" | "head" | "announce" | "featured" | "about" | "sections">("");
@@ -591,7 +592,7 @@
     busy = false;
     await load();
   }
-  const webLink = (pr: Item<Product>) => `https://peer-craft.com/shop/#/p/${encodeURIComponent(pr.key)}`;
+  const webLink = (pr: Item<Product>) => `${SITE_URL}/shop/#/p/${encodeURIComponent(pr.key)}`;
   async function setFeatured(on: boolean) {
     msg = ""; busy = true;
     try { for (const pr of products.filter(x => picked.includes(x.key) && !!x.value.featured !== on)) await saveProductValue(pr, { ...pr.value, featured: on }); picked = []; await load(); }
@@ -931,7 +932,7 @@
   <div class="vedit">
     <div class="vhead">
       <h1>{$t("nInfo")}</h1>
-      <a class="ghost" href={"https://peer-craft.com/shop/#/s/" + encodeURIComponent(store.key)} target="_blank" rel="noopener">↗ {$t("viewOnWeb")}</a>
+      <a class="ghost" href={SITE_URL + "/shop/#/s/" + encodeURIComponent(store.key)} target="_blank" rel="noopener">↗ {$t("viewOnWeb")}</a>
     </div>
     <div class="vcolors"><ShopLook bind:look={shopLook} show="color" storeId={store.key} banner={s.banner} logo={s.logo} /></div>
     <ShopLook bind:look={shopLook} show="links" storeId={store.key} />
@@ -1128,7 +1129,7 @@
     {/if}
     <div class="row savebar">
       {#if storeMissing}<span class="small muted miss">{storeMissing}</span>{/if}
-      {#if !store}<label class="small"><input type="checkbox" bind:checked={rulesOk} /> {$t("sfRules")} (<a href="https://peer-craft.com/prohibited/" target="_blank" rel="noopener">{$t("sfRulesLink")}</a>)</label>{/if}
+      {#if !store}<label class="small"><input type="checkbox" bind:checked={rulesOk} /> {$t("sfRules")} (<a href={SITE_URL + "/prohibited/"} target="_blank" rel="noopener">{$t("sfRulesLink")}</a>)</label>{/if}
       <button class="btn" onclick={saveStore} disabled={busy || !storeValid}>{busy ? $t("saving") : store ? $t("save") : $t("create")}</button>
       {#if store && part !== "pay" && part !== "sales"}<button class="ghost" onclick={() => (livePrev = true)}>👁 {$t("lkLive")}</button>{/if}
       {#if okMsg}<span class="okm">✓ {okMsg}</span>{/if}
@@ -1143,9 +1144,11 @@
   <div class="lhead">
     <h1>{$t("listings")}</h1>
     <label class="lsearch"><input type="search" bind:value={q} placeholder={$t("searchListingsPh")} aria-label={$t("searchListings")} /></label>
+    {#if store}<button class="ghost impb" onclick={() => (shopPrev = true)}>👁 {$t("lkLive")}</button>{/if}
     <button class="ghost impb" aria-expanded={showImport} onclick={() => (showImport = !showImport)}>⇪ {$t("importEtsy")}</button>
     <button class="btn" onclick={newListing}>+ {$t("addListing")}</button>
   </div>
+  {#if store && shopPrev}<LivePreview {api} storeId={store.key} onclose={() => (shopPrev = false)} saved />{/if}
   {#if showGaps && store}<Gaps storeId={b64(store.hash)} {products} save={saveProductValue} done={load} close={() => (showGaps = false)} open={editProduct} />
   {:else if textOnly}<div class="dupbar"><span>{fill($t("gpBar"), textOnly)}</span><button class="btn sm" onclick={() => (showGaps = true)}>✨ {$t("gpBtn")}</button></div>{/if}
   {#if showImport}<div class="imptop"><ImportProducts {api} {store} done={load} /></div>{/if}

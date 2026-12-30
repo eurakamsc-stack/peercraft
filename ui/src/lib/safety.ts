@@ -9,9 +9,10 @@
 //    to confirm, because the word list can be wrong (a handmade knife is fine) and the website
 //    then waits for a person anyway.
 // No new network: nothing here changes the hApp (no zome change).
+import { SITE as SITE_URL } from "./site";
 import { wordCheck } from "@guardwords";
 
-const SITE = "https://peer-craft.com";
+const SITE = SITE_URL;
 const KEY = "peercraft.hidden2";
 const EVERY = 30 * 60_000;
 type Hidden = { at: number; items: string[]; shops: string[] };

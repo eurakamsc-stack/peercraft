@@ -1,8 +1,9 @@
 <script lang="ts">
+  import { SITE as SITE_URL } from "../lib/site";
   // Site footer, like Etsy's: a mission line, four link columns, language.
   import { lang, t } from "../lib/i18n";
   let { go }: { go: (v: any) => void } = $props();
-  const site = "https://peer-craft.com";
+  const site = SITE_URL;
   type L = [string, string | (() => void)];
   let cols = $derived<[string, L[]][]>([
     [$t("fShop"), [[$t("discover"), () => go("discover")], [$t("purchases"), () => go("orders")], [$t("messages"), () => go("msgs")], [$t("fWebShop"), `${site}/shop/`]]],

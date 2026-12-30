@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { SITE as SITE_URL } from "../lib/site";
   // Browser version only: Settings > Browser shop. Says where the key is, how to take the shop
   // to the desktop app (backup above + restore in the app = shop move), sign out, close.
   import { lang } from "../lib/i18n";
@@ -44,7 +45,7 @@
   <h3>{tx.moveT}</h3>
   <ol class="small"><li>{tx.m1}</li><li>{tx.m2}</li><li>{tx.m3}</li><li>{tx.m4}</li></ol>
   <div class="row">
-    <a class="btn" href="https://peer-craft.com/download" target="_blank" rel="noopener">{tx.app}</a>
+    <a class="btn" href={SITE_URL + "/download"} target="_blank" rel="noopener">{tx.app}</a>
     <button class="ghost" onclick={signOut}>{tx.out}</button>
   </div>
   <h3>{tx.closeT}</h3>

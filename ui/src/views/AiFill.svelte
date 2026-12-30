@@ -16,6 +16,7 @@
 </script>
 
 <script lang="ts">
+  import { SITE as SITE_URL } from "../lib/site";
   // "Write it for me": the seller may write a sentence about the item, or nothing. peer-craft.com
   // asks Claude (web/src/ai.js) to fill the listing from it and the photos. Only what is still
   // missing is then asked, one short question at a time; shipping comes from the last listing.
@@ -40,7 +41,7 @@
     /** Opens the import of a marketplace's file. */ toImport: () => void;
   } = $props();
 
-  const SITE = "https://peer-craft.com";
+  const SITE = SITE_URL;
   type Q = { k: "price" | "stock" | "custom" | "where" | "ship" | "days" | "ai"; q?: string };
   let step = $state<"closed" | "write" | "ask" | "done">("closed");
   let busy = $state(false), err = $state(""), hint = $state("");

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { SITE as SITE_URL } from "../lib/site";
   // Top of the Shop Manager home: tells the seller a newer PeerCraft is out and how to get it
   // on their computer. Shows nothing when the app is current or the check can't be made.
   import { onMount } from "svelte";
@@ -70,7 +71,7 @@
       </div>
       <div class="acts">
         {#if !open}<button class="btn" onclick={() => (open = true)}>{tx.how}</button>{/if}
-        <a class="btn ghost" href={"https://peer-craft.com/download?os=" + os} target="_blank" rel="noreferrer">{fill(tx.download)}</a>
+        <a class="btn ghost" href={SITE_URL + "/download?os=" + os} target="_blank" rel="noreferrer">{fill(tx.download)}</a>
         {#if !up.big}<button class="link" onclick={later}>{tx.later}</button>{/if}
       </div>
     </div>

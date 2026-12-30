@@ -28,6 +28,14 @@ export const EN9 = {
   dbLate: "late orders: ship them as soon as you can", dbReports: "new problem reports", dbShipToday: "orders to ship today", dbToShip: "orders to ship",
   dbToCheck: "payments to check", dbUnread: "unread messages", dbSoldOut: "listings sold out", dbNoFile: "digital listings without a file",
   dbLow: "listings with 2 or fewer left", dbFind: "things that make your shop harder to find",
+  // side panel of the new-listing questions
+  lkLiveSaved: "This is how buyers see your shop right now.", lkClose: "Close",
+  lwSideH: "Buyers will see", lwSideTitle: "Your item's name", lwSideTip: "Tip",
+  lwTip0: "Pick the closest one. You can change it later, nothing is lost.",
+  lwTip1: "Use daylight and a plain background. The first photo is the one buyers see in search.",
+  lwTip2: "Say what it is, what it is made of and its size, in the words a buyer would search for.",
+  lwTip3: "Look at similar items on the site. Include your time and materials, not only the cost.",
+  lwTip4: "Write as you would talk to a buyer in your shop: who made it, how, and how to care for it.",
 };
 export const TR9: Record<keyof typeof EN9, string> = {
   lwMoreMedia: "Video ekle ya da kapak fotoğrafının nereden kesileceğini seç (isteğe bağlı)", lwMoreOpts: "Daha fazlası: ikinci ya da üçüncü seçenek, her seçeneğe ayrı fiyat ya da stok, her seçeneğe fotoğraf", lwPersH: "Alıcı sana bir şey yazacak mı?", lwPersP: "Mesela kazınacak ya da basılacak bir isim, tarih ya da kısa bir not.", lwPersNo: "Hayır", lwPersYes: "Evet, alıcıya sor", lwMoreShip: "Daha fazla gönderim ayarı: ülkeler, ek ürün ücreti, ülkeye göre fiyat, profil olarak kaydet", lwMoreAbout: "Etiketler ve çeviriler", lwAboutBusy: "Cevaplarından ve fotoğraflarından yazıyorum…", lwAboutAi: "Cevaplarından ve fotoğraflarından yazıldı. İstediğin yeri değiştir.", lwAboutMine: "Cevaplarından yazıldı. İstediğin yeri değiştir.", lwAboutAgain: "Yeniden yaz", lwAboutClear: "Sil, kendim yazacağım", lwNotesH: "Özel notlar ve dükkândaki yeri", lwNotesP: "Bunları sadece sen görürsün: stok kodu, ağırlık, paket ölçüsü, not. Sonra dükkânında nerede duracağı.", lwNeedShipFee: "Kargo ücretini yaz (kargo ücretsizse 0 yaz).", lwStep: "Adım {n} / {m}", lwSgKind: "Tür", lwSgPhotos: "Fotoğraflar", lwSgDetails: "Ürün bilgileri", lwSgPrice: "Fiyat ve kargo", lwSgPriceDig: "Fiyat ve dosya", lwSgAbout: "Açıklama", lwSgReady: "Yayınla", lwFull: "Tam formu göster", lwNext: "İleri", lwSkip: "Geç", lwOptional: "isteğe bağlı", lwOther: "Başka",
@@ -57,4 +65,11 @@ export const TR9: Record<keyof typeof EN9, string> = {
   dbLate: "gecikmiş sipariş: hemen gönder", dbReports: "yeni sorun bildirimi", dbShipToday: "sipariş bugün kargoya verilmeli", dbToShip: "sipariş kargolanacak",
   dbToCheck: "ödeme kontrol bekliyor", dbUnread: "okunmamış mesaj", dbSoldOut: "ürün tükendi", dbNoFile: "dijital üründe dosya yok",
   dbLow: "üründe 2 veya daha az kaldı", dbFind: "şey dükkânının bulunmasını zorlaştırıyor",
+  lkLiveSaved: "Alıcılar dükkânını şu an böyle görüyor.", lkClose: "Kapat",
+  lwSideH: "Alıcılar böyle görecek", lwSideTitle: "Ürününün adı", lwSideTip: "İpucu",
+  lwTip0: "En yakın olanı seç. Sonra değiştirebilirsin, hiçbir şey kaybolmaz.",
+  lwTip1: "Gün ışığında, düz bir arka planda çek. Aramalarda ilk fotoğraf görünür.",
+  lwTip2: "Ne olduğunu, neyden yapıldığını ve boyutunu alıcının arayacağı kelimelerle yaz.",
+  lwTip3: "Sitedeki benzer ürünlere bak. Sadece malzemeyi değil, emeğini de fiyata kat.",
+  lwTip4: "Dükkânında bir alıcıyla konuşur gibi yaz: kim yaptı, nasıl yapıldı, nasıl bakılır.",
 };

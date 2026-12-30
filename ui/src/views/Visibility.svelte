@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { SITE as SITE_URL } from "../lib/site";
   // Search visibility: what may make the shop harder to find, grouped like a checklist:
   // service (shipping on time), listings (photos, tags, text), shop info. All read from the seller's own data.
   import type { Api, Item, Product, Store } from "../lib/api";
@@ -108,9 +109,9 @@
   <section>
     <h3>{$t("vMoreTips")}</h3>
     <div class="tips">
-      <a class="tip" href="https://peer-craft.com/faq/#sellers" target="_blank" rel="noreferrer"><b>{$t("vTip1")}</b><span>{$t("vTip1P")}</span><u>{$t("vGetTips")}</u></a>
-      <a class="tip" href="https://peer-craft.com/help/" target="_blank" rel="noreferrer"><b>{$t("vTip2")}</b><span>{$t("vTip2P")}</span><u>{$t("vGetTips")}</u></a>
-      <a class="tip" href="https://peer-craft.com/faq/#sellers" target="_blank" rel="noreferrer"><b>{$t("vTip3")}</b><span>{$t("vTip3P")}</span><u>{$t("vGetTips")}</u></a>
+      <a class="tip" href={SITE_URL + "/faq/#sellers"} target="_blank" rel="noreferrer"><b>{$t("vTip1")}</b><span>{$t("vTip1P")}</span><u>{$t("vGetTips")}</u></a>
+      <a class="tip" href={SITE_URL + "/help/"} target="_blank" rel="noreferrer"><b>{$t("vTip2")}</b><span>{$t("vTip2P")}</span><u>{$t("vGetTips")}</u></a>
+      <a class="tip" href={SITE_URL + "/faq/#sellers"} target="_blank" rel="noreferrer"><b>{$t("vTip3")}</b><span>{$t("vTip3P")}</span><u>{$t("vGetTips")}</u></a>
     </div>
   </section>
 {/if}
