@@ -44,8 +44,8 @@ test network.
 
 ## One-time setup (owner's accounts)
 
-1. Cloudflare DNS: `test-node` A record to the server's IP (5.222.123.150), **DNS only**.
-   Then set `TEST_NODE_DOMAIN` to `test-node.peer-craft.com` in `web/deploy/server/docker-compose.yml`.
+1. Cloudflare DNS: `test-node` A record to the server's IP (5.222.123.150), **DNS only** (done Dec 30, 2026).
+   `TEST_NODE_DOMAIN` in `web/deploy/server/docker-compose.yml` is `test-node.peer-craft.com`.
 2. Cloudflare Workers & Pages: create a Worker from the GitHub repo, production branch
    `staging`, root `web`, deploy command `npx wrangler deploy --env test`. It makes the
    `peercraft-test` Worker and the custom domain test.peer-craft.com.
