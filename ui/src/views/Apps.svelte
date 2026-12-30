@@ -3,13 +3,14 @@
   import { t } from "../lib/i18n";
   type Target = "set-ai" | "shop" | "import" | "set-options";
   let { go }: { go: (v: Target) => void } = $props();
-  const apps: { icon: string; k: string; p: string; to: Target }[] = [
+  const all: { icon: string; k: string; p: string; to: Target }[] = [
     { icon: "✦", k: "aiTitle", p: "appAiP", to: "set-ai" },
     { icon: "▣", k: "appFill", p: "appFillP", to: "shop" },
     { icon: "⇪", k: "appImport", p: "appImportP", to: "import" },
     { icon: "✉", k: "appMail", p: "appMailP", to: "set-options" },
     { icon: "⛁", k: "appBackup", p: "appBackupP", to: "set-options" },
   ];
+  const apps = all.filter(a => !(import.meta.env.VITE_TARGET === "web" && a.to === "set-ai")); // the AI bridge needs the desktop app
 </script>
 
 <h1>{$t("nApps")}</h1>

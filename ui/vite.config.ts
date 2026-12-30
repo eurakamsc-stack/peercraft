@@ -13,5 +13,5 @@ export default defineConfig({
   resolve: { alias: { "@guardwords": fileURLToPath(new URL("../web/src/guardwords.js", import.meta.url)) } },
   server: { fs: { allow: [".", "../web/src/guardwords.js"] } },
   // The desktop build sets APP_VERSION (see .github/workflows/desktop.yaml).
-  define: { __APP_VERSION__: JSON.stringify(process.env.APP_VERSION ?? "dev") },
+  define: { __APP_VERSION__: JSON.stringify(process.env.APP_VERSION ?? (web ? "web" : "dev")) },
 });
