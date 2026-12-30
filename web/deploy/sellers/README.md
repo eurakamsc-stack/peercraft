@@ -31,3 +31,4 @@ does not start `node-image.yaml`: note it below (or run the workflow by hand) to
 - Dec 30: wider new-listing questions with a "Buyers will see" side panel, "Preview your shop"
   on the dashboard and listings, website links go to the site the panel runs on, browser price
   ($9.99, example) on the web showcase card.
+- Dec 30: the left menu fills the window height again in the browser version (the 88% zoom shrank 100vh).

@@ -100,7 +100,7 @@
 </main>
 
 <style>
-  .wrap { min-height: 100vh; display: grid; place-items: center; padding: 24px; background: var(--side); box-sizing: border-box; }
+  .wrap { min-height: var(--fullh, 100vh); display: grid; place-items: center; padding: 24px; background: var(--side); box-sizing: border-box; }
   .card { position: relative; width: 100%; max-width: 480px; background: var(--bg); border: 1px solid var(--line); border-radius: 20px; padding: 32px; box-sizing: border-box; }
   .brand { font-family: Georgia, serif; font-size: 26px; font-weight: 700; margin-bottom: 18px; }
   .brand span { color: var(--brand); }

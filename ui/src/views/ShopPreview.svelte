@@ -53,7 +53,7 @@
 <style>
   .prev { position: sticky; top: 16px; align-self: start; }
   .lbl { font-weight: 700; margin: 0 0 8px; }
-  .frame { border: 1px solid var(--line); border-radius: 18px; overflow: hidden; padding: 14px; display: grid; gap: 12px; max-height: calc(100vh - 80px); overflow-y: auto; }
+  .frame { border: 1px solid var(--line); border-radius: 18px; overflow: hidden; padding: 14px; display: grid; gap: 12px; max-height: calc(var(--fullh, 100vh) - 80px); overflow-y: auto; }
   .banner { width: 100%; aspect-ratio: 4 / 1; object-fit: cover; border-radius: 12px; display: block; }
   .banner.empty { background: var(--card); display: grid; place-items: center; color: var(--soft); font-size: 13px; }
   .head { display: flex; gap: 12px; align-items: center; }
