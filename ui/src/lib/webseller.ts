@@ -62,14 +62,18 @@ export function webClient(me: Me): AppClient {
       // pages does not ask the shop server for the same things again. Any write, or a signal
       // (new order, message), clears what is kept.
       const body = encode({ fn: req.fn_name, payload: req.payload ?? null });
-      if (!req.fn_name.startsWith("get_")) { kept.clear(); return busy(send(body)); }
+      if (!req.fn_name.startsWith("get_")) {
+        // Forget before and after a change, so no answer read during the change is kept.
+        forget();
+        return busy(send(body)).finally(forget);
+      }
       const key = req.fn_name + ":" + bytesKey(body);
       const k = kept.get(key);
       // Each caller gets its own copy: pages change what they are given.
       if (k && Date.now() - k.at < KEEP_MS) return k.p.then(v => structuredClone(v));
-      const p = busy(send(body));
+      const p = busy(send(body)), g = gen;
       kept.set(key, { at: Date.now(), p });
-      p.catch(() => { if (kept.get(key)?.p === p) kept.delete(key); });
+      p.then(() => { if (g !== gen) kept.delete(key); }, () => { if (kept.get(key)?.p === p) kept.delete(key); });
       return p.then(v => structuredClone(v));
     },
     on(event: string, f: (s: unknown) => void) {
@@ -78,7 +82,7 @@ export function webClient(me: Me): AppClient {
       if (!events) {
         events = new EventSource(`${API}/signals`);
         events.onmessage = m => {
-          kept.clear();
+          forget();
           const bytes = Uint8Array.from(atob(m.data), c => c.charCodeAt(0));
           const sig = decode(bytes);
           for (const g of listeners) g(sig);
@@ -102,6 +106,8 @@ export function webClient(me: Me): AppClient {
 
 const KEEP_MS = 60_000;
 const kept = new Map<string, { at: number; p: Promise<unknown> }>();
+let gen = 0;
+function forget() { gen++; kept.clear(); }
 function bytesKey(b: Uint8Array) { let h = 2166136261, i = 0; for (; i < b.length; i++) h = Math.imul(h ^ b[i], 16777619); return `${b.length}.${h >>> 0}`; }
 
 // A thin bar at the top while the shop server is answering, so a slow page never looks stuck.

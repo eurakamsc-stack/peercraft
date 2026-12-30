@@ -110,6 +110,37 @@ async function followNetwork(id) {
 
 const live = new Map(); // seller id -> { ws, cell, used, listeners:Set }
 const opening = new Map(); // seller id -> Promise of the entry while it connects
+// Reads that answer the same for every seller (the network's public catalogue). One answer is
+// shared by all browser sellers for a short while, and the shop list is kept fresh in the
+// background, so the first open of a page does not wait for the network each time.
+const PUBLIC = new Set(["get_all_stores", "get_all_products", "get_latest_store", "get_latest_product", "get_products_for_store",
+  "get_reviews_for_product", "get_review_reply", "get_media", "get_moderated", "get_carried_reviews", "get_original_product_hash", "get_original_store"]);
+const SHELF_MS = 30_000;
+const shelf = new Map();
+// Any change by any seller forgets everything, before and after it, so no answer read while
+// the change was being made is kept.
+let gen = 0;
+function forget() { gen++; shelf.clear(); }
+const keyOf = (fn, payload) => fn + ":" + Buffer.from(encode(payload ?? null)).toString("base64");
+async function shared(fn, payload, call) {
+  const key = keyOf(fn, payload);
+  const k = shelf.get(key);
+  if (k && Date.now() - k.at < SHELF_MS) return k.p;
+  const p = call(), g = gen;
+  shelf.set(key, { at: Date.now(), p });
+  p.then(() => { if (g !== gen && shelf.get(key)?.p === p) shelf.delete(key); }, () => { if (shelf.get(key)?.p === p) shelf.delete(key); });
+  return p;
+}
+setInterval(() => {
+  // Keep the shop and listing lists warm while anyone is signed in.
+  const l = [...live.values()].sort((a, b) => b.used - a.used)[0];
+  if (!l || Date.now() - l.used > 15 * 60_000) return;
+  for (const fn of ["get_all_stores", "get_all_products"]) {
+    const g = gen, p = l.ws.callZome({ cell_id: l.cell, zome_name: ZOME, fn_name: fn, payload: null }, 60_000);
+    p.then(() => { if (g === gen) shelf.set(keyOf(fn, null), { at: Date.now(), p }); }, () => {});
+  }
+}, 20_000).unref();
+
 async function sellerApp(id) {
   const s = db.sellers[id];
   if (!s) throw new Error("no such seller");
@@ -243,14 +274,19 @@ const api = {
     if (limited("zome:" + s.id, 1200, 60_000)) return send(res, 429, { error: "wait" });
     const { fn, payload } = decode(await readBody(req, 12 * 1024 * 1024));
     if (typeof fn !== "string" || !/^[a-z0-9_]{1,64}$/.test(fn) || DENY.has(fn)) return send(res, 400, { error: "fn" });
-    const run = async () => { const l = await sellerApp(s.id); return l.ws.callZome({ cell_id: l.cell, zome_name: ZOME, fn_name: fn, payload: payload ?? null }, 60_000); };
-    try {
-      let out;
-      try { out = await run(); }
+    const call = async () => {
+      const run = async () => { const l = await sellerApp(s.id); return l.ws.callZome({ cell_id: l.cell, zome_name: ZOME, fn_name: fn, payload: payload ?? null }, 60_000); };
+      try { return await run(); }
       catch (e) {
         if (!/closed|WebsocketClosed|socket/i.test(String(e?.message ?? e))) throw e;
-        live.delete(s.id); out = await run();
+        live.delete(s.id); return run();
       }
+    };
+    try {
+      let out;
+      if (PUBLIC.has(fn)) out = await shared(fn, payload, call);
+      else if (!fn.startsWith("get_")) { forget(); try { out = await call(); } finally { forget(); } }
+      else out = await call();
       send(res, 200, encode({ ok: out }));
     } catch (e) {
       send(res, 200, encode({ err: String(e?.message ?? e).slice(0, 2000) }));
