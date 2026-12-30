@@ -124,6 +124,8 @@ agents). Run with `cargo test` after `npm run build:happ`.
 |---|---|
 | `web/src/worker.js` | Cloudflare Worker entry: routes every `/api/*` path to the files below, forwards `/gw/*` to the node |
 | `web/src/testsite.js` | Test site only (`TEST_SITE` "1", wrangler env `test`): noindex, TEST bar, `/sell/*` to the test node |
+| `web/deploy/sellers/` | Test node only (`SELLER_HOST=1`): sellers run their shop from the browser at `/sell/`; own conductors ("rooms", ≤40 sellers each), e-mail code sign-in |
+| `ui/src/lib/webseller.ts`, `views/SellSignIn.svelte`, `views/BrowserShop.svelte` | Browser build of the app (`VITE_TARGET=web`): calls go to the seller service instead of a local conductor |
 | `web/public/shop/index.html` | The browser shop: catalogue, basket, checkout, order page |
 | `web/public/shop/price.js` | Price sums shared with the app |
 | `web/src/stripeconnect.js` | Card checkout on the shop's own Stripe account (money goes straight to the shop) |

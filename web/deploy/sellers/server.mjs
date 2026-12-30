@@ -1,0 +1,336 @@
+// PeerCraft "shop in the browser" (seller-host).
+//
+// A seller who doesn't want to install the desktop app signs in on the website with an e-mail
+// code. This service then runs that seller's own Holochain agent on the node's conductor: one
+// installed app (same peercraft.happ, same network) and one agent key per seller. The browser
+// sends the seller's zome calls here; they are made as that seller's agent. The shop is a normal
+// PeerCraft shop on the Holochain network, side by side with the desktop shops.
+//
+// The agent key stays in the node's keystore (that is the difference from the desktop app, and the
+// sign-up page says so). A seller can take the shop home at any time: full backup in the browser,
+// restore in the desktop app, then the usual shop move (ui/src/lib/movekey.ts) and "close this
+// browser shop" here, which removes the agent's app from the node.
+//
+//   POST /sell/api/code    {email}                  e-mail a 6-digit sign-in code
+//   POST /sell/api/login   {email, code, agree?}    session cookie; first time: makes the agent
+//   POST /sell/api/logout
+//   GET  /sell/api/me                               {email, agent, created}
+//   POST /sell/api/zome    msgpack {fn, payload}    msgpack result (the app's own zome calls)
+//   GET  /sell/api/signals                          server-sent events (base64 msgpack signals)
+//   GET  /sell/api/kv  PUT /sell/api/kv {k: v|null} the app's own settings ("peercraft.*" keys)
+//   POST /sell/api/close   {confirm: "CLOSE"}       remove this browser shop's agent from the node
+//   GET  /sell/api/health                           counts only
+//   GET  /sell/*                                    the seller app (ui/ built for the web)
+import http from "node:http";
+import crypto from "node:crypto";
+import fs from "node:fs";
+import path from "node:path";
+import { AppWebsocket, encodeHashToBase64, decodeHashFromBase64 } from "@holochain/client";
+import { Room, ROOM_SIZE, ORIGIN_TAG } from "./rooms.mjs";
+import { encode, decode } from "@msgpack/msgpack";
+
+const env = process.env;
+const PORT = Number(env.SELLER_PORT || 8095);
+const HAPP_PATH = env.HAPP_PATH || "/happ/peercraft.happ";
+const NETWORK_SEED = env.NETWORK_SEED || "";
+const DATA = env.SELLER_DATA || "/data/sellers";
+const UI_DIR = env.SELLER_UI || path.join(path.dirname(new URL(import.meta.url).pathname), "ui");
+const SHOW_CODE = env.SELLER_SHOW_CODE === "1"; // test site only: the code is shown on screen
+const MAX_SELLERS = Number(env.SELLER_MAX || 50);
+const INSECURE = env.SELLER_INSECURE === "1"; // local tests over http
+const ORIGINS = (env.SELLER_ORIGINS || "").split(",").map(s => s.trim()).filter(Boolean);
+const MAIL_URL = env.SELLER_MAIL_URL || ""; // POST {to, code, lang} with Bearer SELLER_MAIL_KEY
+const MAIL_KEY = env.SELLER_MAIL_KEY || "";
+const IDLE_MS = 15 * 60_000;
+const SESSION_DAYS = 30;
+const ROLE = "marketplace", ZOME = "marketplace";
+// Functions only the website's node may use, or that make no sense for a seller's own agent.
+const DENY = new Set(["hide_store", "unhide_store", "web_moderate", "init", "post_commit", "recv_remote_signal"]);
+
+const log = (...a) => console.log("[sellers]", ...a);
+fs.mkdirSync(path.join(DATA, "kv"), { recursive: true });
+
+// ---------- small files ----------
+function readJson(f, dflt) { try { return JSON.parse(fs.readFileSync(f, "utf8")); } catch { return dflt; } }
+function writeJson(f, v) { const t = f + ".tmp"; fs.writeFileSync(t, JSON.stringify(v), { mode: 0o600 }); fs.renameSync(t, f); }
+const SELLERS_F = path.join(DATA, "sellers.json"), SESSIONS_F = path.join(DATA, "sessions.json");
+const db = readJson(SELLERS_F, { sellers: {}, byEmail: {} });
+const sessions = readJson(SESSIONS_F, {});
+const saveDb = () => writeJson(SELLERS_F, db);
+let sessTimer; const saveSessions = () => { clearTimeout(sessTimer); sessTimer = setTimeout(() => writeJson(SESSIONS_F, sessions), 500); };
+const sha = s => crypto.createHash("sha256").update(s).digest("hex");
+
+// ---------- Holochain ----------
+const rooms = [];
+function room(n) {
+  if (!rooms[n]) {
+    const r = (rooms[n] = new Room(n, DATA));
+    r.onReset = () => {
+      for (const [id, l] of live) if (db.sellers[id]?.room === n) live.delete(id);
+      setTimeout(() => r.start().catch(e => log(`room ${n} restart failed`, e?.message)), 2000);
+    };
+  }
+  return rooms[n];
+}
+/** The room for a new seller: the first one with space left, or a new one. */
+function freeRoom() {
+  const count = {};
+  for (const s of Object.values(db.sellers)) count[s.room] = (count[s.room] || 0) + 1;
+  for (let n = 0; ; n++) if ((count[n] || 0) < ROOM_SIZE) return n;
+}
+
+/** Makes a new seller's own agent and installs PeerCraft for it (same hApp, same network). */
+async function createAgent(id) {
+  const n = freeRoom(), r = room(n);
+  const agent = await r.call(a => a.generateAgentPubKey());
+  const app = `seller-${id}`;
+  await r.call(a => a.installApp({ source: { type: "path", value: HAPP_PATH }, agent_key: agent, installed_app_id: app,
+    ...(NETWORK_SEED ? { network_seed: NETWORK_SEED } : {}) }));
+  await r.call(a => a.enableApp({ installed_app_id: app }));
+  return { app, room: n, agent: encodeHashToBase64(agent), seed: NETWORK_SEED };
+}
+
+/** The test network starts over when its seed changes (a new staging release). The seller keeps
+ *  the same key and account, and gets PeerCraft installed again on the new network. */
+async function followNetwork(id) {
+  const s = db.sellers[id];
+  if (!NETWORK_SEED || (s.seed ?? NETWORK_SEED) === NETWORK_SEED) { if (!s.seed) { s.seed = NETWORK_SEED; saveDb(); } return; }
+  const r = room(s.room), agent = decodeHashFromBase64(s.agent);
+  const app = `seller-${id}-${crypto.randomBytes(3).toString("hex")}`;
+  await r.call(a => a.uninstallApp({ installed_app_id: s.app })).catch(() => {});
+  await r.call(a => a.installApp({ source: { type: "path", value: HAPP_PATH }, agent_key: agent, installed_app_id: app, network_seed: NETWORK_SEED }));
+  await r.call(a => a.enableApp({ installed_app_id: app }));
+  Object.assign(s, { app, seed: NETWORK_SEED }); saveDb();
+  log("seller moved to the new test network", id);
+}
+
+const live = new Map(); // seller id -> { ws, cell, used, listeners:Set }
+const opening = new Map(); // seller id -> Promise of the entry while it connects
+async function sellerApp(id) {
+  const s = db.sellers[id];
+  if (!s) throw new Error("no such seller");
+  const l = live.get(id);
+  if (l) { l.used = Date.now(); return l; }
+  if (opening.has(id)) return opening.get(id);
+  const p = (async () => {
+    const r = room(s.room);
+    await followNetwork(id);
+    const port = await r.appInterface();
+    const { token } = await r.call(a => a.issueAppAuthenticationToken({ installed_app_id: s.app, single_use: true, expiry_seconds: 30 }));
+    const ws = await AppWebsocket.connect({ url: new URL(`ws://127.0.0.1:${port}`), token, wsClientOptions: { origin: ORIGIN_TAG } });
+    const info = await ws.appInfo();
+    const cell = info.cell_info[ROLE].find(c => c.type === "provisioned").value.cell_id;
+    await r.call(a => a.authorizeSigningCredentials(cell));
+    const entry = { ws, cell, used: Date.now(), listeners: new Set() };
+    ws.on("signal", sig => { for (const f of entry.listeners) f(sig); });
+    ws.client.socket.addEventListener?.("close", () => { if (live.get(id) === entry) live.delete(id); });
+    live.set(id, entry);
+    return entry;
+  })().finally(() => opening.delete(id));
+  opening.set(id, p);
+  return p;
+}
+
+setInterval(() => {
+  const now = Date.now();
+  for (const [id, l] of live) if (now - l.used > IDLE_MS && l.listeners.size === 0) {
+    live.delete(id); l.ws.client.close?.().catch?.(() => {});
+  }
+  for (const [k, s] of Object.entries(sessions)) if (s.exp < now) { delete sessions[k]; saveSessions(); }
+}, 60_000).unref();
+
+// ---------- sign-in ----------
+const codes = new Map(); // email -> {hash, exp, tries}
+const hits = new Map();  // key -> [times]
+function limited(key, max, perMs) {
+  const now = Date.now(), list = (hits.get(key) || []).filter(t => now - t < perMs);
+  list.push(now); hits.set(key, list);
+  return list.length > max;
+}
+const cleanEmail = e => String(e || "").trim().toLowerCase();
+const okEmail = e => e.length <= 200 && /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(e);
+
+async function sendCode(email, code, lang) {
+  if (!MAIL_URL) return false;
+  const r = await fetch(MAIL_URL, { method: "POST", headers: { "content-type": "application/json", authorization: `Bearer ${MAIL_KEY}` },
+    body: JSON.stringify({ to: email, code, lang }) });
+  return r.ok;
+}
+
+function sessionOf(req) {
+  const m = /(?:^|;\s*)pcs=([A-Za-z0-9_-]{20,})/.exec(req.headers.cookie || "");
+  if (!m) return null;
+  const s = sessions[sha(m[1])];
+  if (!s || s.exp < Date.now() || !db.sellers[s.id]) return null;
+  return s;
+}
+function cookie(token, maxAge) {
+  return `pcs=${token}; Path=/sell; HttpOnly; SameSite=Lax; Max-Age=${maxAge}${INSECURE ? "" : "; Secure"}`;
+}
+
+// ---------- http ----------
+function send(res, status, body, headers = {}) {
+  const isBin = body instanceof Uint8Array;
+  const data = isBin ? body : typeof body === "string" ? body : JSON.stringify(body);
+  res.writeHead(status, { "cache-control": "no-store", "x-content-type-options": "nosniff",
+    "content-type": isBin ? "application/msgpack" : typeof body === "string" ? "text/plain; charset=utf-8" : "application/json", ...headers });
+  res.end(data);
+}
+function readBody(req, max) {
+  return new Promise((ok, bad) => {
+    const parts = []; let n = 0;
+    req.on("data", c => { n += c.length; if (n > max) { bad(new Error("too large")); req.destroy(); } else parts.push(c); });
+    req.on("end", () => ok(Buffer.concat(parts))); req.on("error", bad);
+  });
+}
+const ip = req => String(req.headers["cf-connecting-ip"] || req.headers["x-forwarded-for"] || req.socket.remoteAddress || "").split(",")[0].trim();
+function sameOrigin(req) {
+  const o = req.headers.origin;
+  if (!o) return false;
+  if (ORIGINS.includes(o)) return true;
+  try { return new URL(o).host === req.headers.host; } catch { return false; }
+}
+
+const api = {
+  async "POST code"(req, res) {
+    const { email: raw, lang } = JSON.parse(await readBody(req, 2000));
+    const email = cleanEmail(raw);
+    if (!okEmail(email)) return send(res, 400, { error: "email" });
+    if (limited("ip:" + ip(req), Number(env.SELLER_CODES_PER_IP || 10), 3600_000) || limited("mail:" + email, 5, 3600_000)) return send(res, 429, { error: "wait" });
+    if (!db.byEmail[email] && Object.keys(db.sellers).length >= MAX_SELLERS) return send(res, 503, { error: "full" });
+    const code = String(crypto.randomInt(0, 1_000_000)).padStart(6, "0");
+    codes.set(email, { hash: sha(email + ":" + code), exp: Date.now() + 10 * 60_000, tries: 0 });
+    const mailed = !SHOW_CODE && (await sendCode(email, code, String(lang || "en").slice(0, 5)).catch(() => false));
+    if (!SHOW_CODE && !mailed) return send(res, 502, { error: "mail" });
+    send(res, 200, { ok: true, exists: !!db.byEmail[email], ...(SHOW_CODE ? { code } : {}) });
+  },
+  async "POST login"(req, res) {
+    const { email: raw, code, agree } = JSON.parse(await readBody(req, 2000));
+    const email = cleanEmail(raw), c = codes.get(email);
+    if (limited("login:" + ip(req), Number(env.SELLER_CODES_PER_IP || 10) * 3, 3600_000)) return send(res, 429, { error: "wait" });
+    if (!c || c.exp < Date.now() || ++c.tries > 5) { codes.delete(email); return send(res, 400, { error: "code" }); }
+    if (sha(email + ":" + String(code || "").trim()) !== c.hash) return send(res, 400, { error: "code" });
+    let id = db.byEmail[email];
+    if (!id) {
+      if (agree !== true) return send(res, 400, { error: "agree" });
+      if (Object.keys(db.sellers).length >= MAX_SELLERS) return send(res, 503, { error: "full" });
+      id = crypto.randomBytes(9).toString("base64url");
+      const made = await createAgent(id);
+      db.sellers[id] = { email, ...made, created: Date.now(), agreed: Date.now() };
+      db.byEmail[email] = id; saveDb();
+      log("new browser seller", id);
+    }
+    codes.delete(email);
+    const token = crypto.randomBytes(32).toString("base64url");
+    sessions[sha(token)] = { id, exp: Date.now() + SESSION_DAYS * 86400_000 }; saveSessions();
+    sellerApp(id).catch(e => log("warm-up failed", id, e?.message));
+    send(res, 200, { ok: true }, { "set-cookie": cookie(token, SESSION_DAYS * 86400) });
+  },
+  async "POST logout"(req, res) {
+    const m = /(?:^|;\s*)pcs=([A-Za-z0-9_-]{20,})/.exec(req.headers.cookie || "");
+    if (m) { delete sessions[sha(m[1])]; saveSessions(); }
+    send(res, 200, { ok: true }, { "set-cookie": cookie("x".repeat(20), 0) });
+  },
+  async "GET me"(req, res, s) {
+    const d = db.sellers[s.id];
+    send(res, 200, { email: d.email, agent: d.agent, created: d.created });
+  },
+  async "POST zome"(req, res, s) {
+    if (limited("zome:" + s.id, 1200, 60_000)) return send(res, 429, { error: "wait" });
+    const { fn, payload } = decode(await readBody(req, 12 * 1024 * 1024));
+    if (typeof fn !== "string" || !/^[a-z0-9_]{1,64}$/.test(fn) || DENY.has(fn)) return send(res, 400, { error: "fn" });
+    const run = async () => { const l = await sellerApp(s.id); return l.ws.callZome({ cell_id: l.cell, zome_name: ZOME, fn_name: fn, payload: payload ?? null }, 60_000); };
+    try {
+      let out;
+      try { out = await run(); }
+      catch (e) {
+        if (!/closed|WebsocketClosed|socket/i.test(String(e?.message ?? e))) throw e;
+        live.delete(s.id); out = await run();
+      }
+      send(res, 200, encode({ ok: out }));
+    } catch (e) {
+      send(res, 200, encode({ err: String(e?.message ?? e).slice(0, 2000) }));
+    }
+  },
+  async "GET signals"(req, res, s) {
+    res.writeHead(200, { "content-type": "text/event-stream", "cache-control": "no-store", connection: "keep-alive", "x-accel-buffering": "no" });
+    res.write(": hi\n\n");
+    const l = await sellerApp(s.id);
+    const f = sig => { try { res.write(`data: ${Buffer.from(encode(sig)).toString("base64")}\n\n`); } catch {} };
+    l.listeners.add(f);
+    const ping = setInterval(() => res.write(": ping\n\n"), 25_000);
+    req.on("close", () => { clearInterval(ping); l.listeners.delete(f); l.used = Date.now(); });
+  },
+  async "GET kv"(req, res, s) { send(res, 200, readJson(path.join(DATA, "kv", s.id + ".json"), {})); },
+  async "PUT kv"(req, res, s) {
+    const f = path.join(DATA, "kv", s.id + ".json");
+    const kv = readJson(f, {}), change = JSON.parse(await readBody(req, 4 * 1024 * 1024));
+    for (const [k, v] of Object.entries(change)) {
+      if (!k.startsWith("peercraft") || k.length > 120) continue;
+      if (v === null) delete kv[k]; else if (typeof v === "string") kv[k] = v;
+    }
+    const size = JSON.stringify(kv).length;
+    if (size > 8 * 1024 * 1024) return send(res, 413, { error: "full" });
+    writeJson(f, kv); send(res, 200, { ok: true, size });
+  },
+  async "POST close"(req, res, s) {
+    const { confirm } = JSON.parse(await readBody(req, 500));
+    if (confirm !== "CLOSE") return send(res, 400, { error: "confirm" });
+    const d = db.sellers[s.id];
+    live.get(s.id)?.ws?.client?.close?.().catch?.(() => {}); live.delete(s.id);
+    await room(d.room).call(a => a.uninstallApp({ installed_app_id: d.app, force: true })).catch(e => log("uninstall", e?.message));
+    delete db.byEmail[d.email]; delete db.sellers[s.id]; saveDb();
+    fs.rmSync(path.join(DATA, "kv", s.id + ".json"), { force: true });
+    for (const [k, x] of Object.entries(sessions)) if (x.id === s.id) delete sessions[k];
+    saveSessions();
+    log("browser shop closed", s.id);
+    send(res, 200, { ok: true }, { "set-cookie": cookie("x".repeat(20), 0) });
+  },
+  async "GET health"(req, res) {
+    send(res, 200, { sellers: Object.keys(db.sellers).length, max: MAX_SELLERS, rooms: rooms.filter(Boolean).length, active: live.size });
+  },
+};
+const OPEN = new Set(["POST code", "POST login", "POST logout", "GET health"]);
+
+// ---------- static seller app ----------
+const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml",
+  ".png": "image/png", ".jpg": "image/jpeg", ".webp": "image/webp", ".json": "application/json", ".woff2": "font/woff2", ".ico": "image/x-icon" };
+function serveStatic(req, res, rel) {
+  let f = path.normalize(path.join(UI_DIR, rel));
+  if (!f.startsWith(UI_DIR)) return send(res, 404, "not found");
+  if (!fs.existsSync(f) || fs.statSync(f).isDirectory()) f = path.join(UI_DIR, "index.html");
+  if (!fs.existsSync(f)) return send(res, 404, "not built");
+  const isIndex = f.endsWith("index.html");
+  res.writeHead(200, { "content-type": TYPES[path.extname(f)] || "application/octet-stream",
+    "cache-control": isIndex ? "no-cache" : "public, max-age=31536000, immutable", "x-content-type-options": "nosniff",
+    "referrer-policy": "same-origin", "x-frame-options": "DENY" });
+  fs.createReadStream(f).pipe(res);
+}
+
+http.createServer(async (req, res) => {
+  const url = new URL(req.url, "http://x");
+  try {
+    if (url.pathname.startsWith("/sell/api/")) {
+      const key = `${req.method} ${url.pathname.slice(10)}`;
+      const h = api[key];
+      if (!h) return send(res, 404, { error: "not found" });
+      if (req.method !== "GET" && !sameOrigin(req)) return send(res, 403, { error: "origin" });
+      if (OPEN.has(key)) return await h(req, res);
+      const s = sessionOf(req);
+      if (!s) return send(res, 401, { error: "signin" });
+      return await h(req, res, s);
+    }
+    if (url.pathname === "/sell") { res.writeHead(301, { location: "/sell/" }); return res.end(); }
+    if (url.pathname.startsWith("/sell/") && req.method === "GET") return serveStatic(req, res, url.pathname.slice(6));
+    send(res, 404, "not found");
+  } catch (e) {
+    log("error", req.method, url.pathname, e?.message);
+    if (!res.headersSent) send(res, 500, { error: "server" });
+  }
+}).listen(PORT, () => log(`listening on ${PORT}, ${Object.keys(db.sellers).length} browser sellers`));
+
+// Every room with sellers runs all the time, so their shops stay online like the website node.
+for (const n of new Set(Object.values(db.sellers).map(s => s.room))) room(n).start().catch(e => log(`room ${n} failed to start`, e?.message));
+const stopAll = () => { for (const r of rooms) r?.stop(); process.exit(0); };
+process.on("SIGTERM", stopAll); process.on("SIGINT", stopAll);
+

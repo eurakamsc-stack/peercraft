@@ -9,6 +9,8 @@
   import StoreExtras from "./StoreExtras.svelte";
   import OrderMail from "./OrderMail.svelte";
   import CloseShop from "./CloseShop.svelte";
+  import BrowserShop from "./BrowserShop.svelte";
+  import { IS_WEB } from "../lib/webseller";
   import type { Api } from "../lib/api";
   import { theme, type Theme } from "../lib/theme";
   import { curPref, autoCur, CURRENCIES } from "../lib/fx";
@@ -54,7 +56,8 @@
 {#if api}<OrderMail {api} />{/if}
 {#if api && part === "all"}<Backup {api} />{/if}
 {#if api && part === "all"}<CloseShop {api} />{/if}
-<LocalNetwork />
+{#if part === "all" && IS_WEB}<BrowserShop />{/if}
+{#if !IS_WEB}<LocalNetwork />{/if}
 {/if}
 {#if has("ai")}<AiAssistants />{/if}
 {#if has("options")}

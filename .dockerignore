@@ -1,7 +1,9 @@
 target
 node_modules
 **/node_modules
-ui
+ui/dist
+ui/dist-web
+web/deploy/sellers/ui
 web/public
 *.happ
 *.webhapp

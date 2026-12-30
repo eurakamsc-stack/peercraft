@@ -1,0 +1,26 @@
+# Browser sellers (test node only)
+
+Sellers who do not want to install the app can run their shop from the browser at
+`/sell/`. Each browser seller still has their own Holochain agent on the same PeerCraft
+network; this service keeps that agent for them and forwards the app's calls to it.
+The seller can move their shop to the desktop app at any time (backup + restore, which moves
+the shop; see `ui/src/views/Backup.svelte`) and then close the browser shop.
+
+* `server.mjs`: HTTP on `SELLER_PORT` (8095): e-mail code sign-in, `/sell/api/*`, and the
+  browser build of the app (`ui/`, built with `VITE_TARGET=web`).
+* `rooms.mjs`: the service runs its own Holochain conductors ("rooms"), at most 40 sellers
+  each, and never adds sellers to the node's own conductor.
+* `start.sh`: started by `entrypoint.sh` when `SELLER_HOST=1` (test node, `docs/STAGING.md`).
+* `test.mjs`: `node test.mjs [sellers]` against a running service.
+
+Settings (environment): `HAPP_PATH`, `NETWORK_SEED`, `BOOTSTRAP_URL`, `RELAY_URL`,
+`CONDUCTOR_PASSPHRASE`, `HOLOCHAIN_BIN`, `SELLER_DATA` (/data/sellers), `SELLER_MAX`,
+`SELLER_ROOM_SIZE`, `SELLER_SHOW_CODE=1` (test: the sign-in code is shown on screen instead
+of e-mailed), `SELLER_MAIL_URL` / `SELLER_MAIL_KEY` (code e-mails), `SELLER_ORIGINS`.
+
+Not for real sellers yet: that needs the owner's approval, updated terms and privacy text,
+and real code e-mails.
+
+Local run: build the UI (`cd ui && VITE_TARGET=web npx vite build`), link `ui/dist-web` here
+as `ui`, start a local bootstrap server, then
+`HOLOCHAIN_BIN=… BOOTSTRAP_URL=http://127.0.0.1:<port> SELLER_INSECURE=1 SELLER_SHOW_CODE=1 SELLER_DATA=/tmp/sellers HAPP_PATH=… NETWORK_SEED=local node server.mjs`.
