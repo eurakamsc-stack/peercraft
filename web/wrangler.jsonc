@@ -32,7 +32,7 @@
     // GUARD_AI "1" also lets Cloudflare Workers AI look at photos and text (costs Neurons).
     "GUARD_MODE": "1",
     "GUARD_AI": "1",
-    "GUARD_AI_PER_RUN": "8",
+    "GUARD_AI_PER_RUN": "20",
     // Marketing Automation (src/leads.js): Threads app id of the Meta app "PeerCraft" (public).
     // Its secret THREADS_APP_SECRET is set in the Cloudflare dashboard.
     "THREADS_APP_ID": "1337071618584877"
