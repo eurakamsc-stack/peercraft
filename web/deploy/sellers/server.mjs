@@ -179,9 +179,48 @@ async function light(payload, rec) {
     const t = await thumb(src, px);
     return `data:image/${t.type};pc=${id}.${i};base64,${t.out}`;
   };
-  const lightP = { ...p, cover_image: await mark(p.cover_image, 0, 480),
+  const lightP = { ...p, cover_image: await mark(p.cover_image, 0, 360),
     images: await Promise.all((p.images ?? []).map((x, i) => mark(x, i + 1, 160))) };
   return { ...rec, entry: { ...rec.entry, Present: { ...rec.entry.Present, entry: encode(lightP) } } };
+}
+
+// Light listings are kept for an hour (refreshed in the background after 2 minutes), so opening
+// Listings again, or after the dashboard, does not wait for the network. A change to a listing
+// made here drops it at once. One read of a whole list ("..._products_light") saves a request
+// per listing, and reading a shop's list starts reading its listings in the background.
+const LIGHTS = "get_latest_products_light";
+const LIGHT_FRESH = 120_000, LIGHT_KEEP = 3_600_000;
+const lightShelf = new Map(), lightGen = new Map();
+let lightBusy = 0; const lightWait = [];
+async function slot(f) {
+  while (lightBusy >= 6) await new Promise(r => lightWait.push(r));
+  lightBusy++;
+  try { return await f(); } finally { lightBusy--; lightWait.shift()?.(); }
+}
+function fetchLight(h, k, read) {
+  const g = lightGen.get(k) ?? 0, had = lightShelf.get(k);
+  const p = slot(() => read(h)).then(rec => light(h, rec));
+  const ent = { at: Date.now(), p };
+  if (!had) lightShelf.set(k, ent);
+  p.then(() => {
+    if ((lightGen.get(k) ?? 0) !== g) { if (lightShelf.get(k) === ent) lightShelf.delete(k); return; }
+    lightShelf.set(k, ent);
+    if (lightShelf.size > 3000) lightShelf.delete(lightShelf.keys().next().value);
+  }, () => { if (lightShelf.get(k) === ent) lightShelf.delete(k); if (had) had.again = false; });
+  return p;
+}
+function lightOne(h, read) {
+  if (!(h instanceof Uint8Array)) return Promise.resolve(null);
+  const k = encodeHashToBase64(h), e = lightShelf.get(k), age = e ? Date.now() - e.at : Infinity;
+  if (age < LIGHT_KEEP) {
+    if (age > LIGHT_FRESH && !e.again) { e.again = true; fetchLight(h, k, read).catch(() => {}); }
+    return e.p;
+  }
+  return fetchLight(h, k, read);
+}
+function dropLight(x, depth = 0) {
+  if (x instanceof Uint8Array) { if (x.length === 39) { const k = encodeHashToBase64(x); lightGen.set(k, (lightGen.get(k) ?? 0) + 1); lightShelf.delete(k); } return; }
+  if (depth < 3 && x && typeof x === "object") for (const v of Object.values(x)) dropLight(v, depth + 1);
 }
 
 async function sellerApp(id) {
@@ -317,8 +356,8 @@ const api = {
     if (limited("zome:" + s.id, 1200, 60_000)) return send(res, 429, { error: "wait" });
     const { fn, payload } = decode(await readBody(req, 12 * 1024 * 1024));
     if (typeof fn !== "string" || !/^[a-z0-9_]{1,64}$/.test(fn) || DENY.has(fn)) return send(res, 400, { error: "fn" });
-    const call = async (name = fn) => {
-      const run = async () => { const l = await sellerApp(s.id); return l.ws.callZome({ cell_id: l.cell, zome_name: ZOME, fn_name: name, payload: payload ?? null }, 60_000); };
+    const call = async (name = fn, pl = payload) => {
+      const run = async () => { const l = await sellerApp(s.id); return l.ws.callZome({ cell_id: l.cell, zome_name: ZOME, fn_name: name, payload: pl ?? null }, 60_000); };
       try { return await run(); }
       catch (e) {
         if (!/closed|WebsocketClosed|socket/i.test(String(e?.message ?? e))) throw e;
@@ -327,9 +366,15 @@ const api = {
     };
     try {
       let out;
-      if (fn === LIGHT) out = await light(payload, await shared("get_latest_product", payload, () => call("get_latest_product")));
-      else if (PUBLIC.has(fn)) out = await shared(fn, payload, call);
-      else if (!fn.startsWith("get_")) { forget(); try { out = await call(); } finally { forget(); } }
+      const read = h => shared("get_latest_product", h, () => call("get_latest_product", h));
+      if (fn === LIGHT) out = await lightOne(payload, read);
+      else if (fn === LIGHTS) {
+        if (!Array.isArray(payload) || payload.length > 100) return send(res, 400, { error: "list" });
+        out = await Promise.all(payload.map(h => lightOne(h, read).catch(() => null)));
+      } else if (PUBLIC.has(fn)) {
+        out = await shared(fn, payload, call);
+        if (fn === "get_products_for_store" && Array.isArray(out)) for (const l of out) lightOne(l?.target, read).catch(() => {});
+      } else if (!fn.startsWith("get_")) { forget(); dropLight(payload); try { out = await call(); } finally { forget(); dropLight(payload); } }
       else out = await call();
       send(res, 200, encode({ ok: out }));
     } catch (e) {
