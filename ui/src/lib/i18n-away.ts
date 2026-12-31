@@ -19,3 +19,18 @@ export const TR8: Record<keyof typeof EN8, string> = {
   csClose: "Dükkânımı kapat", csSure: "Dükkânın şimdi kapansın mı? Siteden ve diğer insanların uygulamalarından kaybolur. Buradan yeniden açabilirsin.",
   csYes: "Evet, kapat", csReopen: "Dükkânımı yeniden aç", csFail: "Site cevap vermedi. İnternetini kontrol edip yeniden dene.",
 };
+
+// French (written for both Québec and France: "vous", "courriel", "fiche" for a listing).
+export const FR8: Record<keyof typeof EN8, string> = {
+  csTitle: "Fermer ma boutique ou désinstaller PeerCraft",
+  csOpen: "Votre boutique est ouverte sur peer-craft.com.",
+  csClosed: "Votre boutique est fermée : le site web et les applications PeerCraft des autres ne l'affichent plus. Rien n'est supprimé.",
+  csHelp: "Si vous désinstallez PeerCraft de Windows ou de Linux (.deb) en étant connecté, votre boutique est masquée sur le site web toute seule. Elle revient quand vous réinstallez PeerCraft et l'ouvrez. Sur un Mac, ou hors ligne, désinstaller l'application ne prévient personne : appuyez d'abord sur « Fermer ma boutique ».",
+  csOrders: "Avant de fermer : envoyez les fichiers et les colis des commandes encore ouvertes, car seule votre application peut les livrer. Les acheteurs gardent leurs pages de commande et leurs téléchargements.",
+  csKeep: "Votre boutique vit dans le dossier de données de PeerCraft sur cet ordinateur. Désinstaller l'application garde ce dossier. Si vous le supprimez aussi, la boutique ne peut revenir qu'à partir d'une sauvegarde (Sauvegarde ci-dessus).",
+  csClose: "Fermer ma boutique",
+  csSure: "Fermer votre boutique maintenant ? Elle disparaît du site web et des applications des autres. Vous pourrez la rouvrir ici.",
+  csYes: "Oui, la fermer",
+  csReopen: "Rouvrir ma boutique",
+  csFail: "Le site web n'a pas répondu. Vérifiez votre connexion Internet et réessayez.",
+};

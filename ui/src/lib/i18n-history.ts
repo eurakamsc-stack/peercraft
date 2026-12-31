@@ -15,3 +15,26 @@ export const TR7: Record<keyof typeof EN7, string> = {
   phDelete: "Bu kopyayı bu bilgisayardan sil", phDeleteSure: "Kalıcı olarak silmek için bir daha bas (bu sürümün satışları, alışverişleri ve mesajları)",
   phDelivered: "Teslim edildi", phWeb: "site", phShop: "Dükkân", phWith: "Kiminle", phMe: "Sen", phThem: "Karşı taraf", phTracking: "Takip",
 };
+
+// French (written for both Québec and France: "vous", "courriel", "fiche" for a listing).
+export const FR7: Record<keyof typeof EN7, string> = {
+  phSales: "Ventes de la version {n} ({m})",
+  phPurchases: "Achats de la version {n} ({m})",
+  phMessages: "Messages de la version {n} ({m})",
+  phNote: "Gardés sur cet ordinateur quand l'application est passée à un nouveau réseau. Ils ne peuvent plus être modifiés, mais vous pouvez toujours les lire.",
+  phReviews: "Avis",
+  phStars: "{n} étoiles",
+  phReply: "Votre réponse",
+  phCancelled: "Annulée",
+  phRefunded: "Remboursé {n}",
+  phNoPrivate: "Cet ordinateur n'avait pas d'endroit sûr pour les verrouiller : les adresses, les courriels et le texte des messages n'ont donc pas été gardés.",
+  phDelete: "Supprimer cette copie de cet ordinateur",
+  phDeleteSure: "Appuyez de nouveau pour la supprimer définitivement (ventes, achats et messages de cette version)",
+  phDelivered: "Livrée",
+  phWeb: "site web",
+  phShop: "Boutique",
+  phWith: "Avec",
+  phMe: "Vous",
+  phThem: "L'autre personne",
+  phTracking: "Suivi",
+};

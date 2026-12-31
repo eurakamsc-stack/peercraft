@@ -39,3 +39,27 @@ export const TR4: Record<keyof typeof EN4, string> = {
   wmOff: "Siteden mesajlar açılıyor…",
   nameTaken: "\"{n}\" adı başka bir dükkânda kullanılıyor. Dükkânın için başka bir ad seç.",
 };
+
+// French (written for both Québec and France: "vous", "courriel", "fiche" for a listing).
+export const FR4: Record<keyof typeof EN4, string> = {
+  fContact: "Nous contacter",
+  ctTitle: "Besoin d'aide ?",
+  ctBody: "Écrivez à l'équipe PeerCraft. Une personne lit chaque message et répond par courriel.",
+  wmApp: "Dans l'application",
+  wmSite: "Depuis le site web",
+  wmNone: "Aucun message d'acheteurs du site web pour l'instant. Les acheteurs sur peer-craft.com peuvent maintenant vous poser des questions depuis vos fiches et la page de votre boutique.",
+  wmLocked: "Les messages des acheteurs du site web sont verrouillés pour votre boutique : seule cette application peut les ouvrir, pas PeerCraft.",
+  wmElsewhere: "Les messages du site web pour votre boutique s'ouvrent avec une clé qui se trouve sur un autre ordinateur (celui où vous les avez activés). Restaurez une sauvegarde complète de cet ordinateur, ou lisez-les ici à partir de maintenant.",
+  wmTakeOver: "Lire les messages du site web sur cet ordinateur",
+  wmTakeOverP: "Les messages déjà envoyés restent lisibles seulement sur l'autre ordinateur.",
+  wmBackup: "La clé de votre messagerie est gardée sur cet ordinateur. Faites une sauvegarde complète (Paramètres, Sauvegarde) pour ne pas la perdre.",
+  wmAbout: "Au sujet de : {n}",
+  wmOrder: "Au sujet de sa commande : {n}",
+  wmEmail: "Courriel : {n}",
+  wmWrite: "Lui écrire par courriel",
+  wmReplyPh: "Écrivez votre réponse… L'acheteur la lit sur peer-craft.com.",
+  wmSent: "Réponse envoyée. Si l'acheteur l'a demandé, il reçoit un courriel disant que vous avez répondu.",
+  wmWebBuyer: "Acheteur du site web",
+  wmOff: "Les messages du site web sont en cours d'activation…",
+  nameTaken: "Le nom « {n} » est déjà pris par une autre boutique. Choisissez un autre nom pour votre boutique.",
+};

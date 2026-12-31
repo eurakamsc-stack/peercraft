@@ -8,9 +8,10 @@
   let { failed = "" }: { failed?: string } = $props();
   const T = {
     en: { title: "Opening, please wait", p: "PeerCraft is getting your shop ready.", long: "After an update the first start can take a few minutes. Please don't close PeerCraft.", stuck: "Still waiting? Close PeerCraft and open it again. Your shop and orders stay safe.", err: "PeerCraft could not start. Close it and open it again." },
+    fr: { title: "Ouverture, veuillez patienter", p: "PeerCraft prépare votre boutique.", long: "Après une mise à jour, le premier démarrage peut prendre quelques minutes. Veuillez ne pas fermer PeerCraft.", stuck: "Toujours en attente ? Fermez PeerCraft et rouvrez-le. Votre boutique et vos commandes restent en sécurité.", err: "PeerCraft n'a pas pu démarrer. Fermez-le et rouvrez-le." },
     tr: { title: "Açılıyor, lütfen bekleyin", p: "PeerCraft dükkânını hazırlıyor.", long: "Güncellemeden sonra ilk açılış birkaç dakika sürebilir. Lütfen PeerCraft'ı kapatma.", stuck: "Hâlâ bekliyor mu? PeerCraft'ı kapatıp yeniden aç. Dükkânın ve siparişlerin güvende kalır.", err: "PeerCraft açılamadı. Kapatıp yeniden aç." },
   };
-  let w = $derived(T[$lang === "tr" ? "tr" : "en"]);
+  let w = $derived(T[$lang] ?? T.en);
   let secs = $state(0);
   onMount(() => { const id = setInterval(() => secs++, 1000); return () => clearInterval(id); });
 </script>

@@ -15,6 +15,7 @@ export type Facts = {
 
 const W = {
   en: { pick: "Choose", pers: "Made for you: when ordering you write", digital: "A digital file: you can download it right after paying.", days: (d: string) => `Ships within ${d} days.`, toOrder: "Made to order." },
+  fr: { pick: "Au choix", pers: "Fait pour vous : à la commande, vous indiquez", digital: "Un fichier numérique : vous pouvez le télécharger juste après avoir payé.", days: (d: string) => `Expédié sous ${d} jours.`, toOrder: "Fait sur commande." },
   tr: { pick: "Seçebilirsin", pers: "Sana özel: sipariş verirken şunu yazıyorsun", digital: "Dijital dosya: ödeme yapınca hemen indirebilirsin.", days: (d: string) => `${d} gün içinde kargoya verilir.`, toOrder: "Siparişe göre hazırlanır." },
 };
 
@@ -34,7 +35,7 @@ function rows(f: Facts): [string, string][] {
 
 /** A short, plain description from the answers. */
 export function localText(f: Facts): string {
-  const w = f.lang === "tr" ? W.tr : W.en;
+  const w = W[f.lang as keyof typeof W] ?? W.en;
   const head = f.title.trim().replace(/[.!]*$/, "") + (f.kindName && !said(f.title, f.kindName, f.lang) ? ` (${f.kindName})` : "") + ".";
   const list = rows(f).map(([k, v]) => `• ${k}: ${v}`);
   const choices = f.opts.filter(o => o.name.trim() && o.values.trim()).map(o => `${w.pick} – ${o.name.trim()}: ${o.values.trim()}`);

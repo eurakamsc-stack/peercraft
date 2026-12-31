@@ -260,7 +260,7 @@
       </div>
 
     {:else if at === "sub"}
-      <h1>{fill($t("lwSubH"), $t(p.category as any).toLocaleLowerCase($lang === "tr" ? "tr" : "en"))}</h1>
+      <h1>{fill($t("lwSubH"), $t(p.category as any).toLocaleLowerCase($lang))}</h1>
       <p class="lead">{$t("lwSubP")}</p>
       <div class="chips">
         {#each subs as x}<button class="chip" class:on={sub === x.k} onclick={() => { sub = x.k; go(1); }}>{subName(x, $lang)}</button>{/each}

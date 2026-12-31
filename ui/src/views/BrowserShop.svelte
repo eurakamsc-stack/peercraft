@@ -15,6 +15,15 @@
       closeT: "Close browser shop", closeHelp: "This deletes your browser shop's key and settings from our server. Make a backup first. It cannot be undone.",
       sure: "Type CLOSE to confirm", closeBtn: "Close my browser shop", closed: "Your browser shop is closed.", fail: "It did not work. Please try again.",
     },
+    fr: {
+      title: "Boutique dans le navigateur", who: "Connecté en tant que",
+      key: "La clé de votre boutique est gardée sur le serveur de PeerCraft tant que votre boutique est dans le navigateur. Quand les outils de navigateur de Holochain seront prêts, nous vous la rendrons.",
+      moveT: "Déplacer votre boutique vers l'application de bureau", m1: "Téléchargez une sauvegarde de votre boutique (Sauvegarder et restaurer, ci-dessus).", m2: "Installez l'application PeerCraft sur votre ordinateur et ouvrez-la.",
+      m3: "Dans l'application, choisissez Restaurer et sélectionnez le fichier de sauvegarde. Votre boutique, vos fiches et le lien de votre boutique passent dans l'application, où la clé est à vous.", m4: "Terminez d'abord vos commandes ouvertes, puis fermez la boutique dans le navigateur ci-dessous.",
+      app: "Télécharger l'application", out: "Se déconnecter",
+      closeT: "Fermer la boutique dans le navigateur", closeHelp: "Cela supprime la clé et les réglages de votre boutique dans le navigateur de notre serveur. Faites d'abord une sauvegarde. C'est irréversible.",
+      sure: "Saisissez CLOSE pour confirmer", closeBtn: "Fermer ma boutique dans le navigateur", closed: "Votre boutique dans le navigateur est fermée.", fail: "Ça n'a pas fonctionné. Veuillez réessayer.",
+    },
     tr: {
       title: "Tarayıcı dükkânı", who: "Giriş yapan:",
       key: "Dükkânın tarayıcıdayken anahtarı PeerCraft'ın sunucusunda saklanır. Holochain'in tarayıcı araçları hazır olunca anahtarı sana geri veririz.",

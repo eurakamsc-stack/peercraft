@@ -307,7 +307,7 @@
     if (j.text === $t("dbToCheck")) return ["warn", ICON.clock];
     return [j.bad ? "bad" : "info", ICON.shield];
   }
-  let loc = $derived($lang === "tr" ? "tr-TR" : "en-US");
+  let loc = $derived($lang === "tr" ? "tr-TR" : $lang === "fr" ? "fr-CA" : "en-US");
 </script>
 
 {#if setupOpen}
