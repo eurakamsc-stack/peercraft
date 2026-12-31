@@ -205,10 +205,12 @@
 <header>
   <div class="top">
     <button class="logo" onclick={() => go("discover")} aria-label="PeerCraft"><b><span class="lp">peer</span><span class="lc">craft</span></b></button>
+    <!-- Shop Manager pages search the seller's own listings from the left menu, so the marketplace search stays on buying pages only (Özge, Dec 31). -->
+    {#if inManager}<span class="search gap" aria-hidden="true"></span>{:else}
     <form class="search" role="search" onsubmit={e => { e.preventDefault(); go("discover"); }}>
       <input type="search" bind:value={query} placeholder={$t("search")} aria-label={$t("search")} />
       <button aria-label={$t("search")}><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg></button>
-    </form>
+    </form>{/if}
     <select class="langsel" aria-label="Language" value={$lang} onchange={e => lang.set((e.target as HTMLSelectElement).value as "en" | "tr")}>
       <option value="en">English</option><option value="tr">Türkçe</option>
     </select>
@@ -361,6 +363,7 @@
   .lp { color: var(--ink); } .lc { color: #ff5b1f; }
   .logo:focus-visible { outline: 3px solid var(--blue); outline-offset: 4px; }
   .search { flex: 1; max-width: 680px; margin: 0 auto; display: flex; border: 1.5px solid var(--ink); border-radius: 999px; overflow: hidden; min-height: 46px; }
+  .search.gap { border: 0; min-height: 0; }
   .search input { border: 0; border-radius: 0; padding: 0 18px; background: transparent; }
   .search input:focus { outline: 0; }
   .search button { border: 0; background: #ff5b1f; color: #fff; width: 52px; border-radius: 999px; margin: 3px; cursor: pointer; display: grid; place-items: center; }
@@ -424,7 +427,7 @@
     .side button:not(.burger) { white-space: nowrap; padding: 9px 12px; }
     .mgr main { padding: 24px 16px 64px; }
   }
-  @media (max-width: 640px) { .top { flex-wrap: wrap; } .search { order: 3; flex-basis: 100%; max-width: none; } .langsel { margin-left: auto; } }
+  @media (max-width: 640px) { .top { flex-wrap: wrap; } .search { order: 3; flex-basis: 100%; max-width: none; } .search.gap { display: none; } .langsel { margin-left: auto; } }
   .savedtoast { position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%); z-index: 1000; pointer-events: none; }
   .savedtoast span { display: inline-block; background: #1e6b34; color: #fff; font-weight: 700; padding: 12px 22px; border-radius: 999px; box-shadow: 0 6px 24px rgba(0,0,0,.25); animation: tin .2s ease-out; }
   @keyframes tin { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
