@@ -45,6 +45,8 @@
   let name = $state(""), currency = $state("USD"), place = $state(""), logo = $state(""), banner = $state(""), rulesOk = $state(false);
   try { const d = JSON.parse(localStorage.getItem("peercraft.shopDraft") || "null"); if (d?.s?.name) { name = d.s.name; currency = d.s.currency || "USD"; place = d.s.location ?? ""; logo = d.s.logo ?? ""; banner = d.s.banner ?? ""; } } catch {}
   if ($lang === "tr" && !localStorage.getItem("peercraft.shopDraft")) currency = "TRY";
+  // French: Québec sellers get CAD, the others (France, Belgium…) EUR.
+  if ($lang === "fr" && !localStorage.getItem("peercraft.shopDraft")) currency = /-CA$/i.test(navigator.language) ? "CAD" : "EUR";
   // Optional "can we write to you?" box on the first screen (web/src/helpme.js). Sent only when the
   // person types an address, ticks the box and presses the button; never blocks the wizard.
   let helpEmail = $state(""), helpOk = $state(false), helpBusy = $state(false), helpNote = $state("");

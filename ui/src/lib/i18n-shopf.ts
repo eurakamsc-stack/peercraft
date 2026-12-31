@@ -9,3 +9,23 @@ export const TR11: Record<keyof typeof EN11, string> = {
   sfSale: "İndirimde", sfPers: "Kişiselleştirilebilir", sfReviews: "Müşteri yorumları", sfRev4: "4 yıldız ve üstü", sfAvail: "Stok durumu",
   sfStock: "Sadece stokta olanlar", sfAnyType: "Hepsi", sfAnyPrice: "Tüm fiyatlar", sfApply: "{n} ürünü göster", sfCancel: "Vazgeç", sfClear: "Hepsini temizle",
 };
+
+// French (written for both Québec and France: "vous", "courriel", "fiche" for a listing).
+export const FR11: Record<keyof typeof EN11, string> = {
+  sortRev: "Meilleurs avis",
+  sfMore: "Plus de filtres",
+  sfTitle: "Tous les filtres",
+  sfOffers: "Offres spéciales",
+  sfFree: "Livraison gratuite",
+  sfSale: "En solde",
+  sfPers: "Personnalisable",
+  sfReviews: "Avis des clients",
+  sfRev4: "4 étoiles et plus",
+  sfAvail: "Disponibilité",
+  sfStock: "En stock seulement",
+  sfAnyType: "Tout",
+  sfAnyPrice: "Tous les prix",
+  sfApply: "Afficher {n} articles",
+  sfCancel: "Annuler",
+  sfClear: "Tout effacer",
+};

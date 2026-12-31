@@ -39,6 +39,22 @@
         mac: ["Press Download.", "Close PeerCraft (PeerCraft menu, Quit).", "Open the downloaded file, drag PeerCraft into Applications and choose Replace. Your shop and listings move to the new version by themselves."],
       },
     },
+    fr: {
+      title: "Un nouveau PeerCraft est sorti : {v}", yours: "Vous avez {c}.",
+      bigWhy: "C'est une grande mise à jour. Les acheteurs et le site web sont déjà sur la nouvelle version : veuillez mettre à jour aujourd'hui.",
+      smallWhy: "Elle corrige des problèmes et ajoute des nouveautés.",
+      how: "Comment mettre à jour", download: "Télécharger {v}", later: "Plus tard",
+      small: {
+        win: ["Fermez complètement PeerCraft et rouvrez-le.", "Une fenêtre propose « Install and Restart » : appuyez dessus. PeerCraft se rouvre sur la nouvelle version.", "Si aucune fenêtre n'apparaît, appuyez sur Télécharger, ouvrez le fichier téléchargé et suivez les étapes."],
+        linux: ["Fermez complètement PeerCraft et rouvrez-le.", "Une fenêtre propose « Install and Restart » : appuyez dessus.", "Si aucune fenêtre n'apparaît, appuyez sur Télécharger et utilisez le nouveau fichier à la place de l'ancien."],
+        mac: ["Appuyez sur Télécharger. Un Mac ne peut pas mettre PeerCraft à jour tout seul.", "Fermez PeerCraft (menu PeerCraft, Quitter).", "Ouvrez le fichier téléchargé, faites glisser PeerCraft dans Applications et choisissez Remplacer."],
+      },
+      big: {
+        win: ["Appuyez sur Télécharger.", "Fermez complètement PeerCraft.", "Ouvrez le fichier téléchargé. Ne désinstallez pas l'ancien PeerCraft d'abord : votre boutique et vos fiches passent toutes seules dans la nouvelle version."],
+        linux: ["Appuyez sur Télécharger.", "Fermez complètement PeerCraft.", "Rendez le nouveau fichier exécutable et ouvrez-le. Gardez l'ancien fichier jusqu'à ce que votre boutique apparaisse dans le nouveau."],
+        mac: ["Appuyez sur Télécharger.", "Fermez PeerCraft (menu PeerCraft, Quitter).", "Ouvrez le fichier téléchargé, faites glisser PeerCraft dans Applications et choisissez Remplacer. Votre boutique et vos fiches passent toutes seules dans la nouvelle version."],
+      },
+    },
     tr: {
       title: "PeerCraft'ın yeni sürümü çıktı: {v}", yours: "Sende {c} var.",
       bigWhy: "Bu büyük bir güncelleme. Alıcılar ve site yeni sürümde, lütfen bugün güncelle.",

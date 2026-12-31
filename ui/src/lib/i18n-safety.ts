@@ -17,3 +17,14 @@ export const TR6: Record<keyof typeof EN6, string> = {
   sfRulesLink: "Yasak ürünler",
   sfTopics: "silah, uyuşturucu, yetişkin içerik veya başka yasak ürün",
 };
+
+// French (written for both Québec and France: "vous", "courriel", "fiche" for a listing).
+export const FR6: Record<keyof typeof EN6, string> = {
+  sfNoOrder: "Cette fiche n'est pas disponible pour le moment, elle ne peut donc pas être commandée.",
+  sfChild: "Ce texte ne peut pas être publié : il ressemble à un contenu qui exploite des enfants, ce qui n'est jamais permis sur PeerCraft. S'il s'agit d'une erreur, changez la formulation.",
+  sfAsk: "Votre texte pourrait enfreindre les règles de PeerCraft ({n}). Sur le site web, il attendra qu'une personne le vérifie. Publier quand même ?",
+  sfRules: "J'ai lu la liste des articles interdits et je ne vendrai que ce qui est permis",
+  sfRulesNeed: "Veuillez confirmer que vous avez lu la liste des articles interdits.",
+  sfRulesLink: "Articles interdits",
+  sfTopics: "armes, drogues, contenu pour adultes ou autres articles interdits",
+};

@@ -41,3 +41,4 @@ does not start `node-image.yaml`: note it below (or run the workflow by hand) to
 - Dec 31: header marketplace search hidden on Shop Manager pages (left menu search stays).
 - Dec 31: Listings bulk menu: "Change price" takes a new price, the % sale is "Add promotion" (#106) go into the test node image.
 - Dec 31: no language menu in the header; language comes from the browser, chosen in Settings > Options (and the site footer).
+- Dec 31: French for the whole seller panel (browser language fr-* opens it in French; also in Settings > Options) goes into the test node image.

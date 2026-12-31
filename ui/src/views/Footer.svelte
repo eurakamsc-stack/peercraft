@@ -1,7 +1,7 @@
 <script lang="ts">
   import { SITE as SITE_URL } from "../lib/site";
   // Site footer, like Etsy's: a mission line, four link columns, language.
-  import { lang, t } from "../lib/i18n";
+  import { LANGS, lang, t, type Lang } from "../lib/i18n";
   let { go }: { go: (v: any) => void } = $props();
   const site = SITE_URL;
   type L = [string, string | (() => void)];
@@ -34,8 +34,8 @@
   </div>
   <div class="bar">
     <div class="in2">
-      <select aria-label="Language" value={$lang} onchange={e => lang.set((e.target as HTMLSelectElement).value as "en" | "tr")}>
-        <option value="en">🌐 English</option><option value="tr">🌐 Türkçe</option>
+      <select aria-label="Language" value={$lang} onchange={e => lang.set((e.target as HTMLSelectElement).value as Lang)}>
+        {#each LANGS as [v, name]}<option value={v}>🌐 {name}</option>{/each}
       </select>
       <span>© {new Date().getFullYear()} PeerCraft · {__APP_VERSION__ === "web" ? "web" : "v" + __APP_VERSION__}</span>
       <span>{$t("fNoMiddle")}</span>

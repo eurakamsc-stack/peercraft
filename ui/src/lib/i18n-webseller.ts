@@ -20,3 +20,14 @@ export const TRWEB: typeof ENWEB = {
   vitHelp: "Tarayıcıdan yönetilen dükkân ilk 3 ay bedava, sonra ayda $9,99 (dükkânını senin yerine biz çalışır tutuyoruz). Ücretsiz masaüstü uygulamayla ayda $5.",
   vitMonth: "Aylık $9,99 ile katıl",
 };
+
+// French (written for both Québec and France: "vous", "courriel", "fiche" for a listing).
+export const FRWEB: typeof ENWEB = {
+  autoDeliver: "Vérifier et livrer automatiquement les nouvelles ventes tant que cette page est ouverte",
+  rkFailed: "La dernière copie n'a pas pu être envoyée. Elle réessaiera toute seule tant que cette page est ouverte.",
+  bkFullHelp: "Ce fichier est une copie complète de votre boutique : fiches, anciennes commandes avec l'adresse des acheteurs, messages et réglages. Gardez-le en lieu sûr. Il vous permet aussi de déplacer votre boutique vers l'application de bureau.",
+  hq4: "Mon ordinateur doit-il rester allumé ?",
+  ha4: "Non. Votre boutique reste sur le réseau PeerCraft quand vous fermez cette page. Seules la livraison automatique des fichiers numériques et les réponses automatiques attendent que vous la rouvriez.",
+  vitHelp: "Une boutique gérée dans le navigateur est gratuite les 3 premiers mois, puis coûte 9,99 $ par mois (nous faisons tourner votre boutique pour vous). Avec l'application de bureau gratuite, c'est 5 $ par mois.",
+  vitMonth: "S'abonner pour 9,99 $ par mois",
+};

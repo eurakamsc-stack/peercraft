@@ -21,6 +21,20 @@
       errFull: "The browser shop is full right now. Please try again later or use the app.", errMail: "We could not send the e-mail. Please try again.", err: "Something went wrong. Please try again.",
       busy: "Opening your shop… the first time takes about half a minute.",
     },
+    fr: {
+      title: "Ouvrez votre boutique dans le navigateur", sub: "Rien à télécharger, rien à installer. Votre boutique est sur le même réseau PeerCraft que l'application.",
+      email: "Votre courriel", send: "Envoyez-moi un code", code: "Le code à 6 chiffres que nous vous avons envoyé", go: "Se connecter", back: "Utiliser un autre courriel",
+      testCode: "Version de test : votre code est", sent: "Nous avons envoyé un code à",
+      agreeTitle: "Avant de commencer, lisez ceci",
+      a1: "Dans le navigateur, la clé de votre boutique est gardée sur le serveur de PeerCraft. C'est la clé qui prouve qu'une boutique est la vôtre. Dans l'application de bureau, elle reste sur votre propre ordinateur.",
+      a2: "Notre serveur peut techniquement lire ce que vos acheteurs vous envoient, comme leur adresse. Nous ne l'utilisons que pour faire fonctionner votre boutique, et nous ne la partageons ni ne la vendons jamais.",
+      a3: "Vous pouvez déplacer votre boutique vers l'application de bureau à tout moment (Paramètres, Boutique dans le navigateur). Quand les outils de navigateur de Holochain seront prêts, nous vous rendrons la clé.",
+      agree: "Je comprends et je veux ma boutique dans le navigateur", need: "Veuillez d'abord cocher la case.",
+      app: "Vous préférez garder votre clé vous-même ?", appLink: "Télécharger l'application de bureau",
+      errEmail: "Veuillez vérifier l'adresse courriel.", errCode: "Ce code n'est pas bon ou a expiré.", errWait: "Trop d'essais. Patientez un peu et réessayez.",
+      errFull: "La boutique dans le navigateur est complète pour le moment. Réessayez plus tard ou utilisez l'application.", errMail: "Nous n'avons pas pu envoyer le courriel. Veuillez réessayer.", err: "Un problème est survenu. Veuillez réessayer.",
+      busy: "Ouverture de votre boutique… la première fois prend environ une demi-minute.",
+    },
     tr: {
       title: "Dükkânını tarayıcıda aç", sub: "İndirme yok, kurulum yok. Dükkânın uygulamayla aynı PeerCraft ağında.",
       email: "E-posta adresin", send: "Bana kod gönder", code: "Gönderdiğimiz 6 haneli kod", go: "Giriş yap", back: "Başka e-posta kullan",
@@ -68,6 +82,7 @@
     <div class="langs">
       <button class:on={$lang === "en"} onclick={() => lang.set("en")}>EN</button>
       <button class:on={$lang === "tr"} onclick={() => lang.set("tr")}>TR</button>
+      <button class:on={$lang === "fr"} onclick={() => lang.set("fr")}>FR</button>
     </div>
     <h1>{tx.title}</h1>
     <p class="muted">{tx.sub}</p>

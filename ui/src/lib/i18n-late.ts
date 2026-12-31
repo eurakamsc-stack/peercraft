@@ -33,3 +33,22 @@ export const TR10: Record<keyof typeof EN10, string> = {
   ndErr: "Tarih kaydedilemedi ({n}).",
   lateRefunded: "Geciken sipariş kuralıyla iade edildi",
 };
+
+// French (written for both Québec and France: "vous", "courriel", "fiche" for a listing).
+export const FR10: Record<keyof typeof EN10, string> = {
+  lrTitle: "Règle pour les commandes en retard",
+  lrText: "Pour les commandes passées après votre acceptation : si vous ne marquez pas une commande comme envoyée dans votre délai de fabrication plus 10 jours, et que l'acheteur a payé par carte avec la connexion Stripe de PeerCraft, PeerCraft rembourse l'acheteur depuis votre compte Stripe. Vous recevez des rappels le jour limite d'expédition, puis 3 et 7 jours après. Si vous convenez d'une nouvelle date avec l'acheteur, indiquez-la sur la commande : les 10 jours comptent à partir de cette date.",
+  lrTick: "J'accepte cette règle",
+  lrAccept: "Accepter la règle",
+  lrNeed: "Acceptez d'abord la règle pour les commandes en retard.",
+  lrOk: "Vous avez accepté la règle pour les commandes en retard.",
+  lrMissing: "Ces fiches n'ont pas de délai de fabrication, donc la règle ne peut pas encore compter pour elles : {n}",
+  lrTask: "Accepter la règle pour les commandes en retard",
+  lrTaskP: "Les acheteurs font confiance aux boutiques qui promettent un remboursement si une commande ne part jamais.",
+  ndLabel: "Nouvelle date convenue avec l'acheteur",
+  ndSave: "Enregistrer la date",
+  ndSaved: "Nouvelle date enregistrée : {n}. L'acheteur la voit sur la page de sa commande.",
+  ndNow: "À expédier avant le {n}",
+  ndErr: "La date n'a pas pu être enregistrée ({n}).",
+  lateRefunded: "Remboursé par la règle des commandes en retard",
+};
