@@ -38,3 +38,4 @@ does not start `node-image.yaml`: note it below (or run the workflow by hand) to
 - Dec 31: the test node takes a new image every 5 minutes (updater-test in web/deploy/server); the real node stays hourly.
 - Dec 31: new Shop Manager home and dark menu (#101, #102) go into the test node image.
 - Dec 31: light listings are kept ready on the server for an hour (refreshed after 2 min, dropped at once on a change made here) and read 40 at a time.
+- Dec 31: Listings bulk menu: "Change price" takes a new price, the % sale is "Add promotion" (#106) go into the test node image.
