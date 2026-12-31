@@ -538,6 +538,9 @@
   let bulkPersReq = $state(false);
   let bulkTags = $state("");
   let bulkPct = $state("");
+  // "Change price" writes one new price; "by %" stays as a second way (raise or lower all at once).
+  let bulkPriceMode = $state<"new" | "pct">("new");
+  let bulkNewPrice = $state("");
   let bulkProf = $state("");
   let bulkDone = $state("");
   const scale = (v: string | undefined, pct: number) => {
@@ -550,6 +553,7 @@
     msg = ""; bulkDone = ""; busy = true; let ok = 0;
     const tags = bulkTags.split(",").map(x => x.trim().toLowerCase()).filter(Boolean);
     const pct = Number(bulkPct.replace(",", "."));
+    const newPrice = Number(bulkNewPrice.replace(",", "."));
     const prof = profiles.find(x => x.name === bulkProf);
     const salePct = Math.min(90, Math.max(1, Math.round(Number(bulkSalePct) || 0)));
     const saleEnd = bulkSaleUntil ? new Date(bulkSaleUntil + "T23:59:59").getTime() : 0;
@@ -559,7 +563,13 @@
         const v = pr.value;
         let value: Product | null = null;
         if (bulkAct === "tags" && tags.length) value = { ...v, tags: [...new Set([...(v.tags ?? []), ...tags])].slice(0, 13) };
-        else if (bulkAct === "price" && pct && pct > -100) value = { ...v, price_fiat: scale(v.price_fiat, pct), option_prices: v.option_prices?.map(x => scale(x, pct) ?? x),
+        else if (bulkAct === "price" && bulkPriceMode === "new" && newPrice > 0) {
+          // Choices with their own prices move by the same ratio, so their differences stay.
+          const old = Number(v.price_fiat) || 0, to = newPrice.toFixed(2);
+          const opt = (x: string) => !x || !Number(x) ? x : old > 0 ? Math.max(0.01, Math.round(Number(x) * newPrice / old * 100) / 100).toFixed(2) : to;
+          value = { ...v, price_fiat: to, option_prices: v.option_prices?.map(opt) };
+        }
+        else if (bulkAct === "price" && bulkPriceMode === "pct" && pct && pct > -100) value = { ...v, price_fiat: scale(v.price_fiat, pct), option_prices: v.option_prices?.map(x => scale(x, pct) ?? x),
           personalization_price: scale(v.personalization_price, pct), extra_personalization: v.extra_personalization?.map(f => ({ ...f, price: scale(f.price, pct) })) };
         else if (bulkAct === "sale") {
           const x = store ? makeSale(v, store.key, salePct, saleEnd, $ownSales[pr.key]) : null;
@@ -588,7 +598,7 @@
     if (bulkAct === "ship") { try { localStorage.setItem("peercraft.shipProfileOf", JSON.stringify(profileOf)); } catch {} }
     if (store && !(await keepSales(store.key, sales))) msg ||= $t("isOffline");
     bulkDone = fill($t("bulkDone"), ok);
-    bulkAct = ""; bulkTags = ""; bulkPct = ""; bulkProf = ""; picked = [];
+    bulkAct = ""; bulkTags = ""; bulkPct = ""; bulkNewPrice = ""; bulkPriceMode = "new"; bulkProf = ""; picked = [];
     busy = false;
     await load();
   }
@@ -1179,9 +1189,9 @@
         <select class="sm" disabled={!picked.length || busy} bind:value={bulkAct} aria-label={$t("bulkEdit")} onfocus={() => (profiles = readProfiles())}>
           <option value="">{$t("bulkEdit")} ▾</option>
           <option value="tags">{$t("bulkTags")}</option>
-          <option value="sale">{$t("isPut")}</option>
-          <option value="saleoff" disabled={!products.some(x => picked.includes(x.key) && $ownSales[x.key])}>{$t("isEnd")}</option>
           <option value="price">{$t("bulkPrice")}</option>
+          <option value="sale">{$t("bulkPromo")}</option>
+          <option value="saleoff" disabled={!products.some(x => picked.includes(x.key) && $ownSales[x.key])}>{$t("bulkPromoEnd")}</option>
           <option value="ship" disabled={!profiles.length}>{$t("bulkShip")}</option>
           <option value="pers">{$t("bulkPers")}</option>
         </select>
@@ -1194,8 +1204,16 @@
             <!-- svelte-ignore a11y_autofocus -->
             <input bind:value={bulkTags} placeholder={$t("tagsPh")} aria-label={$t("bulkTags")} autofocus />
           {:else if bulkAct === "price"}
-            <label class="inl"><input bind:value={bulkPct} inputmode="decimal" placeholder="10" aria-label={$t("bulkPrice")} />%</label>
-            <span class="small muted">{$t("bulkPriceHelp")}</span>
+            {#if bulkPriceMode === "new"}
+              <!-- svelte-ignore a11y_autofocus -->
+              <label class="inl">{$t("bulkNewPrice")} <input bind:value={bulkNewPrice} inputmode="decimal" placeholder="25.00" aria-label={$t("bulkNewPrice")} autofocus /> {store?.value.currency ?? ""}</label>
+              <span class="small muted">{$t("bulkNewPriceHelp")}</span>
+              <button type="button" class="link small" onclick={() => (bulkPriceMode = "pct")}>{$t("bulkByPct")}</button>
+            {:else}
+              <label class="inl"><input bind:value={bulkPct} inputmode="decimal" placeholder="10" aria-label={$t("bulkPrice")} />%</label>
+              <span class="small muted">{$t("bulkPriceHelp")}</span>
+              <button type="button" class="link small" onclick={() => (bulkPriceMode = "new")}>{$t("bulkByNew")}</button>
+            {/if}
           {:else if bulkAct === "sale"}
             <!-- svelte-ignore a11y_autofocus -->
             <label class="inl"><input class="pct" bind:value={bulkSalePct} inputmode="numeric" maxlength="2" aria-label={$t("percentOff")} autofocus />% {$t("off")}</label>
@@ -1210,8 +1228,8 @@
           {:else}
             <select bind:value={bulkProf} aria-label={$t("bulkShip")}><option value="">{$t("chooseProfile")}</option>{#each profiles as sp}<option value={sp.name}>{sp.name}</option>{/each}</select>
           {/if}
-          <button type="submit" class="btn sm" disabled={busy || (bulkAct === "tags" ? !bulkTags.trim() : bulkAct === "price" ? !Number(bulkPct.replace(",", ".")) : bulkAct === "sale" ? !(Number(bulkSalePct) >= 1 && Number(bulkSalePct) <= 90) : bulkAct === "pers" || bulkAct === "saleoff" ? false : !bulkProf)}>{$t("apply")}</button>
-          <button type="button" class="link" onclick={() => (bulkAct = "")}>{$t("cancel")}</button>
+          <button type="submit" class="btn sm" disabled={busy || (bulkAct === "tags" ? !bulkTags.trim() : bulkAct === "price" ? (bulkPriceMode === "new" ? !(Number(bulkNewPrice.replace(",", ".")) > 0) : !Number(bulkPct.replace(",", "."))) : bulkAct === "sale" ? !(Number(bulkSalePct) >= 1 && Number(bulkSalePct) <= 90) : bulkAct === "pers" || bulkAct === "saleoff" ? false : !bulkProf)}>{$t("apply")}</button>
+          <button type="button" class="link" onclick={() => { bulkAct = ""; bulkPriceMode = "new"; }}>{$t("cancel")}</button>
         </form>
       {/if}
       {#if bulkDone}<p class="okm small">✓ {bulkDone}</p>{/if}
