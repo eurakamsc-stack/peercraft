@@ -16,6 +16,7 @@ import { t } from "./i18n";
 import { join, realInfo, split, type PartStore } from "./parts";
 import { isTeam } from "./team";
 import { isBlockedAgent } from "./block";
+const WEB = import.meta.env.VITE_TARGET === "web";
 
 /** True once the conductor has answered any call: until then App.svelte shows "Opening, please wait". */
 export const answered = writable(false);
@@ -377,6 +378,31 @@ export function api(client: AppClient) {
     }
   };
 
+  // Browser version: listings in lists carry small copies of their photos, marked
+  // "data:image/…;pc=<listing>.<n>;base64,". Before anything is saved the real photos go back in
+  // their places (the network would refuse a marked photo anyway, so nothing is ever lost).
+  const LIGHT_MARK = /^data:image\/[a-z+]+;pc=([A-Za-z0-9_-]+)\.(\d+);base64,/;
+  async function unlight(p: Product): Promise<Product> {
+    const all = [p.cover_image, ...(p.images ?? [])];
+    if (!all.some(x => typeof x === "string" && LIGHT_MARK.test(x))) return p;
+    const full = new Map<string, string[]>();
+    const real = async (x: string) => {
+      const m = LIGHT_MARK.exec(x);
+      if (!m) return x;
+      if (!full.has(m[1])) {
+        const r = await call<Record | null>("get_latest_product", decodeHashFromBase64(m[1]));
+        const v = r ? item<Product>(r).value : null;
+        if (!v) throw new Error(get(t)("mediaLate"));
+        full.set(m[1], [v.cover_image, ...(v.images ?? [])]);
+      }
+      const y = full.get(m[1])![Number(m[2])];
+      if (!y) throw new Error(get(t)("mediaLate"));
+      return y;
+    };
+    const [cover_image = "", ...images] = await Promise.all(all.map(x => real(x ?? "")));
+    return { ...p, cover_image, images };
+  }
+
   async function many<T>(hashes: ActionHash[], fn: string): Promise<Item<T>[]> {
     const out = await Promise.all(
       hashes.map(async h => {
@@ -429,9 +455,9 @@ export function api(client: AppClient) {
     allStores: async () => (await many<Store>(targets(await call<Link[]>("get_all_stores")), "get_latest_store"))
       .filter(x => sameHash(x.author, client.myPubKey) || (!isMoved(b64(x.hash)) && !isHiddenShop(b64(x.hash)))),
     // products
-    createProduct: (p: Product) => call<Record>("create_product", p).then(r => item<Product>(r)),
+    createProduct: async (p: Product) => call<Record>("create_product", await unlight(p)).then(r => item<Product>(r)),
     updateProduct: async (original: ActionHash, previous: ActionHash, p: Product) => {
-      p = await keepMore("get_latest_product", original, p);
+      p = await keepMore("get_latest_product", original, await unlight(p));
       const r = await call<Record>("update_product", { original_product_hash: original, previous_product_hash: previous, updated_product: p });
       freshProduct(original, p);
       return r;
@@ -464,11 +490,14 @@ export function api(client: AppClient) {
       return (await many<Product>(targets(links), "get_latest_product"))
         .filter(x => sameHash(x.author, client.myPubKey) || (!isMoved(b64(x.value.store_hash)) && !hidden.has(b64(x.value.store_hash)) && !isHiddenItem(b64(x.hash), b64(x.value.store_hash))));
     },
-    productsForStore: async (s: ActionHash) => {
-      const key = b64(s);
+    /** `full`: with the real photos. Without it the browser version gets small copies of the
+     *  photos (see unlight), which is enough for every list and much faster. */
+    productsForStore: async (s: ActionHash, full = false) => {
+      const lite = WEB && !full;
+      const key = b64(s) + (lite ? ":light" : "");
       let kept = listings;
       if (kept?.key !== key) {
-        const mine = { key, list: call<Link[]>("get_products_for_store", s).then(l => many<Product>(targets(l), "get_latest_product")) };
+        const mine = { key, list: call<Link[]>("get_products_for_store", s).then(l => many<Product>(targets(l), lite ? "get_latest_product_light" : "get_latest_product")) };
         const forget = () => { if (listings === mine) listings = undefined; };
         mine.list.then(() => setTimeout(forget, SHARE_MS), forget);
         listings = kept = mine;

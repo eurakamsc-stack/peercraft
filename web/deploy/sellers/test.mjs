@@ -36,6 +36,21 @@ for (let i = 0; i < N; i++) {
   const sh = store.signed_action.hashed.hash;
   const p = await zome(cookie, "create_product", { store_hash: sh, title: "Wool scarf", description: "Hand knitted wool scarf", price_hot: "", category: "accessories", cover_image: "", kind: "physical", shipping_hot: "", stock: 3, ships_to: [], processing_days: 3, price_fiat: "25", shipping_fiat: "5", images: [], options: [], section: "", featured: false }).catch(e => ({ e: e.message }));
   ok(p?.signed_action, "create_product " + (p?.e ? p.e.slice(0, 200) : ""));
+  if (i === 0) {
+    // Light listings: small marked photos for lists; a light copy can't be saved over the real one.
+    const { default: sharp } = await import("sharp");
+    const big = async seed => "data:image/jpeg;base64," + (await sharp(Buffer.from(Array.from({ length: 600 * 400 * 3 }, (_, k) => (k * seed * 2654435761) >>> 24)),
+      { raw: { width: 600, height: 400, channels: 3 } }).jpeg({ quality: 95 }).toBuffer()).toString("base64");
+    const cover = await big(3), img = await big(7);
+    const q = await zome(cookie, "create_product", { store_hash: sh, title: "Big photos", description: "Photos", price_hot: "", category: "accessories", cover_image: cover, kind: "physical", shipping_hot: "", stock: 1, ships_to: [], processing_days: 3, price_fiat: "9", shipping_fiat: "0", images: [img, img], options: [], section: "", featured: false });
+    const h = q.signed_action.hashed.hash;
+    const fullR = await zome(cookie, "get_latest_product", h), lightR = await zome(cookie, "get_latest_product_light", h);
+    const fv = decode(fullR.entry.Present.entry), lv = decode(lightR.entry.Present.entry);
+    ok(fv.cover_image === cover && lv.cover_image.length < cover.length / 3 && /;pc=uhCkk[^.]+\.0;base64,/.test(lv.cover_image) && /\.2;base64,/.test(lv.images[1]),
+      `light listing: ${encode(fullR).length} bytes -> ${encode(lightR).length}`);
+    const save = await zome(cookie, "update_product", { original_product_hash: h, previous_product_hash: h, updated_product: { ...lv, store_hash: sh } }).catch(e => ({ e: e.message }));
+    ok(save?.e, "a light copy is refused by the network: " + String(save?.e).slice(0, 80));
+  }
   const mine = await zome(cookie, "get_all_stores");
   ok(Array.isArray(mine), "get_all_stores answers");
 }

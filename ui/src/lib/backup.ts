@@ -135,7 +135,7 @@ export async function makeBackup(api: Api, withVideos = false, full = false, mor
   const store = await myShop(api);
   if (!store) return null;
   const room = { left: ROOM, out: [] as string[] };
-  const products = await Promise.all((await api.productsForStore(store.hash)).map(async p => {
+  const products = await Promise.all((await api.productsForStore(store.hash, true)).map(async p => {
     const { store_hash, more_photos, videos, ...rest } = p.value; void store_hash;
     const media = async (list: Uint8Array[] = []) => (await Promise.all(list.map(h => api.media(h).catch(() => null)))).filter((x): x is string => !!x);
     const photos = morePhotos ? await media(more_photos) : [], clips = withVideos ? await media(videos) : [];

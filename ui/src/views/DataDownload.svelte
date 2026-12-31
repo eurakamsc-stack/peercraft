@@ -21,7 +21,7 @@
   }
   async function myProducts(): Promise<Item<Product>[]> {
     const mine = (await api.allStores()).filter(x => sameHash(x.author, api.me())).sort((a, b) => a.time - b.time);
-    return mine[0] ? api.productsForStore(mine[0].hash) : [];
+    return mine[0] ? api.productsForStore(mine[0].hash, true) : [];
   }
   async function listings() {
     busy = "l";

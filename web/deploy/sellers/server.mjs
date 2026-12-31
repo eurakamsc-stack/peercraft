@@ -28,6 +28,7 @@ import path from "node:path";
 import { AppWebsocket, encodeHashToBase64, decodeHashFromBase64 } from "@holochain/client";
 import { Room, ROOM_SIZE, ORIGIN_TAG } from "./rooms.mjs";
 import { encode, decode } from "@msgpack/msgpack";
+import sharp from "sharp";
 
 const env = process.env;
 const PORT = Number(env.SELLER_PORT || 8095);
@@ -140,6 +141,48 @@ setInterval(() => {
     p.then(() => { if (g === gen) shelf.set(keyOf(fn, null), { at: Date.now(), p }); }, () => {});
   }
 }, 20_000).unref();
+
+// The listings list: each listing keeps its photos inside it (up to 5 of about 200 KB), so a
+// shop of 130 listings is over 100 MB. For lists the browser asks for LIGHT: the same record
+// with small copies of the photos. Each small copy is marked "pc=<listing>.<n>", which is not a
+// valid photo for the network, so a light copy can never be saved over the real photos: the app
+// puts the real photos back before saving (ui/src/lib/api.ts unlight).
+const LIGHT = "get_latest_product_light";
+const thumbs = new Map();
+async function thumb(dataUrl, px) {
+  const key = px + ":" + crypto.createHash("sha1").update(dataUrl).digest("base64");
+  if (thumbs.has(key)) return thumbs.get(key);
+  const m = /^data:image\/([a-z+]+);base64,/.exec(dataUrl);
+  // If a photo can't be made smaller, the list gets it whole (still marked).
+  let out = m ? dataUrl.slice(m[0].length) : "R0lGODlhAQABAIAAAP///wAAACH5BAEAAAAALAAAAAABAAEAAAICRAEAOw==", type = m ? m[1] : "gif";
+  if (m) {
+    try {
+      const buf = await sharp(Buffer.from(dataUrl.slice(m[0].length), "base64"), { animated: false })
+        .rotate().resize(px, px, { fit: "inside", withoutEnlargement: true }).jpeg({ quality: 72 }).toBuffer();
+      out = buf.toString("base64"); type = "jpeg";
+    } catch {}
+  }
+  const v = { out, type };
+  if (thumbs.size > 4000) thumbs.delete(thumbs.keys().next().value);
+  thumbs.set(key, v);
+  return v;
+}
+async function light(payload, rec) {
+  const bytes = rec?.entry?.Present?.entry;
+  if (!(bytes instanceof Uint8Array) || !(payload instanceof Uint8Array)) return rec;
+  let p;
+  try { p = decode(bytes); } catch { return rec; }
+  if (!p || typeof p !== "object" || typeof p.cover_image !== "string") return rec;
+  const id = encodeHashToBase64(payload);
+  const mark = async (src, i, px) => {
+    if (!src) return src;
+    const t = await thumb(src, px);
+    return `data:image/${t.type};pc=${id}.${i};base64,${t.out}`;
+  };
+  const lightP = { ...p, cover_image: await mark(p.cover_image, 0, 480),
+    images: await Promise.all((p.images ?? []).map((x, i) => mark(x, i + 1, 160))) };
+  return { ...rec, entry: { ...rec.entry, Present: { ...rec.entry.Present, entry: encode(lightP) } } };
+}
 
 async function sellerApp(id) {
   const s = db.sellers[id];
@@ -274,8 +317,8 @@ const api = {
     if (limited("zome:" + s.id, 1200, 60_000)) return send(res, 429, { error: "wait" });
     const { fn, payload } = decode(await readBody(req, 12 * 1024 * 1024));
     if (typeof fn !== "string" || !/^[a-z0-9_]{1,64}$/.test(fn) || DENY.has(fn)) return send(res, 400, { error: "fn" });
-    const call = async () => {
-      const run = async () => { const l = await sellerApp(s.id); return l.ws.callZome({ cell_id: l.cell, zome_name: ZOME, fn_name: fn, payload: payload ?? null }, 60_000); };
+    const call = async (name = fn) => {
+      const run = async () => { const l = await sellerApp(s.id); return l.ws.callZome({ cell_id: l.cell, zome_name: ZOME, fn_name: name, payload: payload ?? null }, 60_000); };
       try { return await run(); }
       catch (e) {
         if (!/closed|WebsocketClosed|socket/i.test(String(e?.message ?? e))) throw e;
@@ -284,7 +327,8 @@ const api = {
     };
     try {
       let out;
-      if (PUBLIC.has(fn)) out = await shared(fn, payload, call);
+      if (fn === LIGHT) out = await light(payload, await shared("get_latest_product", payload, () => call("get_latest_product")));
+      else if (PUBLIC.has(fn)) out = await shared(fn, payload, call);
       else if (!fn.startsWith("get_")) { forget(); try { out = await call(); } finally { forget(); } }
       else out = await call();
       send(res, 200, encode({ ok: out }));
