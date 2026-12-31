@@ -263,6 +263,7 @@
         {:else}
           <button class:on={view === e.v} aria-current={view === e.v ? "page" : undefined} title={$t(e.k as any)} onclick={() => go(e.v!)}>
             <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d={e.d} fill="currentColor" fill-rule="evenodd"/></svg><span class="lbl">{$t(e.k as any)}</span>
+            {#if e.v === "sales" && newSales}<em class="nb">{newSales}</em>{:else if e.v === "msgs" && newMsgs}<em class="nb">{newMsgs}</em>{/if}
           </button>
         {/if}
       {/snippet}
@@ -371,6 +372,15 @@
   .body { padding: 28px max(16px, 2.4vw) 64px; }
   .body.mgr { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0; padding: 0; min-height: calc(var(--fullh, 100vh) - 71px); }
   .mgr main { padding: 36px clamp(20px, 4vw, 64px) 64px; }
+  /* Dark menu in both themes (Dec 31, modern Shop Manager): colours are set again for everything inside it. */
+  .side { --side: #111113; --bg: #111113; --ink: #e9e8e4; --soft: #8d8c88; --line: #26272b; --hover: #1f2024; --blue: #8fa8ff; color: var(--ink); }
+  .side .nb { font-style: normal; margin-left: auto; font-size: 12px; font-weight: 700; background: #ff5b1f; color: #fff; border-radius: 99px; padding: 1px 8px; }
+  .side.closed .nb { display: none; }
+  .side .ssearch { border: 1px solid var(--line); background: #1a1b1e; margin: 0 2px 10px; }
+  .side .ssearch input { color: var(--ink); }
+  .side .ssearch input::placeholder { color: var(--soft); }
+  .side button.on { box-shadow: inset 3px 0 0 #ff5b1f; color: #fff; }
+  .side .av { background: #2c5fd0 !important; color: #fff; }
   .side { background: var(--side); border-right: 1px solid var(--line); padding: 22px 12px; display: flex; flex-direction: column; gap: 2px; position: sticky; top: 71px; align-self: start; height: calc(var(--fullh, 100vh) - 71px); overflow-y: auto; }
   .side .sh { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; margin: 0 4px 10px 12px; }
   .side h2 { font-size: 24px; font-weight: 600; margin: 0; letter-spacing: -.02em; line-height: 1.2; }
