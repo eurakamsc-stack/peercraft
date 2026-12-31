@@ -1,6 +1,6 @@
 # The always-on PeerCraft node on a server (Hetzner cloud-config downloads this).
 # The node image is built by GitHub Actions from main; the updater pulls new
-# versions of this file, the Caddyfile and the image every hour.
+# versions of this file, the Caddyfile and the image every hour (the test node: every 5 minutes).
 name: peercraft
 services:
   node:
@@ -55,8 +55,8 @@ services:
   web:
     image: caddy:2
     restart: unless-stopped
-    # node-test is listed so the hourly updater ("up -d node web") also starts it.
-    depends_on: [node, node-test]
+    # node-test and updater-test are listed so the hourly updater ("up -d node web") also starts them.
+    depends_on: [node, node-test, updater-test]
     ports:
       - "80:80"
       - "443:443"
@@ -90,6 +90,23 @@ services:
           wget -q -O docker-compose.yml.new $$base/docker-compose.yml && mv docker-compose.yml.new docker-compose.yml
           wget -q -O Caddyfile.new $$base/Caddyfile && mv Caddyfile.new Caddyfile
           docker compose pull -q node web && docker compose up -d node node-test web
+        done
+  # Test side only: every 5 minutes, takes a new image for the TEST node (and nothing else), so
+  # test.peer-craft.com shows changes a few minutes after they reach main. The real node keeps its
+  # hourly update above: pulling the image does not touch a running container.
+  updater-test:
+    image: docker:cli
+    restart: unless-stopped
+    working_dir: /opt/peercraft
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - /opt/peercraft:/opt/peercraft
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        while true; do
+          sleep 300
+          docker compose pull -q node-test && docker compose up -d --no-deps node-test
         done
 volumes:
   node-data:
