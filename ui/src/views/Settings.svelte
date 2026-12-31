@@ -1,6 +1,6 @@
 <script lang="ts">
   import { isAddress } from "../lib/eth";
-  import { t } from "../lib/i18n";
+  import { lang, t } from "../lib/i18n";
   import LocalNetwork from "./LocalNetwork.svelte";
   import AiAssistants from "./AiAssistants.svelte";
   import Backup from "./Backup.svelte";
@@ -35,6 +35,12 @@
       <button role="radio" aria-checked={$theme === v} class:on={$theme === v} onclick={() => theme.set(v)}>{$t(k)}</button>
     {/each}
   </div>
+  <!-- Language: first taken from the browser (lib/i18n.ts), chosen here; the header has no language menu (Dec 31). -->
+  <label class="curpick">{$t("langLabel")}
+    <select value={$lang} onchange={e => lang.set((e.target as HTMLSelectElement).value as "en" | "tr")}>
+      <option value="en">English</option><option value="tr">Türkçe</option>
+    </select>
+  </label>
   <label class="curpick">{$t("curLabel")}
     <select bind:value={$curPref}>
       <option value="">{$t("curAuto")}{$autoCur ? ` (${$autoCur})` : ""}</option>

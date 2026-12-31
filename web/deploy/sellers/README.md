@@ -40,3 +40,4 @@ does not start `node-image.yaml`: note it below (or run the workflow by hand) to
 - Dec 31: light listings are kept ready on the server for an hour (refreshed after 2 min, dropped at once on a change made here) and read 40 at a time.
 - Dec 31: header marketplace search hidden on Shop Manager pages (left menu search stays).
 - Dec 31: Listings bulk menu: "Change price" takes a new price, the % sale is "Add promotion" (#106) go into the test node image.
+- Dec 31: no language menu in the header; language comes from the browser, chosen in Settings > Options (and the site footer).

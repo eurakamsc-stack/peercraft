@@ -10,7 +10,7 @@ export const EN12 = {
   dsRecent: "Latest orders", dsAll: "All", dsNoOrders: "No orders yet. Share your shop link to get your first sale.",
   dsTop: "Top earners", dsListings: "Listings", dsSalesN: "{n} sales", dsNoTop: "Nothing sold in this period yet.",
   stLate: "Late", stShip: "To ship", stShipped: "Shipped", stDone: "Delivered", stWait: "Waiting", stCancel: "Cancelled",
-  dsReviews: "{n} reviews",
+  dsReviews: "{n} reviews", langLabel: "Language",
 };
 export const TR12: Record<keyof typeof EN12, string> = {
   dsWaiting: "Bugün {n} iş seni bekliyor.", dsWaiting1: "Bugün 1 iş seni bekliyor.", dsNothing: "Bugün seni bekleyen iş yok.",
@@ -23,5 +23,5 @@ export const TR12: Record<keyof typeof EN12, string> = {
   dsRecent: "Son siparişler", dsAll: "Tümü", dsNoOrders: "Henüz sipariş yok. İlk satış için dükkân bağlantını paylaş.",
   dsTop: "En çok kazandıranlar", dsListings: "Ürünler", dsSalesN: "{n} satış", dsNoTop: "Bu dönemde henüz satış yok.",
   stLate: "Geç kaldı", stShip: "Kargolanacak", stShipped: "Kargolandı", stDone: "Teslim edildi", stWait: "Bekliyor", stCancel: "İptal edildi",
-  dsReviews: "{n} yorum",
+  dsReviews: "{n} yorum", langLabel: "Dil",
 };
