@@ -404,6 +404,13 @@ export function api(client: AppClient) {
   }
 
   async function many<T>(hashes: ActionHash[], fn: string): Promise<Item<T>[]> {
+    if (fn === "get_latest_product_light") {
+      // Browser version: one request for up to 40 listings (the seller service keeps them ready).
+      const parts: ActionHash[][] = [];
+      for (let i = 0; i < hashes.length; i += 40) parts.push(hashes.slice(i, i + 40));
+      const got = await Promise.all(parts.map(p => call<(Record | null)[]>("get_latest_products_light", p).catch(() => Promise.all(p.map(h => call<Record | null>(fn, h).catch(() => null))))));
+      return got.flatMap((rs, i) => rs.map((r, j) => (r ? item<T>(r, parts[i][j]) : null))).filter(Boolean) as Item<T>[];
+    }
     const out = await Promise.all(
       hashes.map(async h => {
         const r = await call<Record | null>(fn, h).catch(() => null);

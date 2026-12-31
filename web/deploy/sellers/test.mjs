@@ -50,6 +50,11 @@ for (let i = 0; i < N; i++) {
       `light listing: ${encode(fullR).length} bytes -> ${encode(lightR).length}`);
     const save = await zome(cookie, "update_product", { original_product_hash: h, previous_product_hash: h, updated_product: { ...lv, store_hash: sh } }).catch(e => ({ e: e.message }));
     ok(save?.e, "a light copy is refused by the network: " + String(save?.e).slice(0, 80));
+    const both = await zome(cookie, "get_latest_products_light", [h, h]);
+    ok(both.length === 2 && decode(both[1].entry.Present.entry).title === "Big photos", "one request for many light listings");
+    await zome(cookie, "update_product", { original_product_hash: h, previous_product_hash: h, updated_product: { ...fv, title: "Big photos 2" } });
+    const after = await zome(cookie, "get_latest_products_light", [h]);
+    ok(decode(after[0].entry.Present.entry).title === "Big photos 2", "a change shows at once in the light list");
   }
   const mine = await zome(cookie, "get_all_stores");
   ok(Array.isArray(mine), "get_all_stores answers");
