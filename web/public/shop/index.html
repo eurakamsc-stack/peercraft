@@ -1010,6 +1010,24 @@ async function call(fn, payload) {
   if (!res.ok) throw new Error(fn + ' ' + res.status);
   return res.json();
 }
+// The whole list, asked for in parts (web/src/worker.js LIST_PAGE). onFirst gets the first part
+// when there are more. A listing that moves to another part meanwhile is kept once.
+async function listAll(onFirst) {
+  const part = async n => {
+    const res = await fetch(API + 'web_list_products?page=' + n, {headers: {accept: 'application/json'}});
+    if (!res.ok) throw new Error('web_list_products ' + res.status);
+    return {list: await res.json(), pages: Number(res.headers.get('x-pc-pages')) || 1};
+  };
+  const first = await part(0);
+  if (first.pages < 2) return fillLogos(first.list);
+  if (onFirst) onFirst(fillLogos(first.list));
+  const parts = [first.list];
+  try { for (let n = 1; n < first.pages; n += 4)
+    parts.push(...(await Promise.all([0, 1, 2, 3].filter(k => n + k < first.pages).map(k => part(n + k)))).map(x => x.list)); }
+  catch { return fillLogos(await call('web_list_products')); } // a part did not come: the whole list at once
+  return fillLogos([...new Map(parts.flat().map(p => [p.id, p])).values()]);
+}
+const partOk = () => /^(#\/?)?$/.test(location.hash) || /^#\/p\/./.test(location.hash);
 const imageCache = new Map();
 async function image(id) {
   if (state.demo) return null;
@@ -2347,7 +2365,7 @@ $('#cats').addEventListener('click', e => {
 document.addEventListener('change', e => { if (e.target.id === 'catSort') { state.catSort = e.target.value; state.catPage = 0; renderList(); } });
 $('#searchForm').addEventListener('submit', e => { e.preventDefault(); if (location.hash.length > 2) location.hash = '#/'; else renderList(); });
 $('#q').addEventListener('input', e => { state.q = e.target.value; state.catPage = 0; if (!location.hash.startsWith('#/p/')) renderList(); });
-addEventListener('hashchange', () => { firstPage = false; route(); $('#main').focus({preventScroll: true}); scrollTo(0, 0); });
+addEventListener('hashchange', () => { firstPage = false; if (listPart && state.products && !partOk()) state.products = null; route(); $('#main').focus({preventScroll: true}); scrollTo(0, 0); });
 
 // ---- start -----------------------------------------------------------------
 applyLang(); saveFavs();
@@ -2363,23 +2381,31 @@ applyLang(); saveFavs();
   } catch (e) {
     state.demo = true; state.products = SAMPLES; route(); return;
   }
-  try { state.products = fillLogos(await call('web_list_products')); }
-  catch (e) { state.error = true; state.products = []; }
+  let part = null;
+  try {
+    state.products = await listAll(first => {
+      part = first;
+      // Only the front page and a listing's own page can do with the first part; a shop, the
+      // basket or a category wait for the whole list (the basket drops what it cannot find).
+      if (partOk()) { state.products = part; listAt = Date.now(); route(); }
+    });
+  } catch (e) { state.error = !part; state.products = part || []; }
+  listPart = false;
   listAt = Date.now();
-  route();
+  if (!(part && (touched || /^#\/p\/./.test(location.hash)))) { const y = scrollY; route(); if (part) scrollTo(0, y); }
   // The first answer can be a copy that is being renewed right now: look once more.
   setTimeout(renew, 20000);
 })();
 // A page left open (a phone tab, for example) asks again when the visitor comes back to it,
 // and redraws only when something changed and nothing is being filled in.
-let listAt = 0, renewing = false, touched = false;
+let listAt = 0, renewing = false, touched = false, listPart = true;
 for (const ev of ['input', 'change']) document.addEventListener(ev, e => { if (e.target.closest('#main')) touched = true; }, true);
 window.addEventListener('hashchange', () => { touched = false; });
 async function renew() {
-  if (state.demo || !API || document.hidden || renewing || !state.products) return;
+  if (state.demo || !API || document.hidden || renewing || listPart || !state.products) return;
   renewing = true;
   try {
-    const list = fillLogos(await call('web_list_products'));
+    const list = await listAll();
     listAt = Date.now();
     if (!Array.isArray(list) || JSON.stringify(list) === JSON.stringify(state.products)) return;
     const pid = (location.hash.match(/^#\/p\/(.+)$/) || [])[1], find = l => JSON.stringify(l.find(x => x.id === decodeURIComponent(pid)));

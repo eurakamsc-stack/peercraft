@@ -24,7 +24,7 @@
  ],
  "sell": [
   {"h": "Warum auf PeerCraft verkaufen?", "qa": [
-   ["Was kostet es?", "Die App ist kostenlos und PeerCraft nimmt 0 % deiner Verkäufe. Auf peer-craft.com gezeigt zu werden ist die ersten 3 Monate kostenlos, dann 5 $ im Monat (oder ein Jahrespreis). Ohne das funktioniert dein Shop weiter in der App."],
+   ["Was kostet es?", "Die App ist kostenlos und PeerCraft nimmt 0 % deiner Verkäufe. Auf peer-craft.com gezeigt zu werden ist die ersten 3 Monate kostenlos, dann ab 5 $ im Monat, je nach Zahl der Angebote. Ohne das funktioniert dein Shop weiter in der App."],
    ["Wem gehört mein Shop?", "Dir. Dein Shop, deine Angebote und deine Kunden liegen auf deinem eigenen Computer, nicht in der Datenbank einer Firma. Niemand kann über Nacht die Regeln ändern, Gebühren erhöhen oder deinen Shop schließen. Unter Einstellungen kannst du jederzeit eine Sicherung speichern."],
    ["Funktioniert es ohne Internet?", "Ja. Im selben WLAN finden sich PeerCraft-Apps ohne Internet, zum Beispiel auf einem Kunsthandwerkermarkt. Was du dort machst, wird mit allen geteilt, sobald du wieder online bist."]
   ]},
@@ -73,7 +73,7 @@
  ],
  "sell": [
   {"h": "Pourquoi vendre sur PeerCraft ?", "qa": [
-   ["Combien ça coûte ?", "L'app est gratuite et PeerCraft prend 0 % de vos ventes. Être affiché sur peer-craft.com est gratuit les 3 premiers mois, puis 5 $ par mois (ou un prix annuel). Sans cela, votre boutique fonctionne toujours dans l'app."],
+   ["Combien ça coûte ?", "L'app est gratuite et PeerCraft prend 0 % de vos ventes. Être affiché sur peer-craft.com est gratuit les 3 premiers mois, puis à partir de 5 $ par mois, selon le nombre d'annonces. Sans cela, votre boutique fonctionne toujours dans l'app."],
    ["À qui appartient ma boutique ?", "À vous. Votre boutique, vos annonces et vos clients sont sur votre propre ordinateur, pas dans la base de données d'une entreprise. Personne ne peut changer les règles du jour au lendemain, augmenter les frais ou fermer votre boutique. Faites une sauvegarde quand vous voulez dans Paramètres."],
    ["Ça marche sans internet ?", "Oui. Sur un même Wi-Fi, les apps PeerCraft se trouvent sans internet, par exemple sur un salon d'artisans. Ce que vous y faites est partagé avec tous dès que vous êtes de nouveau en ligne."]
   ]},

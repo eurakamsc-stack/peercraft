@@ -34,6 +34,9 @@
     "GUARD_AI": "1",
     "GUARD_AI_PER_RUN": "20",
     "GUARD_AI_BG_DAY": "200",
+    // All AI calls of the check a day (owner, Jan 1: new sellers must not wait for days). Costs
+    // nothing while few listings come in; every day full would be about $40 a month.
+    "GUARD_AI_DAY": "2000",
     // Marketing Automation (src/leads.js): Threads app id of the Meta app "PeerCraft" (public).
     // Its secret THREADS_APP_SECRET is set in the Cloudflare dashboard.
     "THREADS_APP_ID": "1337071618584877"

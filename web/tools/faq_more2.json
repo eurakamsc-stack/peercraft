@@ -24,7 +24,7 @@
  ],
  "sell": [
   {"h": "¿Por qué vender en PeerCraft?", "qa": [
-   ["¿Cuánto cuesta?", "La app es gratis y PeerCraft se queda con el 0 % de tus ventas. Aparecer en peer-craft.com es gratis los 3 primeros meses y luego cuesta 5 $ al mes (o un precio anual). Sin eso, tu tienda sigue funcionando en la app."],
+   ["¿Cuánto cuesta?", "La app es gratis y PeerCraft se queda con el 0 % de tus ventas. Aparecer en peer-craft.com es gratis los 3 primeros meses y luego cuesta desde 5 $ al mes, según el número de productos. Sin eso, tu tienda sigue funcionando en la app."],
    ["¿De quién es mi tienda?", "Tuya. Tu tienda, tus anuncios y tus clientes están en tu propio ordenador, no en la base de datos de una empresa. Nadie puede cambiar las reglas de la noche a la mañana, subir comisiones o cerrar tu tienda. Haz una copia de seguridad cuando quieras en Ajustes."],
    ["¿Funciona sin internet?", "Sí. En la misma red Wi-Fi, las apps PeerCraft se encuentran sin internet, por ejemplo en una feria de artesanía. Lo que hagas allí se comparte con todos cuando vuelvas a estar en línea."]
   ]},
@@ -73,7 +73,7 @@
  ],
  "sell": [
   {"h": "Perché vendere su PeerCraft?", "qa": [
-   ["Quanto costa?", "L'app è gratuita e PeerCraft trattiene lo 0 % delle tue vendite. Essere mostrati su peer-craft.com è gratis per i primi 3 mesi, poi costa 5 $ al mese (o un prezzo annuale). Senza, il tuo negozio funziona comunque nell'app."],
+   ["Quanto costa?", "L'app è gratuita e PeerCraft trattiene lo 0 % delle tue vendite. Essere mostrati su peer-craft.com è gratis per i primi 3 mesi, poi costa da 5 $ al mese, in base al numero di articoli. Senza, il tuo negozio funziona comunque nell'app."],
    ["Di chi è il mio negozio?", "Tuo. Negozio, annunci e clienti sono sul tuo computer, non nel database di un'azienda. Nessuno può cambiare le regole da un giorno all'altro, alzare le commissioni o chiudere il tuo negozio. Puoi salvare un backup quando vuoi in Impostazioni."],
    ["Funziona senza internet?", "Sì. Sulla stessa rete Wi-Fi le app PeerCraft si trovano senza internet, per esempio a una fiera dell'artigianato. Quello che fai lì viene condiviso con tutti quando torni online."]
   ]},

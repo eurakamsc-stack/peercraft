@@ -75,7 +75,7 @@
   let showAllFixes = $state(false);
 
   // Web showcase membership: status and Stripe links come from peer-craft.com (web/src/members.js).
-  type Member = { status: string; trial_ends: number; paid_until: number; links: { month: string; year: string; portal: string } };
+  type Member = { status: string; trial_ends: number; paid_until: number; links: { month: string; year: string; portal: string }; tier?: { max: number; price: number; link: string } };
   let member: Member | null = $state(null);
   let memberErr = $state(false);
   async function loadMember() {
@@ -85,7 +85,7 @@
       member = r.ok ? await r.json() : null; memberErr = !r.ok;
       // Browser shops have their own price ($9.99, not decided yet) and no payment link of their own:
       // never show the app's $5 links there, so the price shown and the amount charged can't differ.
-      if (IS_WEB && member) member.links = { ...member.links, month: "", year: "" };
+      if (IS_WEB && member) { member.links = { ...member.links, month: "", year: "" }; member.tier = undefined; }
     } catch { memberErr = true; }
   }
   $effect(() => { if (page === "marketing" && loaded && store) loadMember(); });
@@ -145,11 +145,12 @@
           {#if member.status !== "active" && member.status !== "free"}
             {#if member.links.month}<a class="btn" href={member.links.month} target="_blank" rel="noreferrer" onclick={() => setTimeout(loadMember, 60000)}>{$t("vitMonth")}</a>{/if}
             {#if member.links.year}<a class="ghost pill" href={member.links.year} target="_blank" rel="noreferrer" onclick={() => setTimeout(loadMember, 60000)}>{$t("vitYear")}</a>{/if}
-            {#if !member.links.month && !member.links.year}<span class="muted">{$t("vitSoon")}</span>{/if}
+            {#if member.tier?.link}<a class="btn" href={member.tier.link} target="_blank" rel="noreferrer" onclick={() => setTimeout(loadMember, 60000)}>{$t("vitMonth").replace("5", String(member.tier.price))}</a>{/if}
+            {#if !member.links.month && !member.links.year && !member.tier?.link}<span class="muted">{$t("vitSoon")}</span>{/if}
           {/if}
           {#if (member.status === "active" || member.status === "canceled") && member.links.portal}<a class="ghost pill" href={member.links.portal} target="_blank" rel="noreferrer">{$t("vitManage")}</a>{/if}
         </div>
-        {#if member.links.month && member.status !== "active" && member.status !== "free"}<p class="muted small">{$t("vitAfterPay")}</p>{/if}
+        {#if (member.links.month || member.tier?.link) && member.status !== "active" && member.status !== "free"}<p class="muted small">{$t("vitAfterPay")}</p>{/if}
       {:else}<p class="muted">…</p>{/if}
     </div>
 
