@@ -24,7 +24,7 @@
  ],
  "sell": [
   {"h": "Por que vender no PeerCraft?", "qa": [
-   ["Quanto custa?", "O app é grátis e o PeerCraft fica com 0 % das suas vendas. Aparecer no peer-craft.com é grátis nos 3 primeiros meses, depois custa US$ 5 por mês (ou um preço anual). Sem isso, sua loja continua funcionando no app."],
+   ["Quanto custa?", "O app é grátis e o PeerCraft fica com 0 % das suas vendas. Aparecer no peer-craft.com é grátis nos 3 primeiros meses, depois custa a partir de US$ 5 por mês, conforme o número de produtos. Sem isso, sua loja continua funcionando no app."],
    ["De quem é a minha loja?", "Sua. Sua loja, seus anúncios e seus clientes ficam no seu computador, não no banco de dados de uma empresa. Ninguém pode mudar as regras da noite para o dia, aumentar taxas ou fechar sua loja. Faça um backup quando quiser em Configurações."],
    ["Funciona sem internet?", "Sim. Na mesma rede Wi-Fi, os apps PeerCraft se encontram sem internet, por exemplo numa feira de artesanato. O que você fizer ali é compartilhado com todos quando voltar a ficar online."]
   ]},
@@ -73,7 +73,7 @@
  ],
  "sell": [
   {"h": "Waarom verkopen op PeerCraft?", "qa": [
-   ["Wat kost het?", "De app is gratis en PeerCraft neemt 0% van je verkopen. Getoond worden op peer-craft.com is de eerste 3 maanden gratis, daarna $5 per maand (of een jaarprijs). Zonder dat werkt je winkel gewoon in de app."],
+   ["Wat kost het?", "De app is gratis en PeerCraft neemt 0% van je verkopen. Getoond worden op peer-craft.com is de eerste 3 maanden gratis, daarna vanaf $5 per maand, afhankelijk van het aantal artikelen. Zonder dat werkt je winkel gewoon in de app."],
    ["Van wie is mijn winkel?", "Van jou. Je winkel, advertenties en klanten staan op je eigen computer, niet in de database van een bedrijf. Niemand kan van de ene op de andere dag de regels veranderen, de kosten verhogen of je winkel sluiten. Maak wanneer je wilt een back-up via Instellingen."],
    ["Werkt het zonder internet?", "Ja. Op dezelfde wifi vinden PeerCraft-apps elkaar zonder internet, bijvoorbeeld op een ambachtsmarkt. Wat je daar doet, wordt met iedereen gedeeld zodra je weer online bent."]
   ]},

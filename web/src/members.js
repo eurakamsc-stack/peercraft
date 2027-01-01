@@ -1,15 +1,21 @@
 // Web showcase membership ("web vitrini"): the app stays free; being shown on
-// peer-craft.com costs $5/month (or a yearly price) after a free trial.
+// peer-craft.com costs a monthly price after a free trial. The price follows how many
+// listings the shop has on the site (TIERS); the app itself has no listing limit.
+// Shops the site first saw before TIERS_FROM keep the flat $5 whatever their size: the
+// pricing page promised "shops that join early keep their price".
 //
 // Everything lives in one KV value (binding MEMBERS, key "members"):
 //   { stores: { <storeId>: { name, first, paid_until, sub, cust, plan, status, note, front_until } },
 //     subs: { <stripeSubscriptionId>: <storeId> } }
 // first       ms when the shop was first seen on the site (trial starts then)
 // paid_until  ms until which the shop is paid (0 = never paid)
+// size        the TIERS step the shop is in (its "max"), written only when it changes
 // front_until ms until which the shop's items stand in the "Featured" row of the site
 //
 // Variables (wrangler.jsonc "vars", all optional):
 //   MEMBER_LINK_MONTH / MEMBER_LINK_YEAR  Stripe Payment Links (subscriptions)
+//   MEMBER_LINK_MONTH_500 / MEMBER_LINK_MONTH_1000  Payment Links of the bigger steps ($10, $20);
+//                                         while empty, the app says "payment opens soon"
 //   MEMBER_PORTAL                         Stripe customer portal link (cancel / card change)
 //   MEMBERSHIP_ENFORCE "1"                hide shops whose trial ended and who have not paid
 //   TRIAL_DAYS                            default 90
@@ -19,6 +25,13 @@
 const KEY = "members";
 const DAY = 86_400_000;
 const GRACE = 3 * DAY;
+
+export const TIERS = [{ max: 100, price: 5 }, { max: 500, price: 10 }, { max: 1000, price: 20 }];
+export const TIERS_FROM = Date.UTC(2027, 0, 2);
+/** The step for this many listings (above the last step: the last one, the owner talks to them). */
+export const tierFor = n => TIERS.find(t => n <= t.max) || TIERS[TIERS.length - 1];
+/** The step a shop pays: early shops always the first one. */
+export const tierOf = rec => !rec || rec.first < TIERS_FROM ? TIERS[0] : TIERS.find(t => t.max === rec.size) || TIERS[0];
 
 export async function loadMembers(env) {
   if (!env.MEMBERS) return { stores: {}, subs: {} };
@@ -48,13 +61,18 @@ export async function filterList(env, list) {
   if (!env.MEMBERS || !Array.isArray(list)) return list;
   const m = await loadMembers(env);
   let changed = false;
-  const now = Date.now();
+  const now = Date.now(), count = {};
   for (const p of list) {
     const st = p && p.store;
     if (!st || !st.id) continue;
+    count[st.id] = (count[st.id] || 0) + 1;
     const rec = m.stores[st.id];
     if (!rec) { m.stores[st.id] = { name: st.name || "", first: now, paid_until: 0 }; changed = true; }
     else if (st.name && rec.name !== st.name) { rec.name = st.name; changed = true; }
+  }
+  for (const [id, n] of Object.entries(count)) {
+    const size = tierFor(n).max;
+    if ((m.stores[id].size || TIERS[0].max) !== size) { m.stores[id].size = size; changed = true; }
   }
   if (changed) await saveMembers(env, m);
   for (const p of list) if (p && p.store && m.stores[p.store.id]?.front_until > now) p.store.front = true;
@@ -77,9 +95,13 @@ export async function memberInfo(env, id, ensureStore) {
   }
   const ref = `client_reference_id=${encodeURIComponent(id)}`;
   const link = u => (u ? u + (u.includes("?") ? "&" : "?") + ref : "");
+  // Apps up to 1.0 write "$5" on the button themselves, so the bigger steps are never sent as
+  // links.month: the price shown and the amount charged must not differ.
+  const tier = tierOf(rec), base = tier === TIERS[0];
   return json({
     ...statusOf(env, rec), plan: rec?.plan || "", enforce: !!env.MEMBERSHIP_ENFORCE && env.MEMBERSHIP_ENFORCE !== "0",
-    links: { month: link(env.MEMBER_LINK_MONTH), year: link(env.MEMBER_LINK_YEAR), portal: env.MEMBER_PORTAL || "" },
+    links: { month: base ? link(env.MEMBER_LINK_MONTH) : "", year: base ? link(env.MEMBER_LINK_YEAR) : "", portal: env.MEMBER_PORTAL || "" },
+    tier: { max: tier.max, price: tier.price, link: base ? "" : link(env["MEMBER_LINK_MONTH_" + tier.max]) },
   }, 200, cors);
 }
 

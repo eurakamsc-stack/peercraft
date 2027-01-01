@@ -106,6 +106,9 @@ async function relayImage(url) {
 // Orders, downloads and anything private are never cached.
 const PUBLIC_FNS = ["web_list_products", "web_get_store", "web_store_stats", "web_get_product", "web_product_image", "web_product_photo", "web_store_banner", "web_product_video"];
 const FRESH_MS = 60_000;
+// web_list_products?page=<n>: the shop page asks for the list in parts, so the first listings
+// show at once however many there are. Without ?page the whole list is sent, as before.
+const LIST_PAGE = 300;
 async function fromNode(target, fn, env) {
   const res = await fetch(target, { headers: { accept: "application/json" }, cf: { cacheTtl: 0 } });
   if (!res.ok) return null;
@@ -599,8 +602,17 @@ async function route(request, env, ctx, url) {
         const res = await cachedPublic(request, target, fn, ctx, env);
         if (!res.ok) return res;
         let body = await res.text();
-        try { body = JSON.stringify(await guardList(env, JSON.parse(body))); } catch {}
-        return new Response(body, { status: res.status, headers: res.headers });
+        const headers = new Headers(res.headers);
+        try {
+          let list = await guardList(env, JSON.parse(body));
+          const page = url.searchParams.get("page");
+          if (Array.isArray(list) && page !== null && /^\d{1,6}$/.test(page)) {
+            headers.set("x-pc-pages", String(Math.max(1, Math.ceil(list.length / LIST_PAGE))));
+            list = list.slice(Number(page) * LIST_PAGE, (Number(page) + 1) * LIST_PAGE);
+          }
+          body = JSON.stringify(list);
+        } catch {}
+        return new Response(body, { status: res.status, headers });
       }
       if (PUBLIC_FNS.includes(fn)) {
         const res = await cachedPublic(request, target, fn, ctx, env);
