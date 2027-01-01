@@ -1,7 +1,10 @@
 import { send } from "./mail.js";
 import { loadMembers, saveMembers } from "./members.js";
 
-// Founding sellers: the first 100 sellers use PeerCraft free for life.
+// Founding sellers: the first 100 sellers use PeerCraft free for life, up to FOUNDER_MAX
+// listings on the website (owner, Jan 1, 2027; the app has no limit). Whoever applied before
+// FOUNDER_MAX_FROM was promised no limit and keeps that (isEarly). Nothing is hidden or charged
+// by itself above it: the owner page shows who passed it.
 // Seats are split by category; a full category takes a waitlist.
 // One KV value (binding MEMBERS, key "founders"): { list: [{ id, name, email, category, link, lang, at, status, store?, front?, invited? }] }
 //   status: "check" (e-mail not confirmed yet: holds no seat, gone after 3 days) | "new" | "accepted" | "rejected" | "wait" | "late" (did not open the shop in time)
@@ -24,6 +27,10 @@ export const SEATS = {
   ceramics: 4, candles: 4, textiles: 4, craft: 4, paper: 4, wedding: 4, kids: 4, vintage: 4,
   toys: 3, pets: 2, shoes: 2, books: 2, electronics: 2, other: 1, digital: 10,
 };
+export const FOUNDER_MAX = 500;
+export const FOUNDER_MAX_FROM = Date.UTC(2027, 0, 2);
+/** Applied before the limit existed (`early` keeps it when confirming the e-mail renews `at`). */
+export const isEarly = r => r.early === true || r.at < FOUNDER_MAX_FROM;
 const KEY = "founders";
 const MAX_LIST = 3000;
 const YEAR = 365 * 86400_000;
@@ -78,7 +85,7 @@ const MAIL = {
     lead: w => w ? "Thank you! The seats in your category are taken for now, so you're on the waitlist. When a seat opens, it's yours."
       : "Thank you! We received your application to be one of PeerCraft's first 100 sellers.",
     cat: "Category", next: "What happens next",
-    steps: ["We look at your application, usually within a few days.", "Once you are accepted, we e-mail you your invitation, with the link to install PeerCraft.", "You open your shop: no monthly fee, ever. In return, you share your shop once a month on Instagram or Pinterest."],
+    steps: early => ["We look at your application, usually within a few days.", "Once you are accepted, we e-mail you your invitation, with the link to install PeerCraft.", "You open your shop: no monthly fee, ever" + (early ? "." : `, for up to ${FOUNDER_MAX} listings on the website.`) + " In return, you share your shop once a month on Instagram or Pinterest."],
     foot: "You get this e-mail because you joined the founding sellers list on peer-craft.com. Just reply if you have a question." },
   tr: {
     subj: w => w ? "PeerCraft bekleme listesindesin" : "PeerCraft başvurunu aldık",
@@ -86,7 +93,7 @@ const MAIL = {
     lead: w => w ? "Teşekkürler! Kategorindeki yerler şimdilik dolu, bu yüzden bekleme listesindesin. Bir yer açılınca o yer senin."
       : "Teşekkürler! PeerCraft'ın ilk 100 satıcısından biri olma başvurunu aldık.",
     cat: "Kategori", next: "Bundan sonra ne olacak",
-    steps: ["Başvuruna bakıyoruz, genelde birkaç gün içinde.", "Kabul edilince davetini e-postayla gönderiyoruz, PeerCraft'ı kurma bağlantısı da içinde.", "Dükkânını açıyorsun: aylık ücret hiç yok. Karşılığında dükkânını ayda bir Instagram veya Pinterest'te paylaşıyorsun."],
+    steps: early => ["Başvuruna bakıyoruz, genelde birkaç gün içinde.", "Kabul edilince davetini e-postayla gönderiyoruz, PeerCraft'ı kurma bağlantısı da içinde.", "Dükkânını açıyorsun: " + (early ? "" : `sitede ${FOUNDER_MAX} ürüne kadar `) + "aylık ücret hiç yok. Karşılığında dükkânını ayda bir Instagram veya Pinterest'te paylaşıyorsun."],
     foot: "Bu e-postayı peer-craft.com'da kurucu satıcı listesine katıldığın için aldın. Sorun olursa bu e-postayı yanıtlaman yeterli." },
   fr: {
     subj: w => w ? "Vous êtes sur la liste d'attente PeerCraft" : "Nous avons bien reçu votre demande PeerCraft",
@@ -94,7 +101,7 @@ const MAIL = {
     lead: w => w ? "Merci ! Les places de votre catégorie sont prises pour l'instant : vous êtes sur la liste d'attente. Dès qu'une place se libère, elle est à vous."
       : "Merci ! Nous avons bien reçu votre demande pour faire partie des 100 premiers vendeurs PeerCraft.",
     cat: "Catégorie", next: "La suite",
-    steps: ["Nous regardons votre demande, en général sous quelques jours.", "Une fois votre demande acceptée, vous recevez votre invitation par e-mail, avec le lien pour installer PeerCraft.", "Vous ouvrez votre boutique : aucun abonnement mensuel, jamais. En échange, vous partagez votre boutique une fois par mois sur Instagram ou Pinterest."],
+    steps: early => ["Nous regardons votre demande, en général sous quelques jours.", "Une fois votre demande acceptée, vous recevez votre invitation par e-mail, avec le lien pour installer PeerCraft.", "Vous ouvrez votre boutique : aucun abonnement mensuel, jamais" + (early ? "." : `, jusqu'à ${FOUNDER_MAX} annonces sur le site.`) + " En échange, vous partagez votre boutique une fois par mois sur Instagram ou Pinterest."],
     foot: "Vous recevez cet e-mail car vous avez rejoint la liste des vendeurs fondateurs sur peer-craft.com. Répondez simplement si vous avez une question." },
 };
 
@@ -116,14 +123,14 @@ const btn = (href, label) => `<a href="${esc(href)}" style="display:inline-block
 
 const stepList = steps => `<table role="presentation" cellpadding="0" cellspacing="0">${steps.map((s, i) => `<tr><td valign="top" style="padding:0 12px 12px 0"><span style="display:inline-block;width:26px;height:26px;line-height:26px;text-align:center;border-radius:50%;background:#fff1ea;color:#ff5b1f;font-weight:800;font-size:13px">${i + 1}</span></td><td style="padding:3px 0 12px;font-size:15px">${esc(s)}</td></tr>`).join("")}</table>`;
 
-function applicantMail(lang, name, category, waitlist) {
+function applicantMail(lang, name, category, waitlist, early) {
   const m = MAIL[lang], c = (CAT[lang] || CAT.en)[category] || category;
   return shell(m.badge(waitlist), `
 <p style="margin:0 0 6px;font-size:15px;color:#6b6660">${esc(m.hi(name))}</p>
 <h1 style="margin:0 0 14px;font-size:24px;line-height:1.3;color:#141414">${esc(m.lead(waitlist))}</h1>
 <p style="margin:0 0 22px;font-size:14px;color:#6b6660">${esc(m.cat)}: <b style="color:#1b1b1b">${esc(c)}</b></p>
 <p style="margin:0 0 12px;font-size:13px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;color:#141414">${esc(m.next)}</p>
-${stepList(m.steps)}`, esc(m.foot));
+${stepList(m.steps(early))}`, esc(m.foot));
 }
 
 // The owner wants every invitation in English, whatever language the form was filled in.
@@ -136,6 +143,7 @@ const INVITE = {
     next: "Open your shop",
     steps: ["Install PeerCraft on your computer (Windows or Mac). It takes about 20 minutes, and every step has a picture.", "Name your shop, connect your card payments and add your first item.", "That's it: your items appear on peer-craft.com within a few minutes."],
     due: `Please open your shop within ${OPEN_DAYS} days. After that, your free seat goes to the next seller on the waiting list.`,
+    max: `Your free plan covers up to ${FOUNDER_MAX} listings on the website. The app itself has no limit. Need more? Just reply to this e-mail.`,
     more: "Install PeerCraft", ask: "Our only ask: share your shop on Instagram or Pinterest once a month and tag PeerCraft.", bye: "Warmly,",
     foot: "PeerCraft is new and in beta. If you get stuck, just reply to this e-mail. You get it because you joined the founding sellers list on peer-craft.com." },
   tr: {
@@ -145,6 +153,7 @@ const INVITE = {
     next: "Dükkânını aç",
     steps: ["PeerCraft'ı bilgisayarına kur (Windows veya Mac). Yaklaşık 20 dakika sürer, her adımın resmi var.", "Dükkânına isim ver, kart ödemelerini bağla ve ilk ürününü ekle.", "Hepsi bu: ürünlerin birkaç dakika içinde peer-craft.com'da görünür."],
     due: `Lütfen dükkânını ${OPEN_DAYS} gün içinde aç. Sonra ücretsiz yerin bekleme listesindeki sıradaki satıcıya geçer.`,
+    max: `Ücretsiz planın sitede ${FOUNDER_MAX} ürüne kadar geçerli. Uygulamada sınır yok. Daha fazlası gerekirse bu e-postayı yanıtla.`,
     more: "PeerCraft'ı kur", ask: "Tek ricamız: dükkânını ayda bir Instagram veya Pinterest'te paylaş ve PeerCraft'ı etiketle.", bye: "Sevgiler,",
     foot: "PeerCraft yeni ve beta aşamasında. Takılırsan bu e-postayı yanıtlaman yeterli. Bu e-postayı peer-craft.com'da kurucu satıcı listesine katıldığın için aldın." },
   fr: {
@@ -154,6 +163,7 @@ const INVITE = {
     next: "Ouvrez votre boutique",
     steps: ["Installez PeerCraft sur votre ordinateur (Windows ou Mac). Comptez environ 20 minutes, chaque étape est illustrée.", "Nommez votre boutique, reliez vos paiements par carte et ajoutez votre premier article.", "C'est tout : vos articles apparaissent sur peer-craft.com en quelques minutes."],
     due: `Merci d'ouvrir votre boutique sous ${OPEN_DAYS} jours. Ensuite, votre place gratuite passe au vendeur suivant sur la liste d'attente.`,
+    max: `Votre forfait gratuit couvre jusqu'à ${FOUNDER_MAX} annonces sur le site. L'application n'a pas de limite. Besoin de plus ? Répondez à cet e-mail.`,
     more: "Installer PeerCraft", ask: "Notre seule demande : partagez votre boutique sur Instagram ou Pinterest une fois par mois en identifiant PeerCraft.", bye: "À bientôt,",
     foot: "PeerCraft est nouveau et en version bêta. En cas de difficulté, répondez simplement à cet e-mail. Vous le recevez car vous avez rejoint la liste des vendeurs fondateurs sur peer-craft.com." },
 };
@@ -168,6 +178,7 @@ ${front ? `<p style="margin:0 0 20px;padding:14px 16px;background:#fff1ea;border
 ${stepList(m.steps)}
 <p style="margin:14px 0 22px">${btn("https://peer-craft.com/start/?lang=" + INVITE_LANG, m.more)}</p>
 <p style="margin:0 0 16px;font-size:15px"><b>${esc(m.due)}</b></p>
+${isEarly(r) ? "" : `<p style="margin:0 0 16px;font-size:15px">${esc(m.max)}</p>`}
 <p style="margin:0 0 16px;font-size:15px">${esc(m.ask)}</p>
 <p style="margin:0 0 14px;font-size:15px">${esc(m.bye)}<br>PeerCraft</p>`, esc(m.foot)) };
 }
@@ -315,12 +326,13 @@ export async function founderConfirm(env, url) {
   if (!r) return donePage(c.bad);
   const waitlist = seats(f)[r.category].left === 0;
   r.status = waitlist ? "wait" : "new";
+  if (isEarly(r)) r.early = true;
   r.at = Date.now();
   delete r.tok; delete r.sent;
   await save(env, f);
   if (env.RESEND_API_KEY) {
     const lang = MAIL[r.lang] ? r.lang : "en";
-    try { await send(env, r.email, MAIL[lang].subj(waitlist), applicantMail(lang, r.name, r.category, waitlist), env.OWNER_EMAIL); } catch (err) {}
+    try { await send(env, r.email, MAIL[lang].subj(waitlist), applicantMail(lang, r.name, r.category, waitlist, isEarly(r)), env.OWNER_EMAIL); } catch (err) {}
     if (env.OWNER_EMAIL) {
       try {
         await send(env, env.OWNER_EMAIL, `Yeni kurucu satıcı başvurusu: ${r.name}`,
@@ -377,7 +389,7 @@ export async function ownerFounders(env, request, checkOwner) {
 }
 
 function ownerList(f, m) {
-  const list = f.list.map(({ tok, sent, ...r }) => { const id = nowAt(m, r.store); return { ...r, store: id, front_until: m.stores[id]?.front_until || 0 }; });
+  const list = f.list.map(({ tok, sent, ...r }) => { const id = nowAt(m, r.store); return { ...r, store: id, front_until: m.stores[id]?.front_until || 0, max: isEarly(r) ? 0 : FOUNDER_MAX, over: !isEarly(r) && m.stores[id]?.size > FOUNDER_MAX }; });
   const taken = new Set(list.map(r => r.store));
   const shops = Object.entries(m.stores).filter(([id, s]) => !s.moved_to).map(([id, s]) => ({ id, name: s.name || "", first: s.first, taken: taken.has(id) }));
   return json({ seats: seats(f), list, shops });

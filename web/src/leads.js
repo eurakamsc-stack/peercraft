@@ -79,7 +79,7 @@ const SKIP_USERS = /^(fybe_art|little\.blue\.market|faeholm|mayhemmarketplace|al
 const FACTS = `Facts about PeerCraft you may use, and nothing else:
 - PeerCraft is a new, small marketplace for makers (handmade, vintage, art, digital goods). It is still growing its buyers.
 - 0% commission on sales. Buyers pay the seller directly by card or PayPal; PeerCraft never holds the money.
-- The app (Windows, Mac) is free. The first 100 founding sellers are free for life on the peer-craft.com website.
+- The app (Windows, Mac) is free. The first 100 founding sellers are free for life on the peer-craft.com website, up to 500 listings.
 - PeerCraft never uses sellers' photos, listings or designs to train AI. Items made with AI must be labelled (they are not banned).
 - Website: peer-craft.com
 Never say PeerCraft bans AI, never promise sales or traffic, never invent other features or numbers.`;
