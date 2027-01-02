@@ -151,6 +151,9 @@ agents). Run with `cargo test` after `npm run build:happ`.
 | `web/public/shop/search.js` | Product search (every word, typing mistakes, best match first), shared with the app through `ui/src/lib/search.ts`. Test: `node web/tools/search-tests/search.mjs` |
 | `web/src/stripeconnect.js` | Card checkout on the shop's own Stripe account (money goes straight to the shop) |
 | `web/src/nodelist.js` | The whole list of listings: the node says what changed (`web_list_state`), only that is read (`web_products`). Older nodes: `web_list_products`, newest 200 only. Test: `node web/tools/list-tests/nodelist.mjs` |
+| `web/public/shop/extra.js` | Small parts of the browser shop (`PCX`): how an item was made, favourite lists and price drops, estimated arrival, receipt to print, sellers' countries. The same in the app: `ui/src/views/MadeHow.svelte`, `ui/src/lib/favs.ts`, texts `ui/src/lib/i18n-gap.ts`. |
+| `web/public/brand/` | The Peer Craft logo, the one place for the site and the app: transparent, square on black, and a PNG for e-mails. `ui/public/icon.png`, `mcp/icon.png` and `web/public/img/og.jpg` are pictures made from it. |
+| `web/tools/list-tests/words.mjs` | Searched words in a seller's statistics (`web/src/shopstats.js`, kind `word`): counted, without anything that could be about a person. |
 | `web/src/seo.js` | Real addresses and pages for search engines |
 | `web/src/guard.js`, `web/src/guardwords.js` | Safety check: what the site shows and what waits for a person |
 | `web/src/away.js` | Shops whose seller removed the app or closed the shop: hidden (not deleted), back when the app opens again. One row per shop in D1 `away`. Test: `node web/tools/away-tests/away.mjs` |

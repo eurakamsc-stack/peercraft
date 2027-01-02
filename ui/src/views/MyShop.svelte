@@ -1241,7 +1241,7 @@
           {:else}
             <select bind:value={bulkProf} aria-label={$t("bulkShip")}><option value="">{$t("chooseProfile")}</option>{#each profiles as sp}<option value={sp.name}>{sp.name}</option>{/each}</select>
           {/if}
-          <button type="submit" class="btn sm" disabled={busy || (bulkAct === "tags" ? !bulkTags.trim() : bulkAct === "price" ? (bulkPriceMode === "new" ? !(Number(bulkNewPrice.replace(",", ".")) > 0) : !Number(bulkPct.replace(",", "."))) : bulkAct === "sale" ? !(Number(bulkSalePct) >= 1 && Number(bulkSalePct) <= 90) : bulkAct === "pers" || bulkAct === "saleoff" ? false : !bulkProf)}>{$t("apply")}</button>
+          <button type="submit" class="btn sm" disabled={busy || (bulkAct === "tags" ? !bulkTags.trim() : bulkAct === "price" ? (bulkPriceMode === "new" ? !(Number(bulkNewPrice.replace(",", ".")) > 0) : !Number(bulkPct.replace(",", "."))) : bulkAct === "sale" ? !(Number(bulkSalePct) >= 1 && Number(bulkSalePct) <= 90) : bulkAct === "made" ? !bulkMade : bulkAct === "pers" || bulkAct === "saleoff" ? false : !bulkProf)}>{$t("apply")}</button>
           <button type="button" class="link" onclick={() => { bulkAct = ""; bulkPriceMode = "new"; }}>{$t("cancel")}</button>
         </form>
       {/if}

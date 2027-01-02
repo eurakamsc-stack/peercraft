@@ -45,6 +45,7 @@ does not start `node-image.yaml`: note it below (or run the workflow by hand) to
 - Dec 30: the browser panel keeps answers to "get_" calls for a minute (cleared by any change or new event) and shows a loading bar.
 - Dec 30: the seller service shares public reads (shop and listing lists) between browser sellers for 30 s and keeps the lists warm.
 - Lists ask for `get_latest_product_light`: the listing with small, marked copies of its photos (made with sharp). A marked photo is not valid for the network, so the app (`ui/src/lib/api.ts` `unlight`) puts the real photos back before any save.
+- `POST /sell/api/pause {id, on}` (owner page, only through the website's Worker) pauses or reopens one account: a paused seller can finish orders, answer messages and take a backup, but can't add a shop or a listing.
 - Dec 31: the test node takes a new image every 5 minutes (updater-test in web/deploy/server); the real node stays hourly.
 - Dec 31: new Shop Manager home and dark menu (#101, #102) go into the test node image.
 - Dec 31: light listings are kept ready on the server for an hour (refreshed after 2 min, dropped at once on a change made here) and read 40 at a time.
