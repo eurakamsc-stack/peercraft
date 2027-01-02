@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { saidPaid } from "../lib/paid";
   import { askedInApp, wantText, type OrderAsk, type Want } from "../lib/orderask";
   import type { Api, DeliveryInfo, Item, Offer, Order, OrderMarks, Product, Shipment, Store } from "../lib/api";
   import { b64, isHotOrder, item, isPhysical, methodKey, NO_MARKS, offerOf, orderFiat, REPORT_REASONS } from "../lib/api";
@@ -27,7 +28,7 @@
 
   type Row = {
     order: Item<Order>; product: Product | null; delivered: boolean; reviewed: boolean;
-    physical: boolean; parcels: Shipment[]; files: DeliveryInfo[]; marks: OrderMarks; address: string; wrote: string; reported: boolean; thanks: Offer | null; ask: OrderAsk | null; shop: string;
+    physical: boolean; parcels: Shipment[]; files: DeliveryInfo[]; marks: OrderMarks; address: string; wrote: string; reported: boolean; thanks: Offer | null; ask: OrderAsk | null; shop: string; paid: boolean;
   };
   const storeCache: Record<string, Promise<Item<Store> | null>> = {};
   let reason: Record<string, string> = $state({});
@@ -60,7 +61,8 @@
         const st = (await storeCache[k])?.value;
         thanks = offerOf(st, "thanks"); shop = st?.name ?? "";
       }
-      return { order, product, delivered, reviewed, physical, parcels, files, marks, address, wrote, reported, thanks, ask: askedInApp(msgs, order), shop };
+      const paid = physical && !delivered && !marks.cancelled && await saidPaid(api, order.hash, order.value.seller);
+      return { order, product, paid, delivered, reviewed, physical, parcels, files, marks, address, wrote, reported, thanks, ask: askedInApp(msgs, order), shop };
     }));
     loaded = true;
   }
@@ -199,7 +201,7 @@
             </details>
           {/if}
         {:else if !r.marks.cancelled}
-          <span class="muted">{isFreeOrder(r.order.value, r.product) ? $t("freeWait") : r.order.value.method === "cash" ? $t("waitingPickup") : r.physical ? $t("waitingShip") : $t("waiting")}</span>
+          <span class="muted">{r.paid ? `✓ ${$t("paidOrders")} · ` : ""}{isFreeOrder(r.order.value, r.product) ? $t("freeWait") : r.order.value.method === "cash" ? $t("waitingPickup") : r.physical ? $t("waitingShip") : $t("waiting")}</span>
         {/if}
         {#if canAsk(r)}
           {@const kind = canAsk(r)!}

@@ -3,13 +3,16 @@
 // no address, no name, no cookie, only how many.
 //   POST /api/shopview  {store, product, kind, from}   sent by the shop page (public/shop/index.html)
 //        kind: "visit" (first look at a shop in this tab), "view" (a listing was opened),
-//              "fav" / "unfav" (a listing was added to / removed from favourites)
+//              "fav" / "unfav" (a listing was added to / removed from favourites),
+//              "follow" / "unfollow" (the whole shop was)
+//   GET  /api/shophearts?store=… -> { n }   open to everyone: hearts on the shop and its listings, shown on the shop page
 //   POST /api/shopstats {store, secret, days} -> { days: [{day, visits, views}], products: {id: {views, favs}}, sources: [{k, n}] }
 //        "days" covers the period and the one before it; signed with the shop's move secret.
 import { sourceOf, isPerson, dayOf } from "./visits.js";
 
 const ID = /^[A-Za-z0-9_-]{20,120}$/;
-const KINDS = ["visit", "view", "fav", "unfav"];
+const OF_SHOP = ["visit", "follow", "unfollow"];
+const KINDS = [...OF_SHOP, "view", "fav", "unfav"];
 const LIST_MS = 60_000;
 const cors = { "access-control-allow-origin": "*", "access-control-allow-headers": "content-type", "access-control-allow-methods": "POST, OPTIONS" };
 const json = (v, status = 200) => new Response(JSON.stringify(v), { status, headers: { "content-type": "application/json", "cache-control": "no-store", ...cors } });
@@ -34,14 +37,30 @@ export async function noteShopView(env, request) {
   if (!b || typeof b !== "object" || !KINDS.includes(b.kind)) return none();
   // Only shops and listings that exist: made-up ids cannot fill the table.
   const { shopOf, shops: all } = await shops(env);
-  const product = b.kind === "visit" ? "" : String(b.product || "");
-  const store = b.kind === "visit" ? String(b.store || "") : shopOf.get(product);
+  // Hearts are shown to everyone: one visitor can't push the number up quickly.
+  if (b.kind !== "visit" && b.kind !== "view" && env.ANON_POST) {
+    const ok = await env.ANON_POST.limit({ key: "heart|" + (request.headers.get("cf-connecting-ip") || "") }).then(r => r.success, () => true);
+    if (!ok) return none();
+  }
+  const ofShop = OF_SHOP.includes(b.kind), product = ofShop ? "" : String(b.product || "");
+  const store = ofShop ? String(b.store || "") : shopOf.get(product);
   if (!store || !all.has(store)) return none();
   // Known places by name, every other site as "other".
   const from = b.kind === "visit" ? sourceOf(b.from) : "", source = from.includes(".") ? "other" : from;
   await env.VISITS.prepare("INSERT INTO shopviews (day, store, product, kind, source, n) VALUES (?1, ?2, ?3, ?4, ?5, 1) ON CONFLICT DO UPDATE SET n = n + 1")
     .bind(dayOf(Date.now()), store, product, b.kind, source).run();
   return none();
+}
+
+/** How many hearts a shop has: people who follow it plus hearts on its listings. */
+export async function shopHearts(env, url) {
+  const store = url.searchParams.get("store") || "";
+  if (!ID.test(store)) return json({ error: "bad request" }, 400);
+  const r = env.VISITS && await env.VISITS.prepare("SELECT product, SUM(CASE WHEN kind IN ('fav', 'follow') THEN n ELSE -n END) AS n FROM shopviews WHERE store = ?1 AND kind IN ('fav', 'unfav', 'follow', 'unfollow') GROUP BY product").bind(store).all();
+  // Never below zero for one listing: an old heart taken back may be older than the counting.
+  const out = json({ n: ((r && r.results) || []).reduce((a, x) => a + Math.max(0, x.n), 0) });
+  out.headers.set("cache-control", "public, max-age=60");
+  return out;
 }
 
 export async function shopStats(env, request, owns) {

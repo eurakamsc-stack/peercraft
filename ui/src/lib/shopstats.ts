@@ -18,5 +18,12 @@ export async function loadShopStats(storeId: string, days: number): Promise<Shop
     return r.ok ? await r.json() : null;
   } catch { return null; }
 }
+/** Hearts on a shop and its listings, as shown on its page on the website; 0 when not known. */
+export async function shopHearts(storeId: string): Promise<number> {
+  try {
+    const r = await fetch(`${SITE}/api/shophearts?store=${encodeURIComponent(storeId)}`);
+    return r.ok ? Number((await r.json()).n) || 0 : 0;
+  } catch { return 0; }
+}
 /** The site counts days in Toronto time. */
 export const siteDay = (t: number) => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Toronto" }).format(new Date(t));

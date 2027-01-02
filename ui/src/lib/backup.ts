@@ -216,12 +216,24 @@ async function restoreSets(api: Api, b: ShopBackup, ids: [string, string][]) {
   await api.updateStore(now.hash, latest?.signed_action.hashed.hash ?? now.hash, { ...now.value, sets });
 }
 
+/** The shop's `more` text. Its website mailbox stays only when the key that opens it is here or in
+ *  the copy (a plain file has none): otherwise buyers would write to a mailbox nobody can open.
+ *  The app then makes a new one by itself (webinbox.ts, ensureInbox). */
+function withoutLostInbox(b: ShopBackup): string {
+  const keys = (localStorage.getItem("peercraft.inboxKeys") ?? "") + (b.local?.["peercraft.inboxKeys"] ?? "");
+  try {
+    const more = JSON.parse(b.store.more || "{}");
+    if (typeof more.inbox !== "string" || keys.includes(JSON.stringify(more.inbox))) return b.store.more ?? "";
+    delete more.inbox;
+    return Object.keys(more).length ? JSON.stringify(more) : "";
+  } catch { return b.store.more ?? ""; }
+}
 /** Puts a backup into this app: makes the shop if there is none, adds listings not there yet (by title).
  *  `ids`: the listings' ids in the backup and the ones they have now. */
 export async function restoreBackup(api: Api, b: ShopBackup, progress: (done: number, all: number) => void = () => {}): Promise<{ added: number; failed: number; storeId: string; created: boolean; ids: [string, string][] }> {
   let store = await myShop(api);
   const created = !store;
-  if (!store) store = await api.createStore({ ...b.store, sets: [] });
+  if (!store) store = await api.createStore({ ...b.store, sets: [], more: withoutLostInbox(b) });
   const secs = store.value.sections ?? [];
   const have = new Map((await api.productsForStore(store.hash)).map(p => [p.value.title, p.key]));
   const ids: [string, string][] = [];

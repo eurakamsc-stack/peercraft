@@ -430,6 +430,18 @@ for (const [k, v] of Object.entries({"en": ["Search all your orders", "No order 
 for (const [k, v] of Object.entries({"en": ["Save for later", "Saved for later", "Move to cart", "Proceed to checkout", "Similar items", "Similar to “{n}”", "How you'll pay"], "tr": ["Sonraya sakla", "Sonraya saklananlar", "Sepete taşı", "Ödemeye geç", "Benzer ürünler", "“{n}” ürününe benzeyenler", "Nasıl ödeyeceksin"], "fr": ["Garder pour plus tard", "Gardés pour plus tard", "Mettre au panier", "Passer au paiement", "Articles similaires", "Semblables à « {n} »", "Votre paiement"], "de": ["Für später merken", "Für später gemerkt", "In den Warenkorb", "Zur Kasse", "Ähnliche Artikel", "Ähnlich wie „{n}“", "So zahlst du"], "es": ["Guardar para después", "Guardados para después", "Pasar al carrito", "Continuar con el pago", "Artículos similares", "Parecidos a «{n}»", "Cómo vas a pagar"], "it": ["Salva per dopo", "Salvati per dopo", "Sposta nel carrello", "Vai al pagamento", "Articoli simili", "Simili a “{n}”", "Come pagherai"], "pt": ["Guardar para depois", "Guardados para depois", "Mover para o carrinho", "Ir para o pagamento", "Itens semelhantes", "Parecidos com “{n}”", "Como você vai pagar"], "nl": ["Bewaren voor later", "Bewaard voor later", "Naar winkelwagen", "Doorgaan naar betalen", "Vergelijkbare artikelen", "Lijkt op “{n}”", "Zo betaal je"], "pl": ["Zachowaj na później", "Zachowane na później", "Przenieś do koszyka", "Przejdź do płatności", "Podobne produkty", "Podobne do „{n}”", "Jak zapłacisz"], "ja": ["あとで買う", "あとで買うリスト", "カートに移動", "購入手続きへ進む", "似た商品", "「{n}」に似た商品", "お支払い方法"]})) if (T[k]) ["ctLater", "ctLaterT", "ctMove", "ctGo", "ctSim", "ctSimT", "ctSumT"].forEach((n, i) => { T[k][n] = v[i]; });
 // Trust signs the seller's app leaves as a note (ui/src/lib/trust.ts); too old or none = nothing.
 for (const [k, v] of Object.entries({"en": ["Usually replies within a few hours", "Usually replies within a day", "Ships on time", "Measured by the shop's own app over the last 90 days."], "tr": ["Genelde birkaç saatte cevap verir", "Genelde bir günde cevap verir", "Zamanında gönderir", "Dükkânın kendi uygulaması son 90 güne göre ölçer."], "fr": ["Répond en général en quelques heures", "Répond en général en un jour", "Expédie à temps", "Mesuré par l'application de la boutique sur les 90 derniers jours."], "de": ["Antwortet meist in wenigen Stunden", "Antwortet meist innerhalb eines Tages", "Versendet pünktlich", "Von der App des Shops über die letzten 90 Tage gemessen."], "es": ["Suele responder en unas horas", "Suele responder en un día", "Envía a tiempo", "Medido por la app de la tienda en los últimos 90 días."], "it": ["Di solito risponde in poche ore", "Di solito risponde entro un giorno", "Spedisce in tempo", "Misurato dall'app del negozio negli ultimi 90 giorni."], "pt": ["Costuma responder em poucas horas", "Costuma responder num dia", "Envia a tempo", "Medido pela aplicação da loja nos últimos 90 dias."], "nl": ["Antwoordt meestal binnen enkele uren", "Antwoordt meestal binnen een dag", "Verzendt op tijd", "Gemeten door de app van de winkel over de laatste 90 dagen."], "pl": ["Zwykle odpowiada w kilka godzin", "Zwykle odpowiada w ciągu dnia", "Wysyła na czas", "Zmierzone przez aplikację sklepu z ostatnich 90 dni."], "ja": ["通常、数時間以内に返信", "通常、1日以内に返信", "期日どおりに発送", "ショップのアプリが過去90日間を計測したものです。"]})) if (T[k]) T[k].trust = v;
+// How many people put this shop or its items in their favourites (web/src/shopstats.js); nothing shown at 0.
+const HEARTS = {"en": "Favourites", "tr": "Beğeni", "de": "Favoriten", "fr": "Favoris", "es": "Favoritos", "it": "Preferiti", "pt": "Favoritos", "nl": "Favorieten", "pl": "Ulubione", "ja": "お気に入り"};
+function heartsOf(st) {
+  state.hearts = state.hearts || {};
+  const id = st.id;
+  if (!(id in state.hearts)) {
+    state.hearts[id] = 0;
+    if (!state.demo) fetch('/api/shophearts?store=' + encodeURIComponent(id)).then(r => r.ok ? r.json() : null)
+      .then(o => { if (o && o.n > 0) { state.hearts[id] = o.n; if (state.store === id) renderShop(''); } }).catch(() => {});
+  }
+  return state.hearts[id];
+}
 function trustSigns(st) {
   state.trust = state.trust || {};
   const id = st.id, v = t().trust || T.en.trust;
@@ -1501,7 +1513,7 @@ function renderShop(note) {
   const asks = !sample && window.PCAsk ? PCAsk.button(st) : '', ask = (cls, label) => asks
     ? asks.replace(/class="[^"]*"/, `class="${cls}"`).replace(/>[^<]*<\/button>$/, `>${SPI.msg}${esc(label)}</button>`) : '';
   const askText = (asks.match(/>✉ ([^<]*)</) || [])[1] || T_.spContact;
-  const folOn = follows.some(f => f[0] === st.id), follow = sample || state.demo ? '' : `<button type="button" data-follow="${esc(st.id)}" aria-pressed="${folOn}">${folOn ? SPI.on : SPI.off}${esc(folOn ? T_.spFollowing : T_.spFollow)}</button>`;
+  const hearts = sample ? 0 : heartsOf(st), folOn = follows.some(f => f[0] === st.id), follow = sample || state.demo ? '' : `<button type="button" data-follow="${esc(st.id)}" aria-pressed="${folOn}">${folOn ? SPI.on : SPI.off}${esc(folOn ? T_.spFollowing : T_.spFollow)}</button>`;
   const pays = {card: ['Visa', 'Mastercard', ...(look && look.klarna ? ['Klarna'] : [])], paypal: ['PayPal'], hot: ['HOT'], cash: [T_.cash || '🤝']};
   const methods = [...new Set((st.methods || []).flatMap(m => pays[m] || []))], money = v => { try { return show(v, st.currency); } catch { return v + ' ' + st.currency; } };
   const ship = [st.free_ship_over && Number(st.free_ship_over) > 0 ? T_.spFreeOver.replace('{n}', money(st.free_ship_over)) : '', ...(st.ship_upgrades || []).map(u => `${u.name}: ${money(u.price)}`), st.gift_wrap_price && Number(st.gift_wrap_price) > 0 ? T_.spWrap.replace('{n}', money(st.gift_wrap_price)) : ''].filter(Boolean);
@@ -1525,7 +1537,7 @@ function renderShop(note) {
       ${feat ? feat + `<h3 class="spall">${esc(T_.allItems)}</h3>` : ''}<div class="grid sgrid">${pageList.length ? pageList.map(card).join('') : `<div class="empty">${T_.none}</div>`}</div>${pager}</div></section>
     ${st.announcement ? `<section class="sw sprow line"><h2>${esc(T_.announcement)}</h2><div>${long('ann', st.announcement, 3)}${shopMore(st).annAt > 0 ? `<p class="shop upd">${esc(T_.ipUpd.replace('{d}', new Date(shopMore(st).annAt).toLocaleDateString(lang, {day: 'numeric', month: 'long', year: 'numeric'})))}</p>` : ''}</div></section>` : ''}
     <section class="sec sw sprow line" id="sp-reviews"><div><h2>${esc(T_.reviews)}</h2>${n ? `<p class="spavg">${avg.toFixed(1)} ★ <span>(${n})</span></p><small class="d"><b>${esc(T_.spAvg)}</b><br>${esc(T_.spAvgP)}</small>` : ''}</div><div>${n > 1 ? revSorter() : ''}${shopReviews(st, rated, avg, n, note)}</div></section>
-    <section class="sec spabout" id="sp-about"><div class="sw sprow"><div><h2>${esc(T_.spAbout.replace('{n}', st.name))}</h2>${x ? `<div class="spnums"><div><span>${esc(T_.spSales)}</span><b>${esc(sales)}</b></div><div><span>${esc(T_.spSince)}</span><b>${new Date(x.opened_at).getFullYear()}</b></div></div>` : ''}</div>
+    <section class="sec spabout" id="sp-about"><div class="sw sprow"><div><h2>${esc(T_.spAbout.replace('{n}', st.name))}</h2>${x ? `<div class="spnums"><div><span>${esc(T_.spSales)}</span><b>${esc(sales)}</b></div>${hearts ? `<div><span>${esc(HEARTS[lang] || HEARTS.en)}</span><b>${esc(hearts.toLocaleString(lang))}</b></div>` : ''}<div><span>${esc(T_.spSince)}</span><b>${new Date(x.opened_at).getFullYear()}</b></div></div>` : ''}</div>
       <div class="in">${st.tagline ? `<p class="lead">${esc(st.tagline)}</p>` : ''}${cutAt < 0 ? about : about.slice(0, cutAt)}${story ? long('story', story, 8) : ''}${cutAt < 0 ? '' : about.slice(cutAt)}${sample ? '' : shopLinks(look)}</div></div></section>
     <section class="sec sw sprow" id="sp-policies"><h2>${esc(T_.policiesTab)}</h2><dl class="sppol">${methods.length ? `<div><dt>${esc(T_.spPay)}</dt><dd class="sppay">${methods.map(m => `<span>${esc(m)}</span>`).join('')}</dd></div>` : ''}${ship.length ? `<div><dt>${esc(T_.spShip)}</dt><dd>${ship.map(esc).join('<br>')}</dd></div>` : ''}
       <div><dt>${esc(T_.spRules)}</dt><dd>${esc(st.policies || T_.noPolicies)}</dd></div></dl></section>
@@ -1537,7 +1549,7 @@ document.addEventListener('click', e => { const q = e.target.closest('[data-tagq
 document.addEventListener('click', e => {
   const tb = e.target.closest('[data-stab]'); if (tb) { const to = document.getElementById('sp-' + tb.dataset.stab); if (to) to.scrollIntoView({block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'}); return; }
   const mb = e.target.closest('[data-more]'); if (mb) { const k = mb.dataset.more + state.store; state.spOpen = {...state.spOpen, [k]: !(state.spOpen || {})[k]}; renderShop(''); return; }
-  const fb = e.target.closest('[data-follow]'); if (fb) { const id = fb.dataset.follow, nm = ((state.products || []).find(p => p.store.id === id) || {store: (state.storeInfo || {})[id] || {}}).store.name || ''; follows = follows.some(f => f[0] === id) ? follows.filter(f => f[0] !== id) : [...follows, [id, nm]]; try { localStorage.setItem('pc-follows', JSON.stringify(follows)); } catch {} if (state.store) renderShop(''); else if (state.fav) renderList(); else shopCard(id); return; }
+  const fb = e.target.closest('[data-follow]'); if (fb) { const id = fb.dataset.follow, nm = ((state.products || []).find(p => p.store.id === id) || {store: (state.storeInfo || {})[id] || {}}).store.name || ''; follows = follows.some(f => f[0] === id) ? follows.filter(f => f[0] !== id) : [...follows, [id, nm]]; try { localStorage.setItem('pc-follows', JSON.stringify(follows)); } catch {} count(follows.some(f => f[0] === id) ? 'follow' : 'unfollow', {store: id}); if (state.store) renderShop(''); else if (state.fav) renderList(); else shopCard(id); return; }
   if (e.target.closest('[data-onsale]')) { state.section = ''; state.f = state.f.sale ? {} : {sale: true}; state.shopPage = 0; renderShop(''); return; }
   const sb = e.target.closest('[data-sec]'); if (sb) { e.preventDefault(); state.section = sb.dataset.sec; if (state.f.sale) state.f = {...state.f, sale: false}; state.shopPage = 0; renderShop(''); return; }
   const pb = e.target.closest('[data-spage]'); if (pb && !pb.disabled) { state.shopPage = Number(pb.dataset.spage); renderShop(''); const h = document.getElementById('sp-items'); if (h) h.scrollIntoView({block: 'start'}); }
@@ -2218,7 +2230,7 @@ function cartGroupHtml(g, gi) {
       <label><span class="cnoteLbl">${T_.payNote}</span><input type="text" name="note" maxlength="300" required></label>
     </div>
     <p class="msg cerr" role="alert" hidden></p>
-    <button class="buy" type="submit">${esc(T_.placeN.replace('{n}', unitsOf(g.lines)))}</button></div>
+    <button class="buy" type="submit">${esc(unitsOf(g.lines) > 1 ? T_.placeN.replace('{n}', unitsOf(g.lines)) : T_.placeN.replace(/\s*[（(].*[）)]/, ''))}</button></div>
   </form>`;
   return `<section class="cgroup"><h2 class="sh2"><a href="#/s/${encodeURIComponent(st.id)}">${esc(T_.fromShop.replace('{n}', st.name))}</a></h2><div class="ccols"><div class="clines">${lines}</div><div class="cside">${pay}</div></div></section>`;
 }
@@ -2357,7 +2369,11 @@ async function renderOrder(code) {
       <label><span>${t().repMsg}</span><textarea name="msg" rows="4" maxlength="2000" required></textarea></label>
       <p class="msg" id="repMsgEl" role="alert" hidden></p>
       <button class="buy" type="submit">${t().repSend}</button></form>`}`;
-  if (o.method === 'card' && o.status === 'placed' && !o.cancelled) orderPay(code, o, box);
+  sellerSaysPaid(o).then(yes => {
+    const el = box.querySelector('.stat');
+    if (yes && el) { el.textContent = PAIDTX[lang] || PAIDTX.en; el.classList.add('ok'); }
+    else if (o.method === 'card' && o.status === 'placed' && !o.cancelled) orderPay(code, o, box);
+  });
   sellerNote(code, o);
   if (o.kind !== 'digital' && o.status === 'placed' && !o.cancelled) lateBox(code, o);
   reviewBox(code, o);
@@ -2481,13 +2497,24 @@ async function iyziPay(o, box, st) {
     ? `<a class="buy" href="${esc(link)}" rel="noopener noreferrer">${esc(t().iyziPay.replace('{n}', total))} ↗</a><p class="shop">🔒 ${esc(t().iyziSafe)}</p><p class="shop">${esc(t().iyziDone)}</p>`
     : `<p class="autopay">🔒 ${esc(t().iyziWait.replace('{n}', total))}</p>`);
 }
+// The seller said "paid" in their app (ui/src/lib/paid.ts): a note on the order, counted only from the shop's owner.
+const PAIDTX = {"en": "Paid. The seller is preparing your order.", "tr": "Ödendi. Satıcı siparişini hazırlıyor.", "de": "Bezahlt. Der Verkäufer bereitet deine Bestellung vor.", "fr": "Payé. Le vendeur prépare votre commande.", "es": "Pagado. El vendedor está preparando tu pedido.", "it": "Pagato. Il venditore sta preparando il tuo ordine.", "pt": "Pago. O vendedor está preparando o seu pedido.", "nl": "Betaald. De verkoper maakt je bestelling klaar.", "pl": "Opłacone. Sprzedawca przygotowuje Twoje zamówienie.", "ja": "支払い済みです。出品者が発送の準備をしています。"};
+async function sellerSaysPaid(o) {
+  if (!o || o.status !== 'placed' || o.cancelled || !o.order_id) return false;
+  try {
+    const ns = await call('web_notes', {id: o.order_id, kind: 'order-paid'});
+    if (!ns || !ns.length) return false;
+    const pg = await call('web_get_product', o.product_id), owner = pg && pg.product && pg.product.store && pg.product.store.owner;
+    return !!owner && ns.some(n => n.author === owner);
+  } catch { return false; }
+}
 // The buyer's orders kept in this browser. What happened to each one is asked from the network.
 const ordSeen = {};
 const shopNameOf = id => ((state.products || []).find(p => p.store.id === id) || {store: (state.storeInfo || {})[id] || {}}).store.name || '';
 function orderRow(o) {
   const T_ = t(), x = ordSeen[o.code], p = (state.products || []).find(p => x ? p.id === x.product_id : p.store.id === o.store && p.title === o.title), pid = x ? x.product_id : p && p.id;
   const href = '#/order/' + esc(o.code), sent = x && (x.status === 'shipped' || x.status === 'delivered') && !x.cancelled;
-  const st = !x ? (x === null ? T_.ohLost : '…') : x.cancelled ? T_.cancelledT : {placed: T_.st_placed, shipped: T_.st_shipped, delivered: T_.st_delivered}[x.status] || x.status;
+  const st = !x ? (x === null ? T_.ohLost : '…') : x.cancelled ? T_.cancelledT : {placed: x.paid ? PAIDTX[lang] || PAIDTX.en : T_.st_placed, shipped: T_.st_shipped, delivered: T_.st_delivered}[x.status] || x.status;
   const parcel = x && x.kind !== 'digital' && [x.shipment].filter(Boolean).length;
   return `<div class="orow"><a class="oim" href="${href}" tabindex="-1" aria-hidden="true">${pid ? `<img alt="" data-img="${esc(pid)}" hidden>` : ''}</a>
     <div class="oinf"><b class="ost${sent ? ' ok' : ''}">${esc(st)}</b><a href="${href}">${esc(o.title)}</a>${x ? `<span class="shop">${x.kind === 'physical' ? `${esc(T_.qty)}: ${x.quantity} · ` : ''}${money(x.total_fiat, x.currency)}</span>` : ''}</div>
@@ -2515,7 +2542,7 @@ function renderOrders() {
   if (!API) return;
   // A few at a time, newest first; a finished order is not asked again during this visit.
   const todo = all.filter(o => !ordSeen[o.code] || ordSeen[o.code].status === 'placed');
-  const next = async () => { const o = todo.shift(); if (!o || !$('#olst')) return; const x = await call('web_order_status', o.code).catch(() => null); if (x || !ordSeen[o.code]) ordSeen[o.code] = x || null; draw(); return next(); };
+  const next = async () => { const o = todo.shift(); if (!o || !$('#olst')) return; const x = await call('web_order_status', o.code).catch(() => null); if (x) x.paid = await sellerSaysPaid(x); if (x || !ordSeen[o.code]) ordSeen[o.code] = x || null; draw(); return next(); };
   for (let i = 0; i < 4; i++) next();
 }
 // Favourites: items and followed shops, each in its own tab.

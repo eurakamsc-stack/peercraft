@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { tellPaid } from "../lib/paid";
   import Cover from "./Cover.svelte";
   import { focusOf } from "../lib/more";
   import type { Api, Item, Order, OrderMarks, Product, Report, Shipment, Store } from "../lib/api";
@@ -170,7 +171,7 @@
     try {
       if (r.physical) {
         r.paid = true;
-        if (!r.stripe) { handPaid[r.order.key] = 1; saveHand(); }
+        if (!r.stripe) { handPaid[r.order.key] = 1; saveHand(); void tellPaid(api, r.order.hash, true).catch(() => {}); }
         r.address = (await api.readShipTo(r.order.hash).catch(() => null)) ?? "";
       } else {
         await api.deliver(r.order.hash);
@@ -189,11 +190,19 @@
     if (data) saveBytes(f.n, f.m || "application/octet-stream", data); else fileMsg[r.order.key] = $t("orderFileLate");
   }
   function markByHand(r: Row) { if (!viaStripe(r.order.value) || confirm($t("sureByHand"))) confirmPaid(r); }
+  /** What the buyer paid for the whole basket, shipping included: the amount to look for in the
+   *  seller's account. (`basket_total` is without shipping; used only when part of the basket isn't here.) */
+  const basketPaid = (r: Row) => {
+    const o = r.order.value, all = rows.filter(x => x.order.value.basket === o.basket && x.contact === r.contact);
+    const here = all.reduce((n, x) => n + (x.physical ? x.order.value.quantity ?? 1 : 1), 0);
+    const sum = o.basket && here >= (o.basket_items ?? 0) ? (all.reduce((n, x) => n + orderCents(x.order.value), 0) / 100).toFixed(2) : o.basket_total;
+    return `${sum} ${o.currency ?? ""}`;
+  };
   /** One iyzico link pays the whole basket: the card orders of this basket that are still open. */
   const iyziGroup = (r: Row) => (r.order.value.basket
     ? rows.filter(x => x.order.value.basket === r.order.value.basket && x.order.value.method === "card" && !x.marks.cancelled).map(x => x.order)
     : [r.order]);
-  function undoPaid(r: Row) { delete handPaid[r.order.key]; saveHand(); r.paid = false; }
+  function undoPaid(r: Row) { delete handPaid[r.order.key]; saveHand(); r.paid = false; void tellPaid(api, r.order.hash, false).catch(() => {}); }
 
   function amount(o: Order, free = false) {
     if (free) return $t("freeOrder");
@@ -456,7 +465,7 @@
             <div class="small">{$t(methodKey(r.order.value.method) as any)}
               {#if r.order.value.discount_code}<div class="muted small">{r.order.value.discount_code} {r.order.value.discount_percent ? `−${r.order.value.discount_percent}%` : r.order.value.discount_amount ? `−${r.order.value.discount_amount} ${r.order.value.currency}` : $t("freeShipping")}</div>{/if}
               {#if r.order.value.bundle_percent}<div class="muted small">{$t("pBundleT")} −{r.order.value.bundle_percent}%</div>{/if}
-              {#if (r.order.value.basket_items ?? 0) > 1}<div class="muted small">{fill($t("basketOf"), r.order.value.basket_items ?? 0, `${r.order.value.basket_total} ${r.order.value.currency ?? ""}`)}</div>{/if}</div>
+              {#if (r.order.value.basket_items ?? 0) > 1}<div class="muted small">{fill($t("basketOf"), r.order.value.basket_items ?? 0, basketPaid(r))}</div>{/if}</div>
           {/if}</div>
           <div class="odo">
             {#if r.marks.cancelled}<b class="unpaid">✕ {$t("evCancelled")}</b>

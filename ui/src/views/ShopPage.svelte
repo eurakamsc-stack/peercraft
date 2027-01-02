@@ -15,6 +15,7 @@
   import { loadLook, PLACES, textOn, type Look } from "../lib/look";
   import LookBanner from "./LookBanner.svelte";
   import { trustOf, type Trust } from "../lib/trust";
+  import { shopHearts } from "../lib/shopstats";
   import { annAtOf, faqOf, sortReviews, type RevSort } from "../lib/shopfaq";
   import Faqs from "./Faqs.svelte";
   import RevSortMenu from "./RevSortMenu.svelte";
@@ -56,6 +57,7 @@
   let stats = $state<{ opened_at: number; sales: number; more: boolean } | null>(null);
 
   let trust = $state<Trust | null>(null);
+  let hearts = $state(0);
   let revBy = $state<RevSort>("sug");
 
   async function load() {
@@ -70,7 +72,7 @@
     }
     loaded = true;
   }
-  $effect(() => { shopKey; loaded = false; stats = null; trust = null; sf = {}; fOpen = false; section = ""; tab = "items"; page = 0; revN = 10; opened = {}; look = null; load(); loadLook(shopKey).then(l => { if (!lookOverride) look = l; }); });
+  $effect(() => { shopKey; loaded = false; stats = null; trust = null; hearts = 0; sf = {}; fOpen = false; section = ""; tab = "items"; page = 0; revN = 10; opened = {}; look = null; load(); { const k = shopKey; shopHearts(k).then(n => { if (k === shopKey) hearts = n; }); } loadLook(shopKey).then(l => { if (!lookOverride) look = l; }); });
   $effect(() => { if (lookOverride) look = lookOverride; });
   $effect(() => { section; q; sort; sf; page = 0; });
 
@@ -355,7 +357,7 @@
 
   <section class="band" data-sec="about"><div class="sw row">
     <div><h2>{fill($t("spAbout"), store.value.name)}</h2>
-      {#if stats}<div class="nums"><div><span>{$t("spSales")}</span><b>{stats.sales}{stats.more ? "+" : ""}</b></div><div><span>{$t("spSince")}</span><b>{new Date(stats.opened_at).getFullYear()}</b></div></div>{/if}
+      {#if stats}<div class="nums"><div><span>{$t("spSales")}</span><b>{stats.sales}{stats.more ? "+" : ""}</b></div>{#if hearts}<div><span>{$t("spHearts")}</span><b>{hearts.toLocaleString()}</b></div>{/if}<div><span>{$t("spSince")}</span><b>{new Date(stats.opened_at).getFullYear()}</b></div></div>{/if}
       {#if ed}<button class="pen inl" onclick={() => onedit?.("about")}>✎ {$t("edit")}</button>{/if}</div>
     <div class="in">
       {#if store.value.tagline}<p>{store.value.tagline}</p>{/if}
