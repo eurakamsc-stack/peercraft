@@ -2,54 +2,52 @@
 // on its own test network, test node and storage. This file only adds what makes it a test:
 //   - search engines are kept out (X-Robots-Tag noindex, robots.txt disallows everything);
 //   - every page shows an orange "TEST" bar, so nobody mistakes it for the real shop;
-//   - /sell/* goes to the test node (seller sign-in and Shop Manager in the browser, web/deploy/sellers/);
-//   - "Open your shop" (/start/) offers two doors: shop in the browser, or download the app.
+//   - the browser shop's screens come with this Worker (public/sell/, made by web/tools/build_sell.sh
+//     on every deploy), so a change shows here without a new server image; /sell/api/* and anything
+//     missing here still go to the seller service;
+//   - the browser shop (/sell/*) and the two doors on /start/ are always open here (src/sell.js).
 // On the real site (TEST_SITE unset) none of this runs.
+import { isSell, sellProxy } from "./sell.js";
 
-const BAR = `<div style="position:sticky;top:0;z-index:2147483647;background:#e8590c;color:#fff;font:600 13px/1.4 system-ui,sans-serif;text-align:center;padding:6px 10px">TEST — PeerCraft test site. Nothing here is real: no real shops, orders or payments.</div>`;
+/** A screen file of the browser shop, or null when this deploy has none (then the node answers). */
+export async function sellPage(request, env, url) {
+  if (!["GET", "HEAD"].includes(request.method) || /^\/sell\/+api(\/|$)/i.test(url.pathname) || url.pathname.includes("%")) return null;
+  const file = /\.[a-z0-9]+$/i.test(url.pathname);
+  const res = await env.ASSETS.fetch(new Request(new URL(file ? url.pathname : "/sell/", url), { method: request.method })).catch(() => null);
+  if (!res || !res.ok) return null;
+  const out = new Response(res.body, res);
+  out.headers.set("cache-control", url.pathname.startsWith("/sell/assets/") ? "public, max-age=31536000, immutable" : "no-cache");
+  out.headers.set("x-content-type-options", "nosniff");
+  out.headers.set("referrer-policy", "same-origin");
+  out.headers.set("x-frame-options", "DENY");
+  return out;
+}
 
-// Two doors on /start/, above the download section. The seller chooses; both stay open.
-const DOORS = `<section id="doors" style="padding-top:0"><style>
-#doors .dd{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;margin:8px 0 28px}
-#doors .door{border:1px solid #e6e6e3;border-radius:16px;padding:20px;display:grid;gap:8px;align-content:start}
-#doors .door h3{margin:0;font-size:19px}#doors .door p{margin:0;color:#6b6b6b;font-size:15px;line-height:1.45}
-#doors .door a{justify-self:start;margin-top:6px}
-#doors .fit{color:inherit!important;font-weight:600}#doors .pr{font-size:26px;font-weight:800;color:inherit!important}#doors .pr small{font-size:14px;font-weight:600;opacity:.7}
-#doors .note{margin:-14px 0 28px;font-size:14px;opacity:.75}</style>
-<h2 data-d="h">Two ways to open your shop</h2><div class="dd">
-<div class="door"><h3 data-d="bh">In your browser</h3><p class="fit" data-d="bf">Best if you want to start in two minutes, use more than one computer, or don't want to install anything.</p><div class="pr">$9.99<small data-d="mo"> / month</small></div><p data-d="bp">No download. Sign in with your e-mail and start. We keep your shop's key on our server until Holochain's browser tools are ready; you can move to the app at any time.</p><a class="btn w" href="/sell/" data-d="bb">Open in the browser</a></div>
-<div class="door"><h3 data-d="ah">With the desktop app</h3><p class="fit" data-d="af">Best if you want your shop's key on your own computer and the lowest price. Windows, Mac or Linux.</p><div class="pr">$5<small data-d="mo2"> / month</small></div><p data-d="ap">Install PeerCraft on your computer. Your shop's key stays with you, on your own computer.</p><a class="btn o2" href="#install" data-d="ab">Download the app</a></div>
-</div><p class="note" data-d="nt">First 100 sellers: free for life, up to 500 listings on the website, whichever way you choose. 0% commission on every sale. Prices on the test site are examples, not final.</p><script>(function(){var T={h:"Dükkânını açmanın iki yolu",bh:"Tarayıcıda",bp:"İndirme yok. E-postanla gir ve başla. Holochain'in tarayıcı araçları hazır olana kadar dükkânının anahtarını sunucumuzda saklarız; istediğin zaman uygulamaya geçebilirsin.",bb:"Tarayıcıda aç",ah:"Masaüstü uygulamayla",ap:"PeerCraft'ı bilgisayarına kur. Dükkânının anahtarı sende, kendi bilgisayarında kalır.",ab:"Uygulamayı indir",bf:"Şunu istiyorsan: iki dakikada başlamak, birden fazla bilgisayar kullanmak ya da hiçbir şey kurmamak.",af:"Şunu istiyorsan: dükkânının anahtarı kendi bilgisayarında olsun ve en düşük fiyat. Windows, Mac ya da Linux.",mo:" / ay",mo2:" / ay",nt:"İlk 100 satıcı: hangi yolu seçerse seçsin, sitede 500 ürüne kadar ömür boyu ücretsiz. Hiçbir satıştan komisyon yok. Deneme sitesindeki fiyatlar örnektir, kesin değildir."},E={};
-document.querySelectorAll("#doors [data-d]").forEach(function(e){E[e.dataset.d]=e.textContent});
-function paint(){var tr=document.documentElement.lang==="tr";document.querySelectorAll("#doors [data-d]").forEach(function(e){e.textContent=(tr?T:E)[e.dataset.d]})}
-new MutationObserver(paint).observe(document.documentElement,{attributes:true,attributeFilter:["lang"]});paint();})()</script></section>`;
+const BAR = `<div style="position:relative;z-index:30;background:#e8590c;color:#fff;font:600 13px/1.4 system-ui,sans-serif;text-align:center;padding:6px 10px">TEST — PeerCraft test site. Nothing here is real: no real shops, orders or payments.</div>`;
 
 export const isTest = env => env && env.TEST_SITE === "1";
 
+// Tables that were made by hand in the real site's database: the test database gets the same
+// ones by itself, once per start.
+const TABLES = [
+  "shopviews (day TEXT NOT NULL, store TEXT NOT NULL, product TEXT NOT NULL DEFAULT '', kind TEXT NOT NULL, source TEXT NOT NULL DEFAULT '', n INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (store, day, kind, product, source)) WITHOUT ROWID",
+  "visits (day TEXT NOT NULL, country TEXT NOT NULL, source TEXT NOT NULL, page TEXT NOT NULL, n INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (day, country, source, page)) WITHOUT ROWID",
+  "contact (id TEXT PRIMARY KEY, at INTEGER NOT NULL, day TEXT NOT NULL, ip TEXT NOT NULL, name TEXT NOT NULL, email TEXT NOT NULL, topic TEXT NOT NULL, lang TEXT NOT NULL, src TEXT NOT NULL DEFAULT '', text TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'new')",
+  "ideas (id TEXT PRIMARY KEY, at INTEGER NOT NULL, day TEXT NOT NULL, who TEXT NOT NULL, lang TEXT NOT NULL, text TEXT NOT NULL, email TEXT NOT NULL DEFAULT '', status TEXT NOT NULL DEFAULT 'new')",
+  "helpme (id TEXT PRIMARY KEY, at INTEGER NOT NULL, day TEXT NOT NULL, email TEXT NOT NULL UNIQUE, lang TEXT NOT NULL, country TEXT NOT NULL DEFAULT '', os TEXT NOT NULL DEFAULT '', who TEXT NOT NULL DEFAULT '', status TEXT NOT NULL DEFAULT 'new')",
+];
+let tablesReady = null;
+const testTables = env => (tablesReady ??= env.VISITS.batch(TABLES.map(t => env.VISITS.prepare("CREATE TABLE IF NOT EXISTS " + t))).catch(() => { tablesReady = null; }));
+
 export async function testSite(request, env, url, inner) {
+  if (env.VISITS && request.method === "POST" && url.pathname.startsWith("/api/")) await testTables(env);
   if (url.pathname === "/robots.txt")
     return new Response("User-agent: *\nDisallow: /\n", { headers: { "content-type": "text/plain", "x-robots-tag": "noindex" } });
-  let res;
-  if ((url.pathname === "/sell" || url.pathname.startsWith("/sell/"))) {
-    if (!env.NODE_ORIGIN) return new Response("No test node", { status: 503 });
-    const headers = new Headers(request.headers);
-    headers.delete("host");
-    try {
-      res = await fetch(new URL(url.pathname + url.search, env.NODE_ORIGIN), {
-        method: request.method, headers, body: ["GET", "HEAD"].includes(request.method) ? undefined : request.body, redirect: "manual",
-      });
-    } catch {
-      res = new Response("The test node cannot be reached right now.", { status: 502, headers: { "content-type": "text/plain" } });
-    }
-  } else {
-    res = await inner();
-  }
+  const res = isSell(url) ? (await sellPage(request, env, url)) ?? await sellProxy(request, env, url) : await inner();
   const out = new Response(res.body, res);
   out.headers.set("x-robots-tag", "noindex, nofollow");
   if ((out.headers.get("content-type") || "").includes("text/html")) {
-    let rw = new HTMLRewriter().on("body", { element(e) { e.prepend(BAR, { html: true }); } });
-    if (url.pathname === "/start/" || url.pathname === "/start") rw = rw.on("section#install", { element(e) { e.before(DOORS, { html: true }); } });
-    return rw.transform(out);
+    return new HTMLRewriter().on("body", { element(e) { e.prepend(BAR, { html: true }); } }).transform(out);
   }
   return out;
 }

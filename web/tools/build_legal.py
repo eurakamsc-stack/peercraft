@@ -223,7 +223,7 @@ PAGE = r'''<!DOCTYPE html>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>__TITLE__ · PeerCraft</title>
 <meta name="description" content="__LEAD__">
-<link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="canonical" href="https://peer-craft.com/__SLUG__/">
+<link rel="icon" href="/brand/peercraft-tab.svg" type="image/svg+xml"><link rel="canonical" href="https://peer-craft.com/__SLUG__/">
 <meta property="og:type" content="website"><meta property="og:site_name" content="PeerCraft"><meta property="og:title" content="__TITLE__ · PeerCraft"><meta property="og:description" content="__LEAD__"><meta property="og:url" content="https://peer-craft.com/__SLUG__/"><meta property="og:image" content="https://peer-craft.com/img/og.jpg"><meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;800&display=swap">
@@ -274,6 +274,7 @@ footer .big{font-weight:800;font-size:clamp(40px,min(15.4vw,calc((100vw - 60px)/
 <script>
 const KIND="__KIND__",UI=__UI__,D=__DATA__,MAIL="__MAIL__";
 document.getElementById({terms:"tT",privacy:"tP",prohibited:"tB"}[KIND]).setAttribute("aria-current","page");
+if(window.pcSell)pcSell(KIND,D);
 const el=(t,x)=>{const e=document.createElement(t);if(x!=null)e.textContent=x;return e};
 const list=a=>{const u=el("ul");u.append(...a.map(x=>el("li",x)));return u};
 function set(l){const u=UI[l]||UI.en,d=D[l]||D.en;document.documentElement.lang=D[l]?l:"en";

@@ -33,11 +33,12 @@ async function body(request) { try { return await request.json(); } catch { retu
 // by the shop's own author (the app does this, see ui/src/lib/movekey.ts). Notes by anyone else
 // are ignored. "" when the node does not know one (yet), or cannot be asked.
 // Kept for 10 minutes in the edge cache, so sellers' pages do not ask the node each time.
-export async function provenKey(env, store) {
+// `fresh`: ask the node now (the app has just put its key there).
+export async function provenKey(env, store, fresh = false) {
   if (!env.NODE_ORIGIN || !ID.test(store || "")) return "";
   const cache = typeof caches !== "undefined" ? caches.default : null;
   const ck = new Request("https://peer-craft.com/_cache/shopkey/" + store);
-  const hit = cache && (await cache.match(ck).catch(() => null));
+  const hit = !fresh && cache && (await cache.match(ck).catch(() => null));
   if (hit) return await hit.text();
   let key = "";
   try {
@@ -65,12 +66,13 @@ export async function provenKey(env, store) {
 // still accepted, so existing shops keep working. A shop with neither gets no key here: the
 // seller's app proves it first (see shopKey in shopmove.js).
 export async function owns(env, store, secret, storeExists) {
-  if (!ID.test(store || "") || typeof secret !== "string" || secret.length < 20) return false;
+  if (!ID.test(store || "") || typeof secret !== "string" || secret.length < 20 || !env.MEMBERS) return false;
   const hash = await sha(secret);
   const k = "shopkey:" + store;
-  const [have, proof] = await Promise.all([env.MEMBERS.get(k), provenKey(env, store)]);
+  const [have, proof] = await Promise.all([env.MEMBERS.get(k).catch(() => null), provenKey(env, store).catch(() => "")]);
   if (proof) {
-    if (proof !== have) await env.MEMBERS.put(k, proof);
+    // Keeping the proven key is only a copy: when it can't be written, the proof still counts.
+    if (proof !== have) await env.MEMBERS.put(k, proof).catch(() => {});
     return proof === hash;
   }
   return !!have && have === hash;
@@ -165,10 +167,11 @@ export async function getLookImage(env, store, id) {
   return new Response(value, { headers: { ...photoHeaders(type), "cache-control": "public, max-age=31536000, immutable", ...cors } });
 }
 
-export async function saveLook(env, request, storeExists) {
+/** `own(store, secret)`: true when the secret is the shop's (owns above, with the shop's daily number). */
+export async function saveLook(env, request, own) {
   if (!env.MEMBERS) return json({ error: "off" }, 503);
   const b = await body(request);
-  if (!b || !(await owns(env, b.store, b.secret, storeExists))) return json({ error: "not your shop" }, 403);
+  if (!b || !(await own(b.store, b.secret))) return json({ error: "not your shop" }, 403);
   const look = clean(b.look);
   if (!look) return json({ error: "bad request" }, 400);
   // Texts that touch a banned topic are left out (the site shows the look without the 5-minute check).
@@ -196,10 +199,10 @@ export async function saveLook(env, request, storeExists) {
   return json({ ok: true, look });
 }
 
-export async function saveLookImage(env, request, storeExists) {
+export async function saveLookImage(env, request, own) {
   if (!env.MEMBERS) return json({ error: "off" }, 503);
   const b = await body(request);
-  if (!b || !(await owns(env, b.store, b.secret, storeExists))) return json({ error: "not your shop" }, 403);
+  if (!b || !(await own(b.store, b.secret))) return json({ error: "not your shop" }, 403);
   const m = /^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/.exec(typeof b.data === "string" ? b.data : "");
   if (!m) return json({ error: "bad image" }, 400);
   const bytes = Uint8Array.from(atob(m[2]), c => c.charCodeAt(0));

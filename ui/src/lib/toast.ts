@@ -19,7 +19,12 @@ export const isWrite = (fn: string) => !READS.test(fn);
 
 // Settings kept on this computer: a save of these right after a click counts too.
 const KEYS = new Set(["peercraft.shipProfiles", "peercraft.schedule", "peercraft.shipProfileOf", "peercraft.savedReplies", "peercraft.orderStages", "peercraft.currency"]);
-if (typeof localStorage !== "undefined") {
-  const orig = localStorage.setItem.bind(localStorage);
-  localStorage.setItem = (k: string, v: string) => { const before = localStorage.getItem(k); orig(k, v); if (KEYS.has(k) && before !== v) saved(); };
+// On the prototype, never on localStorage itself: there it would hide the browser version's own
+// watcher (syncSettings in webseller.ts), and no setting would reach the seller's account.
+if (typeof Storage !== "undefined") {
+  const orig = Storage.prototype.setItem;
+  Storage.prototype.setItem = function (k: string, v: string) {
+    const before = this.getItem(k); orig.call(this, k, v);
+    if (this === localStorage && KEYS.has(k) && before !== v) saved();
+  };
 }

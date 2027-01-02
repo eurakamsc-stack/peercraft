@@ -21,7 +21,7 @@ on:
         default: false
 
 env:
-  APP_VERSION: "1.0.0"
+  APP_VERSION: "1.0.1"
 
 jobs:
   webhapp:
@@ -225,7 +225,7 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 60
     env:
-      OLD_VERSION: "0.9.9"
+      OLD_VERSION: "1.0.0"
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:

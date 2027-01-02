@@ -1,4 +1,7 @@
 <script lang="ts">
+  import { tellPaid } from "../lib/paid";
+  import Cover from "./Cover.svelte";
+  import { focusOf } from "../lib/more";
   import type { Api, Item, Order, OrderMarks, Product, Report, Shipment, Store } from "../lib/api";
   import { b64, boxesOf, isHotOrder, item, methodKey, NO_MARKS, orderCents, orderFiat, sameHash, isPhysical, shipByDate, markShippedAt } from "../lib/api";
   import { checkPayment, orderTotal } from "../lib/eth";
@@ -8,12 +11,13 @@
   import { parsePers } from "../lib/pers";
   import { fill, t } from "../lib/i18n";
   import { stripePaid, stripeRefund } from "../lib/stripeconnect";
-  import { lateState, newDate } from "../lib/late";
+  import { orderAsks, type OrderAsk } from "../lib/orderask";
+  import { lateBack, lateState, newDate } from "../lib/late";
   import { isBlockedAgent } from "../lib/block";
   import { isIyziLink } from "../lib/iyzico";
   import IyziPay from "./IyziPay.svelte";
   import { splitGift } from "../lib/gift";
-  import { printSlip } from "../lib/slip";
+  import { printSlips, type Slip } from "../lib/slip";
   import { loadLook } from "../lib/look";
   import { countryName } from "../lib/countries";
   import { packText, readOwn, skuFor } from "../lib/ownnotes";
@@ -23,7 +27,7 @@
   let { api, net }: { api: Api; net: NetSettings } = $props();
 
   type Row = {
-    order: Item<Order>; title: string; delivered: boolean; status: string; busy: boolean;
+    order: Item<Order>; product: Product | null; title: string; delivered: boolean; status: string; busy: boolean;
     physical: boolean; paid: boolean; stripe: boolean; free: boolean; shipBy: number; address: string; contact: string; details: Details | null; asks: string[]; reports: Report[]; marks: OrderMarks; parcels: Shipment[]; carrier: string; tracking: string; note: string;
   };
   let rows: Row[] = $state([]);
@@ -32,6 +36,9 @@
     const o = readOwn(b64(r.order.value.product_hash)), sku = skuFor(o, r.order.value.choices ?? []);
     return { text: [sku, packText(o), o.note].filter(Boolean).join(" · ") };
   }
+  // Buyers who ask to cancel or return (lib/orderask.ts). Answered once the order is cancelled or refunded.
+  let asked = $state<Record<string, OrderAsk>>({});
+  const askOf = (r: Row) => (r.marks.cancelled || r.marks.refunded || moneyBack(r) || (asked[r.order.key]?.kind === "cancel" && r.delivered) ? null : asked[r.order.key] ?? null);
   let loaded = $state(false);
   let hasShop = $state(false);
   let shop = $state<Item<Store> | null>(null);
@@ -53,6 +60,21 @@
     if (!err) lateDates = { ...lateDates, [ref]: when };
     ndMsg = { ...ndMsg, [r.order.key]: err ? fill($t("ndErr"), err) : fill($t("ndSaved"), new Date(when).toLocaleDateString()) };
   }
+  /** The late-order rule gave this order's money back: it is closed, nothing is left to send. */
+  const moneyBack = (r: Row) => !r.delivered && !!r.order.value.web_ref && (lateRefunded.has(r.order.value.web_ref) || lateBack(r.order.value.web_ref));
+  /** Writes the usual "refunded" mark on such an order, once, for what was not refunded before:
+   *  statements and the buyer's order then show it like any other refund. */
+  const noting = new Set<string>();
+  async function noteLateRefund(r: Row) {
+    if (noting.has(r.order.key)) return;
+    noting.add(r.order.key);
+    try {
+      const marks = await api.orderMarks(r.order.hash);
+      const left = orderCents(r.order.value) - marks.refunded;
+      if (left > 0 && !marks.cancelled) { await api.markOrder(r.order.hash, "refunded", (left / 100).toFixed(2)); r.marks = await api.orderMarks(r.order.hash); }
+      else r.marks = marks;
+    } catch { noting.delete(r.order.key); }
+  }
   const viaStripe = (o: Order) => o.method === "card" && !!o.web_ref && o.pay_note === "Stripe";
 
   async function load() {
@@ -66,9 +88,6 @@
     const ask = sales.map(s => s.value).filter(viaStripe).map(o => o.web_ref!);
     const known = ask.length && stores[0] ? await stripePaid(stores[0].key, ask) : null;
     const confirmed = new Set(known?.paid ?? []);
-    // The late-order rule (lib/late.ts): orders it refunded, and new dates agreed with buyers.
-    const late = confirmed.size && stores[0] ? await lateState(stores[0].key, [...confirmed]) : { refunded: [], dates: {} };
-    lateRefunded = new Set(late.refunded); lateDates = late.dates;
     rows = await Promise.all(sales.map(async order => {
       const rec = await api.latestProduct(order.value.product_hash).catch(() => null);
       const product = rec ? item<Product>(rec).value : null;
@@ -81,7 +100,7 @@
         order, marks: await api.orderMarks(order.hash).catch(() => NO_MARKS),
         // A parcel never changes: only the number of them can.
         parcels: delivered && physical ? await api.parcels(order.hash).catch(() => old?.parcels ?? []) : [],
-        title: product?.title ?? "…",
+        product, title: product?.title ?? "…",
         delivered,
         status: old?.status ?? "",
         busy: false,
@@ -98,7 +117,17 @@
         note: old?.note ?? "",
       };
     }));
+    if (stores[0]) asked = await orderAsks(api, stores[0], rows).catch(() => asked);
     loaded = true;
+    // The late-order rule (lib/late.ts): orders it refunded, and new dates agreed with buyers.
+    // Asked for card orders still waiting to be sent (in pages, however many there are).
+    const waiting = rows.filter(r => r.stripe && r.physical && !r.delivered && !r.marks.cancelled && r.order.value.web_ref);
+    if (waiting.length && stores[0]) {
+      const late = await lateState(stores[0].key, waiting.map(r => r.order.value.web_ref!));
+      lateRefunded = new Set(late.refunded);
+      if (late.ok) lateDates = late.dates;
+      for (const r of rows) if (moneyBack(r)) await noteLateRefund(r);
+    }
     if (auto) for (const r of rows) if (open(r) && !r.paid && isHotOrder(r.order.value)) await verify(r);
     // Digital files paid on Stripe go out by themselves.
     if (auto) for (const r of rows) if (open(r) && !r.physical && r.stripe) await confirmPaid(r);
@@ -142,7 +171,7 @@
     try {
       if (r.physical) {
         r.paid = true;
-        if (!r.stripe) { handPaid[r.order.key] = 1; saveHand(); }
+        if (!r.stripe) { handPaid[r.order.key] = 1; saveHand(); void tellPaid(api, r.order.hash, true).catch(() => {}); }
         r.address = (await api.readShipTo(r.order.hash).catch(() => null)) ?? "";
       } else {
         await api.deliver(r.order.hash);
@@ -161,11 +190,19 @@
     if (data) saveBytes(f.n, f.m || "application/octet-stream", data); else fileMsg[r.order.key] = $t("orderFileLate");
   }
   function markByHand(r: Row) { if (!viaStripe(r.order.value) || confirm($t("sureByHand"))) confirmPaid(r); }
+  /** What the buyer paid for the whole basket, shipping included: the amount to look for in the
+   *  seller's account. (`basket_total` is without shipping; used only when part of the basket isn't here.) */
+  const basketPaid = (r: Row) => {
+    const o = r.order.value, all = rows.filter(x => x.order.value.basket === o.basket && x.contact === r.contact);
+    const here = all.reduce((n, x) => n + (x.physical ? x.order.value.quantity ?? 1 : 1), 0);
+    const sum = o.basket && here >= (o.basket_items ?? 0) ? (all.reduce((n, x) => n + orderCents(x.order.value), 0) / 100).toFixed(2) : o.basket_total;
+    return `${sum} ${o.currency ?? ""}`;
+  };
   /** One iyzico link pays the whole basket: the card orders of this basket that are still open. */
   const iyziGroup = (r: Row) => (r.order.value.basket
     ? rows.filter(x => x.order.value.basket === r.order.value.basket && x.order.value.method === "card" && !x.marks.cancelled).map(x => x.order)
     : [r.order]);
-  function undoPaid(r: Row) { delete handPaid[r.order.key]; saveHand(); r.paid = false; }
+  function undoPaid(r: Row) { delete handPaid[r.order.key]; saveHand(); r.paid = false; void tellPaid(api, r.order.hash, false).catch(() => {}); }
 
   function amount(o: Order, free = false) {
     if (free) return $t("freeOrder");
@@ -187,7 +224,7 @@
   }
 
   async function ship(r: Row) {
-    if (r.busy) return;
+    if (r.busy || moneyBack(r)) return;
     if (!r.carrier.trim() && !r.tracking.trim()) { r.status = $t("needCarrier"); return; }
     r.busy = true;
     try {
@@ -263,21 +300,39 @@
     copiedKey = r.order.key; setTimeout(() => (copiedKey = ""), 1500);
   }
   /** One slip for the parcel: everything the buyer took in the same basket. A gift shows no prices. */
-  async function slip(r: Row) {
+  const slip = async (r: Row) => printSlips([await slipOf(r)]);
+  async function slipOf(r: Row): Promise<Slip> {
     const o = r.order.value, { address, gift } = splitGift(r.address);
     const all = o.basket ? rows.filter(x => x === r || (x.order.value.basket === o.basket && x.physical && x.contact === r.contact && x.address === r.address)) : [r];
     const look = shop ? await loadLook(shop.key) : null;
-    printSlip({
+    return {
       shop: shop?.value.name ?? "PeerCraft", logo: shop?.value.logo ?? "", title: $t("slTitle"), date: new Date(r.order.time).toLocaleDateString(),
       to: address, toLabel: $t("shipTo"),
       items: all.map(x => ({ name: x.title, qty: `${x.order.value.quantity ?? 1} ×`, price: gift === null ? amount(x.order.value) : "",
         more: [x.order.value.choices?.filter(Boolean).join(" · ") ?? "", detailsLine(x.details)].filter(Boolean) })),
       gift: gift ?? "", giftLabel: "🎁", extra: all.flatMap(x => extras(x.order.value)), thanks: look?.thanks ?? "", site: "peer-craft.com",
-    });
+    };
+  }
+  // Several orders at once: picked with the boxes in front of them.
+  let picked = $state<string[]>([]);
+  let chosen = $derived(rows.filter(r => picked.includes(r.order.key)));
+  let toPay = $derived(chosen.filter(r => open(r) && !r.paid && !r.free && !isHotOrder(r.order.value) && r.order.value.method !== "cash" && !viaStripe(r.order.value)));
+  let toPrint = $derived(chosen.filter(r => r.physical && splitGift(r.address).address).filter((r, i, l) => !r.order.value.basket || l.findIndex(x => x.order.value.basket === r.order.value.basket && x.address === r.address) === i));
+  async function payAll() {
+    if (!confirm(fill($t("orPaidAsk"), toPay.length))) return;
+    for (const r of [...toPay]) await confirmPaid(r);
+  }
+  const printAll = async () => printSlips(await Promise.all(toPrint.map(slipOf)));
+  /** Write to the buyer of an order made in the app (website buyers are answered by e-mail or from Messages). */
+  let writeKey = $state(""), writeText = $state(""), wroteKey = $state("");
+  async function write(r: Row) {
+    r.status = "";
+    try { await api.sendMessage(r.order.author, writeText.trim(), r.order.hash); wroteKey = r.order.key; writeKey = ""; writeText = ""; }
+    catch (e: any) { r.status = e?.message ?? String(e); }
   }
   /** What the buyer chose besides the item: faster shipping, gift wrap. */
   const extras = (o: Order) => [o.ship_upgrade ? `🚀 ${o.ship_upgrade}` : "", o.gift_wrap ? `🎀 ${$t("gwT")}` : ""].filter(Boolean);
-  const open = (r: Row) => !r.delivered && !r.marks.cancelled;
+  const open = (r: Row) => !r.delivered && !r.marks.cancelled && !moneyBack(r);
 
   // The seller's own steps between "new" and "shipped", like "Packing". Kept on this computer.
   const keep = <T,>(k: string, d: T): T => { try { return JSON.parse(localStorage.getItem(k) ?? "") ?? d; } catch { return d; } };
@@ -285,6 +340,7 @@
   let stageOf: { [k: string]: string } = $state(keep("peercraft.orderStageOf", {}));
   $effect(() => { try { localStorage.setItem("peercraft.orderStages", JSON.stringify(stages)); localStorage.setItem("peercraft.orderStageOf", JSON.stringify(stageOf)); } catch {} });
   let stage = $state("all");
+  let showF = $state(false); // on a phone the filters open with a button
   let editStages = $state(false);
   let stagesText = $state("");
   function saveStages() {
@@ -303,6 +359,7 @@
     late: rows.filter(r => open(r) && r.physical && whenOf(r) === "late").length,
     today: rows.filter(r => open(r) && r.physical && whenOf(r) === "today").length,
     reports: rows.filter(r => r.reports.length && open(r)).length,
+    asks: rows.filter(r => askOf(r)).length,
     toCheck: rows.filter(r => open(r) && !r.paid && r.order.value.method !== "cash").length,
   });
   let shown = $derived(rows.filter(r =>
@@ -339,29 +396,12 @@
     <button onclick={() => { tab = "new"; when = "all"; how = "all"; }}><b>{counts.toCheck}</b>{$t("kToCheck")}</button>
     <button class:hot={counts.reports > 0} onclick={() => { tab = "new"; when = "all"; }}><b>{counts.reports}</b>{$t("kReports")}</button>
   </div>
+  {#if counts.asks}<p class="askn">↩ {fill($t("owCount"), counts.asks)}</p>{/if}
   <div class="otabs" role="tablist">
     <button role="tab" aria-selected={tab === "new"} class:on={tab === "new"} onclick={() => (tab = "new")}>{$t("oNew")} <span>{rows.filter(open).length}</span></button>
     <button role="tab" aria-selected={tab === "done"} class:on={tab === "done"} onclick={() => (tab = "done")}>{$t("oDone")} <span>{rows.filter(r => !open(r)).length}</span></button>
     <button role="tab" aria-selected={tab === "all"} class:on={tab === "all"} onclick={() => (tab = "all")}>{$t("all")} <span>{rows.length}</span></button>
     <input class="osearch" type="search" bind:value={q} placeholder={$t("oSearch")} aria-label={$t("oSearch")} />
-  </div>
-  <div class="ofilters">
-    <label>{$t("oShipBy")}<select bind:value={when}>
-      <option value="all">{$t("all")}</option><option value="late">{$t("kLate")}</option><option value="today">{$t("oToday")}</option>
-      <option value="tomorrow">{$t("oTomorrow")}</option><option value="week">{$t("oWeek")}</option></select></label>
-    <label>{$t("oPayment")}<select bind:value={how}>
-      <option value="all">{$t("all")}</option><option value="card">{$t("mCard")}</option><option value="paypal">{$t("mPaypal")}</option>
-      <option value="cash">{$t("mCash")}</option><option value="hot">{$t("mHot")}</option></select></label>
-    <label>{$t("oStage")}<select bind:value={stage}>
-      <option value="all">{$t("all")}</option><option value="none">{$t("oNoStage")}</option>
-      {#each stages as st}<option value={st}>{st} ({rows.filter(r => open(r) && stageOf[r.order.key] === st).length})</option>{/each}</select></label>
-    {#if countries.length}<label>{$t("oCountry")}<select bind:value={country}>
-      <option value="">{$t("all")}</option>{#each countries as [c, n]}<option value={c}>{n}</option>{/each}</select></label>{/if}
-    <label>{$t("sortBy")}<select bind:value={order}>
-      <option value="ship">{$t("oShipBy")}</option><option value="new">{$t("sortNew")}</option><option value="old">{$t("sortOld")}</option>
-      {#if countries.length > 1}<option value="country">{$t("oCountry")}</option>{/if}</select></label>
-    <button class="ghost" onclick={() => { stagesText = stages.join(", "); editStages = !editStages; }} aria-expanded={editStages}>{$t("oEditStages")}</button>
-    <label class="check"><input type="checkbox" bind:checked={auto} /> {$t("autoDeliver")}</label>
   </div>
   {#if editStages}
     <div class="stagebox">
@@ -372,28 +412,40 @@
 {:else}
   <label class="check"><input type="checkbox" bind:checked={auto} /> {$t("autoDeliver")}</label>
 {/if}
+{#if rows.length}<button class="ghost ofopen" aria-expanded={showF} onclick={() => (showF = !showF)}>☰ {$t("filters")}</button>{/if}
+<div class:ocols={loaded && rows.length > 0}>
+<div class="omain">
 {#if !loaded}<p class="muted">…</p>
 {:else if !hasShop}<div class="empty">{$t("needShop")}</div>
 {:else if !rows.length}<div class="empty">{$t("noSales")}</div>
 {:else if !shown.length}<div class="empty">{$t("noMatch")}</div>
 {:else}
-  <div class="scroll"><table>
-    <thead><tr><th>{$t("title")}</th><th>{$t("total")}</th><th>{$t("oBuyer")}</th><th>{$t("oPayment")}</th><th></th></tr></thead>
+  <div class="bulk">
+    <label class="all"><input type="checkbox" checked={shown.length > 0 && shown.every(r => picked.includes(r.order.key))} onchange={e => (picked = e.currentTarget.checked ? shown.map(r => r.order.key) : [])} /> {$t("selectAll") + (chosen.length ? ` (${chosen.length})` : "")}</label>
+    <button class="ghost sm" disabled={!toPay.length} onclick={payAll}>{$t("markPaid") + (toPay.length ? ` (${toPay.length})` : "")}</button>
+    <button class="ghost sm" disabled={!toPrint.length} onclick={printAll}>{$t("slPrint") + (toPrint.length ? ` (${toPrint.length})` : "")}</button>
+  </div>
+  <div class="olist">
     {#each groups as g}
-    <tbody>
-      {#if g.label}<tr class="grp" class:late={g.late}><th colspan="5">{$t("oShipBy")} {g.label}{#if g.late} · {$t("kLate")}{/if} ({g.rows.length})</th></tr>{/if}
+    <section class="ogrp">
+      {#if g.label}<h3 class="grp" class:late={g.late}>{$t("oShipBy")} {g.label}{#if g.late} · {$t("kLate")}{/if} ({g.rows.length})</h3>{/if}
       {#each g.rows as r (r.order.key)}
         {@const own = ownLine(r)}
+        {@const ask = askOf(r)}
         {@const to = splitGift(r.address)}
-        <tr>
-          <td>{r.title}{#if own.text}<div class="small">{own.text}</div>{/if}<div class="muted small">{$t("oOrdered")} {new Date(r.order.time).toLocaleDateString()}{#if r.physical && open(r)} · {$t("oShipBy")} {fmtDay(r.shipBy)}{/if}</div>
+        <article class="ord" class:sel={picked.includes(r.order.key)}>
+          <input type="checkbox" aria-label={r.title} checked={picked.includes(r.order.key)} onchange={() => (picked = picked.includes(r.order.key) ? picked.filter(k => k !== r.order.key) : [...picked, r.order.key])} />
+          <div class="opic"><Cover focus={focusOf(r.product)} src={r.product?.cover_image} category={r.product?.category} title={r.title} /></div>
+          <div class="owhat"><b>{r.title}</b>{#if own.text}<div class="small">{own.text}</div>{/if}<div class="muted small">{$t("oOrdered")} {new Date(r.order.time).toLocaleDateString()}{#if r.physical && open(r)} · {$t("oShipBy")} {fmtDay(r.shipBy)}{/if}</div>
             {#each r.reports as rep}<div class="small err">⚑ {$t(("r_" + rep.reason) as any)}: {rep.message}</div>{/each}
+            {#if ask}<div class="small ask"><b>↩ {$t(ask.kind === "cancel" ? "owSellCancel" : "owSellReturn")}</b> <span class="muted">{new Date(ask.at / 1000).toLocaleDateString()}</span>
+              {#if ask.text}<p>“{ask.text}”</p>{/if}<span class="muted">{$t(ask.kind === "cancel" ? "owHowCancel" : "owHowReturn")}</span></div>{/if}
             {#if open(r) && stages.length}
               <select class="stagesel" aria-label={$t("oStage")} value={stageOf[r.order.key] ?? ""} onchange={e => { const v = (e.currentTarget as HTMLSelectElement).value; if (v) stageOf[r.order.key] = v; else delete stageOf[r.order.key]; stageOf = { ...stageOf }; }}>
                 <option value="">{$t("oNoStage")}</option>{#each stages as st}<option value={st}>{st}</option>{/each}
               </select>
-            {/if}</td>
-          <td>{amount(r.order.value, r.free)}
+            {/if}</div>
+          <div class="omoney"><b>{amount(r.order.value, r.free)}</b>
             {#if r.physical}<div class="muted small">× {r.order.value.quantity ?? 1}</div>{/if}
             {#if r.order.value.choices?.length}<div class="choice">{r.order.value.choices.join(" · ")}</div>{/if}
             {#if r.details}
@@ -402,23 +454,26 @@
               {#if fileMsg[r.order.key]}<div class="small err">{fileMsg[r.order.key]}</div>{/if}
             {:else if r.order.value.answered?.some(Boolean)}<div class="choice pers">✎ {$t("persLate")}</div>{/if}
             {#each extras(r.order.value) as x}<div class="choice">{x}</div>{/each}
-            {#if r.order.value.ship_country}<div class="muted small">→ {r.order.value.ship_country}</div>{/if}</td>
+            {#if r.order.value.ship_country}<div class="muted small">→ {countryName(r.order.value.ship_country)}</div>{/if}
           {#if isHotOrder(r.order.value)}
-            <td><code>{short(r.order.value.buyer_wallet)}</code></td>
-            <td>HOT · <a href={net.explorer + r.order.value.tx_hash} target="_blank" rel="noreferrer"><code>{short(r.order.value.tx_hash)}</code></a></td>
+            <div class="small"><code>{short(r.order.value.buyer_wallet)}</code></div>
+            <div class="small">HOT · <a href={net.explorer + r.order.value.tx_hash} target="_blank" rel="noreferrer"><code>{short(r.order.value.tx_hash)}</code></a></div>
           {:else}
-            <td class="small">{r.free ? $t("freePrice") : r.order.value.pay_note || "—"}
+            <div class="small">{$t("oBuyer")}: {r.free ? $t("freePrice") : r.order.value.pay_note || "—"}
               {#if r.contact}<div><a href={"mailto:" + r.contact}>{r.contact}</a></div>{/if}
-              {#if r.order.value.web_ref}<div class="muted">{$t("webOrder")}</div>{/if}</td>
-            <td>{$t(methodKey(r.order.value.method) as any)}
+              {#if r.order.value.web_ref}<div class="muted">{$t("webOrder")}</div>{/if}</div>
+            <div class="small">{$t(methodKey(r.order.value.method) as any)}
               {#if r.order.value.discount_code}<div class="muted small">{r.order.value.discount_code} {r.order.value.discount_percent ? `−${r.order.value.discount_percent}%` : r.order.value.discount_amount ? `−${r.order.value.discount_amount} ${r.order.value.currency}` : $t("freeShipping")}</div>{/if}
               {#if r.order.value.bundle_percent}<div class="muted small">{$t("pBundleT")} −{r.order.value.bundle_percent}%</div>{/if}
-              {#if (r.order.value.basket_items ?? 0) > 1}<div class="muted small">{fill($t("basketOf"), r.order.value.basket_items ?? 0, `${r.order.value.basket_total} ${r.order.value.currency ?? ""}`)}</div>{/if}</td>
-          {/if}
-          <td>
+              {#if (r.order.value.basket_items ?? 0) > 1}<div class="muted small">{fill($t("basketOf"), r.order.value.basket_items ?? 0, basketPaid(r))}</div>{/if}</div>
+          {/if}</div>
+          <div class="odo">
             {#if r.marks.cancelled}<b class="unpaid">✕ {$t("evCancelled")}</b>
             {:else if r.delivered}<span class="ok">✓ {r.order.value.method === "cash" ? $t("handedOver") : r.physical ? $t("shipped") : $t("delivered")}</span>
               {#if r.order.value.method !== "cash"}{#each r.parcels as p}<div class="small">📦 {p.carrier} {p.tracking}</div>{/each}{/if}
+            {:else if moneyBack(r)}
+              <b class="unpaid">↩ {$t("lateRefunded")}</b>
+              <div class="small">{$t("lateClosed")}</div>
             {:else if r.order.value.method === "cash"}
               <div class="muted small">{$t("pickupOrder")}</div>
               <button class="btn" disabled={r.busy} onclick={() => handedOver(r)}>{$t("markHandedOver")}</button>
@@ -437,13 +492,10 @@
                 <button class="btn" disabled={r.busy} onclick={() => ship(r)}>{$t("markShipped")}</button>
                 {#if r.status}<div class="small err">{r.status}</div>{/if}
                 {#if r.stripe && r.physical && r.order.value.web_ref}
-                  {#if lateRefunded.has(r.order.value.web_ref)}<div class="small err">↩ {$t("lateRefunded")}</div>
-                  {:else}
-                    {#if lateDates[r.order.value.web_ref]}<div class="small">{fill($t("ndNow"), new Date(lateDates[r.order.value.web_ref]).toLocaleDateString())}</div>{/if}
-                    <label class="small muted">{$t("ndLabel")} <input type="date" bind:value={ndPick[r.order.key]} min={new Date(Date.now() + 864e5).toISOString().slice(0, 10)} /></label>
-                    <button class="link" disabled={!ndPick[r.order.key]} onclick={() => saveNewDate(r)}>{$t("ndSave")}</button>
-                    {#if ndMsg[r.order.key]}<div class="small">{ndMsg[r.order.key]}</div>{/if}
-                  {/if}
+                  {#if lateDates[r.order.value.web_ref]}<div class="small">{fill($t("ndNow"), new Date(lateDates[r.order.value.web_ref]).toLocaleDateString())}</div>{/if}
+                  <label class="small muted">{$t("ndLabel")} <input type="date" bind:value={ndPick[r.order.key]} min={new Date(Date.now() + 864e5).toISOString().slice(0, 10)} /></label>
+                  <button class="link" disabled={!ndPick[r.order.key]} onclick={() => saveNewDate(r)}>{$t("ndSave")}</button>
+                  {#if ndMsg[r.order.key]}<div class="small">{ndMsg[r.order.key]}</div>{/if}
                 {/if}
               </div>
             {:else if !isHotOrder(r.order.value)}
@@ -461,10 +513,14 @@
             {#if rfOk[r.order.key]}<div class="small ok">✓ {rfOk[r.order.key]}</div>{/if}
             {#if isBlockedAgent(b64(r.order.author))}<div class="small muted">🚫 {$t("blkOrder")}</div>{/if}
             <div class="acts2 small">
+              {#if !r.order.value.web_ref}<button class="link" onclick={() => { writeKey = writeKey === r.order.key ? "" : r.order.key; writeText = ""; }}>{$t("orWrite")}</button>{/if}
               {#if open(r)}<button class="link" onclick={() => openForm(r, "cancel")}>{$t("evCancel")}</button>{/if}
-              {#if !r.free && (!open(r) || r.stripe)}<button class="link" onclick={() => openForm(r, "refund")}>{$t("evRefund")}</button>{/if}
+              {#if !r.free && !moneyBack(r) && (!open(r) || r.stripe)}<button class="link" onclick={() => openForm(r, "refund")}>{$t("evRefund")}</button>{/if}
               {#if r.delivered && r.physical && r.order.value.method !== "cash" && r.parcels.length < 10}<button class="link" onclick={() => openForm(r, "parcel")}>{$t("evParcel")}</button>{/if}
             </div>
+            {#if wroteKey === r.order.key}<div class="small ok">✓ {$t("orWrote")}</div>{/if}
+            {#if writeKey === r.order.key}<div class="ship formbox"><textarea rows="3" maxlength="2000" placeholder={$t("replyPh")} aria-label={$t("orWrite")} bind:value={writeText}></textarea>
+              <button class="btn" disabled={!writeText.trim()} onclick={() => write(r)}>{$t("send")}</button></div>{/if}
             {#if form?.key === r.order.key}
               <div class="ship formbox">
                 {#if form.kind === "parcel"}
@@ -489,16 +545,36 @@
                 {#if r.status}<div class="small err">{r.status}</div>{/if}
               </div>
             {/if}
-          </td>
-        </tr>
+          </div>
+        </article>
       {/each}
-    </tbody>
+    </section>
     {/each}
-  </table></div>
+  </div>
 {/if}
+</div>
+{#if loaded && rows.length}
+  <aside class="oside" class:showF>
+    <h2>{$t("filters")}</h2>
+    <label class="of">{$t("sortBy")}<select bind:value={order}>
+      <option value="ship">{$t("oShipBy")}</option><option value="new">{$t("sortNew")}</option><option value="old">{$t("sortOld")}</option>
+      {#if countries.length > 1}<option value="country">{$t("oCountry")}</option>{/if}</select></label>
+    <fieldset><legend>{$t("oShipBy")}</legend>{#each [["all", "all"], ["late", "kLate"], ["today", "oToday"], ["tomorrow", "oTomorrow"], ["week", "oWeek"]] as [v, k]}<label><input type="radio" name="owhen" value={v} bind:group={when} /> {$t(k as any)}</label>{/each}</fieldset>
+    {#if countries.length}<fieldset><legend>{$t("oCountry")}</legend><label><input type="radio" name="octry" value="" bind:group={country} /> {$t("all")}</label>{#each countries as [c, n]}<label><input type="radio" name="octry" value={c} bind:group={country} /> {n}</label>{/each}</fieldset>{/if}
+    <fieldset><legend>{$t("oPayment")}</legend>{#each [["all", "all"], ["card", "mCard"], ["paypal", "mPaypal"], ["cash", "mCash"], ["hot", "mHot"]] as [v, k]}<label><input type="radio" name="ohow" value={v} bind:group={how} /> {$t(k as any)}</label>{/each}</fieldset>
+    <label class="of">{$t("oStage")}<select bind:value={stage}>
+      <option value="all">{$t("all")}</option><option value="none">{$t("oNoStage")}</option>
+      {#each stages as st}<option value={st}>{st} ({rows.filter(r => open(r) && stageOf[r.order.key] === st).length})</option>{/each}</select></label>
+    <button class="link" onclick={() => { stagesText = stages.join(", "); editStages = !editStages; }} aria-expanded={editStages}>{$t("oEditStages")}</button>
+    <label class="check"><input type="checkbox" bind:checked={auto} /> <span>{$t("autoDeliver")}</span></label>
+  </aside>
+{/if}
+</div>
 {#if hasShop}<PastHistory part="sales" />{/if}
 
 <style>
+  .ask, .askn { background: #fff1e8; color: #222; border-radius: 10px; padding: 8px 12px; margin: 6px 0; max-width: 420px; }
+  .ask p { margin: 4px 0; white-space: pre-wrap; } .ask .muted { color: #555; }
   .giftm { border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; }
   .formbox { border: 1px solid var(--line); border-radius: 12px; padding: 12px; margin-top: 8px; }
   .acts2 { display: flex; gap: 14px; flex-wrap: wrap; }
@@ -518,16 +594,19 @@
   .otabs button { all: unset; cursor: pointer; padding: 10px 0; border-bottom: 2px solid transparent; }
   .otabs button.on { border-bottom-color: var(--ink); font-weight: 700; }
   .otabs span { color: var(--soft); font-weight: 400; }
-  .osearch { margin-left: auto; max-width: 300px; border-radius: 999px; }
-  .ofilters { display: flex; gap: 16px; flex-wrap: wrap; align-items: end; margin-bottom: 10px; }
-  .ofilters label { display: grid; gap: 4px; font-size: 14px; }
-  .ofilters .check { display: flex; margin: 0; }
-  .grp th { background: var(--card); font-size: 14px; }
-  .grp.late th { color: var(--bad); }
-  table { width: 100%; border-collapse: collapse; }
-  th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  .osearch { margin: 0 0 8px auto; max-width: 300px; border-radius: 999px; }
+  .ocols { display: grid; grid-template-columns: minmax(0, 1fr) 210px; gap: 32px; align-items: start; }
+  .oside h2 { font-size: 18px; margin: 0 0 14px; } .oside { display: grid; gap: 18px; font-size: 15px; } .oside fieldset { border: 0; padding: 0; margin: 0; display: grid; gap: 2px; } .oside legend { font-weight: 600; padding: 0 0 4px; }
+  .oside fieldset label, .oside .check { display: flex; gap: 8px; align-items: center; min-height: 30px; margin: 0; } .oside input { width: auto; margin: 0; } .oside .of { display: grid; gap: 4px; font-weight: 600; } .oside .link { justify-self: start; }
+  .bulk { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin: 4px 0 12px; } .all { display: flex; gap: 8px; align-items: center; border: 1px solid var(--line); border-radius: 999px; padding: 7px 14px; font-size: 14px; } .all input { width: auto; margin: 0; } .sm { padding: 7px 14px; font-size: 14px; } .sm:disabled { opacity: .4; cursor: default; }
+  .ogrp { border: 1px solid var(--line); border-radius: 12px; margin-bottom: 18px; overflow: hidden; }
+  .grp { background: var(--card); font-size: 15px; margin: 0; padding: 12px 18px; } .grp.late { color: var(--bad); }
+  .ord { display: grid; grid-template-columns: auto 84px minmax(0, 1.3fr) minmax(0, 1fr) minmax(200px, 1fr); gap: 16px; padding: 18px; align-items: start; } .ord + .ord, .grp + .ord { border-top: 1px solid var(--line); } .ord.sel { box-shadow: inset 3px 0 0 var(--ink); }
+  .ord > input { width: 18px; height: 18px; margin: 2px 0 0; } .opic { aspect-ratio: 1; border-radius: 8px; overflow: hidden; display: grid; } .opic :global(img), .opic :global(svg) { width: 100%; height: 100%; object-fit: cover; }
+  .ofopen { display: none; }
+  @media (max-width: 1000px) { .ord { grid-template-columns: auto 72px minmax(0, 1fr); } .omoney, .odo { grid-column: 2 / -1; } }
+  @media (max-width: 860px) { .ocols { grid-template-columns: minmax(0, 1fr); } .oside { grid-row: 1; border: 1px solid var(--line); border-radius: 12px; padding: 16px; } .oside:not(.showF) { display: none; } .ofopen { display: inline-block; margin-bottom: 12px; } }
   .ok { color: var(--ok); font-weight: 600; white-space: nowrap; }
-  .scroll { overflow-x: auto; }
   .ship { display: grid; gap: 6px; min-width: 220px; }
   .ship pre { margin: 4px 0 0; white-space: pre-wrap; font: inherit; }
   .choice { font-weight: 700; font-size: 14px; }

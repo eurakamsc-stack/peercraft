@@ -325,9 +325,17 @@ export function plain<T>(v: T): T {
 // app ask for it at the same moment: they share one answer. Forgotten after 20 seconds and
 // after every save.
 const SHARE_MS = 20_000;
-let listings: { key: string; list: Promise<Item<Product>[]> } | undefined;
+// Shops and listings a moderator hid on the network (1.0), by id. Asked at most once a minute;
+// when it can't be asked, the last list known stays in force (also after the app starts again).
+const MOD = "peercraft.modHidden";
+let modSet = new Set<string>((() => { try { const a = JSON.parse(localStorage.getItem(MOD) || "[]"); return Array.isArray(a) ? a.filter(x => typeof x === "string") : []; } catch { return []; } })());
+let modAt = 0, modAsk: Promise<Set<string>> | null = null;
 
 export function api(client: AppClient) {
+  // Per connection: in the browser version a second one reads an earlier network (lib/webcarry.ts),
+  // and the two must never get each other's answers.
+  let listings: { key: string; list: Promise<Item<Product>[]> } | undefined;
+  const asking = new Map<string, Promise<unknown>>();
   // The desktop shell (Kangaroo) opens this window a moment before its zome call
   // signer is ready, so the first calls can fail with "signer undefined": retry those.
   /** A screen that doesn't know the `more` text of a shop or listing must not wipe it. */
@@ -362,7 +370,8 @@ export function api(client: AppClient) {
     payload = plain(payload);
     for (let i = 0; ; i++) {
       try {
-        const out = (await client.callZome({ role_name: "marketplace", zome_name: "marketplace", fn_name, payload })) as T;
+        const ask = () => client.callZome({ role_name: "marketplace", zome_name: "marketplace", fn_name, payload }) as Promise<T>;
+        const out = await (AGAIN.has(fn_name) ? shared(asking, fn_name, payload, ask) : ask());
         answered.set(true);
         if (isWrite(fn_name)) { listings = undefined; saved(); }
         return out;
@@ -403,6 +412,19 @@ export function api(client: AppClient) {
     return { ...p, cover_image, images };
   }
 
+  const moderated = (): Promise<Set<string>> => {
+    if (Date.now() - modAt < 60_000) return Promise.resolve(modSet);
+    modAsk ??= call<{ item: ActionHash }[]>("get_moderated", null)
+      .then(l => { modSet = new Set(l.map(x => b64(x.item))); modAt = Date.now(); try { localStorage.setItem(MOD, JSON.stringify([...modSet].slice(0, 5000))); } catch {} return modSet; })
+      .catch(() => modSet).finally(() => { modAsk = null; });
+    return modAsk;
+  };
+  /** Hidden by a moderator on the network or by the website's list: not shown to others and not
+   *  for sale. `product` is the listing's first version; `store` its shop, when known. */
+  const notForSale = async (product: ActionHash, store?: ActionHash | null): Promise<boolean> => {
+    const hid = await moderated(), p = b64(product), s = store ? b64(store) : "";
+    return isHiddenItem(p, s) || hid.has(p) || (!!s && hid.has(s));
+  };
   async function many<T>(hashes: ActionHash[], fn: string): Promise<Item<T>[]> {
     if (fn === "get_latest_product_light") {
       // Browser version: one request for up to 40 listings (the seller service keeps them ready).
@@ -455,6 +477,7 @@ export function api(client: AppClient) {
     },
     // Notes (room for later features): here, the iyzico payment link of an order.
     addNote: (about: ActionHash | null, kind: string, body: string) => call<ActionHash>("add_note", { about, kind, body }),
+    deleteNote: (h: ActionHash) => call<null>("delete_note", h),
     notesAbout: (about: ActionHash, kind = "") => call<{ hash: ActionHash; author: AgentPubKey; created_at: number; kind: string; body: string }[]>("get_notes", { about, agent: null, kind }),
     latestStoreRecord: (h: ActionHash) => call<Record | null>("get_latest_store", h),
     getStore: (h: ActionHash) => call<Record | null>("get_latest_store", h).then(r => (r ? item<Store>(r, h) : null)),
@@ -476,6 +499,8 @@ export function api(client: AppClient) {
       if (st) freshGone(h, st);
       return out;
     },
+    /** The same listing with its real photos (see unlight); the listing itself when it has them. */
+    fullPhotos: (p: Product) => unlight(p),
     originalProduct: (h: ActionHash) => call<ActionHash>("get_original_product_hash", h),
     latestProduct: (h: ActionHash) => call<Record | null>("get_latest_product", h),
     /** Photos 6 to 20 and listing videos (data: URLs) are kept apart from the listing. */
@@ -487,14 +512,12 @@ export function api(client: AppClient) {
       return h;
     },
     media,
+    notForSale,
     // Listings of shops a moderator hid are left out too (1.0; the listings' own hides are
     // already left out by the network list).
     allProducts: async () => {
-      const [links, hidden] = await Promise.all([
-        call<Link[]>("get_all_products"),
-        call<{ item: ActionHash }[]>("get_moderated", null).then(l => new Set(l.map(x => b64(x.item)))).catch(() => new Set<string>()),
-      ]);
-      return (await many<Product>(targets(links), "get_latest_product"))
+      const [links, hidden] = await Promise.all([call<Link[]>("get_all_products"), moderated()]);
+      return (await many<Product>(targets(links), WEB ? "get_latest_product_light" : "get_latest_product"))
         .filter(x => sameHash(x.author, client.myPubKey) || (!isMoved(b64(x.value.store_hash)) && !hidden.has(b64(x.value.store_hash)) && !isHiddenItem(b64(x.hash), b64(x.value.store_hash))));
     },
     /** `full`: with the real photos. Without it the browser version gets small copies of the
@@ -509,9 +532,11 @@ export function api(client: AppClient) {
         mine.list.then(() => setTimeout(forget, SHARE_MS), forget);
         listings = kept = mine;
       }
+      const hid = await moderated();
       // Copies: the caller may sort the list or change a listing in a form. Listings the website
       // hides (safety.ts) are left out, except for their own seller.
-      return (await kept.list).filter(p => sameHash(p.author, client.myPubKey) || !isHiddenItem(b64(p.hash), key)).map(p => ({ ...p, value: { ...p.value } }));
+      // The same goes for what a moderator hid on the network: a hidden shop shows no listings.
+      return (await kept.list).filter(p => sameHash(p.author, client.myPubKey) || (!isHiddenItem(b64(p.hash), key) && !hid.has(key) && !hid.has(b64(p.hash)))).map(p => ({ ...p, value: { ...p.value } }));
     },
     // Files up to 20 MB: those over 3 MB are kept in parts (see lib/parts.ts).
     setFile: async (product_hash: ActionHash, f: OpenedFile, progress?: (part: number, all: number) => void) =>
@@ -526,7 +551,11 @@ export function api(client: AppClient) {
     /** Physical orders give the address; `sent` is what the buyer wrote and the files they
      *  chose for the personalization boxes. Both are sealed for the seller. */
     placeOrder: async (order: Order, address: string | null, sent: Sent) => {
-      if (isHiddenItem(b64(order.product_hash))) throw new Error(get(t)("sfNoOrder"));
+      // The order names the listing's newest version; hides are kept by its first one.
+      const first = await call<ActionHash>("get_original_product_hash", order.product_hash).catch(() => order.product_hash);
+      const rec = await call<Record | null>("get_latest_product", first).catch(() => null);
+      const shop = rec ? (() => { try { return item<Product>(rec, first).value.store_hash; } catch { return null; } })() : null;
+      if (isHiddenItem(b64(order.product_hash)) || (await notForSale(first, shop))) throw new Error(get(t)("sfNoOrder"));
       const files = await Promise.all(sent.files.map(async f => ({ b: f.box, n: f.name, m: f.mime,
         ...(await call<{ hash: ActionHash; key: Uint8Array }>("add_order_file", { data: f.data })) })));
       const made = item<Order>(await call<Record>("place_order", { order, address, details: detailsText(sent, files) }));
@@ -598,7 +627,12 @@ export function api(client: AppClient) {
         many<Review>(targets(await call<Link[]>("get_reviews_for_product", p)), "get_review"),
         call<{ hash: ActionHash; review: Review; written_at: number; buyer: AgentPubKey }[]>("get_carried_reviews", p).catch(() => []),
       ]);
-      return [...own, ...old.map(c => ({ hash: c.hash, key: b64(c.hash), author: c.buyer, time: Math.floor(c.written_at / 1000),
+      // The same listing before its shop moved here (browser to app, new computer): the buyers' own
+      // reviews, still on the old listing. The site names it only for a proven move (shopmove.js).
+      const before = (await Promise.all(((await itemsFrom())[b64(p)] ?? []).map(async id =>
+        many<Review>(targets(await call<Link[]>("get_reviews_for_product", decodeHashFromBase64(id)).catch(() => [])), "get_review")))).flat()
+        .map(r => ({ ...r, value: { ...r.value, product_hash: p } }));
+      return [...own, ...before, ...old.map(c => ({ hash: c.hash, key: b64(c.hash), author: c.buyer, time: Math.floor(c.written_at / 1000),
         value: { ...c.review, product_hash: p, carried: true } }))] as Item<Review>[];
     },
     /** Puts back a review from an earlier network with its original signed records (see lib/history.ts). */
@@ -612,6 +646,43 @@ export function api(client: AppClient) {
 }
 
 export type Api = ReturnType<typeof api>;
+
+// { listing: [the same listing in the shops this one moved from] }, asked at most every 10 minutes.
+let fromAt = 0, fromMap: Promise<{ [id: string]: string[] }> = Promise.resolve({});
+function itemsFrom() {
+  if (Date.now() - fromAt > 600_000) {
+    fromAt = Date.now();
+    fromMap = fetch(`${SITE_URL}/api/shop/items-from`, { signal: AbortSignal.timeout(8000) }).then(r => (r.ok ? r.json() : null)).then(x => x?.from ?? {}).catch(() => { fromAt = 0; return {}; });
+  }
+  return fromMap;
+}
+
+// While an app fills up after its first start, these questions go to other computers. Each of those
+// answers only a few at a time (5 on a small computer) and ignores the rest without a word (Holochain's own limit), so "Opening your
+// shop" could stay for minutes. So: the same question is asked once for everyone who wants it at that
+// moment, and one without an answer is asked again after a few seconds.
+const AGAIN = new Set(["get_all_stores", "get_latest_store", "get_original_store", "get_latest_product", "get_products_for_store",
+  "get_my_sales", "get_my_orders", "get_my_messages", "get_order", "get_order_events", "is_order_delivered", "get_reviews_for_product"]);
+function shared<T>(asking: Map<string, Promise<unknown>>, fn: string, payload: unknown, ask: () => Promise<T>): Promise<T> {
+  const key = fn + (payload instanceof Uint8Array ? b64(payload) : JSON.stringify(payload));
+  let p = asking.get(key) as Promise<T> | undefined;
+  if (!p) { p = askAgain(ask); asking.set(key, p); const gone = () => { asking.delete(key); }; p.then(gone, gone); }
+  return p;
+}
+function askAgain<T>(ask: () => Promise<T>, after = [5_000, 8_000, 12_000, 15_000]): Promise<T> {
+  return new Promise((yes, no) => {
+    let out = 0, i = 0, timer: ReturnType<typeof setTimeout> | undefined;
+    const go = () => {
+      out++;
+      ask().then(v => { clearTimeout(timer); i = after.length; yes(v); }, e => {
+        // A real refusal ends it at once; a timeout only when nothing else is on its way.
+        if (!/time(d)? ?out/i.test(String(e?.message ?? e)) || (--out === 0 && i >= after.length)) { clearTimeout(timer); i = after.length; no(e); }
+      });
+      if (i < after.length) timer = setTimeout(go, after[i++]);
+    };
+    go();
+  });
+}
 
 /** Find the original (first) hash of a product from any of its revisions. */
 export function sameHash(a: Uint8Array, b: Uint8Array) {

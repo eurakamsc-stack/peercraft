@@ -11,7 +11,8 @@ use marketplace_integrity::*;
 use crate::product::get_latest_product;
 use crate::store::get_latest_store;
 
-/// Most products one listing call returns, to keep gateway calls fast.
+/// Most products web_list_products returns, to keep gateway calls fast. The website reads longer
+/// lists in parts: web_list_state, then web_products for what is new or changed (web/src/nodelist.js).
 const MAX_LIST: usize = 200;
 
 #[derive(Serialize, Deserialize, Debug, Clone)]
@@ -146,6 +147,9 @@ pub struct WebProduct {
     /// "" inside = that combination is not sold).
     #[serde(default)]
     pub option_prices: Vec<String>,
+    /// Work days the seller needs before sending (0 for digital products).
+    #[serde(default)]
+    pub processing_days: u8,
     /// Items left per combination of the `stock_on` options (empty = not tracked per choice).
     #[serde(default)]
     pub option_stock: Vec<u32>,
@@ -285,8 +289,15 @@ fn reviews(original: &ActionHash, hidden: &std::collections::HashSet<ActionHash>
     Ok(out)
 }
 
+type Stores = std::collections::HashMap<ActionHash, Option<WebStore>>;
+
 /// Builds the public view of one product, or None if it is gone or hidden.
 fn web_product(original: &ActionHash, hidden: &std::collections::HashSet<ActionHash>) -> ExternResult<Option<(WebProduct, String, Vec<WebReview>)>> {
+    web_product_of(original, hidden, &mut Stores::new())
+}
+
+/// `stores`: shops already read in this call (a list has many products of one shop).
+fn web_product_of(original: &ActionHash, hidden: &std::collections::HashSet<ActionHash>, stores: &mut Stores) -> ExternResult<Option<(WebProduct, String, Vec<WebReview>)>> {
     if hidden.contains(original) {
         return Ok(None);
     }
@@ -299,7 +310,10 @@ fn web_product(original: &ActionHash, hidden: &std::collections::HashSet<ActionH
     if hidden.contains(&product.store_hash) {
         return Ok(None);
     }
-    let Some(store) = web_store(&product.store_hash)? else {
+    if !stores.contains_key(&product.store_hash) {
+        stores.insert(product.store_hash.clone(), web_store(&product.store_hash)?);
+    }
+    let Some(Some(store)) = stores.get(&product.store_hash).cloned() else {
         return Ok(None);
     };
     let reviews = reviews(original, hidden)?;
@@ -349,6 +363,7 @@ fn web_product(original: &ActionHash, hidden: &std::collections::HashSet<ActionH
             personalization: product.personalization,
             personalization_required: product.personalization_required,
             option_prices: product.option_prices,
+            processing_days: product.processing_days,
             option_stock: product.option_stock,
             shipping_extra_fiat: product.shipping_extra_fiat,
             ship_rates: product.ship_rates,
@@ -372,6 +387,7 @@ pub fn web_list_products(_: ()) -> ExternResult<Vec<WebProduct>> {
     let mut seen = std::collections::HashSet::new();
     let mut out = Vec::new();
     let hidden = crate::report::blocked()?;
+    let mut stores = Stores::new();
     for link in links {
         if out.len() >= MAX_LIST {
             break;
@@ -380,7 +396,59 @@ pub fn web_list_products(_: ()) -> ExternResult<Vec<WebProduct>> {
         if !seen.insert(hash.clone()) {
             continue;
         }
-        if let Some((product, _, _)) = web_product(&hash, &hidden)? {
+        if let Some((product, _, _)) = web_product_of(&hash, &hidden, &mut stores)? {
+            out.push(product);
+        }
+    }
+    Ok(out)
+}
+
+/// Every listing and shop with a mark that changes when it changes (new version, review, hide).
+#[derive(Serialize, Deserialize, Debug)]
+pub struct WebListState {
+    /// (id, mark), newest listing first.
+    pub products: Vec<(String, String)>,
+    pub stores: Vec<(String, String)>,
+}
+
+fn marks(list: &str, list_type: LinkTypes, of: Vec<LinkTypes>, hidden: &std::collections::HashSet<ActionHash>) -> ExternResult<Vec<(String, String)>> {
+    let mut links = crate::catalogue::list_links(list, list_type)?;
+    links.sort_by(|a, b| b.timestamp.cmp(&a.timestamp));
+    let mut seen = std::collections::HashSet::new();
+    let ids: Vec<ActionHash> = links
+        .into_iter()
+        .filter_map(|l| l.target.into_action_hash())
+        .filter(|h| !hidden.contains(h) && seen.insert(h.clone()))
+        .collect();
+    let filter = of.try_into_filter()?;
+    let mut out = Vec::with_capacity(ids.len());
+    for id in ids {
+        let changes = get_links(LinkQuery::new(id.clone(), filter.clone()), GetStrategy::default())?;
+        let last = changes.iter().map(|l| l.timestamp.as_micros()).max().unwrap_or(0);
+        out.push((id.to_string(), format!("{last}.{}.{}", changes.len(), hidden.len())));
+    }
+    Ok(out)
+}
+
+/// What is listed now, without the listings themselves: quick, however long the list is.
+#[hdk_extern]
+pub fn web_list_state(_: ()) -> ExternResult<WebListState> {
+    use crate::catalogue::{ALL_PRODUCTS, ALL_STORES};
+    let hidden = crate::report::blocked()?;
+    Ok(WebListState {
+        products: marks(ALL_PRODUCTS, LinkTypes::AllProducts, vec![LinkTypes::ProductUpdates, LinkTypes::ProductToReviews, LinkTypes::ProductToCarriedReviews], &hidden)?,
+        stores: marks(ALL_STORES, LinkTypes::AllStores, vec![LinkTypes::StoreUpdates], &hidden)?,
+    })
+}
+
+/// The listings with these ids, as web_list_products gives them (at most 40; gone or hidden ones are left out).
+#[hdk_extern]
+pub fn web_products(ids: Vec<String>) -> ExternResult<Vec<WebProduct>> {
+    let hidden = crate::report::blocked()?;
+    let mut stores = Stores::new();
+    let mut out = Vec::new();
+    for id in ids.iter().take(40) {
+        if let Some((product, _, _)) = web_product_of(&parse_hash(id)?, &hidden, &mut stores)? {
             out.push(product);
         }
     }

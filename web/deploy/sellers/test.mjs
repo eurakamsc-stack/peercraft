@@ -68,6 +68,29 @@ ok(deny.status === 400, "node-only function refused");
 const kv = await fetch(BASE + "/sell/api/kv", { method: "PUT", headers: { ...H, cookie: cookies[0] }, body: JSON.stringify({ "peercraft.lang": "tr", other: "x" }) });
 const back = await j("/sell/api/kv", undefined, cookies[0]);
 ok(kv.ok && back.d["peercraft.lang"] === "tr" && !back.d.other, "settings kept, only peercraft keys");
+// Change of e-mail: both codes needed, the old address stops working, the shop stays.
+{
+  const was = (await j("/sell/api/me", undefined, cookies[0])).d, next = `moved-${Date.now()}@example.com`;
+  const sign = async (email, agree) => { const c = await j("/sell/api/code", { email }); const l = await j("/sell/api/login", { email, code: c.d.code, agree }); return { d: l.d, cookie: (l.r.headers.get("set-cookie") || "").split(";")[0] }; };
+  const second = await sign(was.email);
+  ok((await j("/sell/api/email", { email: next })).r.status === 401, "e-mail change needs a sign-in");
+  ok((await j("/sell/api/email", { email: was.email }, cookies[0])).d.error === "email", "same address refused");
+  let m = await j("/sell/api/email", { email: next }, cookies[0]);
+  ok((await j("/sell/api/emailok", { old: m.d.new, new: m.d.new }, cookies[0])).d.error === "code", "the new address's code alone is not enough");
+  ok((await j("/sell/api/emailok", { old: m.d.old, new: "" }, cookies[0])).d.error === "code", "the old address's code alone is not enough");
+  ok((await j("/sell/api/emailok", { old: m.d.old, new: m.d.new }, cookies[0])).r.ok, "both codes: changed");
+  const me = await j("/sell/api/me", undefined, cookies[0]);
+  ok(me.d.email === next && me.d.agent === was.agent, "same shop, new address, still signed in here");
+  ok((await j("/sell/api/me", undefined, second.cookie)).r.status === 401, "other browsers are signed out");
+  ok((await sign(was.email)).d?.error === "agree", "the old address no longer opens the shop");
+  const again = await sign(next);
+  ok((await j("/sell/api/me", undefined, again.cookie)).d.agent === was.agent, "the new address opens it");
+  if (N > 1) {
+    const two = (await j("/sell/api/me", undefined, cookies[1])).d.email;
+    m = await j("/sell/api/email", { email: two }, cookies[0]);
+    ok(m.r.ok && (await j("/sell/api/emailok", { old: m.d.old, new: m.d.new }, cookies[0])).d.error === "used", "an address with its own shop is refused");
+  }
+}
 // Shops made in other rooms (other conductors) reach this seller over the network.
 let seen = 0;
 for (let i = 0; i < 30 && seen < N; i++) { seen = (await zome(cookies[cookies.length - 1], "get_all_stores")).length; if (seen < N) await new Promise(r => setTimeout(r, 2000)); }

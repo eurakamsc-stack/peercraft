@@ -12,6 +12,8 @@ import { EN8 as ENAWAY, TR8 as TRAWAY, FR8 as FRAWAY } from "./i18n-away";
 import { EN9, TR9, FR9 } from "./i18n-vault";
 import { EN10, TR10, FR10 } from "./i18n-late";
 import { EN11, TR11, FR11 } from "./i18n-shopf";
+import { EN12, TR12, FR12 } from "./i18n-r3";
+import { ENGAP, TRGAP, FRGAP } from "./i18n-gap";
 import { derived, writable } from "svelte/store";
 
 const en = {
@@ -68,17 +70,17 @@ const en = {
   kindDigital: "Digital file", kindPhysical: "Handmade item (shipped)", shipping: "Shipping in HOT (0 = free)", stock: "Items in stock (empty = no limit)",
   shipsTo: "Ships to (country codes like TR, DE, US; empty = worldwide)", processing: "Days to prepare before shipping",
   freeShipping: "Free shipping", plusShipping: "+ {n} HOT shipping", soldOut: "Sold out", left: "{n} left", worldwide: "Ships worldwide", shipsOnly: "Ships to: {n}", readyIn: "Ships in {n} days",
-  quantity: "Quantity", total: "Total", address: "Delivery address (name, street, city, postcode, country)", addressNote: "Encrypted: only the seller can read it.",
+  quantity: "Quantity", total: "Total", address: "Delivery address (name, street, city, postcode, country)", addressNote: "Encrypted for the seller: other users can't read it.",
   shipFile: "Shipped by post", paidShip: "Paid: ready to ship", carrier: "Carrier", needCarrier: "Write the carrier or the tracking number.", tracking: "Tracking number", note: "Note to buyer (optional)",
   markShipped: "Mark as shipped", shipped: "Shipped", shipTo: "Ship to", waitingShip: "Waiting for the seller to ship", trackingInfo: "Tracking",
   noFileNeeded: "Shipped by you: no file needed.",
   manager: "Shop Manager", dashboard: "Dashboard", listings: "Listings", ordersShipping: "Orders & shipping", purchases: "Purchases",
-  viewWindow: "Shop window", hello: "Hello {n}!", salesN: "{n} sales", activeN: "{n} active listings", noRating: "No reviews yet",
+  viewWindow: "Your store", hello: "Hello {n}!", salesN: "{n} sales", activeN: "{n} active listings", noRating: "No reviews yet",
   topTasks: "Top tasks", toCheck: "{n} orders waiting for a payment check", toShip: "{n} orders to ship", soldOutN: "{n} items sold out",
   needFile: "{n} digital listings without a file", lowStock: "{n} items with 2 or fewer left", allClear: "Nothing waiting. Nice work.",
   tasksNote: "Tasks show work from your whole shop history.", stats: "Statistics", period: "Period", d7: "Last 7 days", d30: "Last 30 days", d365: "Last 12 months",
   statOrders: "Orders", statRevenue: "Revenue", statItems: "Items sold", statBuyers: "Buyers", recent: "Recent activity", noActivity: "No orders yet.",
-  advisor: "Shop advisor", tipWallet: "Add a payout wallet", tipWalletP: "Buyers can only pay you once your shop has a wallet address.",
+  advisor: "Shop advisor", tipWallet: "Add a way to get paid", tipWalletP: "Buyers can't order until you add PayPal, a card link or pickup.",
   tipLogo: "Add a shop logo", tipLogoP: "Shops with a logo look more trustworthy in the shop window.",
   tipFirst: "List your first product", tipFirstP: "Add something handmade or digital. It shows up for buyers right away.",
   tipImport: "Bring your listings from Etsy", tipImportP: "Upload the CSV file Etsy gives you and your products come across in one go.",
@@ -115,7 +117,7 @@ const en = {
   vitCanceled: "Cancelled: your shop is shown until {n}.", vitExpired: "Your free trial ended. Your shop still works in the app, but it is not shown on peer-craft.com.",
   vitMonth: "Join for $5 a month", vitYear: "Join for a year", vitManage: "Manage or cancel", vitSoon: "Payment opens soon. Until then your shop stays on the website.",
   vitMore: "What is included", vitOffline: "Could not reach peer-craft.com right now.", vitAfterPay: "After paying, come back here: it updates within a minute.",
-  channels: "Sales channels", webWindow: "Your shop on the web", viewWindowP: "Browse the marketplace",
+  channels: "Sales channels", webWindow: "Your shop on the web", viewWindowP: "Your shop, as buyers see it",
   msgsSoon: "Messages between you and your buyers are coming soon. For now you see each buyer's e-mail with their order under Orders.",
   reportsTitle: "Problem reports", reportsHelp: "When a buyer reports a problem with an order, it shows here. Contact the buyer and sort it out; shops that leave reports unanswered can be hidden from the web shop window.", noReports: "No problems reported. Well done.",
   shareShop: "Share your shop", shareShopP: "Your shop's page in the web shop window. Share it on Instagram, Pinterest or with your customers: they can buy without installing anything.",
@@ -148,11 +150,11 @@ const en = {
   cartGone: "{n} item(s) are no longer for sale and are hidden.", addToCart: "Add to basket", addedToCart: "Added to your basket.", viewCart: "View basket", buyNow: "Buy it now",
   favorites: "Favourites", fav: "Save to favourites", unfav: "Remove from favourites", favItemsTab: "Items", favShopsTab: "Shops you follow",
   noFavItems: "Tap the heart on any item to save it here.", noFollowed: "Follow a shop from its page to keep it here.", follow: "Follow shop", following: "Following", unfollow: "Unfollow",
-  filters: "Filters", sortBy: "Sort by", sortNew: "Newest", sortLow: "Lowest price", sortHigh: "Highest price", itemType: "Item type", handmadeItems: "Handmade items", digitalItems: "Digital items",
+  filters: "Filters", sortBy: "Sort by", sortBest: "Best match", sortNew: "Newest", sortLow: "Lowest price", sortHigh: "Highest price", itemType: "Item type", handmadeItems: "Handmade items", digitalItems: "Digital items",
   priceRange: "Price", min: "Min", max: "Max", shipsToCountry: "Ships to", clearFilters: "Clear filters", nResults: "{n} results",
   notifSale: "You have a new order.", notifMsg: "You have a new message.",
 };
-type Dict = typeof en & typeof EN2 & typeof EN3 & typeof EN4 & typeof EN5 & typeof EN6 & typeof EN7 & typeof EN8 & typeof ENAWAY & typeof EN9 & typeof ENLW & typeof EN10 & typeof EN11 & typeof ENDS;
+type Dict = typeof en & typeof EN2 & typeof EN3 & typeof EN4 & typeof EN5 & typeof EN6 & typeof EN7 & typeof EN8 & typeof ENAWAY & typeof EN9 & typeof ENLW & typeof EN10 & typeof EN11 & typeof ENDS & typeof EN12 & typeof ENGAP;
 const tr: typeof en = {
   discover: "Keşfet", myShop: "Mağazam", orders: "Siparişlerim", sales: "Satışlarım", settings: "Ödeme ayarları",
   search: "Takı, seramik, şablon, müzik ara…", all: "Tümü",
@@ -207,17 +209,17 @@ const tr: typeof en = {
   kindDigital: "Dijital dosya", kindPhysical: "El yapımı ürün (kargoyla)", shipping: "HOT cinsinden kargo (0 = ücretsiz)", stock: "Stok adedi (boş = sınırsız)",
   shipsTo: "Gönderilen ülkeler (TR, DE, US gibi kodlar; boş = tüm dünya)", processing: "Kargoya vermeden önce hazırlık günü",
   freeShipping: "Ücretsiz kargo", plusShipping: "+ {n} HOT kargo", soldOut: "Tükendi", left: "{n} adet kaldı", worldwide: "Tüm dünyaya gönderim", shipsOnly: "Gönderim: {n}", readyIn: "{n} günde kargoda",
-  quantity: "Adet", total: "Toplam", address: "Teslimat adresi (ad, sokak, şehir, posta kodu, ülke)", addressNote: "Şifrelenir: yalnızca satıcı okuyabilir.",
+  quantity: "Adet", total: "Toplam", address: "Teslimat adresi (ad, sokak, şehir, posta kodu, ülke)", addressNote: "Satıcı için şifrelenir: diğer kullanıcılar okuyamaz.",
   shipFile: "Kargoyla gönderilir", paidShip: "Ödendi: kargoya hazır", carrier: "Kargo firması", needCarrier: "Kargo firmasını ya da takip numarasını yaz.", tracking: "Takip numarası", note: "Alıcıya not (isteğe bağlı)",
   markShipped: "Kargoya verildi olarak işaretle", shipped: "Kargoda", shipTo: "Gönderim adresi", waitingShip: "Satıcının kargolaması bekleniyor", trackingInfo: "Kargo takibi",
   noFileNeeded: "Sen kargolayacaksın: dosya gerekmez.",
   manager: "Mağaza yöneticisi", dashboard: "Kontrol paneli", listings: "Ürünler", ordersShipping: "Siparişler ve kargo", purchases: "Satın aldıklarım",
-  viewWindow: "Vitrin", hello: "Merhaba {n}!", salesN: "{n} satış", activeN: "{n} aktif ürün", noRating: "Henüz yorum yok",
+  viewWindow: "Dükkânın", hello: "Merhaba {n}!", salesN: "{n} satış", activeN: "{n} aktif ürün", noRating: "Henüz yorum yok",
   topTasks: "Önemli işler", toCheck: "{n} siparişin ödemesi kontrol bekliyor", toShip: "{n} sipariş kargolanacak", soldOutN: "{n} ürün tükendi",
   needFile: "{n} dijital üründe dosya yok", lowStock: "{n} üründe 2 veya daha az kaldı", allClear: "Bekleyen iş yok. Harika.",
   tasksNote: "İşler mağazanın tüm geçmişinden gösterilir.", stats: "İstatistikler", period: "Dönem", d7: "Son 7 gün", d30: "Son 30 gün", d365: "Son 12 ay",
   statOrders: "Sipariş", statRevenue: "Gelir", statItems: "Satılan ürün", statBuyers: "Alıcı", recent: "Son hareketler", noActivity: "Henüz sipariş yok.",
-  advisor: "Mağaza danışmanı", tipWallet: "Ödeme cüzdanı ekle", tipWalletP: "Mağazanda cüzdan adresi olmadan alıcılar sana ödeme yapamaz.",
+  advisor: "Mağaza danışmanı", tipWallet: "Ödeme yolu ekle", tipWalletP: "PayPal, kart linki ya da elden teslim ekleyene kadar alıcılar sipariş veremez.",
   tipLogo: "Mağaza logosu ekle", tipLogoP: "Logosu olan mağazalar vitrinde daha güvenilir görünür.",
   tipFirst: "İlk ürününü ekle", tipFirstP: "El yapımı ya da dijital bir şey ekle. Hemen alıcılara görünür.",
   tipImport: "Etsy'deki ürünlerini getir", tipImportP: "Etsy'nin verdiği CSV dosyasını yükle, ürünlerin tek seferde aktarılsın.",
@@ -254,7 +256,7 @@ const tr: typeof en = {
   vitCanceled: "İptal edildi: mağazan {n} tarihine kadar görünür.", vitExpired: "Ücretsiz deneme bitti. Mağazan uygulamada çalışmaya devam ediyor ama peer-craft.com'da görünmüyor.",
   vitMonth: "Aylık $5 ile katıl", vitYear: "Yıllık katıl", vitManage: "Üyeliği yönet / iptal et", vitSoon: "Ödeme yakında açılıyor. O zamana kadar mağazan sitede kalıyor.",
   vitMore: "Neler dahil", vitOffline: "Şu an peer-craft.com'a ulaşılamadı.", vitAfterPay: "Ödedikten sonra buraya dön: bir dakika içinde güncellenir.",
-  channels: "Satış kanalları", webWindow: "Web'deki mağazan", viewWindowP: "Pazar yerine göz at",
+  channels: "Satış kanalları", webWindow: "Web'deki mağazan", viewWindowP: "Dükkânın, alıcının gördüğü gibi",
   msgsSoon: "Alıcılarınla mesajlaşma yakında geliyor. Şimdilik her alıcının e-postasını Siparişler'de siparişinin yanında görürsün.",
   reportsTitle: "Şikâyetler", reportsHelp: "Bir alıcı siparişiyle ilgili sorun bildirirse burada görünür. Alıcıyla iletişime geçip sorunu çöz; şikâyetleri yanıtsız bırakan mağazalar web vitrininden kaldırılabilir.", noReports: "Hiç şikâyet yok. Tebrikler.",
   shareShop: "Mağazanı paylaş", shareShopP: "Mağazanın web vitrinindeki sayfası. Instagram'da, Pinterest'te veya müşterilerinle paylaş: hiçbir şey kurmadan satın alabilirler.",
@@ -287,7 +289,7 @@ const tr: typeof en = {
   cartGone: "{n} ürün artık satışta değil, gizlendi.", addToCart: "Sepete ekle", addedToCart: "Sepetine eklendi.", viewCart: "Sepete git", buyNow: "Hemen satın al",
   favorites: "Favorilerim", fav: "Favorilere ekle", unfav: "Favorilerden çıkar", favItemsTab: "Ürünler", favShopsTab: "Takip ettiğin dükkânlar",
   noFavItems: "Bir ürünü kaydetmek için üstündeki kalbe dokun.", noFollowed: "Bir dükkânı sayfasından takip et, burada görünsün.", follow: "Dükkânı takip et", following: "Takip ediliyor", unfollow: "Takibi bırak",
-  filters: "Filtreler", sortBy: "Sırala", sortNew: "En yeni", sortLow: "En düşük fiyat", sortHigh: "En yüksek fiyat", itemType: "Ürün türü", handmadeItems: "El yapımı ürünler", digitalItems: "Dijital ürünler",
+  filters: "Filtreler", sortBy: "Sırala", sortBest: "En uygun", sortNew: "En yeni", sortLow: "En düşük fiyat", sortHigh: "En yüksek fiyat", itemType: "Ürün türü", handmadeItems: "El yapımı ürünler", digitalItems: "Dijital ürünler",
   priceRange: "Fiyat", min: "En az", max: "En çok", shipsToCountry: "Gönderim ülkesi", clearFilters: "Filtreleri temizle", nResults: "{n} sonuç",
   notifSale: "Yeni bir siparişin var.", notifMsg: "Yeni bir mesajın var.",
 };
@@ -765,7 +767,7 @@ const fr: typeof en = {
   quantity: "Quantité",
   total: "Total",
   address: "Adresse de livraison (nom, rue, ville, code postal, pays)",
-  addressNote: "Chiffrée : seul le vendeur peut la lire.",
+  addressNote: "Chiffrée pour le vendeur : les autres utilisateurs ne peuvent pas la lire.",
   shipFile: "Envoyé par la poste",
   paidShip: "Payé : prêt à expédier",
   carrier: "Transporteur",
@@ -783,7 +785,7 @@ const fr: typeof en = {
   listings: "Fiches",
   ordersShipping: "Commandes et livraison",
   purchases: "Achats",
-  viewWindow: "Vitrine des boutiques",
+  viewWindow: "Votre boutique",
   hello: "Bonjour {n} !",
   salesN: "{n} ventes",
   activeN: "{n} fiches actives",
@@ -808,8 +810,8 @@ const fr: typeof en = {
   recent: "Activité récente",
   noActivity: "Aucune commande pour l'instant.",
   advisor: "Conseils pour la boutique",
-  tipWallet: "Ajoutez un portefeuille de versement",
-  tipWalletP: "Les acheteurs ne peuvent vous payer que si votre boutique a une adresse de portefeuille.",
+  tipWallet: "Ajoutez un moyen de paiement",
+  tipWalletP: "Les acheteurs ne peuvent pas commander tant que vous n'avez pas ajouté PayPal, un lien de carte ou le retrait sur place.",
   tipLogo: "Ajoutez un logo à votre boutique",
   tipLogoP: "Les boutiques avec un logo inspirent plus confiance dans la vitrine.",
   tipFirst: "Publiez votre premier produit",
@@ -915,7 +917,7 @@ const fr: typeof en = {
   vitAfterPay: "Après le paiement, revenez ici : la page se met à jour en moins d'une minute.",
   channels: "Canaux de vente",
   webWindow: "Votre boutique sur le web",
-  viewWindowP: "Parcourir la place de marché",
+  viewWindowP: "Votre boutique, vue par les acheteurs",
   msgsSoon: "Les messages entre vous et vos acheteurs arrivent bientôt. Pour l'instant, vous voyez l'adresse courriel de chaque acheteur avec sa commande dans Commandes.",
   reportsTitle: "Signalements de problèmes",
   reportsHelp: "Quand un acheteur signale un problème avec une commande, il apparaît ici. Contactez l'acheteur et réglez-le ; les boutiques qui laissent des signalements sans réponse peuvent être retirées de la vitrine web.",
@@ -1033,7 +1035,7 @@ const fr: typeof en = {
   unfollow: "Ne plus suivre",
   filters: "Filtres",
   sortBy: "Trier par",
-  sortNew: "Les plus récents",
+  sortBest: "Plus pertinent", sortNew: "Les plus récents",
   sortLow: "Prix le plus bas",
   sortHigh: "Prix le plus élevé",
   itemType: "Type d'article",
@@ -1076,9 +1078,9 @@ lang.subscribe(l => {
   try { localStorage.setItem("peercraft.lang", l); } catch {}
 });
 const WEB = import.meta.env.VITE_TARGET === "web";
-const enAll: Dict = { ...en, ...EN2, ...EN3, ...EN4, ...EN5, ...EN6, ...EN7, ...EN8, ...ENAWAY, ...EN9, ...ENLW, ...EN10, ...EN11, ...ENDS, ...(WEB ? ENWEB : {}) };
-const trAll: Dict = { ...tr, ...TR2, ...TR3, ...TR4, ...TR5, ...TR6, ...TR7, ...TR8, ...TRAWAY, ...TR9, ...TRLW, ...TR10, ...TR11, ...TRDS, ...(WEB ? TRWEB : {}) };
-const frAll: Dict = { ...fr, ...FR2, ...FR3, ...FR4, ...FR5, ...FR6, ...FR7, ...FR8, ...FRAWAY, ...FR9, ...FRLW, ...FR10, ...FR11, ...FRDS, ...(WEB ? FRWEB : {}) };
+const enAll: Dict = { ...en, ...EN2, ...EN3, ...EN4, ...EN5, ...EN6, ...EN7, ...EN8, ...ENAWAY, ...EN9, ...ENLW, ...EN10, ...EN11, ...ENDS, ...EN12, ...ENGAP, ...(WEB ? ENWEB : {}) };
+const trAll: Dict = { ...tr, ...TR2, ...TR3, ...TR4, ...TR5, ...TR6, ...TR7, ...TR8, ...TRAWAY, ...TR9, ...TRLW, ...TR10, ...TR11, ...TRDS, ...TR12, ...TRGAP, ...(WEB ? TRWEB : {}) };
+const frAll: Dict = { ...fr, ...FR2, ...FR3, ...FR4, ...FR5, ...FR6, ...FR7, ...FR8, ...FRAWAY, ...FR9, ...FRLW, ...FR10, ...FR11, ...FRDS, ...FR12, ...FRGAP, ...(WEB ? FRWEB : {}) };
 const ALL: Record<Lang, Dict> = { en: enAll, tr: trAll, fr: frAll };
 export const t = derived(lang, l => (k: keyof Dict) => (ALL[l] ?? enAll)[k] ?? enAll[k]);
 

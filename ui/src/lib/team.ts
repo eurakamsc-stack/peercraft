@@ -13,6 +13,7 @@ import { b64, isPhysical, item, markShippedAt, orderFiat, isHotOrder, sameHash, 
 import { myShop } from "./backup";
 import { detailsLine, orderDetails } from "./orderdetails";
 import { stripePaid } from "./stripeconnect";
+import { lateBack, lateState } from "./late";
 
 const MARK = "\u2063pcteam:";
 export const isTeam = (text: string) => text.startsWith(MARK);
@@ -94,7 +95,10 @@ async function sales(api: Api, shop: Item<Store>): Promise<Sales | null> {
   try { hand = JSON.parse(localStorage.getItem("peercraft.paidOrders") ?? "{}"); } catch {}
   return { orders, paid: o => !!hand[o.key] || paidRefs.has(o.value.web_ref ?? "") };
 }
-async function teamOrder(api: Api, o: Item<Order>, paid: boolean): Promise<TeamOrder> {
+/** `back`: the late-order rule gave the money back; such an order is closed (shown like a cancelled
+ *  one, without its address). */
+async function teamOrder(api: Api, o: Item<Order>, paid: boolean, back = false): Promise<TeamOrder> {
+  if (back) paid = false;
   const v = o.value, rec = await api.latestProduct(v.product_hash).catch(() => null), pr = rec ? item<Product>(rec).value : null;
   const physical = isPhysical(pr) || !!v.ship_to, pickup = v.method === "cash";
   // Only paid orders show where they go, as on the owner's own Orders page.
@@ -104,7 +108,7 @@ async function teamOrder(api: Api, o: Item<Order>, paid: boolean): Promise<TeamO
   }
   return { key: o.key, title: pr?.title ?? "…", qty: v.quantity ?? 1, choices: (v.choices ?? []).filter(Boolean).join(" · "), asked: detailsLine(await orderDetails(api, o)),
     total: isHotOrder(v) ? `${v.price_hot} HOT` : `${orderFiat(v)} ${v.currency ?? ""}`, country: v.ship_country ?? "", time: o.time, shipBy: shipByDate(o.time, pr?.processing_days ?? 3),
-    physical, pickup, paid, shipped: await api.isDelivered(o.hash).catch(() => false), cancelled: (await api.orderMarks(o.hash)).cancelled, address: paid ? addresses.get(o.key) ?? "" : "" };
+    physical, pickup, paid, shipped: await api.isDelivered(o.hash).catch(() => false), cancelled: back || (await api.orderMarks(o.hash)).cancelled, address: paid ? addresses.get(o.key) ?? "" : "" };
 }
 
 /** Does what a helper asked, or says why not; null = try again at the next check. */
@@ -118,6 +122,15 @@ async function carryOut(api: Api, shop: Item<Store>, h: Helper, a: Action, x: an
     if (!o || (await api.orderMarks(o.hash)).cancelled) return "gone";
     if (await api.isDelivered(o.hash)) return "shipped";
     if (!all.paid(o)) return "unpaid";
+    // Not for an order whose money already went back by the late-order rule. Asked fresh each
+    // time; when the site can't be reached, the request waits.
+    const ref = o.value.web_ref;
+    if (lateBack(ref)) return "gone";
+    if (ref && paidRefs.has(ref)) {
+      const late = await lateState(b64(shop.hash), [ref]);
+      if (late.refunded.includes(ref)) return "gone";
+      if (!late.ok) return null;
+    }
     const s = { carrier: text(x.carrier, 100), tracking: text(x.tracking, 200), note: text(x.note, 1000) };
     if (!s.carrier && !s.tracking) return "bad";
     await api.shipOrder(o.hash, s);
@@ -180,7 +193,10 @@ async function ownerCheck(api: Api, notes: Note[]) {
     if (h.orders) {
       const all = await sales(api, shop);
       if (!all) continue;
-      for (const o of all.orders.slice(0, MAX_ORDERS)) list.push(await teamOrder(api, o, all.paid(o)));
+      const shown = all.orders.slice(0, MAX_ORDERS);
+      // Orders the late-order rule refunded are not offered for shipping (asked every few minutes).
+      const late = await lateState(b64(shop.hash), shown.filter(o => all.paid(o)).map(o => o.value.web_ref ?? ""), 5 * 60_000);
+      for (const o of shown) list.push(await teamOrder(api, o, all.paid(o), lateBack(o.value.web_ref) || late.refunded.includes(o.value.web_ref ?? "")));
     }
     const state: State = { v: 1, orders: h.orders, listings: h.listings, list, done: Object.fromEntries(h.done.map(d => [d.id, d.why])) };
     const print = toB64(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(JSON.stringify(state)))));

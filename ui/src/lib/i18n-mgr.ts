@@ -1,6 +1,6 @@
 // Shop Manager page texts added Dec 20 (Etsy-style page-by-page pass). Merged into i18n.ts.
 export const EN2 = {
-  persKFile: "Sends a photo or file", persPrice: "Extra price", persPricePh: "Free", persFileHelp: "A photo or PDF, up to 3 MB. Only the seller can open it.", persFileBig: "The file must be at most {n} MB.", persLate: "Personalization is on its way…", orderFileLate: "This file hasn't arrived yet. Try again in a few minutes.", comboNotSold: "This combination isn't available. Pick another one.", comboSold: "For sale", combosAll: "Same for all", combosMany: "{n} combinations is too many: at most {m}. Choose fewer options here.", cartStale: "The seller changed this item. Remove it and add it again.", optNamePh3: "Finish", optValsPh3: "Matte, Shiny", photoFirst: "Move forward", mediaLoading: "Loading photos and videos…", mediaLate: "Some photos of this listing haven't arrived yet. Open it again in a minute.",
+  persKFile: "Sends a photo or file", persPrice: "Extra price", persPricePh: "Free", persFileHelp: "A photo or PDF, up to 3 MB. Encrypted for the seller.", persFileBig: "The file must be at most {n} MB.", persLate: "Personalization is on its way…", orderFileLate: "This file hasn't arrived yet. Try again in a few minutes.", comboNotSold: "This combination isn't available. Pick another one.", comboSold: "For sale", combosAll: "Same for all", combosMany: "{n} combinations is too many: at most {m}. Choose fewer options here.", cartStale: "The seller changed this item. Remove it and add it again.", optNamePh3: "Finish", optValsPh3: "Matte, Shiny", photoFirst: "Move forward", mediaLoading: "Loading photos and videos…", mediaLate: "Some photos of this listing haven't arrived yet. Open it again in a minute.",
   gMorning: "Good morning, {n}", gAfternoon: "Good afternoon, {n}", gEvening: "Good evening, {n}", dHome: "Home",
   visBanner: "{n} things may make your shop harder to find", visBannerP: "Better photos, tags and shop details help buyers find your items.", notNow: "Not now", seeVisibility: "See search visibility",
   seeAll: "See all", shipWeek: "To ship within a week", nOrders: "{n} orders", ignore: "Ignore", next: "Next",
@@ -103,7 +103,7 @@ export const EN2 = {
   bkLockedFile: "This backup is locked. Type its password:", bkOpen: "Open and restore",
   bkPwShort: "Choose a password of at least 8 characters.", bkPwDiff: "The two passwords are different.", bkPwWrong: "Wrong password.",
   bkFullSaved: "Full backup saved to your Downloads folder ({n} listings, {m} past orders).",
-  bkPastBack: "Your {n} past orders are back below.", bkMoveAsked: "We asked PeerCraft to put this shop in place of your old one on the website (usually within a day).",
+  bkPastBack: "Your {n} past orders are back below.", bkMoveAsked: "We asked PeerCraft to put this shop in place of your old one on the website (usually within a day). Close the old shop and it happens by itself, with your links and card payments.",
   bkPastTitle: "Past orders from your backup ({n})", bkPastNote: "From your backup of {n}. These orders can't be changed any more, but you can still read them.",
   bkTotal: "Total", bkBuyer: "Buyer", bkAddress: "Address",
   taskBackup: "Back up your shop", taskBackupNever: "No full backup yet: if this computer breaks, your orders are lost.", taskBackupOld: "Last full backup {n} days ago.",
@@ -134,7 +134,7 @@ export const EN2 = {
   impWayFile: "With the file of your marketplace", impWaySite: "From my own website", impSiteHelp: "Write the address of your own shop website. All its products are read and shown first; nothing is added before you say so.", impSiteAddr: "Your website", impSiteGo: "Read my products", isReading: "Reading your website…", impSiteFound: "{n} products were found on your website.", impSiteEtsy: "Etsy doesn't let programs read its pages. Use the file from Etsy on the left: it brings all your listings with their photos.", impSiteMarket: "This marketplace doesn't let programs read its pages. Use the file it gives you, on the left.", impSiteNone: "No products could be read on this website. Check the address, or use a file.",
 };
 export const TR2: Record<keyof typeof EN2, string> = {
-  persKFile: "Fotoğraf veya dosya göndersin", persPrice: "Ek ücret", persPricePh: "Ücretsiz", persFileHelp: "Fotoğraf ya da PDF, en çok 3 MB. Sadece satıcı açabilir.", persFileBig: "Dosya en çok {n} MB olabilir.", persLate: "Kişiselleştirme bilgisi yolda…", orderFileLate: "Bu dosya henüz gelmedi. Birkaç dakika sonra tekrar dene.", comboNotSold: "Bu seçim satışta değil. Başka bir seçim yap.", comboSold: "Satışta", combosAll: "Hepsine aynısını yaz", combosMany: "{n} birleşim çok fazla: en çok {m} olabilir. Burada daha az seçenek işaretle.", cartStale: "Satıcı bu üründe değişiklik yaptı. Sepetten çıkarıp yeniden ekle.", optNamePh3: "Yüzey", optValsPh3: "Mat, Parlak", photoFirst: "Öne al", mediaLoading: "Fotoğraflar ve videolar yükleniyor…", mediaLate: "Bu ürünün bazı fotoğrafları henüz gelmedi. Bir dakika sonra yeniden aç.",
+  persKFile: "Fotoğraf veya dosya göndersin", persPrice: "Ek ücret", persPricePh: "Ücretsiz", persFileHelp: "Fotoğraf ya da PDF, en çok 3 MB. Satıcı için şifrelenir.", persFileBig: "Dosya en çok {n} MB olabilir.", persLate: "Kişiselleştirme bilgisi yolda…", orderFileLate: "Bu dosya henüz gelmedi. Birkaç dakika sonra tekrar dene.", comboNotSold: "Bu seçim satışta değil. Başka bir seçim yap.", comboSold: "Satışta", combosAll: "Hepsine aynısını yaz", combosMany: "{n} birleşim çok fazla: en çok {m} olabilir. Burada daha az seçenek işaretle.", cartStale: "Satıcı bu üründe değişiklik yaptı. Sepetten çıkarıp yeniden ekle.", optNamePh3: "Yüzey", optValsPh3: "Mat, Parlak", photoFirst: "Öne al", mediaLoading: "Fotoğraflar ve videolar yükleniyor…", mediaLate: "Bu ürünün bazı fotoğrafları henüz gelmedi. Bir dakika sonra yeniden aç.",
   gMorning: "Günaydın, {n}", gAfternoon: "İyi günler, {n}", gEvening: "İyi akşamlar, {n}", dHome: "Ana sayfa",
   visBanner: "{n} şey dükkânının bulunmasını zorlaştırabilir", visBannerP: "Daha iyi fotoğraf, etiket ve dükkân bilgisi alıcıların seni bulmasına yardım eder.", notNow: "Şimdi değil", seeVisibility: "Aramada görünürlüğe bak",
   seeAll: "Tümünü gör", shipWeek: "Bir hafta içinde gönderilecek", nOrders: "{n} sipariş", ignore: "Gizle", next: "İleri",
@@ -237,7 +237,7 @@ export const TR2: Record<keyof typeof EN2, string> = {
   bkLockedFile: "Bu yedek kilitli. Şifresini yaz:", bkOpen: "Aç ve geri yükle",
   bkPwShort: "En az 8 karakterlik bir şifre seç.", bkPwDiff: "İki şifre aynı değil.", bkPwWrong: "Şifre yanlış.",
   bkFullSaved: "Tam yedek İndirilenler klasörüne kaydedildi ({n} ürün, {m} eski sipariş).",
-  bkPastBack: "{n} eski siparişin aşağıda geri geldi.", bkMoveAsked: "Sitede eski dükkânının yerine bu dükkânın geçmesi için PeerCraft'a istek gönderdik (genelde bir gün içinde).",
+  bkPastBack: "{n} eski siparişin aşağıda geri geldi.", bkMoveAsked: "Sitede eski dükkânının yerine bu dükkânın geçmesi için PeerCraft'a istek gönderdik (genelde bir gün içinde). Eski dükkânını kapatırsan bu kendiliğinden olur; bağlantıların ve kart ödemen de gelir.",
   bkPastTitle: "Yedekten gelen eski siparişler ({n})", bkPastNote: "{n} tarihli yedeğinden. Bu siparişler artık değiştirilemez ama okuyabilirsin.",
   bkTotal: "Tutar", bkBuyer: "Alıcı", bkAddress: "Adres",
   taskBackup: "Dükkânını yedekle", taskBackupNever: "Henüz tam yedek yok: bu bilgisayar bozulursa siparişlerin kaybolur.", taskBackupOld: "Son tam yedek {n} gün önce.",
@@ -273,7 +273,7 @@ export const FR2: Record<keyof typeof EN2, string> = {
   persKFile: "Envoie une photo ou un fichier",
   persPrice: "Supplément",
   persPricePh: "Gratuit",
-  persFileHelp: "Une photo ou un PDF, jusqu'à 3 Mo. Seul le vendeur peut l'ouvrir.",
+  persFileHelp: "Une photo ou un PDF, jusqu'à 3 Mo. Chiffré pour le vendeur.",
   persFileBig: "Le fichier doit faire au plus {n} Mo.",
   persLate: "La personnalisation arrive…",
   orderFileLate: "Ce fichier n'est pas encore arrivé. Réessayez dans quelques minutes.",
@@ -728,7 +728,7 @@ export const FR2: Record<keyof typeof EN2, string> = {
   bkPwWrong: "Mot de passe incorrect.",
   bkFullSaved: "Sauvegarde complète enregistrée dans votre dossier Téléchargements ({n} fiches, {m} anciennes commandes).",
   bkPastBack: "Vos {n} anciennes commandes sont revenues ci-dessous.",
-  bkMoveAsked: "Nous avons demandé à PeerCraft de mettre cette boutique à la place de l'ancienne sur le site web (en général sous un jour).",
+  bkMoveAsked: "Nous avons demandé à PeerCraft de mettre cette boutique à la place de l'ancienne sur le site web (en général sous un jour). Fermez l'ancienne boutique et cela se fait tout seul, avec vos liens et vos paiements par carte.",
   bkPastTitle: "Anciennes commandes de votre sauvegarde ({n})",
   bkPastNote: "Tirées de votre sauvegarde du {n}. Ces commandes ne peuvent plus être modifiées, mais vous pouvez toujours les lire.",
   bkTotal: "Total",

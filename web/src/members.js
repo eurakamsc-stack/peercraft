@@ -9,6 +9,7 @@
 //     subs: { <stripeSubscriptionId>: <storeId> } }
 // first       ms when the shop was first seen on the site (trial starts then)
 // paid_until  ms until which the shop is paid (0 = never paid)
+// web         true when the shop is run in the browser (src/sell.js syncWebShops)
 // size        the TIERS step the shop is in (its "max"), written only when it changes
 // front_until ms until which the shop's items stand in the "Featured" row of the site
 //
@@ -16,6 +17,7 @@
 //   MEMBER_LINK_MONTH / MEMBER_LINK_YEAR  Stripe Payment Links (subscriptions)
 //   MEMBER_LINK_MONTH_500 / MEMBER_LINK_MONTH_1000  Payment Links of the bigger steps ($10, $20);
 //                                         while empty, the app says "payment opens soon"
+//   MEMBER_LINK_WEB_100 / _500 / _1000    Payment Links of browser shops ($9.99, $14.99, $24.99)
 //   MEMBER_PORTAL                         Stripe customer portal link (cancel / card change)
 //   MEMBERSHIP_ENFORCE "1"                hide shops whose trial ended and who have not paid
 //   TRIAL_DAYS                            default 90
@@ -27,11 +29,14 @@ const DAY = 86_400_000;
 const GRACE = 3 * DAY;
 
 export const TIERS = [{ max: 100, price: 5 }, { max: 500, price: 10 }, { max: 1000, price: 20 }];
+// Shops run in the browser (src/sell.js, rec.web): the same steps, dearer because the shop runs on
+// our server (owner, Jan 2 2027). Founding sellers are free for life either way (status "free").
+export const WEB_TIERS = [{ max: 100, price: 9.99 }, { max: 500, price: 14.99 }, { max: 1000, price: 24.99 }];
 export const TIERS_FROM = Date.UTC(2027, 0, 2);
 /** The step for this many listings (above the last step: the last one, the owner talks to them). */
 export const tierFor = n => TIERS.find(t => n <= t.max) || TIERS[TIERS.length - 1];
-/** The step a shop pays: early shops always the first one. */
-export const tierOf = rec => !rec || rec.first < TIERS_FROM ? TIERS[0] : TIERS.find(t => t.max === rec.size) || TIERS[0];
+/** The step a shop pays: early app shops always the first one. */
+export const tierOf = rec => rec?.web ? WEB_TIERS.find(t => t.max === rec.size) || WEB_TIERS[0] : !rec || rec.first < TIERS_FROM ? TIERS[0] : TIERS.find(t => t.max === rec.size) || TIERS[0];
 
 export async function loadMembers(env) {
   if (!env.MEMBERS) return { stores: {}, subs: {} };
@@ -76,6 +81,8 @@ export async function filterList(env, list) {
   }
   if (changed) await saveMembers(env, m);
   for (const p of list) if (p && p.store && m.stores[p.store.id]?.front_until > now) p.store.front = true;
+  // The shop page says so: for these shops our server holds the key (privacy page).
+  for (const p of list) if (p && p.store && m.stores[p.store.id]?.web) p.store.web = true;
   return list.filter(p => !p || !p.store || shown(env, m.stores[p.store.id]));
 }
 
@@ -101,7 +108,8 @@ export async function memberInfo(env, id, ensureStore) {
   return json({
     ...statusOf(env, rec), plan: rec?.plan || "", enforce: !!env.MEMBERSHIP_ENFORCE && env.MEMBERSHIP_ENFORCE !== "0",
     links: { month: base ? link(env.MEMBER_LINK_MONTH) : "", year: base ? link(env.MEMBER_LINK_YEAR) : "", portal: env.MEMBER_PORTAL || "" },
-    tier: { max: tier.max, price: tier.price, link: base ? "" : link(env["MEMBER_LINK_MONTH_" + tier.max]) },
+    tier: { max: tier.max, price: tier.price, link: base ? "" : link(env[(rec?.web ? "MEMBER_LINK_WEB_" : "MEMBER_LINK_MONTH_") + tier.max]) },
+    web: !!rec?.web,
   }, 200, cors);
 }
 
@@ -181,7 +189,7 @@ export async function ownerApi(env, request) {
     else return json({ error: "bad action" }, 400);
     await saveMembers(env, m);
   }
-  const rows = Object.entries(m.stores).map(([id, r]) => ({ id, name: r.name, first: r.first, plan: r.plan || "", sub: !!r.sub, ...statusOf(env, r) }));
+  const rows = Object.entries(m.stores).map(([id, r]) => ({ id, name: r.name, first: r.first, plan: r.plan || "", sub: !!r.sub, web: !!r.web, price: tierOf(r).price, ...statusOf(env, r) }));
   return json({ enforce: !!env.MEMBERSHIP_ENFORCE && env.MEMBERSHIP_ENFORCE !== "0", trial_days: trialDays(env),
     links: { month: !!env.MEMBER_LINK_MONTH, year: !!env.MEMBER_LINK_YEAR, portal: !!env.MEMBER_PORTAL, webhook: !!env.STRIPE_WEBHOOK_SECRET }, rows });
 }

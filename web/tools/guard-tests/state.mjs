@@ -209,7 +209,8 @@ await G.guardScan(env, node); await G.loadGuard(env, true);
 ok(!(await G.guardList(env, [...list, bp, dn, hd, hzE])).some(p => p.id === hz.id), "edited after the yes: not healed, checked again");
 put([...list, bp, dn, hd]);
 aiDown = false;
-// 13. the owner's yes for a shop puts its held listings online; one with flagged words stays waiting
+// 13. the owner's yes for a shop does not put online a held listing whose photos nobody saw: it goes
+// on the owner's list at once; one with flagged words stays waiting; the owner's yes on the listing shows it
 aiDown = true;
 const sh13 = list[9].store;
 const h1 = { ...list[9], id: "uhCkk" + "R".repeat(48), title: "Wooden spoon set", description: "olive wood", photos: 1, updated_at: 51 };
@@ -220,10 +221,20 @@ await G.guardScan(env, node);
 g = JSON.parse(kv.get("guard"));
 ok(g.items[h1.id].s === "check" && g.items[h2.id].s === "wait", "held: the spoon is in check, the pistol waits (" + g.items[h1.id].s + ", " + g.items[h2.id].s + ")");
 const byId = async (fn, x) => fn === "web_get_product" ? page(L13.find(p => p.id === x)) : node(fn, x);
-await G.ownerGuard(env, own({ kind: "shop", id: sh13.id, action: "ok" }), byId);
+let ans13 = await (await G.ownerGuard(env, own({ kind: "shop", id: sh13.id, action: "ok" }), byId)).json();
 await G.loadGuard(env, true);
 let on = (await G.guardList(env, L13)).map(p => p.id);
-ok(on.includes(h1.id) && !on.includes(h2.id), "shop yes: the held spoon is on the site at once, the pistol is not");
+ok(!on.includes(h1.id) && !on.includes(h2.id), "shop yes: a held listing with unseen photos does not go online with it");
+ok(ans13.waiting.some(r => r.id === h1.id && r.ask), "it is on the owner's list at once, marked as not looked at yet");
+ok(ans13.node === "off" && ans13.nodeHide === false, "shop decision without the node key: the answer says it was not passed to the node");
+await new Promise(r => setTimeout(r, 5));
+await G.guardScan(env, node); await G.loadGuard(env, true);
+on = (await G.guardList(env, L13)).map(p => p.id);
+ok(!on.includes(h1.id) && JSON.parse(kv.get("guard")).items[h1.id].s === "check", "and stays held for the check while the AI is not answering");
+ans13 = await (await G.ownerGuard(env, own({ kind: "item", id: h1.id, action: "ok" }), byId)).json();
+await G.loadGuard(env, true);
+on = (await G.guardList(env, L13)).map(p => p.id);
+ok(on.includes(h1.id) && !on.includes(h2.id) && !ans13.waiting.some(r => r.id === h1.id), "the owner's yes on the listing itself shows it; the pistol still waits");
 await new Promise(r => setTimeout(r, 5));
 await G.guardScan(env, node); await G.loadGuard(env, true);
 on = (await G.guardList(env, L13)).map(p => p.id);

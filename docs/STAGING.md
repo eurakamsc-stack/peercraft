@@ -11,22 +11,31 @@ is real, and nothing there can reach a real shop, order or payment.
 | Downloads | GitHub release `v<version>` (latest) | GitHub pre-release `staging` (never latest) |
 | Network | `PeerCraft-1.x.x` | `PeerCraft Test-1.0.0-t<hApp fingerprint>` |
 | Website | peer-craft.com (Worker `peercraft`) | test.peer-craft.com (Worker `peercraft-test`, `wrangler deploy --env test`) |
-| Server node | `node` at node.peer-craft.com | `node-test` at test-node.peer-craft.com (same server) |
+| Server node | `node` at node.peer-craft.com, image `latest` | `node-test` at test-node.peer-craft.com (same server), image `staging` |
 | Storage | KV `peercraft-members`, D1 `peercraft-visits` | KV `peercraft-test-members`, D1 `peercraft-test-visits` |
 
 ## How a test version is made
 
 1. Push the change to `staging` (merge `main` into it first).
-2. `desktop-test.yaml` builds PeerCraft Test for Windows and Linux and replaces the `staging`
+2. The test site (Workers Builds on `staging`) deploys by itself within a few minutes and brings the
+   browser panel's screens (`/sell/`) with it: most changes show here, no server image needed.
+3. `node-image-test.yaml` builds the test node's own image (tag `staging`). The server takes it
+   within 5 minutes (`updater-test`) once `docker-compose.yml` on `main` names that tag. Needed only
+   for changes in the seller service itself (`web/deploy/sellers/`).
+4. `desktop-test.yaml` builds PeerCraft Test for Windows and Linux and replaces the `staging`
    pre-release: installers, `peercraft.happ`, `network_seed.txt`.
-3. The test node notices the new `peercraft.happ` within 15 minutes and restarts on it; the
-   test site (Workers Builds on `staging`) deploys by itself.
-4. Install PeerCraft Test from the `staging` pre-release and try it, on test.peer-craft.com too.
-5. When it is good: merge `staging` into `main` (with `[release]` for an app release).
+5. Try it on test.peer-craft.com, or install PeerCraft Test from the `staging` pre-release.
+6. When it is good: merge the same change into `main` (with `[release]` for an app release).
 
-When the zome code changes, the hApp fingerprint changes, so PeerCraft Test starts on a fresh
-test network; the test shop comes back from its own shop copy. UI-only changes stay on the same
-test network.
+The test network and its shops stay while the data rules (integrity zome) are unchanged: the
+build then uses the published test hApp again. Changed data rules, a higher number in
+`desktop/test-network.txt`, or running `desktop-test` by hand with "fresh_network", start a new, empty test network. Shops
+made in the browser come over by themselves when their seller opens the panel (once the test node runs
+the seller service with `followNetwork`, which comes with its image), and the test app puts its shop back from its own copy.
+
+Website orders on the test site: the network settings name the REAL website node as the only one
+that may place them, so `desktop-test.yaml` names no node when it builds a fresh test network (since
+Jan 2 2027; before that every order placed on test.peer-craft.com was refused).
 
 ## What keeps the two apart
 

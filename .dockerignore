@@ -5,10 +5,12 @@ ui/dist
 ui/dist-web
 web/deploy/sellers/ui
 web/public
-# the app reads these three from the website (browser build on the test node)
+# the app reads these from the website (browser build on the test node)
 !web/public/attrs.json
 !web/public/subcats.json
+!web/public/brand/peercraft-logo.svg
 !web/public/shop/price.js
+!web/public/shop/search.js
 *.happ
 *.webhapp
 .git

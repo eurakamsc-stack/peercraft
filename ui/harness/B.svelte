@@ -23,7 +23,7 @@
   // Same order as the Shop Manager menu in App.svelte (6 items, the rest under "More").
   const side = ["dashboard", "listings", "ordersNav", "messages", "finances", "settingsNav", "nMore"];
 </script>
-<header class="hd"><b class="lg">peer<span>craft</span></b><div class="sr">{$t("search")}</div></header>
+<header class="hd"><b class="lg">Peer Craft</b><div class="sr">{$t("search")}</div></header>
 <div class="sh">
   <nav class="sd"><h3>Shop Manager</h3>{#each side as k, i}<div class="it" class:mo={k === "nMore"} class:on={(v === "dash" && i === 0) || (v === "listing" && i === 1)}>{$t(k as any)}</div>{/each}</nav>
   <main class="mn">

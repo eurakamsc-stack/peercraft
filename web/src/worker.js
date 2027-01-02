@@ -7,6 +7,7 @@
 //  /download    sends the visitor to the installer for their computer from the
 //               latest public GitHub release (falls back to the releases page).
 import { isTest, testSite } from "./testsite.js";
+import { isSell, ownerBrowser, sellOpen, sellProxy, syncWebShops, withDoors, SELL_TEXT, withSellText } from "./sell.js";
 import { orderLimit, forgetOrderCounts } from "./orderlimit.js";
 import { photoHeaders, photoType } from "./imagetype.js";
 import { askSend, askAnswered, askPreflight } from "./ask.js";
@@ -20,27 +21,30 @@ import { attrsPreflight, saveAttrs, getAttrs, attrsIndex } from "./attrs.js";
 import { itemSalePreflight, itemSales, saveItemSale } from "./itemsale.js";
 import { getOrderFile, keepOrderFiles, saveOrderFile } from "./orderfile.js";
 import { awayBack, awayKey, awaySet, awayState } from "./away.js";
-import { carriedSales, carriedSalesInfo, carryGuardAll, movePreflight, movedMap, ownerMoves, shopCarried, shopCarry, shopKey, shopMove, shopMoved } from "./shopmove.js";
+import { safeHeaders } from "./safeheaders.js";
+import { nodeList } from "./nodelist.js";
+import { addOldRatings, addOldReviews, carriedSales, carriedSalesInfo, carryGuardAll, movePreflight, movedMap, ownerMoves, shopCarried, shopCarry, shopItemsFrom, shopKey, shopMove, shopMoved } from "./shopmove.js";
 import { fx } from "./fx.js";
 import { aiListing, aiPreflight, aiStatus } from "./ai.js";
-import { appOrderMail, lateMail, mailPreflight, notifyConfirm, notifyInfo, notifyStart, notifyStop, orderMails } from "./mail.js";
+import { appOrderMail, lateMail, lateOwnerMail, mailPreflight, notifyConfirm, notifyInfo, notifyStart, notifyStop, orderMails } from "./mail.js";
 import { ownerModerate } from "./moderate.js";
 import { checkOwner, filterList, loadMembers, memberInfo, ownerApi, shown, stripeWebhook } from "./members.js";
 import { noteDownload, ownerDownloads, tellNewShops } from "./downloads.js";
 import { noteOrder, ownerOverview } from "./overview.js";
 import { noteVisit, ownerVisits } from "./visits.js";
-import { noteShopView, shopStats, statsPreflight } from "./shopstats.js";
+import { noteShopView, shopHearts, shopStats, statsPreflight } from "./shopstats.js";
 import { productFeed } from "./feed.js";
 import { founderConfirm, founderDeadlines, founderJoin, founderSeats, ownerFounders } from "./founders.js";
 import { ownerIdeas, sendIdea } from "./ideas.js";
 import { helpJoin, helpPreflight, ownerHelp } from "./helpme.js";
 import { ownerContact, sendContact } from "./contact.js";
+import { ownerProblems, problemsCron } from "./problems.js";
 import { lateCheck, lateInfo, refundProbe, lateNewDate, latePreflight, lateRule, lateState } from "./late.js";
-import { vaultBegin, vaultCleanup, vaultDone, vaultGet, vaultPart, vaultPreflight, vaultRemove } from "./vault.js";
+import { vaultBegin, vaultCleanup, vaultDone, vaultGet, vaultPart, vaultPreflight, vaultRemove, vaultTake } from "./vault.js";
 import { leadsCron, ownerLeads, threadsCallback } from "./leads.js";
-import { checkout, connectBegin, connectCallback, connectPreflight, connectStatus, connectStop, connectWebhook, paidOrders, paidStatus, refund, refundRef } from "./stripeconnect.js";
+import { checkout, connectBegin, connectCallback, connectPreflight, connectStatus, connectStop, connectWebhook, paidOrders, paidStatus, refund, refundOrder } from "./stripeconnect.js";
 import { seoPage, productImage, sitemap } from "./seo.js";
-import { anonWrote, visitorGate, VISITOR_POSTS } from "./budget.js";
+import { anonWrote, shopLimited, visitorGate, VISITOR_POSTS } from "./budget.js";
 import { guardBody, guardHidden, guardList, guardScan, guardStatus, guardValue, idShown, ownerGuard, ownerPhoto, ownerView, reportPreflight, reportSend } from "./guard.js";
 //  /api/member/<shop>, /api/stripe-webhook, /api/owner
 //               web showcase membership (see members.js).
@@ -110,10 +114,16 @@ const FRESH_MS = 60_000;
 // show at once however many there are. Without ?page the whole list is sent, as before.
 const LIST_PAGE = 300;
 async function fromNode(target, fn, env) {
-  const res = await fetch(target, { headers: { accept: "application/json" }, cf: { cacheTtl: 0 } });
+  const whole = fn === "web_list_products" ? await nodeList(env, target.pathname.split("/")[2], (f, x) => nodeCall(env, f, x)).catch(() => null) : null;
+  const res = whole ? new Response(JSON.stringify(whole), { headers: { "content-type": "application/json" } })
+    : await fetch(target, { headers: { accept: "application/json" }, cf: { cacheTtl: 0 } });
   if (!res.ok) return null;
   let body = await res.text();
   if (fn === "web_list_products") body = slimList(await movedFilter(env, await membersFilter(env, body)));
+  if (fn === "web_get_product") {
+    // A listing that moved here with its shop shows the reviews it got before (shopmove.js).
+    try { const pg = JSON.parse(body); if (pg && pg.product) body = JSON.stringify(await addOldReviews(env, pg, id => nodeCall(env, "web_get_product", id))); } catch {}
+  }
   body = await withFresh(env, fn, body, payloadOf(target));
   if (fn === "web_get_store") {
     try { const st = JSON.parse(body); if (st && st.id && (await movedMap(env))[st.id]) body = "null"; } catch {}
@@ -128,7 +138,7 @@ async function fromNode(target, fn, env) {
         else {
           const first = Number(((await loadMembers(env)).stores[id] || {}).first || 0);
           if (first > 0 && first < st.opened_at) st.opened_at = first;
-          if (Number.isInteger(st.sales)) st.sales += await carriedSales(env, id);
+          if (Number.isInteger(st.sales)) st.sales += await carriedSales(env, id, s => nodeCall(env, "web_store_stats", s));
           body = JSON.stringify(st);
         }
       }
@@ -160,7 +170,7 @@ async function movedFilter(env, text) {
   try {
     const moved = await movedMap(env);
     if (!Object.keys(moved).length) return text;
-    return JSON.stringify(JSON.parse(text).filter(p => !p || !p.store || !moved[p.store.id]));
+    return JSON.stringify((await addOldRatings(env, JSON.parse(text), moved)).filter(p => !p || !p.store || !moved[p.store.id]));
   } catch { return text; }
 }
 async function membersFilter(env, text) {
@@ -294,6 +304,8 @@ async function nodeCall(env, fn, input) {
     return res.ok ? await res.json() : null;
   } catch { return null; }
 }
+// Sellers' saves that write to KV: the shop's secret, and the shop's daily number (budget.js).
+const capped = (env, kind, run) => shopLimited(env, kind, (st, sec) => owns(env, st, sec, id => storeExists(env, id)), run);
 /** Like nodeCall, but keeps the node's answer when it refuses (the owner panel shows why). */
 async function nodeCallRaw(env, fn, input) {
   if (!env.NODE_ORIGIN) return { ok: false, text: "No node" };
@@ -387,7 +399,7 @@ export default {
       ctx.waitUntil(warmList(env).catch(() => {}).then(() => guardScan(env, (fn, x) => nodeCall(env, fn, x))).catch(() => {}).then(() => tellNewShops(env)).catch(() => {}));
       return;
     }
-    ctx.waitUntil(restockCheck(env).catch(() => {}));
+    ctx.waitUntil(restockCheck(env, undefined, (fn, x) => nodeCall(env, fn, x)).catch(() => {}));
     ctx.waitUntil(forgetOrderCounts(env).catch(() => {}));
     // Gift card parts held for Stripe pages that were never paid go back on the cards.
     ctx.waitUntil(releaseHeld(env, env.STRIPE_CONNECT_KEY).catch(() => {}));
@@ -395,10 +407,15 @@ export default {
     if (event.cron === "23 * * * *") ctx.waitUntil(leadsCron(env).catch(() => {}));
     // Moved shops: what the safety check decided on the old network follows them (guard.js carryGuard).
     if (event.cron === "23 * * * *") ctx.waitUntil(carryGuardAll(env).catch(() => {}));
+    // Hourly: problems buyers reported with an order, for the owner panel (problems.js).
+    if (event.cron === "23 * * * *") ctx.waitUntil(syncWebShops(env).catch(() => {}));
+    if (event.cron === "23 * * * *") ctx.waitUntil(problemsCron(env, (fn, x) => nodeCall(env, fn, x)).catch(() => {}));
+    // Hourly: late orders that are due (late.js), a few a run so the run's outside requests are enough.
+    if (event.cron === "23 * * * *") ctx.waitUntil(lateCheck(env, (fn, x) => nodeCall(env, fn, x),
+      (store, kind, info) => (kind === "stuck" ? lateOwnerMail(env, info) : lateMail(env, "https://peer-craft.com", store, kind, info)), (acct, ref, cents) => refundOrder(env, acct, ref, cents)).catch(() => {}));
     if (event.cron !== "17 3 * * *") return;
     ctx.waitUntil(founderDeadlines(env).catch(() => {}));
     ctx.waitUntil(vaultCleanup(env).catch(() => {}));
-    ctx.waitUntil(lateCheck(env, (fn, x) => nodeCall(env, fn, x), (store, kind, info) => lateMail(env, "https://peer-craft.com", store, kind, info), (acct, ref) => refundRef(env, acct, ref)).catch(() => {}));
     const v = await env.MEMBERS.get("members");
     if (v) await env.MEMBERS.put("backup:members:" + new Date().toISOString().slice(0, 10), v, { expirationTtl: 35 * 86400 });
     const fv = await env.MEMBERS.get("founders");
@@ -412,8 +429,8 @@ export default {
     await gateEnv(env);
     const url = new URL(request.url);
     // The test site only (TEST_SITE "1", web/src/testsite.js): noindex, a "TEST" bar, /sell/*.
-    if (isTest(env)) return testSite(request, env, url, () => serve(request, env, ctx, url));
-    return serve(request, env, ctx, url);
+    if (isTest(env)) return safeHeaders(await testSite(request, env, url, () => serve(request, env, ctx, url)));
+    return safeHeaders(await serve(request, env, ctx, url));
   },
 };
 
@@ -440,14 +457,19 @@ async function route(request, env, ctx, url) {
       });
     }
     if (url.pathname === "/api/fx") return fx(request, ctx);
+    // Shop in the browser (src/sell.js): closed until the owner opens it (SELL_OPEN "1").
+    if (isSell(url) && sellOpen(env)) return sellProxy(request, env, url);
     if (url.pathname === "/sitemap.xml") return sitemap(env);
     if (url.pathname.startsWith("/shop/img/") && url.pathname.endsWith(".jpg"))
-      return (await idShown(env, url.pathname.slice(10, -4))) ? productImage(env, url.pathname.slice(10, -4)) : new Response("Not found", { status: 404 });
+      return (await idShown(env, url.pathname.slice(10, -4))) ? productImage(env, url.pathname.slice(10, -4), url.searchParams.get("v") || "") : new Response("Not found", { status: 404 });
     if (/^\/shop\/[psc]\/./.test(url.pathname) && request.method === "GET") return seoPage(env, url);
     if (url.pathname === "/download") return download(request, env, ctx);
     if (url.pathname === "/api/latest") return latest();
-    if (url.pathname.startsWith("/api/member/") && request.method === "GET")
+    if (url.pathname.startsWith("/api/member/") && request.method === "GET") {
+      // The browser shop's own page asks with ?web=1: a shop made this hour gets its price at once.
+      if (url.searchParams.get("web") === "1") await syncWebShops(env).catch(() => {});
       return memberInfo(env, decodeURIComponent(url.pathname.slice(12)), id => storeExists(env, id));
+    }
     if (url.pathname === "/api/member" && request.method === "OPTIONS")
       return new Response(null, { headers: { "access-control-allow-origin": "*" } });
     if (url.pathname.startsWith("/api/stripe/") && request.method === "OPTIONS") return connectPreflight();
@@ -474,45 +496,48 @@ async function route(request, env, ctx, url) {
     if (url.pathname === "/api/visit") return request.method === "POST" ? noteVisit(env, request).catch(() => new Response(null, { status: 204 })) : new Response("Method not allowed", { status: 405 });
     if (url.pathname === "/api/shopview") return request.method === "POST" ? noteShopView(env, request).catch(() => new Response(null, { status: 204 })) : new Response("Method not allowed", { status: 405 });
     if (url.pathname === "/api/shopstats" && request.method === "OPTIONS") return statsPreflight();
+    if (url.pathname === "/api/shophearts" && request.method === "GET") return shopHearts(env, url).catch(() => new Response("{}", { status: 503 }));
     if (url.pathname === "/api/shopstats" && request.method === "POST") return shopStats(env, request, (st, sec) => owns(env, st, sec, id => storeExists(env, id)));
     if (url.pathname.startsWith("/shop/feed/") && request.method === "GET") return productFeed(env, url.pathname.slice(11));
     if (url.pathname === "/api/owner/visits") return ownerVisits(env, request, r => checkOwner(env, r));
     if (url.pathname === "/api/owner/downloads") return ownerDownloads(env, request, r => checkOwner(env, r));
+    if (url.pathname === "/api/owner/browser") return ownerBrowser(env, request, r => checkOwner(env, r));
     if (url.pathname === "/api/owner/founders") return ownerFounders(env, request, r => checkOwner(env, r));
     if (url.pathname.startsWith("/api/shop/") && request.method === "OPTIONS") return movePreflight();
     if (url.pathname.startsWith("/api/restock") && request.method === "OPTIONS") return restockPreflight();
     if (url.pathname === "/api/restock" && request.method === "POST") return restockJoin(env, request);
     if (url.pathname.startsWith("/api/restock/count/")) return restockCount(env, decodeURIComponent(url.pathname.slice(19)));
     if (url.pathname === "/api/restock/stop") return restockStop(env, url);
-    if (url.pathname === "/api/shop/look" && request.method === "POST") return saveLook(env, request, id => storeExists(env, id));
-    if (url.pathname === "/api/shop/look/img" && request.method === "POST") return saveLookImage(env, request, id => storeExists(env, id));
+    if (url.pathname === "/api/shop/look" && request.method === "POST") return capped(env, "look", own => saveLook(env, request, own));
+    if (url.pathname === "/api/shop/look/img" && request.method === "POST") return capped(env, "lookimg", own => saveLookImage(env, request, own));
     if (url.pathname.startsWith("/api/shop/look/") && request.method === "GET") {
       const [store, img, id] = url.pathname.slice(15).split("/");
       return img === "img" ? getLookImage(env, store, id || "") : getLook(env, store);
     }
     // A seller removed the app (its uninstaller) or closed the shop: hidden, not deleted (away.js).
-    if (url.pathname === "/api/shop/away/key" && request.method === "POST") return awayKey(env, request, (st, sec) => owns(env, st, sec, id => storeExists(env, id)));
-    if (url.pathname === "/api/shop/away" && request.method === "POST") return awaySet(env, request, (st, sec) => owns(env, st, sec, id => storeExists(env, id)), ctx);
+    if (url.pathname === "/api/shop/away/key" && request.method === "POST") return capped(env, "away", own => awayKey(env, request, own));
+    if (url.pathname === "/api/shop/away" && request.method === "POST") return capped(env, "away", own => awaySet(env, request, own, ctx));
     if (url.pathname === "/api/shop/away/state" && request.method === "POST") return awayState(env, request, (st, sec) => owns(env, st, sec, id => storeExists(env, id)));
-    if (url.pathname === "/api/shop/back" && request.method === "POST") return awayBack(env, request, (st, sec) => owns(env, st, sec, id => storeExists(env, id)));
+    if (url.pathname === "/api/shop/back" && request.method === "POST") return capped(env, "away", own => awayBack(env, request, own));
     if (url.pathname === "/api/shop/key" && request.method === "POST") return shopKey(env, request, id => storeExists(env, id));
     if (url.pathname === "/api/shop/move" && request.method === "POST") return shopMove(env, request, id => storeExists(env, id));
     if (url.pathname === "/api/orderfile" && request.method === "POST") return saveOrderFile(env, request, id => shownCall(env, "web_get_product", id));
     if (url.pathname.startsWith("/api/orderfile/") && request.method === "GET") return getOrderFile(env, url.pathname.slice(15));
     if (url.pathname === "/api/itemsale" && request.method === "OPTIONS") return itemSalePreflight();
-    if (url.pathname === "/api/itemsale" && request.method === "POST") return saveItemSale(env, request, (st, sec) => owns(env, st, sec, id => storeExists(env, id)));
+    if (url.pathname === "/api/itemsale" && request.method === "POST") return capped(env, "itemsale", own => saveItemSale(env, request, own));
     if (url.pathname === "/api/itemsale" && request.method === "GET") return itemSales(env);
     if (url.pathname.startsWith("/api/attrs") && request.method === "OPTIONS") return attrsPreflight();
-    if (url.pathname === "/api/attrs" && request.method === "POST") return saveAttrs(env, request, (st, sec) => owns(env, st, sec, id => storeExists(env, id)));
+    if (url.pathname === "/api/attrs" && request.method === "POST") return capped(env, "attrs", own => saveAttrs(env, request, own));
     if (url.pathname === "/api/attrs" && request.method === "GET") return attrsIndex(env);
     if (url.pathname.startsWith("/api/attrs/") && request.method === "GET") return getAttrs(env, decodeURIComponent(url.pathname.slice(11)));
     if (url.pathname === "/api/shop/fresh" && request.method === "OPTIONS") return freshPreflight();
-    if (url.pathname === "/api/shop/fresh" && request.method === "POST") return saveFresh(env, request, (st, sec) => owns(env, st, sec, id => storeExists(env, id)));
+    if (url.pathname === "/api/shop/fresh" && request.method === "POST") return capped(env, "fresh", own => saveFresh(env, request, own));
     if (url.pathname === "/api/shop/carry" && request.method === "OPTIONS") return movePreflight();
     if (url.pathname === "/api/shop/carry" && request.method === "POST") return shopCarry(env, request, id => storeExists(env, id));
     if (url.pathname.startsWith("/api/shop/carried/") && request.method === "GET") return shopCarried(env, url.pathname.slice(18));
     if (url.pathname === "/api/shop/moved" && request.method === "GET") return shopMoved(env);
-    if (url.pathname.startsWith("/api/shop/carried-sales/") && request.method === "GET") return carriedSalesInfo(env, url.pathname.slice(24));
+    if (url.pathname.startsWith("/api/shop/carried-sales/") && request.method === "GET") return carriedSalesInfo(env, url.pathname.slice(24), s => nodeCall(env, "web_store_stats", s));
+    if (url.pathname === "/api/shop/items-from" && request.method === "GET") return shopItemsFrom(env);
     if (url.pathname === "/api/owner/moves") return ownerMoves(env, request, r => checkOwner(env, r));
     if (url.pathname === "/api/founders/seats" && request.method === "GET") return founderSeats(env);
     if (url.pathname === "/api/founders" && request.method === "POST") return founderJoin(env, request);
@@ -527,8 +552,8 @@ async function route(request, env, ctx, url) {
     if (url.pathname.startsWith("/api/late/")) {
       const m = request.method, rest = url.pathname.slice(10), own = (st, sec) => owns(env, st, sec, id => storeExists(env, id));
       if (m === "OPTIONS") return latePreflight();
-      if (rest === "rule" && m === "POST") return lateRule(env, request, own);
-      if (rest === "newdate" && m === "POST") return lateNewDate(env, request, own, (fn, x) => nodeCall(env, fn, x));
+      if (rest === "rule" && m === "POST") return capped(env, "late", o => lateRule(env, request, o));
+      if (rest === "newdate" && m === "POST") return capped(env, "late", o => lateNewDate(env, request, o, (fn, x) => nodeCall(env, fn, x)));
       if (rest === "state" && m === "POST") return lateState(env, request, own);
       if (rest === "probe" && m === "GET") return refundProbe(env);
       if (m === "GET") return lateInfo(env, rest);
@@ -537,12 +562,14 @@ async function route(request, env, ctx, url) {
     if (url.pathname.startsWith("/api/vault/")) {
       const m = request.method, rest = url.pathname.slice(11);
       if (m === "OPTIONS") return vaultPreflight();
-      if (rest === "begin" && m === "POST") return vaultBegin(env, request, (st, sec) => owns(env, st, sec, id => storeExists(env, id)));
+      if (rest === "begin" && m === "POST") return capped(env, "vault", own => vaultBegin(env, request, own));
       if (rest === "part" && m === "PUT") return vaultPart(env, request, url);
       if (rest === "done" && m === "POST") return vaultDone(env, request);
       if (rest === "remove" && m === "POST") return vaultRemove(env, request);
+      if ((rest === "take" || rest === "untake") && m === "POST") return vaultTake(env, request, rest === "take");
       if (m === "GET") return vaultGet(env, rest);
     }
+    if (url.pathname === "/api/owner/problems") return ownerProblems(env, request, r => checkOwner(env, r), (fn, x) => nodeCall(env, fn, x));
     if (url.pathname === "/api/owner/contact") return ownerContact(env, request, r => checkOwner(env, r));
     if (url.pathname === "/api/owner/leads") return ownerLeads(env, request, r => checkOwner(env, r));
     if (url.pathname === "/api/threads/callback") return threadsCallback(env, request);
@@ -627,6 +654,8 @@ async function route(request, env, ctx, url) {
       out.headers.set("cache-control", "no-store");
       return out;
     }
+    if (sellOpen(env) && (url.pathname === "/start/" || url.pathname === "/start")) return withDoors(await env.ASSETS.fetch(request));
+    if (sellOpen(env) && SELL_TEXT.has(url.pathname)) return withSellText(request, env);
     return env.ASSETS.fetch(request);
   }
 }

@@ -12,12 +12,14 @@
 //   old shop and the new one are the same person, this version leaves a "carry key" note on the old
 //   network, signed with the seller's old key: { key: <ed25519 public key> }. Only this computer has
 //   the secret part (in the copy); the next version signs its own new key with it.
+import { fromB64 as toBytes, toB64 as toText } from "./bytes";
 import { SITE as SITE_URL } from "./site";
 import { decode, encode } from "@msgpack/msgpack";
 import nacl from "tweetnacl";
 import type { ActionHash, Record } from "@holochain/client";
 import { b64, item, sameHash, SHIPMENT_MIME, type Api, type Item, type Order, type Product, type Review, type Shipment, type Store } from "./api";
 import { myShop } from "./backup";
+import { webThreads } from "./webinbox";
 import { decodeHashFromBase64 } from "@holochain/client";
 import { detailsLine, orderDetails } from "./orderdetails";
 
@@ -49,7 +51,9 @@ export type PastOrder = {
   via: "app" | "web";
   reviews: PastReview[];
 };
-export type PastChat = { id: string; time: number; mine: boolean; with: string; name: string; about: string; text: string };
+export type PastChat = { id: string; time: number; mine: boolean; with: string; name: string; about: string; text: string;
+  /** A website buyer's conversation: `name` is how they signed, `with` their e-mail (when given). */
+  web?: boolean };
 export type History = {
   kind: "peercraft-history"; version: 1; saved: number;
   /** false: addresses, e-mails, personalization and message texts were left out (no key store to lock them). */
@@ -62,8 +66,6 @@ export type History = {
 };
 
 const raw = (r: Record | null | undefined): Raw => (r ? toText(encode(r)) : "");
-const toText = (d: Uint8Array) => { let s = ""; for (let i = 0; i < d.length; i += 0x8000) s += String.fromCharCode(...d.subarray(i, i + 0x8000)); return btoa(s); };
-const toBytes = (s: string) => Uint8Array.from(atob(s), c => c.charCodeAt(0));
 
 // The carry key: made once per big version, its public part published once in a note.
 const KEY = "peercraft.carryKey", NOTE = "peercraft.carryNote";
@@ -84,7 +86,10 @@ async function carryKey(api: Api, store: Item<Store> | null): Promise<{ note: Ra
   return { note: raw(await api.record(toBytes(hash)).catch(() => null)), key };
 }
 
-export async function makeHistory(api: Api): Promise<History> {
+/** `strict`: fails when something can't be read, instead of leaving it out (the browser version makes
+ *  this copy once, lib/webcarry.ts; the desktop app makes it again and again). */
+export async function makeHistory(api: Api, strict = false): Promise<History> {
+  const none = (e: unknown): never[] => { if (strict) throw e; return []; };
   const me = api.me();
   const store = await myShop(api).catch(() => null);
   const products = new Map<string, Promise<Product | null>>();
@@ -133,15 +138,18 @@ export async function makeHistory(api: Api): Promise<History> {
 
   // One at a time: a big shop has many orders, and the app must stay quick meanwhile.
   const each = async <T, U>(list: T[], fn: (x: T) => Promise<U>) => { const out: U[] = []; for (const x of list) out.push(await fn(x)); return out; };
-  const sales = await each(await api.mySales().catch(() => []), o => past(o, true));
-  const purchases = await each(await api.myOrders().catch(() => []), o => past(o, false));
+  const sales = await each(await api.mySales().catch(none), o => past(o, true));
+  const purchases = await each(await api.myOrders().catch(none), o => past(o, false));
   const names = new Map<string, string>();
   // Shop names of the people this computer bought from (in a sale, "with" is the buyer, not a shop).
   for (const o of purchases) if (o.shop && !names.has(o.with)) names.set(o.with, o.shop);
-  const messages = (await api.myMessages().catch(() => [])).map(m => {
+  const messages: PastChat[] = (await api.myMessages().catch(none)).map(m => {
     const mine = sameHash(m.from, me), other = b64(mine ? m.to : m.from);
     return { id: b64(m.hash), time: Math.floor(m.time / 1000), mine, with: other, name: names.get(other) ?? "", about: m.about ? b64(m.about) : "", text: m.text };
   });
+  // Website buyers' questions and the answers (lib/webinbox.ts).
+  for (const t of store ? await webThreads(api, store.hash).catch(none) : []) for (const m of t.msgs)
+    messages.push({ id: m.hash, time: Math.floor(m.at / 1000), mine: m.mine, with: t.email, name: t.name, about: m.item?.title ?? "", text: m.text, web: true });
   // Offline or a slow network: the note is tried again with the next copy.
   const { note, key } = await carryKey(api, store).catch(e => { console.error("[peercraft] carry key", e); return { note: null, key: null }; });
   return {
@@ -163,7 +171,7 @@ export async function saveHistory(api: Api) {
     if (!(await b.lockable().catch(() => false))) {
       h.private = false;
       for (const o of [...h.sales, ...h.purchases]) { o.address = ""; o.contact = ""; o.personalization = ""; }
-      for (const m of h.messages) m.text = "";
+      for (const m of h.messages) { m.text = ""; if (m.web) m.with = m.name = ""; }
       h.carry_key = h.carry_key && { ...h.carry_key, secret: "" };
     }
     const text = JSON.stringify(h), mark = JSON.stringify({ ...h, saved: 0 });
@@ -193,10 +201,16 @@ export async function olderHistories(): Promise<(History & { from: string })[]> 
 /** The proof that an old review is in the node's list of the earlier network's reviews (made
  *  at release, see web/tools for the list tool): sibling hashes up to the root in the network
  *  settings. Null when the node has no proof for it. */
-async function reviewProof(version: string, review: string): Promise<string[] | null> {
-  const big = version.split(".").slice(0, 2).join(".");
+/** The big version of a copy's label, by Kangaroo's rule: "0.9" stays, "1.0" and "1" are both "1". */
+export const bigOf = (version: string) => { const [a, b] = version.split("."); return a === "0" ? `0.${b ?? "0"}` : a; };
+// Reviews the node said it has no proof for ({ review id: when asked }): asked again only after a
+// week, not at every start.
+const NO_PROOF = "peercraft.carryNoProof", ASK_AGAIN = 7 * 86_400_000;
+async function reviewProof(version: string, review: string): Promise<string[] | null | "none"> {
+  const big = bigOf(version);
   try {
     const r = await fetch(`${SITE_URL}/carry/${encodeURIComponent(big)}/${encodeURIComponent(review)}.json`, { cache: "no-store" });
+    if (r.status === 404) return "none";
     if (!r.ok) return null;
     const j = await r.json();
     return Array.isArray(j?.proof) && j.proof.every((x: unknown) => typeof x === "string") ? j.proof : null;
@@ -220,6 +234,9 @@ export async function carryReviews(api: Api): Promise<number> {
   try { ids = new Map(JSON.parse(localStorage.getItem(CARRY_IDS) || "[]")); } catch {}
   // Listings that came back without a known id: matched by title, as the shop copy does.
   const byTitle = new Map((await api.productsForStore(store.hash)).map(p => [p.value.title, p.key]));
+  let none: { [id: string]: number } = {};
+  try { const x = JSON.parse(localStorage.getItem(NO_PROOF) || "{}"); if (x && typeof x === "object") none = x; } catch {}
+  for (const [k, at] of Object.entries(none)) if (!(Date.now() - Number(at) < ASK_AGAIN)) delete none[k];
   let n = 0;
   for (const h of await olderHistories()) {
     const note = fromRaw(h.carry_note ?? "");
@@ -235,7 +252,9 @@ export async function carryReviews(api: Api): Promise<number> {
       if (!now) continue;
       // The network only takes reviews that are in the node's list of the old network's reviews
       // (integrity carry.rs); the node publishes each review's proof for that list.
+      if (none[r.id]) continue;
       const proof = await reviewProof(h.from, b64(review.signed_action.hashed.hash));
+      if (proof === "none") { none[r.id] = Date.now(); try { localStorage.setItem(NO_PROOF, JSON.stringify(none)); } catch {} continue; }
       if (!proof) continue;
       try {
         await api.carryReview({ review, order, carry_note: note, new_key_sig: sig, product_hash: decodeHashFromBase64(now), proof });

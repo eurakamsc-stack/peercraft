@@ -4,9 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>PeerCraft shop</title>
-<meta name="description" content="Browse handmade and digital goods from independent makers on PeerCraft, a peer-to-peer marketplace on Holochain."><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="canonical" href="https://peer-craft.com/shop/"><meta property="og:type" content="website"><meta property="og:site_name" content="PeerCraft"><meta property="og:title" content="PeerCraft shop: handmade and digital goods from independent makers"><meta property="og:description" content="Sell handmade goods, art, templates, music and more directly to buyers. Your shop and your customers' data stay with you."><meta property="og:url" content="https://peer-craft.com/shop/"><meta property="og:image" content="https://peer-craft.com/img/og.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
+<meta name="description" content="Browse handmade and digital goods from independent makers on PeerCraft, a peer-to-peer marketplace on Holochain."><link rel="icon" href="/brand/peercraft-tab.svg" type="image/svg+xml"><link rel="canonical" href="https://peer-craft.com/shop/"><meta property="og:type" content="website"><meta property="og:site_name" content="PeerCraft"><meta property="og:title" content="PeerCraft shop: handmade and digital goods from independent makers"><meta property="og:description" content="Sell handmade goods, art, templates, music and more directly to buyers. Your shop and your customers' data stay with you."><meta property="og:url" content="https://peer-craft.com/shop/"><meta property="og:image" content="https://peer-craft.com/img/og.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;800&display=swap">
+<link rel="stylesheet" href="/shop/shoppage.css">
+<link rel="stylesheet" href="/shop/itempage.css">
+<link rel="stylesheet" href="/shop/browse.css">
 <style>
 :root{color-scheme:light;--bg:#ffffff;--ink:#111111;--soft:#6b6b6b;--line:#e6e6e3;--tint:#f4efe9;--tint2:#ecebe6;--brand:#ff5b1f;--blue:#1f3fbf;--deep:#2b2b2d;--card:#f2f1ee;--star:#e8a317}
 *{box-sizing:border-box;min-width:0}
@@ -205,7 +208,7 @@ header{position:sticky}.top{position:relative}
 .olist{display:grid;gap:8px;max-width:640px;margin:0 auto 48px}.olist a{display:flex;justify-content:space-between;gap:12px;border:1px solid var(--line);border-radius:12px;padding:14px 16px;color:var(--ink);text-decoration:none}.olist a:hover{background:var(--card)}
 .flink{color:inherit;margin-left:12px}
 .how{background:var(--card);border-radius:16px;padding:16px 18px;margin-top:14px;font-size:14px}
-.how ol{margin:6px 0 0;padding-left:20px}.how li{margin:4px 0}
+.how p{margin:6px 0 0}.how ol{margin:6px 0 0;padding-left:20px}.how li{margin:4px 0}
 .desc{white-space:pre-line;margin-top:18px}
 .pill{display:inline-block;font-size:13px;font-weight:600;color:var(--blue);background:var(--tint2);border-radius:999px;padding:3px 10px}
 .reviews{margin-top:26px;border-top:1px solid var(--line);padding-top:18px}
@@ -266,15 +269,17 @@ footer.big{background:#1f3b33;color:#f3efe6;margin-top:56px}.fin{display:grid;gr
       <div><h2 data-t="fHelp"></h2><ul><li><a href="/help/" data-t="fFaq"></a></li><li><a href="https://discord.gg/eh3kmd5rcR" target="_blank" rel="noopener" data-t="fForum"></a></li><li><a href="#founders" data-founders></a></li></ul></div>
     </nav>
   </div>
-  <div class="fbar"><div class="w"><span>© <span id="yr"></span> PeerCraft</span><span><a href="/roadmap/">Roadmap</a> · <a href="/terms/">Terms</a> · <a href="/privacy/">Privacy</a> · <a href="/prohibited/">Banned items</a><a href="/contact/">Contact us</a></span><span data-t="fNoMiddle"></span><span class="fnote" data-t="footer"></span></div></div>
+  <div class="fbar"><div class="w"><span>© <span id="yr"></span> PeerCraft</span><span><a href="/roadmap/">Roadmap</a> · <a href="/terms/">Terms</a> · <a href="/privacy/">Privacy</a> · <a href="/prohibited/">Banned items</a> · <a href="/contact/">Contact us</a></span><span data-t="fNoMiddle"></span><span class="fnote" data-t="footer"></span></div></div>
 </footer>
 
 <script src="/nav.js"></script>
 <script src="/shop/price.js"></script>
+<script src="/shop/search.js"></script>
 <script src="/shop/nacl.min.js"></script>
 <script src="/shop/ask.js"></script>
 <script src="/shop/report.js"></script>
 <script src="/shop/gift.js"></script>
+<script src="/shop/extra.js"></script>
 <script>
 // Where the "Get the app" buttons point. The promo site's download section.
 const DOWNLOAD_URL = '/#sellers';
@@ -297,9 +302,7 @@ const T = {
     offline: 'The live shop window is not connected yet. You are seeing sample products.',
     error: 'The shop window could not reach the network right now. Please try again in a minute.',
     by: 'by', back: '← All products',
-    buy: 'Buy in the PeerCraft app',
     howTitle: 'How buying works',
-    how: ['Install the free PeerCraft app (Windows, Mac, Linux).', 'Find this product in the app and press Buy.', 'Pay the seller in HOT. Handmade items are shipped to you with tracking; digital files arrive in your app, encrypted just for you.'],
     reviews: 'Reviews', noReviews: 'No reviews yet.',
     notFound: 'This product is not available any more.',
     sample: 'Sample',
@@ -319,9 +322,7 @@ const T = {
     offline: 'Canlı vitrin henüz bağlı değil. Örnek ürünleri görüyorsun.',
     error: 'Vitrin şu an ağa ulaşamadı. Lütfen bir dakika sonra tekrar dene.',
     by: '', back: '← Tüm ürünler',
-    buy: 'PeerCraft uygulamasında satın al',
     howTitle: 'Satın alma nasıl çalışır',
-    how: ['Ücretsiz PeerCraft uygulamasını kur (Windows, Mac, Linux).', 'Bu ürünü uygulamada bul ve Satın al\'a bas.', 'Satıcıya HOT ile öde. El yapımı ürünler kargo takibiyle sana gönderilir; dijital dosyalar sadece senin açabileceğin şekilde uygulamana gelir.'],
     reviews: 'Yorumlar', noReviews: 'Henüz yorum yok.',
     notFound: 'Bu ürün artık satışta değil.',
     sample: 'Örnek',
@@ -336,63 +337,62 @@ grp:G(['Accessoires','Kunst & Sammlerstücke','Taschen & Geldbörsen','Bad & Bea
 cat:C(['Schmuck','Keramik','Kerzen','Textilien','Accessoires','Wohnen','Kunst & Drucke','Vorlagen','E-Books','Musik','Schriften','Digitale Kunst','Kurse','Sonstiges','Kleidung','Schuhe','Taschen','Bad & Beauty','Bücher, Filme & Musik','Bastelbedarf','Papier & Party','Hochzeit','Kinder & Baby','Spielzeug','Tierbedarf','Elektronik','Vintage']),
 title:'Handgemachtes und Digitales, direkt von den Menschen, die es machen',lead:'Jeder Shop hier gehört seinem Macher. Kein Mittelsmann hält die Daten, und du bezahlst den Verkäufer direkt in HOT.',
 count:n=>n===1?'1 Artikel':`${n} Artikel`,none:'Nichts gefunden. Versuche ein anderes Wort oder eine andere Kategorie.',offline:'Das Live-Schaufenster ist noch nicht verbunden. Du siehst Beispielprodukte.',error:'Das Schaufenster erreicht das Netzwerk gerade nicht. Bitte versuche es in einer Minute erneut.',
-by:'von',back:'← Alle Produkte',buy:'In der PeerCraft-App kaufen',howTitle:'So funktioniert der Kauf',how:['Installiere die kostenlose PeerCraft-App (Windows, Mac, Linux).','Finde dieses Produkt in der App und tippe auf Kaufen.','Bezahle den Verkäufer in HOT. Handgemachtes wird mit Sendungsverfolgung verschickt, digitale Dateien kommen nur für dich verschlüsselt in deiner App an.'],
+by:'von',back:'← Alle Produkte',howTitle:'So funktioniert der Kauf',
 reviews:'Bewertungen',noReviews:'Noch keine Bewertungen.',notFound:'Dieses Produkt ist nicht mehr verfügbar.',sample:'Beispiel',footer:'PeerCraft ist ein Peer-to-Peer-Marktplatz auf Holochain. Diese Seite zeigt nur, was Shops veröffentlichen; Bestellungen und Dateien sieht sie nicht.'},
 fr:{search:'Rechercher bijoux, céramiques, modèles, musique…',sub:'Fait main & numérique',cats:'Catégories',getApp:"Obtenir l'app",all:'Tout',
 grp:G(['Accessoires','Art et collections','Sacs et bagages','Bain et beauté','Livres, films et musique','Vêtements','Fournitures créatives et outils','Téléchargements numériques','Cadeaux','Maison et déco','Bijoux','Enfants et bébés','Papeterie et fête','Animaux','Jeux et jouets','Mariage','Chaussures','Électronique et accessoires','Vintage']),
 cat:C(['Bijoux','Céramique','Bougies','Textile','Accessoires','Maison','Art et tirages','Modèles','E-books','Musique','Polices','Art numérique','Cours','Autre','Vêtements','Chaussures','Sacs','Bain et beauté','Livres, films et musique','Fournitures créatives','Papeterie et fête','Mariage','Enfants et bébés','Jeux et jouets','Animaux','Électronique','Vintage']),
 title:'Du fait main et du numérique, directement de ceux qui les créent',lead:"Chaque boutique ici appartient à son créateur. Aucun intermédiaire ne détient les données, et vous payez le vendeur directement en HOT.",
 count:n=>n===1?'1 article':`${n} articles`,none:'Aucun résultat. Essayez un autre mot ou une autre catégorie.',offline:"La vitrine en direct n'est pas encore connectée. Vous voyez des exemples de produits.",error:"La vitrine n'arrive pas à joindre le réseau pour le moment. Réessayez dans une minute.",
-by:'par',back:'← Tous les produits',buy:"Acheter dans l'app PeerCraft",howTitle:"Comment acheter",how:["Installez l'app gratuite PeerCraft (Windows, Mac, Linux).","Trouvez ce produit dans l'app et appuyez sur Acheter.","Payez le vendeur en HOT. Les articles faits main sont expédiés avec suivi ; les fichiers numériques arrivent dans votre app, chiffrés pour vous seul."],
+by:'par',back:'← Tous les produits',howTitle:"Comment acheter",
 reviews:'Avis',noReviews:"Pas encore d'avis.",notFound:"Ce produit n'est plus disponible.",sample:'Exemple',footer:"PeerCraft est une place de marché pair-à-pair sur Holochain. Cette page montre seulement ce que les boutiques publient ; elle ne voit ni commandes ni fichiers."},
 es:{search:'Busca joyas, cerámica, plantillas, música…',sub:'Hecho a mano y digital',cats:'Categorías',getApp:'Descargar la app',all:'Todo',
 grp:G(['Accesorios','Arte y coleccionables','Bolsos y monederos','Baño y belleza','Libros, películas y música','Ropa','Materiales y herramientas','Descargas digitales','Regalos','Hogar','Joyería','Niños y bebés','Papelería y fiestas','Mascotas','Juguetes y juegos','Bodas','Zapatos','Electrónica y accesorios','Vintage']),
 cat:C(['Joyería','Cerámica','Velas','Textiles','Accesorios','Hogar','Arte y láminas','Plantillas','E-books','Música','Tipografías','Arte digital','Cursos','Otros','Ropa','Zapatos','Bolsos','Baño y belleza','Libros, películas y música','Materiales','Papelería y fiestas','Bodas','Niños y bebés','Juguetes','Mascotas','Electrónica','Vintage']),
 title:'Productos hechos a mano y digitales, directamente de quien los crea',lead:'Cada tienda aquí pertenece a quien la creó. Ningún intermediario guarda los datos y pagas al vendedor directamente en HOT.',
 count:n=>n===1?'1 artículo':`${n} artículos`,none:'No se encontró nada. Prueba otra palabra o categoría.',offline:'El escaparate en vivo aún no está conectado. Estás viendo productos de ejemplo.',error:'El escaparate no puede conectar con la red ahora. Inténtalo de nuevo en un minuto.',
-by:'de',back:'← Todos los productos',buy:'Comprar en la app PeerCraft',howTitle:'Cómo comprar',how:['Instala la app gratuita PeerCraft (Windows, Mac, Linux).','Busca este producto en la app y pulsa Comprar.','Paga al vendedor en HOT. Lo hecho a mano se envía con seguimiento; los archivos digitales llegan a tu app cifrados solo para ti.'],
+by:'de',back:'← Todos los productos',howTitle:'Cómo comprar',
 reviews:'Reseñas',noReviews:'Aún no hay reseñas.',notFound:'Este producto ya no está disponible.',sample:'Ejemplo',footer:'PeerCraft es un mercado entre personas sobre Holochain. Esta página solo muestra lo que publican las tiendas; no ve pedidos ni archivos.'},
 it:{search:'Cerca gioielli, ceramiche, modelli, musica…',sub:'Fatto a mano e digitale',cats:'Categorie',getApp:"Scarica l'app",all:'Tutto',
 grp:G(['Accessori','Arte e collezionismo','Borse e portafogli','Bagno e bellezza','Libri, film e musica','Abbigliamento','Materiali e strumenti','Download digitali','Regali','Casa','Gioielli','Bambini','Cartoleria e feste','Animali','Giochi e giocattoli','Matrimonio','Scarpe','Elettronica e accessori','Vintage']),
 cat:C(['Gioielli','Ceramica','Candele','Tessuti','Accessori','Casa','Arte e stampe','Modelli','E-book','Musica','Font','Arte digitale','Corsi','Altro','Abbigliamento','Scarpe','Borse','Bagno e bellezza','Libri, film e musica','Materiali','Cartoleria e feste','Matrimonio','Bambini','Giocattoli','Animali','Elettronica','Vintage']),
 title:'Fatto a mano e digitale, direttamente da chi lo crea',lead:"Ogni negozio qui appartiene a chi lo crea. Nessun intermediario conserva i dati e paghi il venditore direttamente in HOT.",
 count:n=>n===1?'1 articolo':`${n} articoli`,none:"Nessun risultato. Prova un'altra parola o categoria.",offline:'La vetrina dal vivo non è ancora collegata. Stai vedendo prodotti di esempio.',error:'La vetrina non riesce a raggiungere la rete in questo momento. Riprova tra un minuto.',
-by:'di',back:'← Tutti i prodotti',buy:"Acquista nell'app PeerCraft",howTitle:'Come si acquista',how:["Installa l'app gratuita PeerCraft (Windows, Mac, Linux).","Trova questo prodotto nell'app e premi Acquista.","Paga il venditore in HOT. Gli articoli fatti a mano vengono spediti con tracciamento; i file digitali arrivano nell'app cifrati solo per te."],
+by:'di',back:'← Tutti i prodotti',howTitle:'Come si acquista',
 reviews:'Recensioni',noReviews:'Ancora nessuna recensione.',notFound:'Questo prodotto non è più disponibile.',sample:'Esempio',footer:'PeerCraft è un marketplace peer-to-peer su Holochain. Questa pagina mostra solo ciò che i negozi pubblicano; non vede ordini né file.'},
 pt:{search:'Procure joias, cerâmica, modelos, música…',sub:'Feito à mão e digital',cats:'Categorias',getApp:'Baixar o app',all:'Tudo',
 grp:G(['Acessórios','Arte e colecionáveis','Bolsas e carteiras','Banho e beleza','Livros, filmes e música','Roupas','Materiais e ferramentas','Downloads digitais','Presentes','Casa e decoração','Joias','Crianças e bebês','Papelaria e festas','Pets','Brinquedos e jogos','Casamento','Sapatos','Eletrônicos e acessórios','Vintage']),
 cat:C(['Joias','Cerâmica','Velas','Têxteis','Acessórios','Casa','Arte e impressões','Modelos','E-books','Música','Fontes','Arte digital','Cursos','Outros','Roupas','Sapatos','Bolsas','Banho e beleza','Livros, filmes e música','Materiais','Papelaria e festas','Casamento','Crianças e bebês','Brinquedos','Pets','Eletrônicos','Vintage']),
 title:'Produtos feitos à mão e digitais, direto de quem os cria',lead:'Cada loja aqui pertence a quem a criou. Nenhum intermediário guarda os dados, e você paga o vendedor diretamente em HOT.',
 count:n=>n===1?'1 item':`${n} itens`,none:'Nada encontrado. Tente outra palavra ou categoria.',offline:'A vitrine ao vivo ainda não está conectada. Você está vendo produtos de exemplo.',error:'A vitrine não conseguiu acessar a rede agora. Tente de novo em um minuto.',
-by:'por',back:'← Todos os produtos',buy:'Comprar no app PeerCraft',howTitle:'Como comprar',how:['Instale o app gratuito PeerCraft (Windows, Mac, Linux).','Encontre este produto no app e toque em Comprar.','Pague o vendedor em HOT. Itens feitos à mão são enviados com rastreamento; arquivos digitais chegam ao seu app, criptografados só para você.'],
+by:'por',back:'← Todos os produtos',howTitle:'Como comprar',
 reviews:'Avaliações',noReviews:'Ainda sem avaliações.',notFound:'Este produto não está mais disponível.',sample:'Exemplo',footer:'PeerCraft é um marketplace peer-to-peer no Holochain. Esta página mostra apenas o que as lojas publicam; ela não vê pedidos nem arquivos.'},
 nl:{search:'Zoek sieraden, keramiek, templates, muziek…',sub:'Handgemaakt & digitaal',cats:'Categorieën',getApp:'Download de app',all:'Alles',
 grp:G(['Accessoires','Kunst & verzamelobjecten','Tassen & portemonnees','Bad & beauty','Boeken, films & muziek','Kleding','Hobbymaterialen & gereedschap','Digitale downloads','Cadeaus','Wonen','Sieraden','Kinderen & baby','Papier & feestartikelen','Huisdieren','Speelgoed & spellen','Bruiloft','Schoenen','Elektronica & accessoires','Vintage']),
 cat:C(['Sieraden','Keramiek','Kaarsen','Textiel','Accessoires','Wonen','Kunst & prints','Templates','E-books','Muziek','Lettertypen','Digitale kunst','Cursussen','Overig','Kleding','Schoenen','Tassen','Bad & beauty','Boeken, films & muziek','Hobbymaterialen','Papier & feest','Bruiloft','Kinderen & baby','Speelgoed','Huisdieren','Elektronica','Vintage']),
 title:'Handgemaakt en digitaal, rechtstreeks van de mensen die het maken',lead:'Elke winkel hier is van de maker. Geen tussenpersoon bewaart de gegevens, en je betaalt de verkoper rechtstreeks in HOT.',
 count:n=>n===1?'1 artikel':`${n} artikelen`,none:'Niets gevonden. Probeer een ander woord of een andere categorie.',offline:'De live etalage is nog niet verbonden. Je ziet voorbeeldproducten.',error:'De etalage kan het netwerk nu niet bereiken. Probeer het over een minuut opnieuw.',
-by:'door',back:'← Alle producten',buy:'Koop in de PeerCraft-app',howTitle:'Zo werkt kopen',how:['Installeer de gratis PeerCraft-app (Windows, Mac, Linux).','Zoek dit product in de app en druk op Kopen.','Betaal de verkoper in HOT. Handgemaakte artikelen worden met track & trace verstuurd; digitale bestanden komen versleuteld, alleen voor jou, in je app.'],
+by:'door',back:'← Alle producten',howTitle:'Zo werkt kopen',
 reviews:'Reviews',noReviews:'Nog geen reviews.',notFound:'Dit product is niet meer beschikbaar.',sample:'Voorbeeld',footer:'PeerCraft is een peer-to-peer-marktplaats op Holochain. Deze pagina toont alleen wat winkels publiceren; bestellingen en bestanden ziet ze niet.'},
 pl:{search:'Szukaj biżuterii, ceramiki, szablonów, muzyki…',sub:'Rękodzieło i produkty cyfrowe',cats:'Kategorie',getApp:'Pobierz aplikację',all:'Wszystko',
 grp:G(['Akcesoria','Sztuka i kolekcje','Torby i portfele','Kąpiel i uroda','Książki, filmy i muzyka','Odzież','Materiały i narzędzia','Pliki cyfrowe','Prezenty','Dom i wnętrza','Biżuteria','Dzieci i niemowlęta','Papeteria i przyjęcia','Zwierzęta','Zabawki i gry','Ślub','Buty','Elektronika i akcesoria','Vintage']),
 cat:C(['Biżuteria','Ceramika','Świece','Tekstylia','Akcesoria','Dom','Sztuka i grafiki','Szablony','E-booki','Muzyka','Czcionki','Sztuka cyfrowa','Kursy','Inne','Odzież','Buty','Torby','Kąpiel i uroda','Książki, filmy i muzyka','Materiały','Papeteria i przyjęcia','Ślub','Dzieci','Zabawki','Zwierzęta','Elektronika','Vintage']),
 title:'Rękodzieło i produkty cyfrowe prosto od ich twórców',lead:'Każdy sklep tutaj należy do twórcy. Żaden pośrednik nie trzyma danych, a sprzedawcy płacisz bezpośrednio w HOT.',
 count:n=>`${n} szt.`,none:'Nic nie znaleziono. Spróbuj innego słowa lub kategorii.',offline:'Witryna na żywo nie jest jeszcze podłączona. Widzisz przykładowe produkty.',error:'Witryna nie może teraz połączyć się z siecią. Spróbuj ponownie za minutę.',
-by:'od',back:'← Wszystkie produkty',buy:'Kup w aplikacji PeerCraft',howTitle:'Jak kupować',how:['Zainstaluj darmową aplikację PeerCraft (Windows, Mac, Linux).','Znajdź ten produkt w aplikacji i naciśnij Kup.','Zapłać sprzedawcy w HOT. Rękodzieło jest wysyłane z numerem śledzenia; pliki cyfrowe trafiają do aplikacji zaszyfrowane tylko dla ciebie.'],
+by:'od',back:'← Wszystkie produkty',howTitle:'Jak kupować',
 reviews:'Opinie',noReviews:'Brak opinii.',notFound:'Ten produkt nie jest już dostępny.',sample:'Przykład',footer:'PeerCraft to marketplace peer-to-peer na Holochain. Ta strona pokazuje tylko to, co publikują sklepy; nie widzi zamówień ani plików.'},
 ja:{search:'ジュエリー、陶器、テンプレート、音楽を検索…',sub:'ハンドメイド＆デジタル',cats:'カテゴリー',getApp:'アプリを入手',all:'すべて',
 grp:G(['アクセサリー','アート・コレクション','バッグ・財布','バス・ビューティー','本・映画・音楽','服','クラフト用品・道具','デジタルダウンロード','ギフト','ホーム・インテリア','ジュエリー','キッズ・ベビー','紙もの・パーティー用品','ペット用品','おもちゃ・ゲーム','ウェディング','靴','電子機器・アクセサリー','ヴィンテージ']),
 cat:C(['ジュエリー','陶器','キャンドル','テキスタイル','アクセサリー','ホーム','アート・プリント','テンプレート','電子書籍','音楽','フォント','デジタルアート','講座','その他','服','靴','バッグ','バス・ビューティー','本・映画・音楽','クラフト用品','紙もの・パーティー','ウェディング','キッズ・ベビー','おもちゃ','ペット用品','電子機器','ヴィンテージ']),
 title:'ハンドメイドとデジタル作品を、作り手から直接',lead:'ここにあるショップはすべて作り手のものです。データを預かる仲介者はおらず、代金はHOTで販売者に直接支払います。',
 count:n=>`${n}点`,none:'見つかりませんでした。別のキーワードやカテゴリーをお試しください。',offline:'ライブのショーウィンドウはまだ接続されていません。サンプル商品を表示しています。',error:'ショーウィンドウが現在ネットワークに接続できません。少し待ってからもう一度お試しください。',
-by:'',back:'← すべての商品',buy:'PeerCraftアプリで購入',howTitle:'購入の流れ',how:['無料のPeerCraftアプリをインストール（Windows、Mac、Linux）。','アプリでこの商品を見つけて「購入」を押します。','HOTで販売者に支払います。ハンドメイド品は追跡番号付きで発送され、デジタルファイルはあなた専用に暗号化されてアプリに届きます。'],
+by:'',back:'← すべての商品',howTitle:'購入の流れ',
 reviews:'レビュー',noReviews:'まだレビューはありません。',notFound:'この商品は現在販売されていません。',sample:'サンプル',footer:'PeerCraftはHolochain上のP2Pマーケットプレイスです。このページはショップが公開した情報のみを表示し、注文やファイルは見えません。'}
 });
 
 for (const [k, v] of Object.entries({"en": ["Favorites", "Sell on PeerCraft", "Your favorites", "Tap the heart on any item to save it here. Favorites stay on this device.", "Save to favorites"], "tr": ["Favoriler", "PeerCraft'ta sat", "Favorilerin", "Bir ürünü buraya kaydetmek için kalbe dokun. Favoriler bu cihazda saklanır.", "Favorilere ekle"], "de": ["Favoriten", "Auf PeerCraft verkaufen", "Deine Favoriten", "Tippe bei einem Artikel auf das Herz, um ihn hier zu speichern. Favoriten bleiben auf diesem Gerät.", "Zu Favoriten"], "fr": ["Favoris", "Vendre sur PeerCraft", "Vos favoris", "Touchez le cœur d'un article pour l'enregistrer ici. Les favoris restent sur cet appareil.", "Ajouter aux favoris"], "es": ["Favoritos", "Vende en PeerCraft", "Tus favoritos", "Toca el corazón de un artículo para guardarlo aquí. Los favoritos se quedan en este dispositivo.", "Guardar en favoritos"], "it": ["Preferiti", "Vendi su PeerCraft", "I tuoi preferiti", "Tocca il cuore su un articolo per salvarlo qui. I preferiti restano su questo dispositivo.", "Aggiungi ai preferiti"], "pt": ["Favoritos", "Venda no PeerCraft", "Seus favoritos", "Toque no coração de um item para salvá-lo aqui. Os favoritos ficam neste dispositivo.", "Salvar nos favoritos"], "nl": ["Favorieten", "Verkoop op PeerCraft", "Je favorieten", "Tik op het hartje bij een artikel om het hier te bewaren. Favorieten blijven op dit apparaat.", "Bewaar als favoriet"], "pl": ["Ulubione", "Sprzedawaj na PeerCraft", "Twoje ulubione", "Dotknij serca przy produkcie, aby zapisać go tutaj. Ulubione zostają na tym urządzeniu.", "Dodaj do ulubionych"], "ja": ["お気に入り", "PeerCraftで販売", "お気に入り", "商品のハートをタップするとここに保存されます。お気に入りはこの端末に保存されます。", "お気に入りに追加"]})) Object.assign(T[k], {favs: v[0], sell: v[1], favTitle: v[2], favEmpty: v[3], favAdd: v[4]});
 
-for (const [k, v] of Object.entries({"en": ["Every shop here belongs to its maker. No middleman holds the data, and you pay the seller directly by card, PayPal or HOT.", "Pay the seller by card, PayPal or HOT. Handmade items are shipped to you with tracking; digital files arrive in your app, encrypted just for you."], "tr": ["Buradaki her mağaza sahibine ait. Verileri tutan bir aracı yok; satıcıya doğrudan kartla, PayPal ile ya da HOT ile ödersin.", "Satıcıya kartla, PayPal ile ya da HOT ile öde. El yapımı ürünler kargo takibiyle sana gönderilir; dijital dosyalar sadece senin açabileceğin şekilde uygulamana gelir."], "de": ["Jeder Shop hier gehört seinem Macher. Kein Mittelsmann hält die Daten, und du bezahlst den Verkäufer direkt per Karte, PayPal oder HOT.", "Bezahle den Verkäufer per Karte, PayPal oder HOT. Handgemachtes wird mit Sendungsverfolgung verschickt, digitale Dateien kommen nur für dich verschlüsselt in deiner App an."], "fr": ["Chaque boutique ici appartient à son créateur. Aucun intermédiaire ne détient les données, et vous payez le vendeur directement par carte, PayPal ou HOT.", "Payez le vendeur par carte, PayPal ou HOT. Les articles faits main sont expédiés avec suivi ; les fichiers numériques arrivent dans votre app, chiffrés pour vous seul."], "es": ["Cada tienda aquí pertenece a quien la creó. Ningún intermediario guarda los datos y pagas al vendedor directamente con tarjeta, PayPal o HOT.", "Paga al vendedor con tarjeta, PayPal o HOT. Lo hecho a mano se envía con seguimiento; los archivos digitales llegan a tu app cifrados solo para ti."], "it": ["Ogni negozio qui appartiene a chi lo crea. Nessun intermediario conserva i dati e paghi il venditore direttamente con carta, PayPal o HOT.", "Paga il venditore con carta, PayPal o HOT. Gli articoli fatti a mano vengono spediti con tracciamento; i file digitali arrivano nell'app cifrati solo per te."], "pt": ["Cada loja aqui pertence a quem a criou. Nenhum intermediário guarda os dados, e você paga o vendedor diretamente com cartão, PayPal ou HOT.", "Pague o vendedor com cartão, PayPal ou HOT. Itens feitos à mão são enviados com rastreamento; arquivos digitais chegam ao seu app, criptografados só para você."], "nl": ["Elke winkel hier is van de maker. Geen tussenpersoon bewaart de gegevens, en je betaalt de verkoper rechtstreeks met kaart, PayPal of HOT.", "Betaal de verkoper met kaart, PayPal of HOT. Handgemaakte artikelen worden met track & trace verstuurd; digitale bestanden komen versleuteld, alleen voor jou, in je app."], "pl": ["Każdy sklep tutaj należy do twórcy. Żaden pośrednik nie trzyma danych, a sprzedawcy płacisz bezpośrednio kartą, przez PayPal lub w HOT.", "Zapłać sprzedawcy kartą, przez PayPal lub w HOT. Rękodzieło jest wysyłane z numerem śledzenia; pliki cyfrowe trafiają do aplikacji zaszyfrowane tylko dla ciebie."], "ja": ["ここにあるショップはすべて作り手のものです。データを預かる仲介者はおらず、代金はカード、PayPal、HOTで販売者に直接支払います。", "カード、PayPal、HOTで販売者に支払います。ハンドメイド品は追跡番号付きで発送され、デジタルファイルはあなた専用に暗号化されてアプリに届きます。"]})) { T[k].lead = v[0]; T[k].how = [T[k].how[0], T[k].how[1], v[1]]; }
-for (const [k, v] of Object.entries({"en": {"buyNow": "Buy now", "qty": "Quantity", "payBy": "Pay with", "card": "Card", "paypal": "PayPal", "total": "Total", "shipping": "Shipping", "step1": "1. Pay the seller", "openCard": "Open card payment", "openPaypal": "Open PayPal", "step1note": "The payment goes straight to the seller. Come back to this page afterwards.", "step2": "2. Your details", "email": "E-mail (for your order confirmation)", "address": "Name and delivery address", "payNote": "Name or receipt number on your payment", "place": "I paid, place order", "placing": "Placing your order…", "err": "The order could not be placed. Check your details and try again.", "hotOnly": "This item is paid with HOT in the PeerCraft app.", "soldOut": "Sold out", "orderTitle": "Your order", "keepLink": "Keep this page's link. It is the only key to your order.", "st_placed": "Waiting for the seller to confirm your payment", "st_shipped": "Shipped", "st_delivered": "Your file is ready", "carrier": "Carrier", "tracking": "Tracking number", "download": "Download file", "orderNotFound": "No order found for this link yet. The network may still be syncing; try again in a minute.", "myOrders": "Your orders", "noOrders": "Orders you place in this browser appear here.", "placed": "Placed", "shipsTo": "Ships to", "worldwide": "worldwide"}, "tr": {"buyNow": "Hemen satın al", "qty": "Adet", "payBy": "Ödeme yöntemi", "card": "Kart", "paypal": "PayPal", "total": "Toplam", "shipping": "Kargo", "step1": "1. Satıcıya öde", "openCard": "Kartla ödemeyi aç", "openPaypal": "PayPal'ı aç", "step1note": "Ödeme doğrudan satıcıya gider. Ödedikten sonra bu sayfaya geri dön.", "step2": "2. Bilgilerin", "email": "E-posta (sipariş onayın için)", "address": "Ad soyad ve teslimat adresi", "payNote": "Ödemedeki ad veya makbuz numarası", "place": "Ödedim, siparişi ver", "placing": "Siparişin veriliyor…", "err": "Sipariş verilemedi. Bilgilerini kontrol edip tekrar dene.", "hotOnly": "Bu ürün PeerCraft uygulamasında HOT ile ödenir.", "soldOut": "Tükendi", "orderTitle": "Siparişin", "keepLink": "Bu sayfanın bağlantısını sakla. Siparişinin tek anahtarı bu.", "st_placed": "Satıcının ödemeni onaylaması bekleniyor", "st_shipped": "Kargoya verildi", "st_delivered": "Dosyan hazır", "carrier": "Kargo firması", "tracking": "Takip numarası", "download": "Dosyayı indir", "orderNotFound": "Bu bağlantıyla henüz sipariş bulunamadı. Ağ hâlâ eşitleniyor olabilir; bir dakika sonra tekrar dene.", "myOrders": "Siparişlerin", "noOrders": "Bu tarayıcıda verdiğin siparişler burada görünür.", "placed": "Sipariş tarihi", "shipsTo": "Gönderim", "worldwide": "tüm dünya"}, "de": {"buyNow": "Jetzt kaufen", "qty": "Menge", "payBy": "Zahlen mit", "card": "Karte", "paypal": "PayPal", "total": "Gesamt", "shipping": "Versand", "step1": "1. Verkäufer bezahlen", "openCard": "Kartenzahlung öffnen", "openPaypal": "PayPal öffnen", "step1note": "Die Zahlung geht direkt an den Verkäufer. Komm danach auf diese Seite zurück.", "step2": "2. Deine Angaben", "email": "E-Mail (für deine Bestellbestätigung)", "address": "Name und Lieferadresse", "payNote": "Name oder Belegnummer deiner Zahlung", "place": "Ich habe bezahlt, Bestellung aufgeben", "placing": "Bestellung wird aufgegeben…", "err": "Die Bestellung konnte nicht aufgegeben werden. Prüfe deine Angaben und versuche es erneut.", "hotOnly": "Dieser Artikel wird in der PeerCraft-App mit HOT bezahlt.", "soldOut": "Ausverkauft", "orderTitle": "Deine Bestellung", "keepLink": "Bewahre den Link dieser Seite auf. Er ist der einzige Schlüssel zu deiner Bestellung.", "st_placed": "Wartet darauf, dass der Verkäufer deine Zahlung bestätigt", "st_shipped": "Versendet", "st_delivered": "Deine Datei ist bereit", "carrier": "Versanddienst", "tracking": "Sendungsnummer", "download": "Datei herunterladen", "orderNotFound": "Zu diesem Link wurde noch keine Bestellung gefunden. Das Netzwerk synchronisiert vielleicht noch; versuche es in einer Minute erneut.", "myOrders": "Deine Bestellungen", "noOrders": "Bestellungen aus diesem Browser erscheinen hier.", "placed": "Bestellt am", "shipsTo": "Versand nach", "worldwide": "weltweit"}, "fr": {"buyNow": "Acheter", "qty": "Quantité", "payBy": "Payer par", "card": "Carte", "paypal": "PayPal", "total": "Total", "shipping": "Livraison", "step1": "1. Payez le vendeur", "openCard": "Ouvrir le paiement par carte", "openPaypal": "Ouvrir PayPal", "step1note": "Le paiement va directement au vendeur. Revenez ensuite sur cette page.", "step2": "2. Vos coordonnées", "email": "E-mail (pour votre confirmation de commande)", "address": "Nom et adresse de livraison", "payNote": "Nom ou numéro de reçu de votre paiement", "place": "J'ai payé, passer la commande", "placing": "Commande en cours…", "err": "La commande n'a pas pu être passée. Vérifiez vos informations et réessayez.", "hotOnly": "Cet article se paie en HOT dans l'app PeerCraft.", "soldOut": "Épuisé", "orderTitle": "Votre commande", "keepLink": "Gardez le lien de cette page. C'est la seule clé de votre commande.", "st_placed": "En attente de la confirmation de votre paiement par le vendeur", "st_shipped": "Expédiée", "st_delivered": "Votre fichier est prêt", "carrier": "Transporteur", "tracking": "Numéro de suivi", "download": "Télécharger le fichier", "orderNotFound": "Aucune commande trouvée pour ce lien pour l'instant. Le réseau se synchronise peut-être ; réessayez dans une minute.", "myOrders": "Vos commandes", "noOrders": "Les commandes passées dans ce navigateur apparaissent ici.", "placed": "Passée le", "shipsTo": "Livraison vers", "worldwide": "monde entier"}, "es": {"buyNow": "Comprar ahora", "qty": "Cantidad", "payBy": "Pagar con", "card": "Tarjeta", "paypal": "PayPal", "total": "Total", "shipping": "Envío", "step1": "1. Paga al vendedor", "openCard": "Abrir pago con tarjeta", "openPaypal": "Abrir PayPal", "step1note": "El pago va directo al vendedor. Después vuelve a esta página.", "step2": "2. Tus datos", "email": "Correo (para confirmar tu pedido)", "address": "Nombre y dirección de envío", "payNote": "Nombre o número de recibo de tu pago", "place": "He pagado, hacer el pedido", "placing": "Haciendo tu pedido…", "err": "No se pudo hacer el pedido. Revisa tus datos e inténtalo de nuevo.", "hotOnly": "Este artículo se paga con HOT en la app de PeerCraft.", "soldOut": "Agotado", "orderTitle": "Tu pedido", "keepLink": "Guarda el enlace de esta página. Es la única llave de tu pedido.", "st_placed": "Esperando a que el vendedor confirme tu pago", "st_shipped": "Enviado", "st_delivered": "Tu archivo está listo", "carrier": "Empresa de envío", "tracking": "Número de seguimiento", "download": "Descargar archivo", "orderNotFound": "Aún no hay ningún pedido para este enlace. La red puede estar sincronizando; inténtalo en un minuto.", "myOrders": "Tus pedidos", "noOrders": "Los pedidos hechos en este navegador aparecen aquí.", "placed": "Pedido el", "shipsTo": "Envía a", "worldwide": "todo el mundo"}, "it": {"buyNow": "Acquista ora", "qty": "Quantità", "payBy": "Paga con", "card": "Carta", "paypal": "PayPal", "total": "Totale", "shipping": "Spedizione", "step1": "1. Paga il venditore", "openCard": "Apri pagamento con carta", "openPaypal": "Apri PayPal", "step1note": "Il pagamento va direttamente al venditore. Poi torna su questa pagina.", "step2": "2. I tuoi dati", "email": "E-mail (per la conferma dell'ordine)", "address": "Nome e indirizzo di consegna", "payNote": "Nome o numero di ricevuta del pagamento", "place": "Ho pagato, invia l'ordine", "placing": "Invio dell'ordine…", "err": "Non è stato possibile inviare l'ordine. Controlla i dati e riprova.", "hotOnly": "Questo articolo si paga in HOT nell'app PeerCraft.", "soldOut": "Esaurito", "orderTitle": "Il tuo ordine", "keepLink": "Conserva il link di questa pagina. È l'unica chiave del tuo ordine.", "st_placed": "In attesa che il venditore confermi il pagamento", "st_shipped": "Spedito", "st_delivered": "Il tuo file è pronto", "carrier": "Corriere", "tracking": "Numero di tracciamento", "download": "Scarica il file", "orderNotFound": "Nessun ordine trovato per questo link per ora. La rete potrebbe essere in sincronizzazione; riprova tra un minuto.", "myOrders": "I tuoi ordini", "noOrders": "Gli ordini fatti in questo browser compaiono qui.", "placed": "Ordinato il", "shipsTo": "Spedisce in", "worldwide": "tutto il mondo"}, "pt": {"buyNow": "Comprar agora", "qty": "Quantidade", "payBy": "Pagar com", "card": "Cartão", "paypal": "PayPal", "total": "Total", "shipping": "Frete", "step1": "1. Pague o vendedor", "openCard": "Abrir pagamento com cartão", "openPaypal": "Abrir PayPal", "step1note": "O pagamento vai direto para o vendedor. Depois volte para esta página.", "step2": "2. Seus dados", "email": "E-mail (para a confirmação do pedido)", "address": "Nome e endereço de entrega", "payNote": "Nome ou número do recibo do pagamento", "place": "Já paguei, fazer pedido", "placing": "Fazendo seu pedido…", "err": "Não foi possível fazer o pedido. Confira seus dados e tente de novo.", "hotOnly": "Este item é pago com HOT no app PeerCraft.", "soldOut": "Esgotado", "orderTitle": "Seu pedido", "keepLink": "Guarde o link desta página. Ele é a única chave do seu pedido.", "st_placed": "Aguardando o vendedor confirmar seu pagamento", "st_shipped": "Enviado", "st_delivered": "Seu arquivo está pronto", "carrier": "Transportadora", "tracking": "Código de rastreio", "download": "Baixar arquivo", "orderNotFound": "Ainda não há pedido para este link. A rede pode estar sincronizando; tente de novo em um minuto.", "myOrders": "Seus pedidos", "noOrders": "Os pedidos feitos neste navegador aparecem aqui.", "placed": "Pedido em", "shipsTo": "Envia para", "worldwide": "o mundo todo"}, "nl": {"buyNow": "Nu kopen", "qty": "Aantal", "payBy": "Betalen met", "card": "Kaart", "paypal": "PayPal", "total": "Totaal", "shipping": "Verzending", "step1": "1. Betaal de verkoper", "openCard": "Kaartbetaling openen", "openPaypal": "PayPal openen", "step1note": "De betaling gaat rechtstreeks naar de verkoper. Kom daarna terug naar deze pagina.", "step2": "2. Jouw gegevens", "email": "E-mail (voor je orderbevestiging)", "address": "Naam en bezorgadres", "payNote": "Naam of bonnummer van je betaling", "place": "Ik heb betaald, bestelling plaatsen", "placing": "Bestelling wordt geplaatst…", "err": "De bestelling kon niet worden geplaatst. Controleer je gegevens en probeer opnieuw.", "hotOnly": "Dit artikel betaal je met HOT in de PeerCraft-app.", "soldOut": "Uitverkocht", "orderTitle": "Je bestelling", "keepLink": "Bewaar de link van deze pagina. Het is de enige sleutel tot je bestelling.", "st_placed": "Wacht tot de verkoper je betaling bevestigt", "st_shipped": "Verzonden", "st_delivered": "Je bestand staat klaar", "carrier": "Vervoerder", "tracking": "Trackingnummer", "download": "Bestand downloaden", "orderNotFound": "Nog geen bestelling gevonden voor deze link. Het netwerk is misschien nog aan het synchroniseren; probeer het over een minuut opnieuw.", "myOrders": "Je bestellingen", "noOrders": "Bestellingen uit deze browser verschijnen hier.", "placed": "Besteld op", "shipsTo": "Verzendt naar", "worldwide": "wereldwijd"}, "pl": {"buyNow": "Kup teraz", "qty": "Ilość", "payBy": "Zapłać", "card": "Karta", "paypal": "PayPal", "total": "Razem", "shipping": "Wysyłka", "step1": "1. Zapłać sprzedawcy", "openCard": "Otwórz płatność kartą", "openPaypal": "Otwórz PayPal", "step1note": "Płatność trafia bezpośrednio do sprzedawcy. Potem wróć na tę stronę.", "step2": "2. Twoje dane", "email": "E-mail (do potwierdzenia zamówienia)", "address": "Imię, nazwisko i adres dostawy", "payNote": "Nazwisko lub numer potwierdzenia płatności", "place": "Zapłaciłem, złóż zamówienie", "placing": "Składanie zamówienia…", "err": "Nie udało się złożyć zamówienia. Sprawdź dane i spróbuj ponownie.", "hotOnly": "Za ten produkt płaci się w HOT w aplikacji PeerCraft.", "soldOut": "Wyprzedane", "orderTitle": "Twoje zamówienie", "keepLink": "Zachowaj link do tej strony. To jedyny klucz do twojego zamówienia.", "st_placed": "Czeka na potwierdzenie płatności przez sprzedawcę", "st_shipped": "Wysłane", "st_delivered": "Twój plik jest gotowy", "carrier": "Przewoźnik", "tracking": "Numer śledzenia", "download": "Pobierz plik", "orderNotFound": "Nie znaleziono jeszcze zamówienia dla tego linku. Sieć może się synchronizować; spróbuj za minutę.", "myOrders": "Twoje zamówienia", "noOrders": "Tu pojawią się zamówienia złożone w tej przeglądarce.", "placed": "Złożone", "shipsTo": "Wysyłka do", "worldwide": "cały świat"}, "ja": {"buyNow": "今すぐ購入", "qty": "数量", "payBy": "支払い方法", "card": "カード", "paypal": "PayPal", "total": "合計", "shipping": "送料", "step1": "1. 販売者に支払う", "openCard": "カード決済を開く", "openPaypal": "PayPalを開く", "step1note": "代金は販売者に直接支払われます。支払い後、このページに戻ってください。", "step2": "2. お客様情報", "email": "メールアドレス（注文確認用）", "address": "氏名と配送先住所", "payNote": "支払いの名義または領収番号", "place": "支払いました。注文する", "placing": "注文しています…", "err": "注文できませんでした。入力内容を確認して、もう一度お試しください。", "hotOnly": "この商品はPeerCraftアプリでHOTで支払います。", "soldOut": "売り切れ", "orderTitle": "ご注文", "keepLink": "このページのリンクを保存してください。注文を確認する唯一の鍵です。", "st_placed": "販売者による支払い確認を待っています", "st_shipped": "発送済み", "st_delivered": "ファイルの準備ができました", "carrier": "配送業者", "tracking": "追跡番号", "download": "ファイルをダウンロード", "orderNotFound": "このリンクの注文はまだ見つかりません。ネットワークが同期中の可能性があります。1分後にもう一度お試しください。", "myOrders": "ご注文履歴", "noOrders": "このブラウザでの注文がここに表示されます。", "placed": "注文日", "shipsTo": "配送先", "worldwide": "全世界"}})) Object.assign(T[k], v);
+for (const [k, v] of Object.entries({"en": {"buyNow": "Buy now", "qty": "Quantity", "payBy": "Pay with", "card": "Card", "paypal": "PayPal", "total": "Total", "shipping": "Shipping", "step1": "1. Pay the seller", "openCard": "Open card payment", "openPaypal": "Open PayPal", "step1note": "The payment goes straight to the seller. Come back to this page afterwards.", "step2": "2. Your details", "email": "E-mail (for your order confirmation)", "address": "Name and delivery address", "payNote": "Name or receipt number on your payment", "place": "I paid, place order", "placing": "Placing your order…", "err": "The order could not be placed. Check your details and try again.", "soldOut": "Sold out", "orderTitle": "Your order", "keepLink": "Keep this page's link. It is the only key to your order.", "st_placed": "Waiting for the seller to confirm your payment", "st_shipped": "Shipped", "st_delivered": "Your file is ready", "carrier": "Carrier", "tracking": "Tracking number", "download": "Download file", "orderNotFound": "No order found for this link yet. The network may still be syncing; try again in a minute.", "myOrders": "Your orders", "noOrders": "Orders you place in this browser appear here.", "placed": "Placed", "shipsTo": "Ships to", "worldwide": "worldwide"}, "tr": {"buyNow": "Hemen satın al", "qty": "Adet", "payBy": "Ödeme yöntemi", "card": "Kart", "paypal": "PayPal", "total": "Toplam", "shipping": "Kargo", "step1": "1. Satıcıya öde", "openCard": "Kartla ödemeyi aç", "openPaypal": "PayPal'ı aç", "step1note": "Ödeme doğrudan satıcıya gider. Ödedikten sonra bu sayfaya geri dön.", "step2": "2. Bilgilerin", "email": "E-posta (sipariş onayın için)", "address": "Ad soyad ve teslimat adresi", "payNote": "Ödemedeki ad veya makbuz numarası", "place": "Ödedim, siparişi ver", "placing": "Siparişin veriliyor…", "err": "Sipariş verilemedi. Bilgilerini kontrol edip tekrar dene.", "soldOut": "Tükendi", "orderTitle": "Siparişin", "keepLink": "Bu sayfanın bağlantısını sakla. Siparişinin tek anahtarı bu.", "st_placed": "Satıcının ödemeni onaylaması bekleniyor", "st_shipped": "Kargoya verildi", "st_delivered": "Dosyan hazır", "carrier": "Kargo firması", "tracking": "Takip numarası", "download": "Dosyayı indir", "orderNotFound": "Bu bağlantıyla henüz sipariş bulunamadı. Ağ hâlâ eşitleniyor olabilir; bir dakika sonra tekrar dene.", "myOrders": "Siparişlerin", "noOrders": "Bu tarayıcıda verdiğin siparişler burada görünür.", "placed": "Sipariş tarihi", "shipsTo": "Gönderim", "worldwide": "tüm dünya"}, "de": {"buyNow": "Jetzt kaufen", "qty": "Menge", "payBy": "Zahlen mit", "card": "Karte", "paypal": "PayPal", "total": "Gesamt", "shipping": "Versand", "step1": "1. Verkäufer bezahlen", "openCard": "Kartenzahlung öffnen", "openPaypal": "PayPal öffnen", "step1note": "Die Zahlung geht direkt an den Verkäufer. Komm danach auf diese Seite zurück.", "step2": "2. Deine Angaben", "email": "E-Mail (für deine Bestellbestätigung)", "address": "Name und Lieferadresse", "payNote": "Name oder Belegnummer deiner Zahlung", "place": "Ich habe bezahlt, Bestellung aufgeben", "placing": "Bestellung wird aufgegeben…", "err": "Die Bestellung konnte nicht aufgegeben werden. Prüfe deine Angaben und versuche es erneut.", "soldOut": "Ausverkauft", "orderTitle": "Deine Bestellung", "keepLink": "Bewahre den Link dieser Seite auf. Er ist der einzige Schlüssel zu deiner Bestellung.", "st_placed": "Wartet darauf, dass der Verkäufer deine Zahlung bestätigt", "st_shipped": "Versendet", "st_delivered": "Deine Datei ist bereit", "carrier": "Versanddienst", "tracking": "Sendungsnummer", "download": "Datei herunterladen", "orderNotFound": "Zu diesem Link wurde noch keine Bestellung gefunden. Das Netzwerk synchronisiert vielleicht noch; versuche es in einer Minute erneut.", "myOrders": "Deine Bestellungen", "noOrders": "Bestellungen aus diesem Browser erscheinen hier.", "placed": "Bestellt am", "shipsTo": "Versand nach", "worldwide": "weltweit"}, "fr": {"buyNow": "Acheter", "qty": "Quantité", "payBy": "Payer par", "card": "Carte", "paypal": "PayPal", "total": "Total", "shipping": "Livraison", "step1": "1. Payez le vendeur", "openCard": "Ouvrir le paiement par carte", "openPaypal": "Ouvrir PayPal", "step1note": "Le paiement va directement au vendeur. Revenez ensuite sur cette page.", "step2": "2. Vos coordonnées", "email": "E-mail (pour votre confirmation de commande)", "address": "Nom et adresse de livraison", "payNote": "Nom ou numéro de reçu de votre paiement", "place": "J'ai payé, passer la commande", "placing": "Commande en cours…", "err": "La commande n'a pas pu être passée. Vérifiez vos informations et réessayez.", "soldOut": "Épuisé", "orderTitle": "Votre commande", "keepLink": "Gardez le lien de cette page. C'est la seule clé de votre commande.", "st_placed": "En attente de la confirmation de votre paiement par le vendeur", "st_shipped": "Expédiée", "st_delivered": "Votre fichier est prêt", "carrier": "Transporteur", "tracking": "Numéro de suivi", "download": "Télécharger le fichier", "orderNotFound": "Aucune commande trouvée pour ce lien pour l'instant. Le réseau se synchronise peut-être ; réessayez dans une minute.", "myOrders": "Vos commandes", "noOrders": "Les commandes passées dans ce navigateur apparaissent ici.", "placed": "Passée le", "shipsTo": "Livraison vers", "worldwide": "monde entier"}, "es": {"buyNow": "Comprar ahora", "qty": "Cantidad", "payBy": "Pagar con", "card": "Tarjeta", "paypal": "PayPal", "total": "Total", "shipping": "Envío", "step1": "1. Paga al vendedor", "openCard": "Abrir pago con tarjeta", "openPaypal": "Abrir PayPal", "step1note": "El pago va directo al vendedor. Después vuelve a esta página.", "step2": "2. Tus datos", "email": "Correo (para confirmar tu pedido)", "address": "Nombre y dirección de envío", "payNote": "Nombre o número de recibo de tu pago", "place": "He pagado, hacer el pedido", "placing": "Haciendo tu pedido…", "err": "No se pudo hacer el pedido. Revisa tus datos e inténtalo de nuevo.", "soldOut": "Agotado", "orderTitle": "Tu pedido", "keepLink": "Guarda el enlace de esta página. Es la única llave de tu pedido.", "st_placed": "Esperando a que el vendedor confirme tu pago", "st_shipped": "Enviado", "st_delivered": "Tu archivo está listo", "carrier": "Empresa de envío", "tracking": "Número de seguimiento", "download": "Descargar archivo", "orderNotFound": "Aún no hay ningún pedido para este enlace. La red puede estar sincronizando; inténtalo en un minuto.", "myOrders": "Tus pedidos", "noOrders": "Los pedidos hechos en este navegador aparecen aquí.", "placed": "Pedido el", "shipsTo": "Envía a", "worldwide": "todo el mundo"}, "it": {"buyNow": "Acquista ora", "qty": "Quantità", "payBy": "Paga con", "card": "Carta", "paypal": "PayPal", "total": "Totale", "shipping": "Spedizione", "step1": "1. Paga il venditore", "openCard": "Apri pagamento con carta", "openPaypal": "Apri PayPal", "step1note": "Il pagamento va direttamente al venditore. Poi torna su questa pagina.", "step2": "2. I tuoi dati", "email": "E-mail (per la conferma dell'ordine)", "address": "Nome e indirizzo di consegna", "payNote": "Nome o numero di ricevuta del pagamento", "place": "Ho pagato, invia l'ordine", "placing": "Invio dell'ordine…", "err": "Non è stato possibile inviare l'ordine. Controlla i dati e riprova.", "soldOut": "Esaurito", "orderTitle": "Il tuo ordine", "keepLink": "Conserva il link di questa pagina. È l'unica chiave del tuo ordine.", "st_placed": "In attesa che il venditore confermi il pagamento", "st_shipped": "Spedito", "st_delivered": "Il tuo file è pronto", "carrier": "Corriere", "tracking": "Numero di tracciamento", "download": "Scarica il file", "orderNotFound": "Nessun ordine trovato per questo link per ora. La rete potrebbe essere in sincronizzazione; riprova tra un minuto.", "myOrders": "I tuoi ordini", "noOrders": "Gli ordini fatti in questo browser compaiono qui.", "placed": "Ordinato il", "shipsTo": "Spedisce in", "worldwide": "tutto il mondo"}, "pt": {"buyNow": "Comprar agora", "qty": "Quantidade", "payBy": "Pagar com", "card": "Cartão", "paypal": "PayPal", "total": "Total", "shipping": "Frete", "step1": "1. Pague o vendedor", "openCard": "Abrir pagamento com cartão", "openPaypal": "Abrir PayPal", "step1note": "O pagamento vai direto para o vendedor. Depois volte para esta página.", "step2": "2. Seus dados", "email": "E-mail (para a confirmação do pedido)", "address": "Nome e endereço de entrega", "payNote": "Nome ou número do recibo do pagamento", "place": "Já paguei, fazer pedido", "placing": "Fazendo seu pedido…", "err": "Não foi possível fazer o pedido. Confira seus dados e tente de novo.", "soldOut": "Esgotado", "orderTitle": "Seu pedido", "keepLink": "Guarde o link desta página. Ele é a única chave do seu pedido.", "st_placed": "Aguardando o vendedor confirmar seu pagamento", "st_shipped": "Enviado", "st_delivered": "Seu arquivo está pronto", "carrier": "Transportadora", "tracking": "Código de rastreio", "download": "Baixar arquivo", "orderNotFound": "Ainda não há pedido para este link. A rede pode estar sincronizando; tente de novo em um minuto.", "myOrders": "Seus pedidos", "noOrders": "Os pedidos feitos neste navegador aparecem aqui.", "placed": "Pedido em", "shipsTo": "Envia para", "worldwide": "o mundo todo"}, "nl": {"buyNow": "Nu kopen", "qty": "Aantal", "payBy": "Betalen met", "card": "Kaart", "paypal": "PayPal", "total": "Totaal", "shipping": "Verzending", "step1": "1. Betaal de verkoper", "openCard": "Kaartbetaling openen", "openPaypal": "PayPal openen", "step1note": "De betaling gaat rechtstreeks naar de verkoper. Kom daarna terug naar deze pagina.", "step2": "2. Jouw gegevens", "email": "E-mail (voor je orderbevestiging)", "address": "Naam en bezorgadres", "payNote": "Naam of bonnummer van je betaling", "place": "Ik heb betaald, bestelling plaatsen", "placing": "Bestelling wordt geplaatst…", "err": "De bestelling kon niet worden geplaatst. Controleer je gegevens en probeer opnieuw.", "soldOut": "Uitverkocht", "orderTitle": "Je bestelling", "keepLink": "Bewaar de link van deze pagina. Het is de enige sleutel tot je bestelling.", "st_placed": "Wacht tot de verkoper je betaling bevestigt", "st_shipped": "Verzonden", "st_delivered": "Je bestand staat klaar", "carrier": "Vervoerder", "tracking": "Trackingnummer", "download": "Bestand downloaden", "orderNotFound": "Nog geen bestelling gevonden voor deze link. Het netwerk is misschien nog aan het synchroniseren; probeer het over een minuut opnieuw.", "myOrders": "Je bestellingen", "noOrders": "Bestellingen uit deze browser verschijnen hier.", "placed": "Besteld op", "shipsTo": "Verzendt naar", "worldwide": "wereldwijd"}, "pl": {"buyNow": "Kup teraz", "qty": "Ilość", "payBy": "Zapłać", "card": "Karta", "paypal": "PayPal", "total": "Razem", "shipping": "Wysyłka", "step1": "1. Zapłać sprzedawcy", "openCard": "Otwórz płatność kartą", "openPaypal": "Otwórz PayPal", "step1note": "Płatność trafia bezpośrednio do sprzedawcy. Potem wróć na tę stronę.", "step2": "2. Twoje dane", "email": "E-mail (do potwierdzenia zamówienia)", "address": "Imię, nazwisko i adres dostawy", "payNote": "Nazwisko lub numer potwierdzenia płatności", "place": "Zapłaciłem, złóż zamówienie", "placing": "Składanie zamówienia…", "err": "Nie udało się złożyć zamówienia. Sprawdź dane i spróbuj ponownie.", "soldOut": "Wyprzedane", "orderTitle": "Twoje zamówienie", "keepLink": "Zachowaj link do tej strony. To jedyny klucz do twojego zamówienia.", "st_placed": "Czeka na potwierdzenie płatności przez sprzedawcę", "st_shipped": "Wysłane", "st_delivered": "Twój plik jest gotowy", "carrier": "Przewoźnik", "tracking": "Numer śledzenia", "download": "Pobierz plik", "orderNotFound": "Nie znaleziono jeszcze zamówienia dla tego linku. Sieć może się synchronizować; spróbuj za minutę.", "myOrders": "Twoje zamówienia", "noOrders": "Tu pojawią się zamówienia złożone w tej przeglądarce.", "placed": "Złożone", "shipsTo": "Wysyłka do", "worldwide": "cały świat"}, "ja": {"buyNow": "今すぐ購入", "qty": "数量", "payBy": "支払い方法", "card": "カード", "paypal": "PayPal", "total": "合計", "shipping": "送料", "step1": "1. 販売者に支払う", "openCard": "カード決済を開く", "openPaypal": "PayPalを開く", "step1note": "代金は販売者に直接支払われます。支払い後、このページに戻ってください。", "step2": "2. お客様情報", "email": "メールアドレス（注文確認用）", "address": "氏名と配送先住所", "payNote": "支払いの名義または領収番号", "place": "支払いました。注文する", "placing": "注文しています…", "err": "注文できませんでした。入力内容を確認して、もう一度お試しください。", "soldOut": "売り切れ", "orderTitle": "ご注文", "keepLink": "このページのリンクを保存してください。注文を確認する唯一の鍵です。", "st_placed": "販売者による支払い確認を待っています", "st_shipped": "発送済み", "st_delivered": "ファイルの準備ができました", "carrier": "配送業者", "tracking": "追跡番号", "download": "ファイルをダウンロード", "orderNotFound": "このリンクの注文はまだ見つかりません。ネットワークが同期中の可能性があります。1分後にもう一度お試しください。", "myOrders": "ご注文履歴", "noOrders": "このブラウザでの注文がここに表示されます。", "placed": "注文日", "shipsTo": "配送先", "worldwide": "全世界"}})) Object.assign(T[k], v);
 for (const [k, v] of Object.entries({en: 'Select an option', tr: 'Bir seçenek seç', de: 'Option auswählen', fr: 'Sélectionner une option', es: 'Selecciona una opción', it: 'Seleziona un\'opzione', pt: 'Selecione uma opção', nl: 'Kies een optie', pl: 'Wybierz opcję', ja: 'オプションを選択'})) T[k].selOpt = v;
 for (const [k, v] of Object.entries({"en": {"rep": "Report a problem", "repTitle": "What went wrong?", "r_not_received": "I paid but nothing arrived", "r_not_as_described": "The item is not as described", "r_file_problem": "The file does not open", "r_other": "Something else", "repMsg": "Describe the problem (no address or card numbers)", "repSend": "Send report", "repDone": "Your report was sent to the seller and to PeerCraft. Contact the seller by e-mail first; if you paid with PayPal or card, you can also open a claim there.", "repErr": "The report could not be sent. Try again later."}, "tr": {"rep": "Sorun bildir", "repTitle": "Ne oldu?", "r_not_received": "Ödedim ama ürün gelmedi", "r_not_as_described": "Ürün anlatıldığı gibi değil", "r_file_problem": "Dosya açılmıyor", "r_other": "Başka bir sorun", "repMsg": "Sorunu anlat (adres veya kart numarası yazma)", "repSend": "Bildirimi gönder", "repDone": "Bildirimin satıcıya ve PeerCraft'a gönderildi. Önce satıcıyla e-postayla iletişime geç; PayPal veya kartla ödediysen oradan da itiraz açabilirsin.", "repErr": "Bildirim gönderilemedi. Biraz sonra tekrar dene."}, "de": {"rep": "Problem melden", "repTitle": "Was ist passiert?", "r_not_received": "Ich habe bezahlt, aber nichts ist angekommen", "r_not_as_described": "Der Artikel entspricht nicht der Beschreibung", "r_file_problem": "Die Datei lässt sich nicht öffnen", "r_other": "Etwas anderes", "repMsg": "Beschreibe das Problem (keine Adresse oder Kartennummern)", "repSend": "Meldung senden", "repDone": "Deine Meldung ging an den Verkäufer und an PeerCraft. Schreib zuerst dem Verkäufer; bei Zahlung per PayPal oder Karte kannst du dort auch einen Fall eröffnen.", "repErr": "Die Meldung konnte nicht gesendet werden. Versuche es später erneut."}, "fr": {"rep": "Signaler un problème", "repTitle": "Que s'est-il passé ?", "r_not_received": "J'ai payé mais rien n'est arrivé", "r_not_as_described": "L'article ne correspond pas à la description", "r_file_problem": "Le fichier ne s'ouvre pas", "r_other": "Autre chose", "repMsg": "Décrivez le problème (sans adresse ni numéro de carte)", "repSend": "Envoyer le signalement", "repDone": "Votre signalement a été envoyé au vendeur et à PeerCraft. Contactez d'abord le vendeur par e-mail ; si vous avez payé par PayPal ou carte, vous pouvez aussi y ouvrir un litige.", "repErr": "Le signalement n'a pas pu être envoyé. Réessayez plus tard."}, "es": {"rep": "Informar de un problema", "repTitle": "¿Qué pasó?", "r_not_received": "Pagué pero no llegó nada", "r_not_as_described": "El artículo no es como se describía", "r_file_problem": "El archivo no se abre", "r_other": "Otra cosa", "repMsg": "Describe el problema (sin dirección ni números de tarjeta)", "repSend": "Enviar informe", "repDone": "Tu informe se envió al vendedor y a PeerCraft. Escribe primero al vendedor; si pagaste con PayPal o tarjeta, también puedes abrir una reclamación allí.", "repErr": "No se pudo enviar el informe. Inténtalo más tarde."}, "it": {"rep": "Segnala un problema", "repTitle": "Cosa è successo?", "r_not_received": "Ho pagato ma non è arrivato nulla", "r_not_as_described": "L'articolo non è come descritto", "r_file_problem": "Il file non si apre", "r_other": "Altro", "repMsg": "Descrivi il problema (niente indirizzo o numeri di carta)", "repSend": "Invia segnalazione", "repDone": "La segnalazione è stata inviata al venditore e a PeerCraft. Scrivi prima al venditore; se hai pagato con PayPal o carta puoi anche aprire una contestazione lì.", "repErr": "Impossibile inviare la segnalazione. Riprova più tardi."}, "pt": {"rep": "Relatar um problema", "repTitle": "O que aconteceu?", "r_not_received": "Paguei mas nada chegou", "r_not_as_described": "O item não é como descrito", "r_file_problem": "O arquivo não abre", "r_other": "Outra coisa", "repMsg": "Descreva o problema (sem endereço ou número de cartão)", "repSend": "Enviar relato", "repDone": "Seu relato foi enviado ao vendedor e ao PeerCraft. Fale primeiro com o vendedor por e-mail; se pagou com PayPal ou cartão, também pode abrir uma disputa lá.", "repErr": "Não foi possível enviar o relato. Tente mais tarde."}, "nl": {"rep": "Probleem melden", "repTitle": "Wat ging er mis?", "r_not_received": "Ik heb betaald maar er kwam niets", "r_not_as_described": "Het artikel is niet zoals beschreven", "r_file_problem": "Het bestand opent niet", "r_other": "Iets anders", "repMsg": "Beschrijf het probleem (geen adres of kaartnummers)", "repSend": "Melding versturen", "repDone": "Je melding is naar de verkoper en PeerCraft gestuurd. Mail eerst de verkoper; betaalde je met PayPal of kaart, dan kun je daar ook een geschil openen.", "repErr": "De melding kon niet worden verstuurd. Probeer het later opnieuw."}, "pl": {"rep": "Zgłoś problem", "repTitle": "Co się stało?", "r_not_received": "Zapłaciłem, ale nic nie dotarło", "r_not_as_described": "Przedmiot jest niezgodny z opisem", "r_file_problem": "Plik się nie otwiera", "r_other": "Coś innego", "repMsg": "Opisz problem (bez adresu i numerów kart)", "repSend": "Wyślij zgłoszenie", "repDone": "Zgłoszenie trafiło do sprzedawcy i do PeerCraft. Najpierw napisz do sprzedawcy; jeśli płaciłeś przez PayPal lub kartą, możesz tam też otworzyć spór.", "repErr": "Nie udało się wysłać zgłoszenia. Spróbuj później."}, "ja": {"rep": "問題を報告", "repTitle": "何がありましたか？", "r_not_received": "支払ったが商品が届かない", "r_not_as_described": "商品が説明と違う", "r_file_problem": "ファイルが開けない", "r_other": "その他", "repMsg": "問題の内容（住所やカード番号は書かないでください）", "repSend": "報告を送信", "repDone": "報告は販売者とPeerCraftに送られました。まず販売者にメールで連絡してください。PayPalやカードで支払った場合は、そちらで異議申し立てもできます。", "repErr": "報告を送信できませんでした。後でもう一度お試しください。"}})) Object.assign(T[k], v);
 for (const [k, v] of Object.entries({en: "My messages", tr: "Mesajlarım", de: "Meine Nachrichten", fr: "Mes messages", es: "Mis mensajes", it: "I miei messaggi", pt: "Minhas mensagens", nl: "Mijn berichten", pl: "Moje wiadomości", ja: "メッセージ"})) if (T[k]) T[k].myMsgs = v;
@@ -422,6 +422,43 @@ for (const l in FOOT) Object.assign(T[l], FOOT[l]);
 for (const [k, v] of Object.entries({en: ['{n} sale', '{n} sales', '{d} on PeerCraft'], tr: ['{n} satış', '{n} satış', 'PeerCraft\'ta {d}'], de: ['{n} Verkauf', '{n} Verkäufe', '{d} auf PeerCraft'],
   fr: ['{n} vente', '{n} ventes', '{d} sur PeerCraft'], es: ['{n} venta', '{n} ventas', '{d} en PeerCraft'], it: ['{n} vendita', '{n} vendite', '{d} su PeerCraft'], pt: ['{n} venda', '{n} vendas', '{d} no PeerCraft'],
   nl: ['{n} verkoop', '{n} verkopen', '{d} op PeerCraft'], pl: ['{n} sprzedaż', 'Sprzedaże: {n}', '{d} na PeerCraft'], ja: ['販売 {n}件', '販売 {n}件', 'PeerCraft で {d}']})) if (T[k]) { T[k].sale1 = v[0]; T[k].saleN = v[1]; T[k].onPC = v[2]; }
+// Shop page (shoppage.css).
+for (const [k, v] of Object.entries({"en": ["Contact", "Follow", "Following", "Average review", "Worked out from every review this shop received.", "Sales", "On PeerCraft since", "About {n}", "Payment methods", "Shipping", "Read more", "Show less", "Shops you follow", "On sale", "Returns and other rules", "Free over {n}", "Gift wrap: {n}", "Buyer"], "tr": ["Mesaj", "Takip et", "Takip ediyorsun", "Ortalama puan", "Dükkânın aldığı bütün yorumlardan hesaplanır.", "Satış", "PeerCraft'ta", "{n} hakkında", "Ödeme yolları", "Kargo", "Devamını oku", "Daha az göster", "Takip ettiğin dükkânlar", "İndirimde", "İade ve diğer kurallar", "{n} üstü ücretsiz", "Hediye paketi: {n}", "Alıcı"], "fr": ["Contact", "Suivre", "Suivie", "Moyenne des avis", "Calculée à partir de tous les avis reçus par la boutique.", "Ventes", "Sur PeerCraft depuis", "À propos de {n}", "Moyens de paiement", "Livraison", "Lire la suite", "Réduire", "Boutiques suivies", "En promo", "Retours et autres règles", "Gratuite dès {n}", "Paquet cadeau : {n}", "Acheteur"], "de": ["Kontakt", "Folgen", "Gefolgt", "Durchschnittliche Bewertung", "Aus allen Bewertungen dieses Shops berechnet.", "Verkäufe", "Auf PeerCraft seit", "Über {n}", "Zahlungsarten", "Versand", "Mehr lesen", "Weniger anzeigen", "Shops, denen du folgst", "Im Angebot", "Rückgabe und weitere Regeln", "Kostenlos ab {n}", "Geschenkverpackung: {n}", "Käufer"], "es": ["Contacto", "Seguir", "Siguiendo", "Valoración media", "Calculada con todas las opiniones de la tienda.", "Ventas", "En PeerCraft desde", "Acerca de {n}", "Formas de pago", "Envío", "Leer más", "Mostrar menos", "Tiendas que sigues", "En oferta", "Devoluciones y otras normas", "Gratis desde {n}", "Envoltorio de regalo: {n}", "Comprador"], "it": ["Contatta", "Segui", "Segui già", "Valutazione media", "Calcolata su tutte le recensioni del negozio.", "Vendite", "Su PeerCraft dal", "Informazioni su {n}", "Metodi di pagamento", "Spedizione", "Leggi tutto", "Mostra meno", "Negozi che segui", "In offerta", "Resi e altre regole", "Gratis da {n}", "Confezione regalo: {n}", "Acquirente"], "pt": ["Contacto", "Seguir", "A seguir", "Avaliação média", "Calculada com todas as avaliações da loja.", "Vendas", "No PeerCraft desde", "Sobre {n}", "Formas de pagamento", "Envio", "Ler mais", "Mostrar menos", "Lojas que segues", "Em promoção", "Devoluções e outras regras", "Grátis a partir de {n}", "Embrulho: {n}", "Comprador"], "nl": ["Contact", "Volgen", "Volgend", "Gemiddelde beoordeling", "Berekend uit alle beoordelingen van deze winkel.", "Verkopen", "Op PeerCraft sinds", "Over {n}", "Betaalmethoden", "Verzending", "Meer lezen", "Minder tonen", "Winkels die je volgt", "In de aanbieding", "Retouren en andere regels", "Gratis vanaf {n}", "Cadeauverpakking: {n}", "Koper"], "pl": ["Kontakt", "Obserwuj", "Obserwujesz", "Średnia ocena", "Obliczona ze wszystkich opinii sklepu.", "Sprzedaż", "Na PeerCraft od", "O {n}", "Metody płatności", "Wysyłka", "Czytaj więcej", "Pokaż mniej", "Obserwowane sklepy", "W promocji", "Zwroty i inne zasady", "Gratis od {n}", "Pakowanie na prezent: {n}", "Kupujący"], "ja": ["連絡", "フォロー", "フォロー中", "平均評価", "このショップのすべてのレビューから計算しています。", "販売数", "PeerCraft 開始", "{n}について", "支払い方法", "配送", "続きを読む", "閉じる", "フォロー中のショップ", "セール中", "返品とその他の決まり", "{n}以上で無料", "ギフト包装：{n}", "購入者"]})) if (T[k]) ["spContact", "spFollow", "spFollowing", "spAvg", "spAvgP", "spSales", "spSince", "spAbout", "spPay", "spShip", "spMore", "spLess", "spFollows", "spSale", "spRules", "spFreeOver", "spWrap", "spBuyer"].forEach((n, i) => { T[k][n] = v[i]; });
+// Listing page (itempage.css); also the questions and review order of the shop page.
+for (const [k, v] of Object.entries({"en": ["Reviews for this item", "This item", "Add to favorites", "In your favorites", "Visit the shop", "Questions and answers", "Suggested", "Newest", "Highest rated", "Lowest rated", "Last updated on {d}", "Highlights", "See the shop's policies", "All reviews for this shop ({n})", "Purchased:", "Learn more about this item", "Show all", "Explore more"], "tr": ["Bu ürünün yorumları", "Bu ürün", "Favorilere ekle", "Favorilerinde", "Dükkânı gez", "Sık sorulan sorular", "Önerilen", "En yeni", "En yüksek puan", "En düşük puan", "Son güncelleme: {d}", "Öne çıkanlar", "Dükkânın kurallarını gör", "Dükkânın bütün yorumları ({n})", "Alınan ürün:", "Bu ürün hakkında daha fazla", "Hepsini göster", "Daha fazlasını keşfet"], "fr": ["Avis sur cet article", "Cet article", "Ajouter aux favoris", "Dans vos favoris", "Visiter la boutique", "Questions et réponses", "Suggérés", "Plus récents", "Meilleures notes", "Notes les plus basses", "Dernière mise à jour le {d}", "Points forts", "Voir les règles de la boutique", "Tous les avis sur la boutique ({n})", "Acheté :", "En savoir plus sur cet article", "Tout afficher", "À découvrir aussi"], "de": ["Bewertungen zu diesem Artikel", "Dieser Artikel", "Zu Favoriten hinzufügen", "In deinen Favoriten", "Shop besuchen", "Fragen und Antworten", "Empfohlen", "Neueste", "Beste Bewertung", "Schlechteste Bewertung", "Zuletzt aktualisiert am {d}", "Highlights", "Shop-Richtlinien ansehen", "Alle Bewertungen des Shops ({n})", "Gekauft:", "Mehr über diesen Artikel", "Alle anzeigen", "Mehr entdecken"], "es": ["Reseñas de este artículo", "Este artículo", "Añadir a favoritos", "En tus favoritos", "Visitar la tienda", "Preguntas y respuestas", "Sugeridas", "Más recientes", "Mejor valoradas", "Peor valoradas", "Última actualización: {d}", "Lo más destacado", "Ver las políticas de la tienda", "Todas las reseñas de la tienda ({n})", "Comprado:", "Más sobre este artículo", "Mostrar todo", "Descubre más"], "it": ["Recensioni di questo articolo", "Questo articolo", "Aggiungi ai preferiti", "Nei tuoi preferiti", "Visita il negozio", "Domande e risposte", "Suggerite", "Più recenti", "Voto più alto", "Voto più basso", "Ultimo aggiornamento: {d}", "In evidenza", "Vedi le regole del negozio", "Tutte le recensioni del negozio ({n})", "Acquistato:", "Di più su questo articolo", "Mostra tutto", "Scopri di più"], "pt": ["Avaliações deste item", "Este item", "Adicionar aos favoritos", "Nos seus favoritos", "Visitar a loja", "Perguntas e respostas", "Sugeridas", "Mais recentes", "Melhor avaliadas", "Pior avaliadas", "Última atualização: {d}", "Destaques", "Ver as políticas da loja", "Todas as avaliações da loja ({n})", "Comprado:", "Mais sobre este item", "Mostrar tudo", "Descubra mais"], "nl": ["Reviews van dit artikel", "Dit artikel", "Toevoegen aan favorieten", "In je favorieten", "Winkel bezoeken", "Vragen en antwoorden", "Aanbevolen", "Nieuwste", "Hoogste score", "Laagste score", "Laatst bijgewerkt op {d}", "Hoogtepunten", "Winkelbeleid bekijken", "Alle reviews van deze winkel ({n})", "Gekocht:", "Meer over dit artikel", "Alles tonen", "Ontdek meer"], "pl": ["Opinie o tym produkcie", "Ten produkt", "Dodaj do ulubionych", "W ulubionych", "Odwiedź sklep", "Pytania i odpowiedzi", "Polecane", "Najnowsze", "Najwyżej ocenione", "Najniżej ocenione", "Ostatnia aktualizacja: {d}", "Najważniejsze", "Zobacz zasady sklepu", "Wszystkie opinie o sklepie ({n})", "Kupiono:", "Więcej o tym produkcie", "Pokaż wszystko", "Odkryj więcej"], "ja": ["この商品のレビュー", "この商品", "お気に入りに追加", "お気に入り済み", "ショップを見る", "よくある質問", "おすすめ順", "新しい順", "評価の高い順", "評価の低い順", "最終更新: {d}", "ポイント", "ショップポリシーを見る", "ショップのすべてのレビュー ({n})", "購入商品:", "この商品の詳細", "すべて表示", "もっと見る"]})) if (T[k]) ["ipRevs", "ipThis", "ipFav", "ipFavOn", "ipVisit", "ipFaq", "ipSug", "ipNew", "ipHigh", "ipLow", "ipUpd", "ipHigh2", "ipRules", "ipAllRevs", "ipBought", "ipMore", "ipShowAll", "ipExplore"].forEach((n, i) => { T[k][n] = v[i]; });
+// Cart (saved for later, steps) and search cards.
+for (const [k, v] of Object.entries({"en": ["Search all your orders", "No order matches.", "Track parcel", "See order", "Buy again", "Bought from {s}", "Write a review", "Ordered on {d}", "Items", "Shops", "Search your favourites", "Open shop", "You don't follow any shop yet.", "No details right now"], "tr": ["Siparişlerinde ara", "Eşleşen sipariş yok.", "Kargoyu takip et", "Siparişi gör", "Tekrar al", "{s} dükkânından", "Yorum yaz", "Sipariş tarihi: {d}", "Ürünler", "Dükkânlar", "Favorilerinde ara", "Dükkânı aç", "Henüz takip ettiğin dükkân yok.", "Şu an ayrıntı alınamadı"], "de": ["Alle Bestellungen durchsuchen", "Keine passende Bestellung.", "Paket verfolgen", "Bestellung ansehen", "Erneut kaufen", "Gekauft bei {s}", "Bewertung schreiben", "Bestellt am {d}", "Artikel", "Shops", "Favoriten durchsuchen", "Shop öffnen", "Du folgst noch keinem Shop.", "Gerade keine Details"], "fr": ["Rechercher dans tes achats", "Aucune commande trouvée.", "Suivre le colis", "Voir la commande", "Racheter", "Acheté chez {s}", "Écrire un avis", "Commandé le {d}", "Articles", "Boutiques", "Rechercher dans tes favoris", "Ouvrir la boutique", "Tu ne suis encore aucune boutique.", "Pas de détails pour l'instant"], "es": ["Buscar en tus pedidos", "Ningún pedido coincide.", "Seguir el paquete", "Ver pedido", "Comprar de nuevo", "Comprado en {s}", "Escribir una reseña", "Pedido el {d}", "Artículos", "Tiendas", "Buscar en tus favoritos", "Abrir tienda", "Aún no sigues ninguna tienda.", "Sin detalles por ahora"], "it": ["Cerca tra i tuoi ordini", "Nessun ordine trovato.", "Segui il pacco", "Vedi ordine", "Compra di nuovo", "Acquistato da {s}", "Scrivi una recensione", "Ordinato il {d}", "Articoli", "Negozi", "Cerca nei preferiti", "Apri negozio", "Non segui ancora nessun negozio.", "Nessun dettaglio per ora"], "pt": ["Procurar nos teus pedidos", "Nenhum pedido encontrado.", "Seguir encomenda", "Ver pedido", "Comprar de novo", "Comprado em {s}", "Escrever avaliação", "Pedido em {d}", "Itens", "Lojas", "Procurar nos favoritos", "Abrir loja", "Ainda não segues nenhuma loja.", "Sem detalhes de momento"], "nl": ["Zoek in je bestellingen", "Geen bestelling gevonden.", "Pakket volgen", "Bestelling bekijken", "Opnieuw kopen", "Gekocht bij {s}", "Review schrijven", "Besteld op {d}", "Artikelen", "Winkels", "Zoek in je favorieten", "Winkel openen", "Je volgt nog geen winkel.", "Nu geen details"], "pl": ["Szukaj w zamówieniach", "Brak pasujących zamówień.", "Śledź paczkę", "Zobacz zamówienie", "Kup ponownie", "Kupione w {s}", "Napisz opinię", "Zamówiono {d}", "Produkty", "Sklepy", "Szukaj w ulubionych", "Otwórz sklep", "Nie obserwujesz jeszcze żadnego sklepu.", "Chwilowo brak szczegółów"], "ja": ["注文を検索", "一致する注文はありません。", "荷物を追跡", "注文を見る", "もう一度買う", "{s} で購入", "レビューを書く", "注文日: {d}", "商品", "ショップ", "お気に入りを検索", "ショップを開く", "フォロー中のショップはまだありません。", "現在詳細を取得できません"]})) if (T[k]) ["ohFind", "ohNone", "ohTrack", "ohView", "ohAgain", "ohFrom", "ohRate", "ohOn", "fvItems", "fvShops", "fvFind", "fvOpen", "fvNoShops", "ohLost"].forEach((n, i) => { T[k][n] = v[i]; });
+for (const [k, v] of Object.entries({"en": ["Save for later", "Saved for later", "Move to cart", "Proceed to checkout", "Similar items", "Similar to “{n}”", "How you'll pay"], "tr": ["Sonraya sakla", "Sonraya saklananlar", "Sepete taşı", "Ödemeye geç", "Benzer ürünler", "“{n}” ürününe benzeyenler", "Nasıl ödeyeceksin"], "fr": ["Garder pour plus tard", "Gardés pour plus tard", "Mettre au panier", "Passer au paiement", "Articles similaires", "Semblables à « {n} »", "Votre paiement"], "de": ["Für später merken", "Für später gemerkt", "In den Warenkorb", "Zur Kasse", "Ähnliche Artikel", "Ähnlich wie „{n}“", "So zahlst du"], "es": ["Guardar para después", "Guardados para después", "Pasar al carrito", "Continuar con el pago", "Artículos similares", "Parecidos a «{n}»", "Cómo vas a pagar"], "it": ["Salva per dopo", "Salvati per dopo", "Sposta nel carrello", "Vai al pagamento", "Articoli simili", "Simili a “{n}”", "Come pagherai"], "pt": ["Guardar para depois", "Guardados para depois", "Mover para o carrinho", "Ir para o pagamento", "Itens semelhantes", "Parecidos com “{n}”", "Como você vai pagar"], "nl": ["Bewaren voor later", "Bewaard voor later", "Naar winkelwagen", "Doorgaan naar betalen", "Vergelijkbare artikelen", "Lijkt op “{n}”", "Zo betaal je"], "pl": ["Zachowaj na później", "Zachowane na później", "Przenieś do koszyka", "Przejdź do płatności", "Podobne produkty", "Podobne do „{n}”", "Jak zapłacisz"], "ja": ["あとで買う", "あとで買うリスト", "カートに移動", "購入手続きへ進む", "似た商品", "「{n}」に似た商品", "お支払い方法"]})) if (T[k]) ["ctLater", "ctLaterT", "ctMove", "ctGo", "ctSim", "ctSimT", "ctSumT"].forEach((n, i) => { T[k][n] = v[i]; });
+// Trust signs the seller's app leaves as a note (ui/src/lib/trust.ts); too old or none = nothing.
+for (const [k, v] of Object.entries({"en": ["Usually replies within a few hours", "Usually replies within a day", "Ships on time", "Measured by the shop's own app over the last 90 days."], "tr": ["Genelde birkaç saatte cevap verir", "Genelde bir günde cevap verir", "Zamanında gönderir", "Dükkânın kendi uygulaması son 90 güne göre ölçer."], "fr": ["Répond en général en quelques heures", "Répond en général en un jour", "Expédie à temps", "Mesuré par l'application de la boutique sur les 90 derniers jours."], "de": ["Antwortet meist in wenigen Stunden", "Antwortet meist innerhalb eines Tages", "Versendet pünktlich", "Von der App des Shops über die letzten 90 Tage gemessen."], "es": ["Suele responder en unas horas", "Suele responder en un día", "Envía a tiempo", "Medido por la app de la tienda en los últimos 90 días."], "it": ["Di solito risponde in poche ore", "Di solito risponde entro un giorno", "Spedisce in tempo", "Misurato dall'app del negozio negli ultimi 90 giorni."], "pt": ["Costuma responder em poucas horas", "Costuma responder num dia", "Envia a tempo", "Medido pela aplicação da loja nos últimos 90 dias."], "nl": ["Antwoordt meestal binnen enkele uren", "Antwoordt meestal binnen een dag", "Verzendt op tijd", "Gemeten door de app van de winkel over de laatste 90 dagen."], "pl": ["Zwykle odpowiada w kilka godzin", "Zwykle odpowiada w ciągu dnia", "Wysyła na czas", "Zmierzone przez aplikację sklepu z ostatnich 90 dni."], "ja": ["通常、数時間以内に返信", "通常、1日以内に返信", "期日どおりに発送", "ショップのアプリが過去90日間を計測したものです。"]})) if (T[k]) T[k].trust = v;
+// How many people put this shop or its items in their favourites (web/src/shopstats.js); nothing shown at 0.
+const HEARTS = {"en": "Favourites", "tr": "Beğeni", "de": "Favoriten", "fr": "Favoris", "es": "Favoritos", "it": "Preferiti", "pt": "Favoritos", "nl": "Favorieten", "pl": "Ulubione", "ja": "お気に入り"};
+function heartsOf(st) {
+  state.hearts = state.hearts || {};
+  const id = st.id;
+  if (!(id in state.hearts)) {
+    state.hearts[id] = 0;
+    if (!state.demo) fetch('/api/shophearts?store=' + encodeURIComponent(id)).then(r => r.ok ? r.json() : null)
+      .then(o => { if (o && o.n > 0) { state.hearts[id] = o.n; if (state.store === id) renderShop(''); } }).catch(() => {});
+  }
+  return state.hearts[id];
+}
+function trustSigns(st) {
+  state.trust = state.trust || {};
+  const id = st.id, v = t().trust || T.en.trust;
+  if (!(id in state.trust)) {
+    state.trust[id] = null;
+    call('web_notes', {id, kind: 'shop-trust'}).then(ns => {
+      const n = (ns || []).filter(x => st.owner && x.author === st.owner).sort((a, b) => b.created_at - a.created_at)[0];
+      const o = n && JSON.parse(n.body);
+      if (o && Date.now() - o.at < 45 * 864e5 && (/^[hd]$/.test(o.reply) || o.ship === true)) { state.trust[id] = o; if (state.store === id) renderShop(''); else shopCard(id); }
+    }).catch(() => {});
+  }
+  const o = state.trust[id];
+  return o ? [/^[hd]$/.test(o.reply) ? '💬 ' + v[o.reply === 'h' ? 0 : 1] : '', o.ship === true ? '📦 ' + v[2] : ''].filter(Boolean).map(x => `<span title="${esc(v[3])}">${esc(x)}</span>`).join('') : '';
+}
+// A shop run in the browser (its key is on our server, see the privacy page).
+for (const [k, v] of Object.entries({en: 'Run in the browser', tr: 'Tarayıcıdan yönetiliyor', de: 'Im Browser geführt', fr: 'Gérée dans le navigateur', es: 'Gestionada en el navegador', it: 'Gestito nel browser', pt: 'Gerida no navegador', nl: 'Beheerd in de browser', pl: 'Prowadzony w przeglądarce', ja: 'ブラウザで運営'})) if (T[k]) T[k].webShop = v;
 // Etsy-style product page texts.
 const PP = {
 en:{items:'Items',aboutTab:'About',policiesTab:'Shop policies',searchShop:'Search all {n} items',allItems:'All items',announcement:'Announcement',noPolicies:'This shop has not added policies yet.',contactApp:'Contact the shop',sampleTag:'Small studio, handmade pieces',sampleAnn:'This is a sample shop that shows how shop pages look. Real makers open their own shops in the PeerCraft app.',samplePol:'Returns accepted within 14 days. Every order ships with tracking.',home:'Home',shipsFrom:'Ships from',freeShip:'Free shipping',instant:'Instant download',returnsNote:"Returns and exchanges: see the shop's policies",itemDetails:'Item details',madeBy:'Handmade by {n}',digitalBy:'Digital item by {n}',shipReturns:'Shipping and return policies',meetSeller:'Meet the seller',seeShop:'Visit the shop',moreFrom:'More from {n}',mayLike:'You may also like',listedOn:'Listed on {n}',prev:'Previous photo',next:'Next photo',sampleNote:'Sample listing: real shops appear here as sellers open them.',sampleDesc:'Made by hand in a small studio. This is a sample listing that shows how product pages look on PeerCraft.'},
@@ -480,10 +517,10 @@ for (const [k, v] of Object.entries({"en": {"saleOff": "{n}% off", "saleShop": "
 const T7 = {
   en: {shipCountry: 'Country it ships to', chooseCountry: 'Choose a country', bundleOk: 'Buy-more offer: {n}% off', minNeed: "This shop's minimum order is {n} (before shipping).",
     favOffer: 'You favourited this item: the shop gives you {n}% off with the code', thanksOffer: 'Thank-you gift: {n}% off your next order from this shop with the code',
-    video: 'Video', customNote: 'This shop makes custom orders: send them a message in the PeerCraft app.', bundleItems: 'Buy {n} items, save {m}%', bundleAmount: 'Spend {n}, save {m}%'},
+    video: 'Video', bundleItems: 'Buy {n} items, save {m}%', bundleAmount: 'Spend {n}, save {m}%'},
   tr: {shipCountry: 'Gönderileceği ülke', chooseCountry: 'Bir ülke seç', bundleOk: 'Çok alana indirim: %{n}', minNeed: 'Bu dükkânda en az sipariş tutarı {n} (kargo hariç).',
     favOffer: 'Bu ürünü favorilere ekledin: dükkân bu kodla %{n} indirim veriyor', thanksOffer: 'Teşekkür hediyesi: bu dükkândan bir sonraki siparişinde bu kodla %{n} indirim',
-    video: 'Video', customNote: 'Bu dükkân özel sipariş alıyor: PeerCraft uygulamasından mesaj gönder.', bundleItems: '{n} ürün al, %{m} kazan', bundleAmount: '{n} harca, %{m} kazan'},
+    video: 'Video', bundleItems: '{n} ürün al, %{m} kazan', bundleAmount: '{n} harca, %{m} kazan'},
 };
 for (const l in T7) Object.assign(T[l], T7[l]);
 // Offers, faster shipping, gift wrap and order marks (big update 0.9).
@@ -638,12 +675,15 @@ function subsIn(cat) {
   return out;
 }
 const subLabel = sb => sb.n[lang] || sb.n.en;
+// A search shows the best match first (the order find() gives), until the visitor picks another order.
+const searching = () => (!!state.q.trim() || !!state.sim) && !state.store && !state.fav;
+const catSortNow = () => state.catSort && (state.catSort !== 'best' || searching()) ? state.catSort : searching() ? 'best' : 'new';
 function sortCat(list) {
   const rank = new Map((state.products || []).map((p, i) => [p.id, i]));
   const pr = p => Number(p.price_fiat || p.price_hot || 0);
   const pop = p => p.rating_count * (p.rating_avg || 0) * 100 - (rank.get(p.id) || 0);
   const cmp = {pop: (a, b) => pop(b) - pop(a), rev: byReviews, new: (a, b) => rank.get(a.id) - rank.get(b.id), old: (a, b) => rank.get(b.id) - rank.get(a.id),
-    low: (a, b) => pr(a) - pr(b), high: (a, b) => pr(b) - pr(a)}[state.catSort || 'new'];
+    low: (a, b) => pr(a) - pr(b), high: (a, b) => pr(b) - pr(a)}[catSortNow()];
   return cmp ? [...list].sort(cmp) : list;
 }
 // "Best reviews": higher stars first, then more reviews; listings without reviews last.
@@ -665,8 +705,8 @@ function catGrid(all, title) {
   loadFilterData();
   const list = applyF(all), nf = fCount();
   const T_ = t(), PER = 48, pages = Math.max(1, Math.ceil(list.length / PER));
-  const pg = Math.min(Math.max(0, state.catPage || 0), pages - 1), sort = state.catSort || 'new';
-  const sorter = `<label class="ssort">${esc(T_.sortBy)} <select id="catSort">${[['pop', T_.sPopular], ['rev', T_.sRev], ['new', T_.sNew], ['old', T_.sOld], ['low', T_.sLow], ['high', T_.sHigh]]
+  const pg = Math.min(Math.max(0, state.catPage || 0), pages - 1), sort = catSortNow();
+  const sorter = `<label class="ssort">${esc(T_.sortBy)} <select id="catSort">${[...(searching() ? [['best', T_.sBest]] : []), ['pop', T_.sPopular], ['rev', T_.sRev], ['new', T_.sNew], ['old', T_.sOld], ['low', T_.sLow], ['high', T_.sHigh]]
     .map(([k, l]) => `<option value="${k}" ${k === sort ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></label>`;
   const pager = pages > 1 ? `<nav class="pager" aria-label="${esc(T_.pageOf.replace('{n}', pg + 1).replace('{m}', pages))}">
     <button data-cpage="${pg - 1}" ${pg ? '' : 'disabled'} aria-label="${esc(T_.prevPage)}">‹</button>
@@ -674,7 +714,7 @@ function catGrid(all, title) {
     <button data-cpage="${pg + 1}" ${pg < pages - 1 ? '' : 'disabled'} aria-label="${esc(T_.nextPage)}">›</button></nav>` : '';
   const items = sortCat(list).slice(pg * PER, pg * PER + PER);
   return `<div class="shbar catbar" id="catAll"><div class="fleft"><button class="fbtn" data-fopen>☰ ${esc(T_.fAll)}${nf ? ` <b>${nf}</b>` : ''}</button><h2 class="sh2">${esc(title)} <small>(${list.length})</small></h2></div>${sorter}</div>${filterChips()}` +
-    `<div class="grid">${items.length ? items.map(card).join('') : `<div class="empty">${t().none}</div>`}</div>${pager}`;
+    `<div class="grid browse">${items.length ? items.map(bcard).join('') : `<div class="empty">${t().none}</div>`}</div>${pager}`;
 }
 function makers(inCat) {
   const by = new Map();
@@ -735,9 +775,12 @@ function subPage(cat, key, all) {
 
 const FTX = {"en": {"fAll": "All filters", "fApply": "Apply", "fCancel": "Cancel", "fClear": "Clear all", "fOffers": "Special offers", "fSale": "On sale", "fPers": "Can be personalised", "fLoc": "Shop location", "fAny": "Anywhere", "fFmt": "Item type", "fPhys": "Physical items", "fDig": "Digital downloads", "fPrice": "Price", "fAnyPrice": "Any price", "fUnder": "Under {n}", "fOver": "Over {n}", "fMin": "Min", "fMax": "Max", "recentT": "Recently viewed", "similarT": "Similar to what you viewed", "allCats": "All categories", "fShow": "Show {n} items"}, "tr": {"fAll": "Tüm filtreler", "fApply": "Uygula", "fCancel": "Vazgeç", "fClear": "Hepsini temizle", "fOffers": "Özel fırsatlar", "fSale": "İndirimde", "fPers": "Kişiselleştirilebilir", "fLoc": "Dükkânın yeri", "fAny": "Her yer", "fFmt": "Ürün türü", "fPhys": "Fiziksel ürünler", "fDig": "Dijital indirmeler", "fPrice": "Fiyat", "fAnyPrice": "Tüm fiyatlar", "fUnder": "{n} altı", "fOver": "{n} üstü", "fMin": "En az", "fMax": "En çok", "recentT": "Son baktıkların", "similarT": "Baktıklarına benzer", "allCats": "Tüm kategoriler", "fShow": "{n} ürünü göster"}, "de": {"fAll": "Alle Filter", "fApply": "Anwenden", "fCancel": "Abbrechen", "fClear": "Alle löschen", "fOffers": "Angebote", "fSale": "Im Angebot", "fPers": "Personalisierbar", "fLoc": "Standort des Shops", "fAny": "Überall", "fFmt": "Artikelart", "fPhys": "Physische Artikel", "fDig": "Digitale Downloads", "fPrice": "Preis", "fAnyPrice": "Alle Preise", "fUnder": "Unter {n}", "fOver": "Über {n}", "fMin": "Min.", "fMax": "Max.", "recentT": "Zuletzt angesehen", "similarT": "Ähnlich wie zuletzt angesehen", "allCats": "Alle Kategorien", "fShow": "{n} Artikel zeigen"}, "fr": {"fAll": "Tous les filtres", "fApply": "Appliquer", "fCancel": "Annuler", "fClear": "Tout effacer", "fOffers": "Offres spéciales", "fSale": "En promotion", "fPers": "Personnalisable", "fLoc": "Lieu de la boutique", "fAny": "Partout", "fFmt": "Type d’article", "fPhys": "Articles physiques", "fDig": "Téléchargements numériques", "fPrice": "Prix", "fAnyPrice": "Tous les prix", "fUnder": "Moins de {n}", "fOver": "Plus de {n}", "fMin": "Min", "fMax": "Max", "recentT": "Vus récemment", "similarT": "Proches de ce que vous avez vu", "allCats": "Toutes les catégories", "fShow": "Voir {n} articles"}, "es": {"fAll": "Todos los filtros", "fApply": "Aplicar", "fCancel": "Cancelar", "fClear": "Borrar todo", "fOffers": "Ofertas especiales", "fSale": "En oferta", "fPers": "Personalizable", "fLoc": "Ubicación de la tienda", "fAny": "Cualquier lugar", "fFmt": "Tipo de artículo", "fPhys": "Artículos físicos", "fDig": "Descargas digitales", "fPrice": "Precio", "fAnyPrice": "Cualquier precio", "fUnder": "Menos de {n}", "fOver": "Más de {n}", "fMin": "Mín.", "fMax": "Máx.", "recentT": "Vistos recientemente", "similarT": "Parecidos a lo que viste", "allCats": "Todas las categorías", "fShow": "Ver {n} artículos"}, "it": {"fAll": "Tutti i filtri", "fApply": "Applica", "fCancel": "Annulla", "fClear": "Cancella tutto", "fOffers": "Offerte speciali", "fSale": "In saldo", "fPers": "Personalizzabile", "fLoc": "Posizione del negozio", "fAny": "Ovunque", "fFmt": "Tipo di articolo", "fPhys": "Articoli fisici", "fDig": "Download digitali", "fPrice": "Prezzo", "fAnyPrice": "Qualsiasi prezzo", "fUnder": "Meno di {n}", "fOver": "Più di {n}", "fMin": "Min", "fMax": "Max", "recentT": "Visti di recente", "similarT": "Simili a quelli che hai visto", "allCats": "Tutte le categorie", "fShow": "Mostra {n} articoli"}, "pt": {"fAll": "Todos os filtros", "fApply": "Aplicar", "fCancel": "Cancelar", "fClear": "Limpar tudo", "fOffers": "Ofertas especiais", "fSale": "Em promoção", "fPers": "Personalizável", "fLoc": "Local da loja", "fAny": "Qualquer lugar", "fFmt": "Tipo de item", "fPhys": "Itens físicos", "fDig": "Downloads digitais", "fPrice": "Preço", "fAnyPrice": "Qualquer preço", "fUnder": "Menos de {n}", "fOver": "Mais de {n}", "fMin": "Mín.", "fMax": "Máx.", "recentT": "Vistos recentemente", "similarT": "Parecidos com o que você viu", "allCats": "Todas as categorias", "fShow": "Mostrar {n} itens"}, "nl": {"fAll": "Alle filters", "fApply": "Toepassen", "fCancel": "Annuleren", "fClear": "Alles wissen", "fOffers": "Aanbiedingen", "fSale": "In de uitverkoop", "fPers": "Personaliseerbaar", "fLoc": "Locatie van de winkel", "fAny": "Overal", "fFmt": "Soort artikel", "fPhys": "Fysieke artikelen", "fDig": "Digitale downloads", "fPrice": "Prijs", "fAnyPrice": "Alle prijzen", "fUnder": "Onder {n}", "fOver": "Boven {n}", "fMin": "Min.", "fMax": "Max.", "recentT": "Onlangs bekeken", "similarT": "Lijkt op wat je bekeek", "allCats": "Alle categorieën", "fShow": "Toon {n} artikelen"}, "pl": {"fAll": "Wszystkie filtry", "fApply": "Zastosuj", "fCancel": "Anuluj", "fClear": "Wyczyść wszystko", "fOffers": "Oferty specjalne", "fSale": "W promocji", "fPers": "Można spersonalizować", "fLoc": "Lokalizacja sklepu", "fAny": "Gdziekolwiek", "fFmt": "Rodzaj produktu", "fPhys": "Produkty fizyczne", "fDig": "Pliki do pobrania", "fPrice": "Cena", "fAnyPrice": "Dowolna cena", "fUnder": "Poniżej {n}", "fOver": "Powyżej {n}", "fMin": "Min.", "fMax": "Maks.", "recentT": "Ostatnio oglądane", "similarT": "Podobne do oglądanych", "allCats": "Wszystkie kategorie", "fShow": "Pokaż {n} produktów"}, "ja": {"fAll": "すべてのフィルター", "fApply": "適用", "fCancel": "キャンセル", "fClear": "すべてクリア", "fOffers": "特別オファー", "fSale": "セール中", "fPers": "名入れ可能", "fLoc": "ショップの所在地", "fAny": "どこでも", "fFmt": "商品の種類", "fPhys": "実物の商品", "fDig": "デジタルダウンロード", "fPrice": "価格", "fAnyPrice": "すべての価格", "fUnder": "{n}未満", "fOver": "{n}以上", "fMin": "最小", "fMax": "最大", "recentT": "最近見た商品", "similarT": "最近見た商品に似ています", "allCats": "すべてのカテゴリ", "fShow": "{n}点を表示"}};
 for (const l in FTX) Object.assign(T[l], FTX[l]);
-const CTX = {"en": {"cart": "Cart", "addCart": "Add to cart", "added": "Added to your cart.", "viewCart": "View cart", "cartT": "Your cart", "cartEmpty": "Your cart is empty.", "cartN": "Items in your cart: {n}", "remove": "Remove", "gone": "This item is no longer available.", "fromShop": "From {n}", "itemsT": "Items", "discT": "Discount", "placeN": "Place order ({n} items)", "placedT": "Your order was sent to the shop", "placedP": "Keep these links to follow each item:", "keepShop": "Keep shopping", "appOnly": "This shop sells these items only in the PeerCraft app.", "noCountry": "These items have no country they all ship to: buy them separately.", "eachShop": "Each shop is paid separately, on its own payment page."}, "tr": {"cart": "Sepet", "addCart": "Sepete ekle", "added": "Sepetine eklendi.", "viewCart": "Sepete git", "cartT": "Sepetin", "cartEmpty": "Sepetin boş.", "cartN": "Sepetinde {n} ürün var", "remove": "Kaldır", "gone": "Bu ürün artık satışta değil.", "fromShop": "{n} dükkânından", "itemsT": "Ürünler", "discT": "İndirim", "placeN": "Siparişi ver ({n} ürün)", "placedT": "Siparişin dükkâna gönderildi", "placedP": "Her ürünü takip etmek için bu bağlantıları sakla:", "keepShop": "Alışverişe devam et", "appOnly": "Bu dükkân bu ürünleri yalnızca PeerCraft uygulamasında satıyor.", "noCountry": "Bu ürünlerin hepsinin gönderildiği ortak bir ülke yok: ayrı ayrı satın al.", "eachShop": "Her dükkânın ödemesi ayrı yapılır, kendi ödeme sayfasında."}, "de": {"cart": "Warenkorb", "addCart": "In den Warenkorb", "added": "Zum Warenkorb hinzugefügt.", "viewCart": "Zum Warenkorb", "cartT": "Dein Warenkorb", "cartEmpty": "Dein Warenkorb ist leer.", "cartN": "{n} Artikel im Warenkorb", "remove": "Entfernen", "gone": "Dieser Artikel ist nicht mehr verfügbar.", "fromShop": "Von {n}", "itemsT": "Artikel", "discT": "Rabatt", "placeN": "Bestellen ({n} Artikel)", "placedT": "Deine Bestellung ist beim Shop", "placedP": "Bewahre diese Links auf, um jeden Artikel zu verfolgen:", "keepShop": "Weiter einkaufen", "appOnly": "Dieser Shop verkauft diese Artikel nur in der PeerCraft-App.", "noCountry": "Diese Artikel haben kein gemeinsames Versandland: bitte einzeln kaufen.", "eachShop": "Jeder Shop wird separat bezahlt, auf seiner eigenen Zahlungsseite."}, "fr": {"cart": "Panier", "addCart": "Ajouter au panier", "added": "Ajouté à votre panier.", "viewCart": "Voir le panier", "cartT": "Votre panier", "cartEmpty": "Votre panier est vide.", "cartN": "Articles dans votre panier : {n}", "remove": "Retirer", "gone": "Cet article n’est plus disponible.", "fromShop": "De {n}", "itemsT": "Articles", "discT": "Réduction", "placeN": "Commander ({n} articles)", "placedT": "Votre commande a été envoyée à la boutique", "placedP": "Gardez ces liens pour suivre chaque article :", "keepShop": "Continuer mes achats", "appOnly": "Cette boutique vend ces articles seulement dans l’app PeerCraft.", "noCountry": "Ces articles n’ont pas de pays d’expédition commun : achetez-les séparément.", "eachShop": "Chaque boutique est payée séparément, sur sa propre page de paiement."}, "es": {"cart": "Carrito", "addCart": "Añadir al carrito", "added": "Añadido a tu carrito.", "viewCart": "Ver carrito", "cartT": "Tu carrito", "cartEmpty": "Tu carrito está vacío.", "cartN": "Artículos en tu carrito: {n}", "remove": "Quitar", "gone": "Este artículo ya no está disponible.", "fromShop": "De {n}", "itemsT": "Artículos", "discT": "Descuento", "placeN": "Hacer pedido ({n} artículos)", "placedT": "Tu pedido se envió a la tienda", "placedP": "Guarda estos enlaces para seguir cada artículo:", "keepShop": "Seguir comprando", "appOnly": "Esta tienda vende estos artículos solo en la app PeerCraft.", "noCountry": "Estos artículos no tienen un país de envío común: cómpralos por separado.", "eachShop": "Cada tienda se paga por separado, en su propia página de pago."}, "it": {"cart": "Carrello", "addCart": "Aggiungi al carrello", "added": "Aggiunto al carrello.", "viewCart": "Vai al carrello", "cartT": "Il tuo carrello", "cartEmpty": "Il tuo carrello è vuoto.", "cartN": "Articoli nel carrello: {n}", "remove": "Rimuovi", "gone": "Questo articolo non è più disponibile.", "fromShop": "Da {n}", "itemsT": "Articoli", "discT": "Sconto", "placeN": "Ordina ({n} articoli)", "placedT": "Il tuo ordine è stato inviato al negozio", "placedP": "Conserva questi link per seguire ogni articolo:", "keepShop": "Continua gli acquisti", "appOnly": "Questo negozio vende questi articoli solo nell’app PeerCraft.", "noCountry": "Questi articoli non hanno un paese di spedizione comune: acquistali separatamente.", "eachShop": "Ogni negozio si paga a parte, sulla propria pagina di pagamento."}, "pt": {"cart": "Carrinho", "addCart": "Adicionar ao carrinho", "added": "Adicionado ao carrinho.", "viewCart": "Ver carrinho", "cartT": "Seu carrinho", "cartEmpty": "Seu carrinho está vazio.", "cartN": "Itens no carrinho: {n}", "remove": "Remover", "gone": "Este item não está mais disponível.", "fromShop": "De {n}", "itemsT": "Itens", "discT": "Desconto", "placeN": "Fazer pedido ({n} itens)", "placedT": "Seu pedido foi enviado à loja", "placedP": "Guarde estes links para acompanhar cada item:", "keepShop": "Continuar comprando", "appOnly": "Esta loja vende estes itens só no app PeerCraft.", "noCountry": "Estes itens não têm um país de envio em comum: compre separadamente.", "eachShop": "Cada loja é paga separadamente, na sua própria página de pagamento."}, "nl": {"cart": "Winkelwagen", "addCart": "In winkelwagen", "added": "Toegevoegd aan je winkelwagen.", "viewCart": "Naar winkelwagen", "cartT": "Je winkelwagen", "cartEmpty": "Je winkelwagen is leeg.", "cartN": "Artikelen in je winkelwagen: {n}", "remove": "Verwijderen", "gone": "Dit artikel is niet meer beschikbaar.", "fromShop": "Van {n}", "itemsT": "Artikelen", "discT": "Korting", "placeN": "Bestellen ({n} artikelen)", "placedT": "Je bestelling is naar de winkel gestuurd", "placedP": "Bewaar deze links om elk artikel te volgen:", "keepShop": "Verder winkelen", "appOnly": "Deze winkel verkoopt deze artikelen alleen in de PeerCraft-app.", "noCountry": "Deze artikelen hebben geen gemeenschappelijk verzendland: koop ze apart.", "eachShop": "Elke winkel wordt apart betaald, op de eigen betaalpagina."}, "pl": {"cart": "Koszyk", "addCart": "Dodaj do koszyka", "added": "Dodano do koszyka.", "viewCart": "Zobacz koszyk", "cartT": "Twój koszyk", "cartEmpty": "Twój koszyk jest pusty.", "cartN": "Produkty w koszyku: {n}", "remove": "Usuń", "gone": "Ten produkt nie jest już dostępny.", "fromShop": "Od {n}", "itemsT": "Produkty", "discT": "Rabat", "placeN": "Zamów ({n} produkty)", "placedT": "Zamówienie wysłano do sklepu", "placedP": "Zachowaj te linki, aby śledzić każdy produkt:", "keepShop": "Kontynuuj zakupy", "appOnly": "Ten sklep sprzedaje te produkty tylko w aplikacji PeerCraft.", "noCountry": "Te produkty nie mają wspólnego kraju wysyłki: kup je osobno.", "eachShop": "Każdy sklep opłacasz osobno, na jego własnej stronie płatności."}, "ja": {"cart": "カート", "addCart": "カートに入れる", "added": "カートに追加しました。", "viewCart": "カートを見る", "cartT": "カート", "cartEmpty": "カートは空です。", "cartN": "カートに{n}点の商品", "remove": "削除", "gone": "この商品は現在販売されていません。", "fromShop": "{n}より", "itemsT": "商品", "discT": "割引", "placeN": "注文する（{n}点）", "placedT": "注文をショップに送りました", "placedP": "各商品の状況はこれらのリンクで確認できます：", "keepShop": "買い物を続ける", "appOnly": "このショップはこれらの商品をPeerCraftアプリでのみ販売しています。", "noCountry": "これらの商品に共通の配送先の国がありません。別々に購入してください。", "eachShop": "ショップごとに、それぞれの支払いページで別々にお支払いください。"}};
+// How buying works on this site: no app, no account. HOT is never offered here (the app only).
+const HOWTX = {"en": {"hb1": "Press Buy now or Add to cart. You don't need an app or an account.", "hb2": "Enter your details and pay the seller directly: {m}.", "hbFree": "Enter your details. This item is free, there is nothing to pay.", "hbShip": "The seller sends your item to you. Follow your order, and the tracking number when there is one, on your order page.", "hbFile": "When the seller confirms the payment, you download your file from your order page.", "noPayT": "This item can't be ordered right now", "noPay": "This shop has not added a way to pay on the website yet.", "hotOnly": "This shop takes only HOT for this item. HOT payments can't be made on the website, only in the PeerCraft app.", "customNote": "This shop makes custom orders: write to the shop and say what you would like.", "lead": "Every shop here belongs to its maker. No middleman holds the data, and you pay the seller directly by card or PayPal."}, "tr": {"hb1": "Hemen satın al'a ya da Sepete ekle'ye bas. Uygulama ya da hesap gerekmez.", "hb2": "Bilgilerini yaz ve satıcıya doğrudan öde: {m}.", "hbFree": "Bilgilerini yaz. Bu ürün ücretsiz, ödeme yok.", "hbShip": "Satıcı ürünü sana gönderir. Siparişini ve varsa kargo takip numarasını sipariş sayfandan izlersin.", "hbFile": "Satıcı ödemeni onaylayınca dosyanı sipariş sayfandan indirirsin.", "noPayT": "Bu ürün şu an sipariş edilemiyor", "noPay": "Bu dükkân sitede henüz bir ödeme yöntemi eklemedi.", "hotOnly": "Bu dükkân bu ürün için yalnızca HOT alıyor. HOT ile ödeme sitede yapılamaz, yalnızca PeerCraft uygulamasında yapılır.", "customNote": "Bu dükkân özel sipariş alıyor: dükkâna yaz, ne istediğini anlat.", "lead": "Buradaki her mağaza sahibine ait. Verileri tutan bir aracı yok; satıcıya doğrudan kartla ya da PayPal ile ödersin."}, "de": {"hb1": "Tippe auf „Jetzt kaufen“ oder lege den Artikel in den Warenkorb. Du brauchst weder App noch Konto.", "hb2": "Gib deine Daten ein und bezahle den Verkäufer direkt: {m}.", "hbFree": "Gib deine Daten ein. Dieser Artikel ist kostenlos, du bezahlst nichts.", "hbShip": "Der Verkäufer schickt dir den Artikel. Auf deiner Bestellseite siehst du den Stand und, falls vorhanden, die Sendungsnummer.", "hbFile": "Sobald der Verkäufer die Zahlung bestätigt, lädst du die Datei auf deiner Bestellseite herunter.", "noPayT": "Dieser Artikel kann gerade nicht bestellt werden", "noPay": "Dieser Shop hat auf der Website noch keine Zahlungsart eingerichtet.", "hotOnly": "Dieser Shop nimmt für diesen Artikel nur HOT an. Mit HOT bezahlt man nicht auf der Website, sondern nur in der PeerCraft-App.", "customNote": "Dieser Shop macht Sonderanfertigungen: Schreib dem Shop, was du dir wünschst.", "lead": "Jeder Shop hier gehört seinem Macher. Kein Mittelsmann hält die Daten, und du bezahlst den Verkäufer direkt per Karte oder PayPal."}, "fr": {"hb1": "Appuyez sur Acheter ou Ajouter au panier. Pas besoin d'app ni de compte.", "hb2": "Indiquez vos coordonnées et payez le vendeur directement : {m}.", "hbFree": "Indiquez vos coordonnées. Cet article est gratuit, il n'y a rien à payer.", "hbShip": "Le vendeur vous envoie l'article. Suivez votre commande, et le numéro de suivi s'il y en a un, sur votre page de commande.", "hbFile": "Quand le vendeur confirme le paiement, vous téléchargez votre fichier sur votre page de commande.", "noPayT": "Cet article ne peut pas être commandé pour le moment", "noPay": "Cette boutique n'a pas encore ajouté de moyen de paiement sur le site.", "hotOnly": "Cette boutique n'accepte que le HOT pour cet article. Le paiement en HOT ne se fait pas sur le site, seulement dans l'app PeerCraft.", "customNote": "Cette boutique fait du sur-mesure : écrivez-lui ce que vous aimeriez.", "lead": "Chaque boutique ici appartient à son créateur. Aucun intermédiaire ne détient les données, et vous payez le vendeur directement par carte ou PayPal."}, "es": {"hb1": "Pulsa Comprar ahora o Añadir al carrito. No necesitas app ni cuenta.", "hb2": "Escribe tus datos y paga directamente al vendedor: {m}.", "hbFree": "Escribe tus datos. Este artículo es gratis, no hay nada que pagar.", "hbShip": "El vendedor te envía el artículo. Sigue tu pedido, y el número de seguimiento si lo hay, en la página de tu pedido.", "hbFile": "Cuando el vendedor confirma el pago, descargas tu archivo en la página de tu pedido.", "noPayT": "Este artículo no se puede pedir ahora mismo", "noPay": "Esta tienda aún no ha añadido una forma de pago en la web.", "hotOnly": "Esta tienda solo acepta HOT para este artículo. No se puede pagar con HOT en la web, solo en la app PeerCraft.", "customNote": "Esta tienda hace pedidos personalizados: escríbele y cuéntale qué te gustaría.", "lead": "Cada tienda aquí pertenece a quien la creó. Ningún intermediario guarda los datos y pagas al vendedor directamente con tarjeta o PayPal."}, "it": {"hb1": "Premi Acquista ora o Aggiungi al carrello. Non servono app né account.", "hb2": "Inserisci i tuoi dati e paga direttamente il venditore: {m}.", "hbFree": "Inserisci i tuoi dati. Questo articolo è gratuito, non c'è nulla da pagare.", "hbShip": "Il venditore ti spedisce l'articolo. Segui l'ordine, e il numero di tracciamento se c'è, nella pagina del tuo ordine.", "hbFile": "Quando il venditore conferma il pagamento, scarichi il file dalla pagina del tuo ordine.", "noPayT": "Questo articolo al momento non si può ordinare", "noPay": "Questo negozio non ha ancora aggiunto un metodo di pagamento sul sito.", "hotOnly": "Questo negozio accetta solo HOT per questo articolo. Sul sito non si può pagare in HOT, solo nell'app PeerCraft.", "customNote": "Questo negozio fa ordini su misura: scrivi al negozio cosa vorresti.", "lead": "Ogni negozio qui appartiene a chi lo crea. Nessun intermediario conserva i dati e paghi il venditore direttamente con carta o PayPal."}, "pt": {"hb1": "Toque em Comprar agora ou Adicionar ao carrinho. Não precisa de app nem de conta.", "hb2": "Preencha seus dados e pague diretamente ao vendedor: {m}.", "hbFree": "Preencha seus dados. Este item é grátis, não há nada a pagar.", "hbShip": "O vendedor envia o item para você. Acompanhe o pedido, e o código de rastreio quando houver, na página do seu pedido.", "hbFile": "Quando o vendedor confirmar o pagamento, você baixa o arquivo na página do seu pedido.", "noPayT": "Este item não pode ser pedido agora", "noPay": "Esta loja ainda não adicionou uma forma de pagamento no site.", "hotOnly": "Esta loja só aceita HOT para este item. Não dá para pagar com HOT no site, só no app PeerCraft.", "customNote": "Esta loja faz encomendas personalizadas: escreva para a loja e diga o que gostaria.", "lead": "Cada loja aqui pertence a quem a criou. Nenhum intermediário guarda os dados, e você paga o vendedor diretamente com cartão ou PayPal."}, "nl": {"hb1": "Druk op Nu kopen of leg het artikel in je winkelwagen. Je hebt geen app of account nodig.", "hb2": "Vul je gegevens in en betaal de verkoper rechtstreeks: {m}.", "hbFree": "Vul je gegevens in. Dit artikel is gratis, je hoeft niets te betalen.", "hbShip": "De verkoper stuurt het artikel naar je op. Volg je bestelling, en het trackingnummer als dat er is, op je bestelpagina.", "hbFile": "Zodra de verkoper de betaling bevestigt, download je het bestand op je bestelpagina.", "noPayT": "Dit artikel kan nu niet besteld worden", "noPay": "Deze winkel heeft op de website nog geen betaalwijze toegevoegd.", "hotOnly": "Deze winkel accepteert voor dit artikel alleen HOT. Met HOT betaal je niet op de website, alleen in de PeerCraft-app.", "customNote": "Deze winkel maakt op bestelling: schrijf de winkel wat je graag wilt.", "lead": "Elke winkel hier is van de maker. Geen tussenpersoon bewaart de gegevens, en je betaalt de verkoper rechtstreeks met kaart of PayPal."}, "pl": {"hb1": "Naciśnij Kup teraz lub dodaj produkt do koszyka. Nie potrzebujesz aplikacji ani konta.", "hb2": "Podaj swoje dane i zapłać bezpośrednio sprzedawcy: {m}.", "hbFree": "Podaj swoje dane. Ten produkt jest darmowy, nic nie płacisz.", "hbShip": "Sprzedawca wysyła produkt do ciebie. Stan zamówienia i numer śledzenia, jeśli jest, zobaczysz na stronie zamówienia.", "hbFile": "Gdy sprzedawca potwierdzi płatność, pobierzesz plik na stronie zamówienia.", "noPayT": "Tego produktu nie można teraz zamówić", "noPay": "Ten sklep nie dodał jeszcze sposobu płatności na stronie.", "hotOnly": "Ten sklep przyjmuje za ten produkt tylko HOT. W HOT nie da się zapłacić na stronie, tylko w aplikacji PeerCraft.", "customNote": "Ten sklep robi rzeczy na zamówienie: napisz do sklepu, czego potrzebujesz.", "lead": "Każdy sklep tutaj należy do twórcy. Żaden pośrednik nie trzyma danych, a sprzedawcy płacisz bezpośrednio kartą lub przez PayPal."}, "ja": {"hb1": "「今すぐ購入」または「カートに入れる」を押します。アプリもアカウントも不要です。", "hb2": "お客様情報を入力し、販売者に直接支払います（{m}）。", "hbFree": "お客様情報を入力します。この商品は無料で、支払いはありません。", "hbShip": "販売者が商品を発送します。注文の状況と、追跡番号がある場合はその番号を注文ページで確認できます。", "hbFile": "販売者が支払いを確認すると、注文ページからファイルをダウンロードできます。", "noPayT": "この商品は現在注文できません", "noPay": "このショップは、サイトでの支払い方法をまだ追加していません。", "hotOnly": "このショップはこの商品の支払いをHOTのみで受け付けています。HOTはサイトでは使えず、PeerCraftアプリでのみ支払えます。", "customNote": "このショップはオーダーメイドを受け付けています。ご希望をショップにお送りください。", "lead": "ここにあるショップはすべて作り手のものです。データを預かる仲介者はおらず、代金はカードまたはPayPalで販売者に直接支払います。"}};
+for (const k in HOWTX) Object.assign(T[k], HOWTX[k]);
+const CTX = {"en": {"cart": "Cart", "addCart": "Add to cart", "added": "Added to your cart.", "viewCart": "View cart", "cartT": "Your cart", "cartEmpty": "Your cart is empty.", "cartN": "Items in your cart: {n}", "remove": "Remove", "gone": "This item is no longer available.", "fromShop": "From {n}", "itemsT": "Items", "discT": "Discount", "placeN": "Place order ({n} items)", "placedT": "Your order was sent to the shop", "placedP": "Keep these links to follow each item:", "keepShop": "Keep shopping", "noCountry": "These items have no country they all ship to: buy them separately.", "eachShop": "Each shop is paid separately, on its own payment page."}, "tr": {"cart": "Sepet", "addCart": "Sepete ekle", "added": "Sepetine eklendi.", "viewCart": "Sepete git", "cartT": "Sepetin", "cartEmpty": "Sepetin boş.", "cartN": "Sepetinde {n} ürün var", "remove": "Kaldır", "gone": "Bu ürün artık satışta değil.", "fromShop": "{n} dükkânından", "itemsT": "Ürünler", "discT": "İndirim", "placeN": "Siparişi ver ({n} ürün)", "placedT": "Siparişin dükkâna gönderildi", "placedP": "Her ürünü takip etmek için bu bağlantıları sakla:", "keepShop": "Alışverişe devam et", "noCountry": "Bu ürünlerin hepsinin gönderildiği ortak bir ülke yok: ayrı ayrı satın al.", "eachShop": "Her dükkânın ödemesi ayrı yapılır, kendi ödeme sayfasında."}, "de": {"cart": "Warenkorb", "addCart": "In den Warenkorb", "added": "Zum Warenkorb hinzugefügt.", "viewCart": "Zum Warenkorb", "cartT": "Dein Warenkorb", "cartEmpty": "Dein Warenkorb ist leer.", "cartN": "{n} Artikel im Warenkorb", "remove": "Entfernen", "gone": "Dieser Artikel ist nicht mehr verfügbar.", "fromShop": "Von {n}", "itemsT": "Artikel", "discT": "Rabatt", "placeN": "Bestellen ({n} Artikel)", "placedT": "Deine Bestellung ist beim Shop", "placedP": "Bewahre diese Links auf, um jeden Artikel zu verfolgen:", "keepShop": "Weiter einkaufen", "noCountry": "Diese Artikel haben kein gemeinsames Versandland: bitte einzeln kaufen.", "eachShop": "Jeder Shop wird separat bezahlt, auf seiner eigenen Zahlungsseite."}, "fr": {"cart": "Panier", "addCart": "Ajouter au panier", "added": "Ajouté à votre panier.", "viewCart": "Voir le panier", "cartT": "Votre panier", "cartEmpty": "Votre panier est vide.", "cartN": "Articles dans votre panier : {n}", "remove": "Retirer", "gone": "Cet article n’est plus disponible.", "fromShop": "De {n}", "itemsT": "Articles", "discT": "Réduction", "placeN": "Commander ({n} articles)", "placedT": "Votre commande a été envoyée à la boutique", "placedP": "Gardez ces liens pour suivre chaque article :", "keepShop": "Continuer mes achats", "noCountry": "Ces articles n’ont pas de pays d’expédition commun : achetez-les séparément.", "eachShop": "Chaque boutique est payée séparément, sur sa propre page de paiement."}, "es": {"cart": "Carrito", "addCart": "Añadir al carrito", "added": "Añadido a tu carrito.", "viewCart": "Ver carrito", "cartT": "Tu carrito", "cartEmpty": "Tu carrito está vacío.", "cartN": "Artículos en tu carrito: {n}", "remove": "Quitar", "gone": "Este artículo ya no está disponible.", "fromShop": "De {n}", "itemsT": "Artículos", "discT": "Descuento", "placeN": "Hacer pedido ({n} artículos)", "placedT": "Tu pedido se envió a la tienda", "placedP": "Guarda estos enlaces para seguir cada artículo:", "keepShop": "Seguir comprando", "noCountry": "Estos artículos no tienen un país de envío común: cómpralos por separado.", "eachShop": "Cada tienda se paga por separado, en su propia página de pago."}, "it": {"cart": "Carrello", "addCart": "Aggiungi al carrello", "added": "Aggiunto al carrello.", "viewCart": "Vai al carrello", "cartT": "Il tuo carrello", "cartEmpty": "Il tuo carrello è vuoto.", "cartN": "Articoli nel carrello: {n}", "remove": "Rimuovi", "gone": "Questo articolo non è più disponibile.", "fromShop": "Da {n}", "itemsT": "Articoli", "discT": "Sconto", "placeN": "Ordina ({n} articoli)", "placedT": "Il tuo ordine è stato inviato al negozio", "placedP": "Conserva questi link per seguire ogni articolo:", "keepShop": "Continua gli acquisti", "noCountry": "Questi articoli non hanno un paese di spedizione comune: acquistali separatamente.", "eachShop": "Ogni negozio si paga a parte, sulla propria pagina di pagamento."}, "pt": {"cart": "Carrinho", "addCart": "Adicionar ao carrinho", "added": "Adicionado ao carrinho.", "viewCart": "Ver carrinho", "cartT": "Seu carrinho", "cartEmpty": "Seu carrinho está vazio.", "cartN": "Itens no carrinho: {n}", "remove": "Remover", "gone": "Este item não está mais disponível.", "fromShop": "De {n}", "itemsT": "Itens", "discT": "Desconto", "placeN": "Fazer pedido ({n} itens)", "placedT": "Seu pedido foi enviado à loja", "placedP": "Guarde estes links para acompanhar cada item:", "keepShop": "Continuar comprando", "noCountry": "Estes itens não têm um país de envio em comum: compre separadamente.", "eachShop": "Cada loja é paga separadamente, na sua própria página de pagamento."}, "nl": {"cart": "Winkelwagen", "addCart": "In winkelwagen", "added": "Toegevoegd aan je winkelwagen.", "viewCart": "Naar winkelwagen", "cartT": "Je winkelwagen", "cartEmpty": "Je winkelwagen is leeg.", "cartN": "Artikelen in je winkelwagen: {n}", "remove": "Verwijderen", "gone": "Dit artikel is niet meer beschikbaar.", "fromShop": "Van {n}", "itemsT": "Artikelen", "discT": "Korting", "placeN": "Bestellen ({n} artikelen)", "placedT": "Je bestelling is naar de winkel gestuurd", "placedP": "Bewaar deze links om elk artikel te volgen:", "keepShop": "Verder winkelen", "noCountry": "Deze artikelen hebben geen gemeenschappelijk verzendland: koop ze apart.", "eachShop": "Elke winkel wordt apart betaald, op de eigen betaalpagina."}, "pl": {"cart": "Koszyk", "addCart": "Dodaj do koszyka", "added": "Dodano do koszyka.", "viewCart": "Zobacz koszyk", "cartT": "Twój koszyk", "cartEmpty": "Twój koszyk jest pusty.", "cartN": "Produkty w koszyku: {n}", "remove": "Usuń", "gone": "Ten produkt nie jest już dostępny.", "fromShop": "Od {n}", "itemsT": "Produkty", "discT": "Rabat", "placeN": "Zamów ({n} produkty)", "placedT": "Zamówienie wysłano do sklepu", "placedP": "Zachowaj te linki, aby śledzić każdy produkt:", "keepShop": "Kontynuuj zakupy", "noCountry": "Te produkty nie mają wspólnego kraju wysyłki: kup je osobno.", "eachShop": "Każdy sklep opłacasz osobno, na jego własnej stronie płatności."}, "ja": {"cart": "カート", "addCart": "カートに入れる", "added": "カートに追加しました。", "viewCart": "カートを見る", "cartT": "カート", "cartEmpty": "カートは空です。", "cartN": "カートに{n}点の商品", "remove": "削除", "gone": "この商品は現在販売されていません。", "fromShop": "{n}より", "itemsT": "商品", "discT": "割引", "placeN": "注文する（{n}点）", "placedT": "注文をショップに送りました", "placedP": "各商品の状況はこれらのリンクで確認できます：", "keepShop": "買い物を続ける", "noCountry": "これらの商品に共通の配送先の国がありません。別々に購入してください。", "eachShop": "ショップごとに、それぞれの支払いページで別々にお支払いください。"}};
 for (const l in CTX) Object.assign(T[l], CTX[l]);
-const QTX = {"en": {"resultsFor": "Results for “{q}”", "results": "Results"}, "tr": {"resultsFor": "“{q}” için sonuçlar", "results": "Sonuçlar"}, "de": {"resultsFor": "Ergebnisse für „{q}“", "results": "Ergebnisse"}, "fr": {"resultsFor": "Résultats pour « {q} »", "results": "Résultats"}, "es": {"resultsFor": "Resultados para “{q}”", "results": "Resultados"}, "it": {"resultsFor": "Risultati per “{q}”", "results": "Risultati"}, "pt": {"resultsFor": "Resultados para “{q}”", "results": "Resultados"}, "nl": {"resultsFor": "Resultaten voor “{q}”", "results": "Resultaten"}, "pl": {"resultsFor": "Wyniki dla „{q}”", "results": "Wyniki"}, "ja": {"resultsFor": "「{q}」の検索結果", "results": "検索結果"}};
+const QTX = {"en": {"resultsFor": "Results for “{q}”", "results": "Results", "sBest": "Best match"}, "tr": {"resultsFor": "“{q}” için sonuçlar", "results": "Sonuçlar", "sBest": "En uygun"}, "de": {"resultsFor": "Ergebnisse für „{q}“", "results": "Ergebnisse", "sBest": "Beste Treffer"}, "fr": {"resultsFor": "Résultats pour « {q} »", "results": "Résultats", "sBest": "Plus pertinent"}, "es": {"resultsFor": "Resultados para “{q}”", "results": "Resultados", "sBest": "Más relevantes"}, "it": {"resultsFor": "Risultati per “{q}”", "results": "Risultati", "sBest": "Più pertinenti"}, "pt": {"resultsFor": "Resultados para “{q}”", "results": "Resultados", "sBest": "Mais relevantes"}, "nl": {"resultsFor": "Resultaten voor “{q}”", "results": "Resultaten", "sBest": "Beste resultaat"}, "pl": {"resultsFor": "Wyniki dla „{q}”", "results": "Wyniki", "sBest": "Najtrafniejsze"}, "ja": {"resultsFor": "「{q}」の検索結果", "results": "検索結果", "sBest": "関連度順"}};
 for (const l in QTX) Object.assign(T[l], QTX[l]);
 const RTX = {"en": {"bought": "Purchased: ", "moreRevs": "Show more reviews", "customReq": "Request a custom order", "revLoading": "Loading reviews…"}, "tr": {"bought": "Satın alınan: ", "moreRevs": "Daha fazla yorum göster", "customReq": "Özel sipariş iste", "revLoading": "Yorumlar yükleniyor…"}, "de": {"bought": "Gekauft: ", "moreRevs": "Weitere Bewertungen", "customReq": "Individuelle Bestellung anfragen", "revLoading": "Bewertungen werden geladen…"}, "fr": {"bought": "Acheté : ", "moreRevs": "Voir plus d’avis", "customReq": "Demander une commande personnalisée", "revLoading": "Chargement des avis…"}, "es": {"bought": "Comprado: ", "moreRevs": "Ver más reseñas", "customReq": "Solicitar un pedido personalizado", "revLoading": "Cargando reseñas…"}, "it": {"bought": "Acquistato: ", "moreRevs": "Mostra altre recensioni", "customReq": "Richiedi un ordine personalizzato", "revLoading": "Caricamento recensioni…"}, "pt": {"bought": "Comprado: ", "moreRevs": "Ver mais avaliações", "customReq": "Pedir uma encomenda personalizada", "revLoading": "Carregando avaliações…"}, "nl": {"bought": "Gekocht: ", "moreRevs": "Meer reviews", "customReq": "Maatwerk aanvragen", "revLoading": "Reviews laden…"}, "pl": {"bought": "Kupiono: ", "moreRevs": "Pokaż więcej opinii", "customReq": "Poproś o zamówienie na zamówienie", "revLoading": "Ładowanie opinii…"}, "ja": {"bought": "購入した商品：", "moreRevs": "レビューをもっと見る", "customReq": "オーダーメイドを依頼", "revLoading": "レビューを読み込み中…"}};
 for (const l in RTX) Object.assign(T[l], RTX[l]);
@@ -796,7 +839,7 @@ function applyF(list) {
     if (f.pers && !p.personalization) return false;
     if (f.rev4 && !(p.rating_count && (p.rating_avg || 0) >= 4)) return false;
     if (f.stock && p.in_stock === false) return false;
-    if (f.loc === 'mine' && !inCountry(p, state.cc)) return false;
+    if (f.loc && !inCountry(p, f.loc === 'mine' ? state.cc : f.loc)) return false;
     if (f.fmt && p.kind !== f.fmt) return false;
     if (f.pmin != null || f.pmax != null) { if (!p.price_fiat) return false; const v = fPrice(p); if (f.pmin != null && v < f.pmin) return false; if (f.pmax != null && v >= f.pmax) return false; }
     for (const k of FKEYS) if (f[k] && f[k].length) {
@@ -818,7 +861,7 @@ function filterChips() {
   const f = state.f, T_ = t(), chips = [];
   if (f.free) chips.push(['free', T_.freeShip]); if (f.sale) chips.push(['sale', T_.fSale]); if (f.pers) chips.push(['pers', T_.fPers]);
   if (f.rev4) chips.push(['rev4', '★ ' + T_.fRev4]); if (f.stock) chips.push(['stock', T_.fStock]);
-  if (f.loc === 'mine') chips.push(['loc', countryName(state.cc, lang)]);
+  if (f.loc) chips.push(['loc', countryName(f.loc === 'mine' ? state.cc : f.loc, lang)]);
   if (f.fmt) chips.push(['fmt', f.fmt === 'physical' ? T_.fPhys : T_.fDig]);
   if (f.pmin != null || f.pmax != null) { const pr = PRICES.find(x => x[1] === (f.pmin ?? 0) && x[2] === (f.pmax ?? Infinity)); chips.push(['price', pr ? priceLabel(pr[0]) : `${f.pmin ?? 0} – ${f.pmax ?? '∞'}`]); }
   for (const k of FKEYS) for (const v of f[k] || []) chips.push([k + ':' + v, vName(v)]);
@@ -847,7 +890,7 @@ function openFilters(base) {
     <form id="fform"><fieldset><legend>${esc(T_.fOffers)}</legend>${check('free', '1', T_.freeShip, f.free)}${check('sale', '1', T_.fSale, f.sale)}${check('pers', '1', T_.fPers, f.pers)}</fieldset>
     ${!general && base.some(p => p.rating_count) ? `<fieldset><legend>${esc(T_.fRev)}</legend>${check('rev4', '1', '★ ' + T_.fRev4, f.rev4)}</fieldset>` : ''}
     ${!general && base.some(p => p.in_stock === false) ? `<fieldset><legend>${esc(T_.fAvail)}</legend>${check('stock', '1', T_.fStock, f.stock)}</fieldset>` : ''}
-    ${state.cc && !state.store ? `<fieldset><legend>${esc(T_.fLoc)}</legend>${radio('loc', '', T_.fAny, f.loc !== 'mine')}${radio('loc', 'mine', countryName(state.cc, lang), f.loc === 'mine')}</fieldset>` : ''}
+    ${!state.store && (state.cc || PCX.countries(base).length) ? `<fieldset><legend>${esc(T_.fLoc)}</legend>${radio('loc', '', T_.fAny, !f.loc)}${state.cc ? radio('loc', 'mine', countryName(state.cc, lang), f.loc === 'mine') : ''}${PCX.countries(base).filter(c => c !== state.cc).map(c => radio('loc', c, countryName(c, lang), f.loc === c)).join('')}</fieldset>` : ''}
     ${hasPhys && hasDig ? `<fieldset><legend>${esc(T_.fFmt)}</legend>${radio('fmt', '', T_.hubAll || T_.all, !f.fmt)}${radio('fmt', 'physical', T_.fPhys, f.fmt === 'physical')}${radio('fmt', 'digital', T_.fDig, f.fmt === 'digital')}</fieldset>` : ''}
     <fieldset><legend>${esc(T_.fPrice)} (${esc(fCur())})</legend>${radio('price', '', T_.fAnyPrice, !pKey && !custom)}${PRICES.map(x => radio('price', x[0], priceLabel(x[0]), pKey === x[0])).join('')}
       <div class="fminmax"><input name="pmin" inputmode="decimal" placeholder="${esc(T_.fMin)}" aria-label="${esc(T_.fMin)}" value="${custom && f.pmin != null ? f.pmin : ''}"><span>–</span><input name="pmax" inputmode="decimal" placeholder="${esc(T_.fMax)}" aria-label="${esc(T_.fMax)}" value="${custom && f.pmax != null && f.pmax !== Infinity ? f.pmax : ''}"></div></fieldset>
@@ -1031,7 +1074,7 @@ const partOk = () => /^(#\/?)?$/.test(location.hash) || /^#\/p\/./.test(location
 const imageCache = new Map();
 async function image(id) {
   if (state.demo) return null;
-  if (!imageCache.has(id)) imageCache.set(id, call('web_product_image', id).catch(() => ''));
+  if (!imageCache.has(id)) imageCache.set(id, call('web_product_image', id).catch(() => { imageCache.delete(id); return ''; }));
   return imageCache.get(id);
 }
 
@@ -1152,14 +1195,17 @@ function price(p, choices, answered, country) {
   return `${Number(p.price_hot).toLocaleString(lang)} HOT`;
 }
 function visible() {
-  const q = fold(state.q.trim());
-  return (state.products || []).filter(p =>
+  const list = (state.products || []).filter(p =>
     (!state.fav || favs.has(p.id)) &&
     (!state.store || p.store.id === state.store) &&
     (!state.cat || (GROUPS[state.cat] || [state.cat]).includes(p.category)) &&
-    (!state.sub || subOf(p) === state.sub) &&
-    (!q || fold(p.title + ' ' + titleOf(p) + ' ' + p.description + ' ' + p.store.name + ' ' + (p.tags || []).join(' ')).includes(q)));
+    (!state.sub || subOf(p) === state.sub));
+  return find(list, state.q);
 }
+// Search (shop/search.js): every word must be found, the best match comes first.
+const searchable = p => ({title: p.title + ' ' + titleOf(p), tags: (p.tags || []).filter(x => !x.startsWith('sub:')).join(' '), shop: p.store.name,
+  kind: (t().grp[p.category] || '') + ' ' + (t().cat[p.category] || '') + ' ' + (p.section || ''), text: p.description});
+const find = (list, q) => q.trim() ? PCSearch.search(list, q, searchable).map(r => r.x) : list;
 function shopHead(list) {
   const st = (list[0] || {}).store || {name: '…'};
   const rated = list.filter(p => p.rating_count);
@@ -1193,16 +1239,49 @@ function card(p) {
   const art = p._img ? sampleArt(p) : `<img alt="" data-img="${esc(p.id)}" loading="lazy" hidden>`;
   const link = '#/p/' + encodeURIComponent(p.id);
   return `<a class="item" href="${link}"><div class="im">${art}${favBtn(p)}</div><h3>${esc(titleOf(p))}</h3>` +
-    `<div class="shop">${esc(t().by)} ${esc(p.store.name)}${p._img ? ' · ' + t().sample : ''}</div>${stars(p.rating_avg, p.rating_count)}<div class="price">${price(p)}</div>${p.kind === 'physical' && p.price_fiat && Number(p.shipping_fiat || 0) === 0 ? `<div class="fsb">${esc(t().freeShip)}</div>` : ''}</a>`;
+    `<div class="shop">${esc(t().by)} ${esc(p.store.name)}${p._img ? ' · ' + t().sample : ''}</div>${stars(p.rating_avg, p.rating_count)}<div class="price">${price(p)}</div>${p.kind === 'physical' && p.price_fiat && Number(p.shipping_fiat || 0) === 0 ? `<div class="fvsb">${esc(t().freeShip)}</div>` : ''}</a>`;
 }
+// Search and category lists: under each item "add to cart" and "similar items".
+const simHref = id => '#/similar/' + encodeURIComponent(id);
+const bcard = p => `<div class="bc">${card(p)}<div class="bacts">${p._img || p.store.vacation || !p.in_stock || !webMethods(p).length || !p.price_fiat ? '' : `<button type="button" class="ghostbtn" data-quick="${esc(p.id)}">+ ${esc(t().addCart)}</button>`}<a href="${simHref(p.id)}">${esc(t().ctSim)} →</a></div></div>`;
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-quick]'); if (!b) return;
+  const p = (state.products || []).find(x => x.id === b.dataset.quick); if (!p) return;
+  // Something to choose or to write first: that is asked on the listing's own page.
+  if ((p.options || []).some(o => (o.values || []).length) || boxesOf(p).some(x => x.required) || isFreeP(p)) { location.hash = '#/p/' + encodeURIComponent(p.id); return; }
+  cartAdd({id: p.id, qty: 1, choices: [], pers: '', extra: [], files: []}); cartToast();
+});
+// Items like this one: same kind, most words and tags in common first.
+function similarTo(p) {
+  const words = x => new Set([...(x.tags || []), ...titleOf(x).toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(w => w.length > 3)]), mine = words(p);
+  return (state.products || []).filter(x => x.id !== p.id && (x.category === p.category || groupOf(x.category) === groupOf(p.category)))
+    .map(x => [x, [...words(x)].filter(w => mine.has(w)).length + (x.category === p.category ? 2 : 0)]).sort((a, b) => b[1] - a[1]).map(x => x[0]);
+}
+// Pictures of a list: each is its own address, so the browser fetches only what is near the screen,
+// keeps it for the next visit, and a picture that did not come is asked for again.
 function fillImages(root) {
-  root.querySelectorAll('img[data-img]').forEach(async img => {
-    const src = await image(img.dataset.img);
-    const p = (state.products || []).find(x => x.id === img.dataset.img), f = p && moreOf(p).focus ? focusCss(p) : '';
+  root.querySelectorAll('img[data-img]').forEach(img => {
+    const id = img.dataset.img, p = (state.products || []).find(x => x.id === id), f = p && moreOf(p).focus ? focusCss(p) : '';
     if (f) img.style.cssText = f;
-    if (src && src.startsWith('data:image/')) { img.src = src; img.hidden = false; }
+    if (state.demo || !/^uhCkk/.test(id) || (p && p.photos === 0)) return;
+    const at = `/shop/img/${id}.jpg?v=${(p && p.updated_at) || 0}`;
+    let tries = 0;
+    img.onload = () => { img.onerror = null; };
+    img.onerror = async () => {
+      if (++tries <= 3) { setTimeout(() => { if (img.isConnected) img.src = at + '&t=' + tries; }, tries * 1500); return; }
+      img.onerror = () => { img.hidden = true; };
+      const src = await image(id);
+      if (src && src.startsWith('data:image/')) img.src = src; else img.hidden = true;
+    };
+    img.loading = 'lazy'; img.decoding = 'async'; img.hidden = false; img.src = at;
   });
 }
+// The big picture's frame on a listing page takes the shape of what is in it (itempage.css).
+for (const ev of ['load', 'loadedmetadata']) document.addEventListener(ev, e => {
+  const m = e.target, st = m.closest && m.closest('#mainPh') && m.closest('.stage');
+  const r = st ? (m.naturalWidth || m.videoWidth) / (m.naturalHeight || m.videoHeight) : 0;
+  if (r > 0 && Number.isFinite(r)) st.style.setProperty('--ar', r.toFixed(3));
+}, true);
 function renderList() {
   document.title = 'PeerCraft';
   const main = $('#main');
@@ -1214,10 +1293,17 @@ function renderList() {
   }
   const list = visible();
   if (state.store) { renderShop(note); return; }
+  if (state.fav) { renderFavs(note); return; }
   if (state.cat && !state.fav && !state.q.trim()) {
     main.innerHTML = note + (state.sub ? subPage(state.cat, state.sub, state.products) : hubHead(state.cat, state.products));
     document.title = (t().grp[state.cat] || state.cat) + ' · PeerCraft';
     fillImages(main); return;
+  }
+  if (state.sim) {
+    const p = state.products.find(x => x.id === state.sim);
+    if (!p) { location.replace('#/'); return; }
+    main.innerHTML = note + `<div class="simhead"><a class="im" href="#/p/${encodeURIComponent(p.id)}"><img alt="" data-img="${esc(p.id)}" hidden></a><h1 class="sh2">${esc(t().ctSimT.replace('{n}', titleOf(p)))}</h1></div>` + catGrid(similarTo(p), t().ctSim);
+    document.title = t().ctSim + ' · PeerCraft'; fillImages(main); return;
   }
   if (state.q.trim() && !state.fav) {
     main.innerHTML = note + `<div class="qhead"><h1 class="sh2">${esc(t().resultsFor.replace('{q}', state.q.trim()))}</h1>${quickChips()}</div>` + catGrid(list, t().results);
@@ -1229,12 +1315,12 @@ function renderList() {
   if (!state.fav) {
     loadFilterData();
     shown = sortCat(applyF(list));
-    const T_ = t(), sort = state.catSort || 'new', nf = fCount();
+    const T_ = t(), sort = catSortNow(), nf = fCount();
     bar = `<div class="sfbox"><label class="ssort">${esc(T_.sortBy)} <select id="catSort">${[['pop', T_.sPopular], ['rev', T_.sRev], ['new', T_.sNew], ['old', T_.sOld], ['low', T_.sLow], ['high', T_.sHigh]]
       .map(([k, l]) => `<option value="${k}" ${k === sort ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></label>` +
       `<button class="fbtn" data-fopen>☰ ${esc(T_.fMore)}${nf ? ` <b>${nf}</b>` : ''}</button></div>`;
   }
-  main.innerHTML = note + (state.fav || fCount() ? '' : frontRow(list)) + `<div class="intro">${state.fav ? `<div><h1>${t().favTitle}</h1><p>${t().favEmpty}</p></div>` : `<h1 class="sr">${esc(t().title)}</h1><span class="count">${t().count(shown.length)}</span>`}${state.fav ? `<span class="count">${t().count(list.length)}</span>` : bar}</div>` +
+  main.innerHTML = note + (state.fav || fCount() ? '' : frontRow(list)) + `<div class="intro">${state.fav ? `<div><h1>${t().favTitle}</h1><p>${t().favEmpty}</p>${follows.length ? `<h2 class="sh2">${esc(t().spFollows)}</h2><div class="follows">${follows.map(f => `<a href="#/s/${encodeURIComponent(f[0])}">♥ ${esc(f[1] || f[0].slice(0, 8))}</a>`).join('')}</div>` : ''}</div>` : `<h1 class="sr">${esc(t().title)}</h1><span class="count">${t().count(shown.length)}</span>`}${state.fav ? `<span class="count">${t().count(list.length)}</span>` : bar}</div>` +
     (state.fav ? '' : filterChips()) + `<div class="grid">${shown.length ? shown.map(card).join('') : `<div class="empty">${t().none}</div>`}</div>`;
   fillImages(main);
 }
@@ -1291,7 +1377,7 @@ setInterval(() => { const c = $('#lcar'); if (c && !c.matches(':hover')) lookGo(
 document.addEventListener('click', e => {
   const st = e.target.closest('[data-lstep]'); if (st) { const c = [...$('#lcar').querySelectorAll('.ls')]; lookGo(c.findIndex(x => x.classList.contains('on')) + Number(st.dataset.lstep)); return; }
   const g = e.target.closest('[data-lgo]'); if (g) { lookGo(Number(g.dataset.lgo)); return; }
-  const l = e.target.closest('[data-llink^="s:"]'); if (l) { e.preventDefault(); state.section = l.dataset.llink.slice(2); state.shopTab = 'items'; state.shopPage = 0; renderShop(''); const h = document.querySelector('.stabs'); if (h) h.scrollIntoView({block: 'start'}); }
+  const l = e.target.closest('[data-llink^="s:"]'); if (l) { e.preventDefault(); state.section = l.dataset.llink.slice(2); state.shopTab = 'items'; state.shopPage = 0; renderShop(''); const h = document.getElementById('sp-items'); if (h) h.scrollIntoView({block: 'start'}); }
 });
 // Shop reviews tab: the reviews of every rated listing, newest first (loaded once per visit).
 function shopReviews(st, rated, avg, n, note) {
@@ -1302,14 +1388,16 @@ function shopReviews(st, rated, avg, n, note) {
     const ps = [...rated].sort((a, b) => b.rating_count - a.rating_count).slice(0, 40);
     Promise.all(ps.map(p => call('web_get_product', p.id).then(x => (x && x.reviews || []).map(r => ({...r, _p: p}))).catch(() => [])))
       .then(lists => { state.shopRevs[id] = lists.flat().sort((a, b) => (b.created_at || 0) - (a.created_at || 0)); })
-      .finally(() => { if (state.store === id && state.shopTab === 'reviews') renderShop(note); });
+      .finally(() => { if (state.store === id) renderShop(note); });
   }
   const revs = state.shopRevs[id], show = state.revShow || 10;
-  const head = `<div class="revhead"><b class="big">★ ${avg.toFixed(1)}</b><span class="shop">${n} ${esc(T_.reviews.toLowerCase())}</span></div>`;
-  if (!revs) return `<div class="sbody">${head}<p class="shop">${esc(T_.revLoading)}</p></div>`;
-  return `<div class="sbody">${head}${revs.slice(0, show).map(r => `<div class="rev"><span class="stars">${'★'.repeat(r.rating)}${'☆'.repeat(5 - r.rating)}</span><time>${new Date(r.created_at / 1000).toLocaleDateString(lang)}</time>${r.comment ? `<p>${esc(r.comment)}</p>` : ''}
-    <a class="revp" href="#/p/${encodeURIComponent(r._p.id)}">${esc(T_.bought)}${esc(r._p.title)}</a>${r.reply ? `<div class="rreply"><b>${esc(T_.replyFrom.replace('{n}', st.name))}</b><p>${esc(r.reply)}</p></div>` : ''}</div>`).join('')}
-    ${revs.length > show ? `<button class="ghostbtn revmore" data-revmore>${esc(T_.moreRevs)}</button>` : ''}</div>`;
+  if (!n) return `<p class="sptext">${esc(T_.noReviews)}</p>`;
+  if (!revs) return `<p class="shop">${esc(T_.revLoading)}</p>`;
+  const who = '<svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="8" r="4.5"/><path d="M3.5 21c.6-5 4-7 8.5-7s7.9 2 8.5 7z"/></svg>';
+  return revOrder(revs).slice(0, show).map(r => `<div class="sprev"><span class="av">${who}</span><div class="rb"><time>${esc(T_.spBuyer)} · ${new Date(r.created_at / 1000).toLocaleDateString(lang, {day: 'numeric', month: 'short', year: 'numeric'})}</time>
+    <span class="stars" role="img" aria-label="${r.rating} / 5">${'★'.repeat(r.rating)}${'☆'.repeat(5 - r.rating)}</span>${r.comment ? `<p>${esc(r.comment)}</p>` : ''}
+    <a class="pr" href="#/p/${encodeURIComponent(r._p.id)}"><span class="im"><img alt="" data-img="${esc(r._p.id)}" loading="lazy" hidden></span><span>${esc(titleOf(r._p))}</span></a>${r.reply ? `<div class="rreply"><b>${esc(T_.replyFrom.replace('{n}', st.name))}</b><p>${esc(r.reply)}</p></div>` : ''}</div></div>`).join('') +
+    (revs.length > show ? `<button class="morebtn" data-revmore>${esc(T_.moreRevs)}</button>` : '');
 }
 document.addEventListener('click', e => { if (e.target.closest('[data-revmore]')) { state.revShow = (state.revShow || 10) + 10; renderShop(''); } });
 // "★ … | 12 sales | 2 months on PeerCraft". Without the network's numbers: the item count, as before.
@@ -1327,6 +1415,20 @@ function shopStatsRow(x, items) {
 }
 // The listings the shop's filter panel counts from: this shop only.
 const shopBase = () => (state.products || []).filter(p => p.store.id === state.store);
+const SPI = {msg: '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 4h18v13H11l-5 4v-4H3z"/></svg>',
+  off: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M12 20.5s-7.500-4.400-7.500-10.100A4.400 4.400 0 0 1 12 7.600a4.400 4.400 0 0 1 7.500 2.800c0 5.700-7.500 10.100-7.500 10.100z"/></svg>'.replace(/00(?=\D)/g, '')};
+SPI.on = SPI.off.replace('fill="none"', 'fill="currentColor"');
+// Shops this visitor follows: kept in this browser only, like the hearts.
+let follows = (() => { try { const a = JSON.parse(localStorage.getItem('pc-follows') || '[]'); return Array.isArray(a) ? a.filter(f => Array.isArray(f) && typeof f[0] === 'string') : []; } catch { return []; } })();
+// The bar on the shop page: coloured while it is stuck to the top, and it marks the part being read.
+function spSpy() {
+  const bar = document.querySelector('.spn'); if (!bar) return;
+  bar.classList.toggle('stuck', bar.getBoundingClientRect().top <= 0 && scrollY > 0);
+  let at = 'items'; for (const k of ['reviews', 'about', 'policies']) { const el = document.getElementById('sp-' + k); if (el && el.getBoundingClientRect().top < bar.offsetHeight + 120) at = k; }
+  if (innerHeight + scrollY >= document.body.scrollHeight - 4 && scrollY > 0) at = 'policies';
+  state.shopTab = at; bar.querySelectorAll('[data-stab]').forEach(b => b.setAttribute('aria-current', String(b.dataset.stab === at)));
+}
+addEventListener('scroll', spSpy, {passive: true});
 function renderShop(note) {
   const main = $('#main'), T_ = t();
   const all = (state.products || []).filter(p => p.store.id === state.store);
@@ -1358,24 +1460,28 @@ function renderShop(note) {
   const st = sample ? {...st0, location: SAMPLE_LOC[st0.id.slice(7)] || '', tagline: T_.sampleTag, announcement: T_.sampleAnn, policies: T_.samplePol, sections: [...new Set(all.map(p => T_.cat[p.category] || p.category))]} : st0;
   const secOf = p => sample ? (T_.cat[p.category] || p.category) : (p.section || '');
   const secs = (st.sections || []).map(n => [n, all.filter(p => secOf(p) === n).length]).filter(x => x[1]);
-  const sq = (state.shopQ || '').trim().toLowerCase();
+  const sq = (state.shopQ || '').trim();
   const rank = new Map((state.products || []).map((p, i) => [p.id, i])); // newest first from the server
   const price = p => Number(p.price_fiat || p.price_hot || 0);
   const pop = p => (p.featured ? 1e6 : 0) + p.rating_count * (p.rating_avg || 0) * 100 - (rank.get(p.id) || 0);
-  const sort = state.shopSort || 'new';
+  const sort = state.shopSort && (state.shopSort !== 'best' || sq) ? state.shopSort : sq ? 'best' : 'new';
   const cmp = {pop: (a, b) => pop(b) - pop(a), rev: byReviews, new: (a, b) => rank.get(a.id) - rank.get(b.id), old: (a, b) => rank.get(b.id) - rank.get(a.id),
     low: (a, b) => price(a) - price(b), high: (a, b) => price(b) - price(a)}[sort] || ((a, b) => 0);
   loadFilterData();
-  const list = applyF(all).filter(p => (!state.section || secOf(p) === state.section) && (!sq || fold(p.title + ' ' + titleOf(p) + ' ' + p.description + ' ' + (p.tags || []).join(' ')).includes(fold(sq)))).sort(cmp);
+  const found = find(applyF(all).filter(p => !state.section || secOf(p) === state.section), sq);
+  // Searching in the shop: best match first, unless the visitor picked an order.
+  const list = sort === 'best' ? found : found.sort(cmp);
   const PER = 28, pages = Math.max(1, Math.ceil(list.length / PER));
   const pg = Math.min(Math.max(0, state.shopPage || 0), pages - 1);
   const pageList = list.slice(pg * PER, pg * PER + PER);
   const pager = pages > 1 ? `<nav class="pager" aria-label="${esc(T_.pageOf.replace('{n}', pg + 1).replace('{m}', pages))}">
-    <button data-spage="${pg - 1}" ${pg ? '' : 'disabled'} aria-label="${esc(T_.prevPage)}">‹</button>
+    <button data-spage="${pg - 1}" ${pg ? '' : 'disabled'} class="ar" aria-label="${esc(T_.prevPage)}">←</button>
     ${Array.from({length: pages}, (_, i) => `<button data-spage="${i}" aria-current="${i === pg ? 'page' : 'false'}">${i + 1}</button>`).join('')}
-    <button data-spage="${pg + 1}" ${pg < pages - 1 ? '' : 'disabled'} aria-label="${esc(T_.nextPage)}">›</button></nav>` : '';
-  const sorter = `<label class="ssort">${esc(T_.sortBy)} <select id="shopSort">${[['pop', T_.sPopular], ['rev', T_.sRev], ['new', T_.sNew], ['old', T_.sOld], ['low', T_.sLow], ['high', T_.sHigh]]
+    <button data-spage="${pg + 1}" ${pg < pages - 1 ? '' : 'disabled'} class="ar" aria-label="${esc(T_.nextPage)}">→</button></nav>` : '';
+  const sorter = `<label>${esc(T_.sortBy)}: <select id="shopSort">${[...(sq ? [['best', T_.sBest]] : []), ['pop', T_.sPopular], ['rev', T_.sRev], ['new', T_.sNew], ['old', T_.sOld], ['low', T_.sLow], ['high', T_.sHigh]]
     .map(([k, l]) => `<option value="${k}" ${k === sort ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></label>`;
+  const pNow = (PRICES.find(x => x[1] === (state.f.pmin ?? -1) && x[2] === (state.f.pmax ?? Infinity)) || [''])[0], pOwn = !pNow && (state.f.pmin != null || state.f.pmax != null);
+  const prices = `<label>${esc(T_.fPrice)}: <select id="shopPrice"><option value="">${esc(T_.fAnyPrice)}</option>${pOwn ? `<option value="own" selected>${state.f.pmin ?? 0} – ${state.f.pmax ?? '∞'}</option>` : ''}${PRICES.map(x => `<option value="${x[0]}" ${x[0] === pNow ? 'selected' : ''}>${esc(priceLabel(x[0]))}</option>`).join('')}</select></label>`;
   const rated = all.filter(p => p.rating_count), n = rated.reduce((a, p) => a + p.rating_count, 0);
   const avg = n ? rated.reduce((a, p) => a + p.rating_avg * p.rating_count, 0) / n : 0;
   const logoSrc = st.logo && st.logo.startsWith('data:image/') ? st.logo : (sample && all[0] ? all[0]._img : '');
@@ -1387,9 +1493,9 @@ function renderShop(note) {
   if (!lb && !sample && st.has_banner && st.id) setTimeout(() => call('web_store_banner', st.id).then(u => {
     const el = $('#sbanner'); if (el && typeof u === 'string' && u.startsWith('data:image/')) el.innerHTML = `<img src="${esc(u)}" alt="">`;
   }).catch(() => {}), 0);
-  const tab = state.shopTab || 'items';
-  const tabs = [['items', T_.items], ...(n ? [['reviews', `${T_.reviews} (${n})`]] : []), ['about', T_.aboutTab], ['policies', T_.policiesTab]].map(([k, l]) =>
-    `<button data-stab="${k}" aria-pressed="${tab === k}">${esc(l)}</button>`).join('');
+  const here = state.shopTab || 'items';
+  const tabs = [['items', T_.items], ['reviews', T_.reviews], ['about', T_.aboutTab], ['policies', T_.policiesTab]].map(([k, l]) =>
+    `<button data-stab="${k}" aria-current="${here === k}">${esc(l)}</button>`).join('');
   // Featured: sections the seller chose (shop look), then starred listings.
   let feat = '';
   if (!state.section && !sq && !pg && !sample && !fCount()) {
@@ -1398,33 +1504,56 @@ function renderShop(note) {
       .map(nm => [nm, all.filter(p => secOf(p) === nm)]).filter(x => x[1].length)
       .map(([nm, ps]) => `<a class="item fsec" href="#/" data-sec="${esc(nm)}"><div class="im"><img alt="" data-img="${esc(ps[0].id)}" loading="lazy" hidden></div><h3><b>${esc(nm)}</b></h3><div class="shop">${t().count(ps.length)}</div></a>`);
     const items = [...fs, ...all.filter(p => p.featured).map(card)].slice(0, mixed ? 5 : 4);
-    if (items.length) feat = `<h2 class="sh2">${esc(T_.featured || 'Featured')}</h2><div class="fgrid${mixed ? ' mixed' : ''}">${items.join('')}</div>`;
+    if (items.length) feat = `<div class="fgrid${mixed ? ' mixed n' + items.length : ''}">${items.join('')}</div>`;
   }
-  let body;
-  if (tab === 'about') body = `<div class="sbody"><p class="desc">${esc(st.description || st.tagline || '')}</p>${sample ? '' : aboutExtras(look)}</div>`;
-  else if (tab === 'reviews') body = shopReviews(st, rated, avg, n, note);
-  else if (tab === 'policies') body = `<div class="sbody"><p class="desc">${esc(st.policies || T_.noPolicies)}</p></div>`;
-  else body = `<div class="slay"><aside class="ssec">
-      <input type="search" id="shopQ" placeholder="${esc(T_.searchShop.replace('{n}', all.length))}" value="${esc(state.shopQ || '')}" aria-label="${esc(T_.searchShop.replace('{n}', all.length))}">
-      <button data-sec="" aria-pressed="${!state.section}"><span>${esc(T_.all)}</span><span>${all.length}</span></button>
-      ${secs.map(([nm, c]) => `<button data-sec="${esc(nm)}" aria-pressed="${state.section === nm}"><span>${esc(nm)}</span><span>${c}</span></button>`).join('')}
-    </aside><div>${feat}<div class="shbar"><h2 class="sh2">${esc(state.section || T_.allItems)} <small>(${list.length})</small></h2><div class="sfbox">${sorter}<button class="fbtn" data-fopen>☰ ${esc(T_.fMore)}${fCount() ? ` <b>${fCount()}</b>` : ''}</button></div></div>${filterChips()}<div class="grid sgrid">${pageList.length ? pageList.map(card).join('') : `<div class="empty">${T_.none}</div>`}</div>${pager}</div></div>`;
+  const x = sample ? null : state.storeStats[state.store], sales = x ? new Intl.NumberFormat(lang).format(Math.max(0, Number(x.sales) || 0)) + (x.more ? '+' : '') : '';
+  const onSale = all.filter(p => saleFor(p) || itemSaleOf(p)).length;
+  // A long text shows its beginning until the visitor opens it.
+  const long = (key, text, lines) => { const open = (state.spOpen || {})[key + st.id], cut = text.length > lines * 110 || text.split('\n').length > lines;
+    return `<p class="sptext${cut && !open ? ' clip' : ''}" style="--clip:${lines * 1.6}em">${esc(text)}</p>${cut ? `<button class="morebtn" data-more="${key}" aria-expanded="${!!open}">${esc(open ? T_.spLess : T_.spMore)}</button>` : ''}`; };
+  const asks = !sample && window.PCAsk ? PCAsk.button(st) : '', ask = (cls, label) => asks
+    ? asks.replace(/class="[^"]*"/, `class="${cls}"`).replace(/>[^<]*<\/button>$/, `>${SPI.msg}${esc(label)}</button>`) : '';
+  const askText = (asks.match(/>✉ ([^<]*)</) || [])[1] || T_.spContact;
+  const hearts = sample ? 0 : heartsOf(st), folOn = follows.some(f => f[0] === st.id), follow = sample || state.demo ? '' : `<button type="button" data-follow="${esc(st.id)}" aria-pressed="${folOn}">${folOn ? SPI.on : SPI.off}${esc(folOn ? T_.spFollowing : T_.spFollow)}</button>`;
+  const pays = {card: ['Visa', 'Mastercard', ...(look && look.klarna ? ['Klarna'] : [])], paypal: ['PayPal'], hot: ['HOT'], cash: [T_.cash || '🤝']};
+  const methods = [...new Set((st.methods || []).flatMap(m => pays[m] || []))], money = v => { try { return show(v, st.currency); } catch { return v + ' ' + st.currency; } };
+  const ship = [st.free_ship_over && Number(st.free_ship_over) > 0 ? T_.spFreeOver.replace('{n}', money(st.free_ship_over)) : '', ...(st.ship_upgrades || []).map(u => `${u.name}: ${money(u.price)}`), st.gift_wrap_price && Number(st.gift_wrap_price) > 0 ? T_.spWrap.replace('{n}', money(st.gift_wrap_price)) : ''].filter(Boolean);
+  const side = `<aside class="spside"><div class="ssec">
+      <button data-sec="" aria-pressed="${!state.section && !state.f.sale}"><span>${esc(T_.all)}</span><span>${all.length}</span></button>
+      ${onSale ? `<button data-onsale aria-pressed="${!state.section && !!state.f.sale}"><span>${esc(T_.spSale)}</span><span>${onSale}</span></button>` : ''}
+      ${secs.map(([nm, c]) => `<button data-sec="${esc(nm)}" aria-pressed="${state.section === nm}"><span>${esc(nm)}</span><span>${c}</span></button>`).join('')}</div>
+    <div class="deskonly"><div class="first">${st.custom_orders ? ask('spbtn dark', T_.customReq) : ''}${ask('spbtn', askText)}${!sample && window.PCGift ? PCGift.shopButton(st, look) : ''}</div>
+      <div class="spfacts">${sales ? `<span>${esc((x.sales === 1 ? T_.sale1 : T_.saleN).replace('{n}', sales))}</span>` : ''}${!sample && window.PCReport ? PCReport.button('shop', st.id) : ''}</div></div></aside>`;
   const themed = look && /^#[0-9a-f]{6}$/.test(look.color || '') ? ` style="--sc:${look.color};--sct:${textOn(look.color)}"` : '';
-  main.innerHTML = note + `<div class="themed${themed ? ' has' : ''}"${themed}>${banner}
-    <div class="shead2"><div class="slogo2">${logo}</div><div class="who"><h1>${esc(st.name)}</h1>
+  const about = sample ? '' : aboutExtras(look), story = st.description || '', cutAt = about.indexOf('<h2 class="sh2">');
+  main.innerHTML = note + `<div class="sp${themed ? ' has' : ''}${banner ? ' ban' : ''}"${themed}>${banner}
+    <div class="sph"><div class="sw"><div class="slogo2">${logo}</div><div class="who"><h1>${esc(st.name)}</h1>
       ${st.tagline ? `<p class="stag">${esc(st.tagline)}</p>` : ''}${st.location ? `<p class="sloc">${esc(st.location)}</p>` : ''}
-      <p class="sstats">${n ? `<span><b>★ ${avg.toFixed(1)}</b> (${n})</span>` : ''}${shopStatsRow(sample ? null : state.storeStats[state.store], all.length)}</p>${sample ? '' : shopLinks(look)}</div>
-      <div class="sacts">${st.custom_orders ? `<a class="ghostbtn" href="${DOWNLOAD_URL}">✎ ${esc(T_.customReq)}</a>` : ''}${(window.PCAsk && PCAsk.button(st)) || `<a class="ghostbtn" href="${DOWNLOAD_URL}">${esc(T_.contactApp)}</a>`}${!sample && window.PCGift ? PCGift.shopButton(st, look) : ''}${!sample && window.PCReport ? PCReport.button('shop', st.id) : ''}</div></div>
-    ${st.vacation ? `<div class="vacnote"><b>${esc(T_.vacation)}</b>${st.vacation_note ? `<p>${esc(st.vacation_note)}</p>` : ''}</div>` : ''}
-    ${saleOf(st) ? `<div class="sannounce2"><b>${esc(T_.saleShop.replace('{n}', saleOf(st)))}</b></div>` : ''}
-    ${st.announcement ? `<div class="sannounce2"><b>${esc(T_.announcement)}</b><p>${esc(st.announcement)}</p></div>` : ''}
-    <nav class="stabs" aria-label="Shop">${tabs}</nav>${body}</div>`;
+      <p class="sstats">${n ? `<span><b>★ ${avg.toFixed(1)}</b> (${n})</span>` : ''}${shopStatsRow(x, all.length)}${st.web ? `<span>${esc(T_.webShop)}</span>` : ''}${sample || state.demo ? '' : trustSigns(st)}</p></div>
+      <div class="spact">${ask('', T_.spContact)}${follow}</div></div></div>
+    <nav class="spn" aria-label="${esc(st.name)}"><div class="sw"><div class="sptabs">${tabs}</div>
+      <div class="spsearch"><input type="search" id="shopQ" placeholder="${esc(T_.searchShop.replace('{n}', all.length))}" value="${esc(state.shopQ || '')}" aria-label="${esc(T_.searchShop.replace('{n}', all.length))}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><path d="m21 21-6-6"/></svg></div></div></nav>
+    ${st.vacation || saleOf(st) ? `<div class="sw">${st.vacation ? `<div class="vacnote"><b>${esc(T_.vacation)}</b>${st.vacation_note ? `<p>${esc(st.vacation_note)}</p>` : ''}</div>` : ''}${saleOf(st) ? `<div class="sannounce2"><b>${esc(T_.saleShop.replace('{n}', saleOf(st)))}</b></div>` : ''}</div>` : ''}
+    <section class="sec sw spitems" id="sp-items">${side}<div><div class="sphead"><h2>${feat ? esc(T_.featured || 'Featured') : `${esc(state.section || T_.allItems)} <small>(${list.length})</small>`}</h2><div class="spsel">${prices}${sorter}<button class="fbtn" data-fopen>☰ ${esc(T_.fMore)}${fCount() ? ` <b>${fCount()}</b>` : ''}</button></div></div>${filterChips()}
+      ${feat ? feat + `<h3 class="spall">${esc(T_.allItems)}</h3>` : ''}<div class="grid sgrid">${pageList.length ? pageList.map(card).join('') : `<div class="empty">${T_.none}</div>`}</div>${pager}</div></section>
+    ${st.announcement ? `<section class="sw sprow line"><h2>${esc(T_.announcement)}</h2><div>${long('ann', st.announcement, 3)}${shopMore(st).annAt > 0 ? `<p class="shop upd">${esc(T_.ipUpd.replace('{d}', new Date(shopMore(st).annAt).toLocaleDateString(lang, {day: 'numeric', month: 'long', year: 'numeric'})))}</p>` : ''}</div></section>` : ''}
+    <section class="sec sw sprow line" id="sp-reviews"><div><h2>${esc(T_.reviews)}</h2>${n ? `<p class="spavg">${avg.toFixed(1)} ★ <span>(${n})</span></p><small class="d"><b>${esc(T_.spAvg)}</b><br>${esc(T_.spAvgP)}</small>` : ''}</div><div>${n > 1 ? revSorter() : ''}${shopReviews(st, rated, avg, n, note)}</div></section>
+    <section class="sec spabout" id="sp-about"><div class="sw sprow"><div><h2>${esc(T_.spAbout.replace('{n}', st.name))}</h2>${x ? `<div class="spnums"><div><span>${esc(T_.spSales)}</span><b>${esc(sales)}</b></div>${hearts ? `<div><span>${esc(HEARTS[lang] || HEARTS.en)}</span><b>${esc(hearts.toLocaleString(lang))}</b></div>` : ''}<div><span>${esc(T_.spSince)}</span><b>${new Date(x.opened_at).getFullYear()}</b></div></div>` : ''}</div>
+      <div class="in">${st.tagline ? `<p class="lead">${esc(st.tagline)}</p>` : ''}${cutAt < 0 ? about : about.slice(0, cutAt)}${story ? long('story', story, 8) : ''}${cutAt < 0 ? '' : about.slice(cutAt)}${sample ? '' : shopLinks(look)}</div></div></section>
+    <section class="sec sw sprow" id="sp-policies"><h2>${esc(T_.policiesTab)}</h2><dl class="sppol">${methods.length ? `<div><dt>${esc(T_.spPay)}</dt><dd class="sppay">${methods.map(m => `<span>${esc(m)}</span>`).join('')}</dd></div>` : ''}${ship.length ? `<div><dt>${esc(T_.spShip)}</dt><dd>${ship.map(esc).join('<br>')}</dd></div>` : ''}
+      <div><dt>${esc(T_.spRules)}</dt><dd>${esc(st.policies || T_.noPolicies)}</dd></div></dl></section>
+    ${faqOf(st).length ? `<section class="sec sw sprow line" id="sp-faq"><h2>${esc(T_.ipFaq)}</h2><div class="spfaq">${faqHtml(st)}</div></section>` : ''}</div>`;
+  spSpy();
   fillImages(main);
 }
+document.addEventListener('click', e => { const q = e.target.closest('[data-tagq]'); if (!q) return; e.preventDefault(); state.q = q.dataset.tagq; state.cat = ''; state.sub = ''; state.store = ''; const b = $('#q'); if (b) b.value = state.q; if (location.hash === '#/') renderList(); else location.hash = '#/'; scrollTo(0, 0); });
 document.addEventListener('click', e => {
-  const tb = e.target.closest('[data-stab]'); if (tb) { state.shopTab = tb.dataset.stab; renderShop(''); return; }
-  const sb = e.target.closest('[data-sec]'); if (sb) { e.preventDefault(); state.section = sb.dataset.sec; state.shopTab = 'items'; state.shopPage = 0; renderShop(''); return; }
-  const pb = e.target.closest('[data-spage]'); if (pb && !pb.disabled) { state.shopPage = Number(pb.dataset.spage); renderShop(''); const h = document.querySelector('.stabs'); if (h) h.scrollIntoView({block: 'start'}); }
+  const tb = e.target.closest('[data-stab]'); if (tb) { const to = document.getElementById('sp-' + tb.dataset.stab); if (to) to.scrollIntoView({block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'}); return; }
+  const mb = e.target.closest('[data-more]'); if (mb) { const k = mb.dataset.more + state.store; state.spOpen = {...state.spOpen, [k]: !(state.spOpen || {})[k]}; renderShop(''); return; }
+  const fb = e.target.closest('[data-follow]'); if (fb) { const id = fb.dataset.follow, nm = ((state.products || []).find(p => p.store.id === id) || {store: (state.storeInfo || {})[id] || {}}).store.name || ''; follows = follows.some(f => f[0] === id) ? follows.filter(f => f[0] !== id) : [...follows, [id, nm]]; try { localStorage.setItem('pc-follows', JSON.stringify(follows)); } catch {} count(follows.some(f => f[0] === id) ? 'follow' : 'unfollow', {store: id}); if (state.store) renderShop(''); else if (state.fav) renderList(); else shopCard(id); return; }
+  if (e.target.closest('[data-onsale]')) { state.section = ''; state.f = state.f.sale ? {} : {sale: true}; state.shopPage = 0; renderShop(''); return; }
+  const sb = e.target.closest('[data-sec]'); if (sb) { e.preventDefault(); state.section = sb.dataset.sec; if (state.f.sale) state.f = {...state.f, sale: false}; state.shopPage = 0; renderShop(''); return; }
+  const pb = e.target.closest('[data-spage]'); if (pb && !pb.disabled) { state.shopPage = Number(pb.dataset.spage); renderShop(''); const h = document.getElementById('sp-items'); if (h) h.scrollIntoView({block: 'start'}); }
 });
 document.addEventListener('submit', async e => {
   const f = e.target.closest('[data-restock]'); if (!f) return;
@@ -1436,6 +1565,7 @@ document.addEventListener('submit', async e => {
     msg.textContent = t().rsOk; f.querySelector('.rsrow').hidden = true;
   } catch { msg.textContent = t().rsErr; btn.disabled = false; }
 });
+document.addEventListener('change', e => { if (e.target.id === 'shopPrice') { if (e.target.value === 'own') return; const {pmin, pmax, ...f} = state.f, pr = PRICES.find(x => x[0] === e.target.value); if (pr) { f.pmin = pr[1]; if (pr[2] !== Infinity) f.pmax = pr[2]; } state.f = f; state.shopPage = 0; renderShop(''); } });
 document.addEventListener('change', e => { if (e.target.id === 'shopSort') { state.shopSort = e.target.value; state.shopPage = 0; renderShop(''); } });
 document.addEventListener('input', e => { if (e.target.id === 'shopQ') { state.shopQ = e.target.value; state.shopPage = 0; const pos = e.target.selectionStart; renderShop(''); const q = $('#shopQ'); q.focus(); q.setSelectionRange(pos, pos); } });
 // Files for the seller (a photo to print…): locked in this browser with a fresh key, then kept
@@ -1477,6 +1607,55 @@ function persField(name, prompt, required) {
   if (!list) return `<textarea name="${name}" form="co" rows="2" maxlength="1024" ${required ? 'required' : ''}></textarea>`;
   return `<select name="${name}" form="co" ${required ? 'required' : ''}><option value="">${esc(T_.selOpt)}</option>${list.map(([v, l]) => `<option value="${esc(v)}">${esc(l)}</option>`).join('')}</select><p class="need" hidden>${esc(T_.selOpt)}</p>`;
 }
+// Questions and answers the seller wrote for the shop: in its `more` text as {faq: [{q, a}]} (ui/src/lib/more.ts).
+const shopMore = st => { try { const o = JSON.parse(st.more || '{}'); return o && typeof o === 'object' ? o : {}; } catch { return {}; } };
+const faqOf = st => { const f = shopMore(st).faq; return Array.isArray(f) ? f.filter(x => x && typeof x.q === 'string' && typeof x.a === 'string' && x.q.trim() && x.a.trim()).slice(0, 20) : []; };
+const faqHtml = st => faqOf(st).map(x => `<details class="faq"><summary>${esc(x.q)}</summary><p>${esc(x.a)}</p></details>`).join('');
+// The order reviews are shown in: kept while the visitor stays on the site.
+const revOrder = list => { const k = state.revSort || 'sug', a = [...list], by = {new: (x, y) => y.created_at - x.created_at, high: (x, y) => y.rating - x.rating || y.created_at - x.created_at, low: (x, y) => x.rating - y.rating || y.created_at - x.created_at,
+  sug: (x, y) => (y.rating * 2 + (y.comment ? 3 : 0)) - (x.rating * 2 + (x.comment ? 3 : 0)) || y.created_at - x.created_at}[k]; return a.sort(by); };
+const revSorter = () => `<label class="revsort"><span class="sr">${esc(t().sortBy)}</span><select data-revsort>${[['sug', t().ipSug], ['new', t().ipNew], ['high', t().ipHigh], ['low', t().ipLow]].map(([k, l]) => `<option value="${k}" ${k === (state.revSort || 'sug') ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></label>`;
+document.addEventListener('change', e => { if (!e.target.matches('[data-revsort]')) return; state.revSort = e.target.value; if (state.store) renderShop(''); else if (state.itemRevs) { const el = $('#itRevs'); if (el) el.innerHTML = itemReviews(); } });
+const starRow = n => `<span class="stars" role="img" aria-label="${n} / 5">${'★'.repeat(n)}${'☆'.repeat(5 - n)}</span>`;
+function itemReviews() {
+  const {list, st} = state.itemRevs, show = state.itemShow || 4, T_ = t();
+  return revOrder(list).slice(0, show).map(r => `<div class="itrev"><div class="top">${starRow(r.rating)}<b>${r.rating}</b><span class="itpill">${esc(T_.ipThis)}</span><time>${esc(T_.spBuyer)} <i></i> ${new Date(r.created_at / 1000).toLocaleDateString(lang, {day: 'numeric', month: 'short', year: 'numeric'})}</time></div>${r.comment ? `<p>${esc(r.comment)}</p>` : ''}${r.reply ? `<div class="rreply"><b>${esc(T_.replyFrom.replace('{n}', st.name))}</b><p>${esc(r.reply)}</p></div>` : ''}</div>`).join('') +
+    (list.length > show ? `<p class="itmid"><button type="button" class="ghostbtn" data-itmore>${esc(T_.moreRevs)}</button></p>` : '');
+}
+document.addEventListener('click', e => {
+  if (e.target.closest('[data-itmore]')) { state.itemShow = (state.itemShow || 4) + 10; $('#itRevs').innerHTML = itemReviews(); return; }
+  const f = e.target.closest('[data-favbig]'); if (f) { const h = document.querySelector('.stage [data-fav]'); if (h) h.click(); setTimeout(() => { const on = favs.has(f.dataset.favbig); f.setAttribute('aria-pressed', String(on)); f.innerHTML = (on ? SPI.on : SPI.off) + esc(on ? t().ipFavOn : t().ipFav); }, 30); return; }
+  const s = e.target.closest('.itshoprevs [data-slide]'); if (s) { const r = s.parentElement.querySelector('.row'); r.scrollBy({left: Number(s.dataset.slide) * r.clientWidth * .8, behavior: 'smooth'}); }
+});
+// The card about the shop under a listing's reviews: numbers, trust signs, its reviews, more of its items.
+function shopCard(id) {
+  const box = $('#itShop'); if (!box || !curProduct || box.dataset.shop !== id || curProduct.store.id !== id) return;
+  const st = curProduct.store, T_ = t(), sample = id.startsWith('sample-');
+  state.storeStats = state.storeStats || {};
+  if (!sample && !state.demo && !(id in state.storeStats)) {
+    state.storeStats[id] = null;
+    call('web_store_stats', id).then(x => { if (x && typeof x === 'object' && x.opened_at > 0) { state.storeStats[id] = x; shopCard(id); } }).catch(() => {});
+  }
+  const all = (state.products || []).filter(p => p.store.id === id), rated = all.filter(p => p.rating_count), n = rated.reduce((a, p) => a + p.rating_count, 0);
+  const avg = n ? rated.reduce((a, p) => a + p.rating_avg * p.rating_count, 0) / n : 0;
+  state.shopRevs = state.shopRevs || {};
+  if (n && !(id in state.shopRevs)) {
+    state.shopRevs[id] = null;
+    const ps = [...rated].sort((a, b) => b.rating_count - a.rating_count).slice(0, 40);
+    Promise.all(ps.map(p => call('web_get_product', p.id).then(x => (x && x.reviews || []).map(r => ({...r, _p: p}))).catch(() => [])))
+      .then(l => { state.shopRevs[id] = l.flat().sort((a, b) => (b.created_at || 0) - (a.created_at || 0)); shopCard(id); });
+  }
+  const logo = st.logo && st.logo.startsWith('data:image/') ? `<img src="${esc(st.logo)}" alt="">` : `<span>${esc((st.name || '?').charAt(0).toUpperCase())}</span>`;
+  const on = follows.some(f => f[0] === id), href = '#/s/' + encodeURIComponent(id), signs = sample || state.demo ? '' : trustSigns(st);
+  const ask = sample || !window.PCAsk ? '' : PCAsk.button(st, {id: curProduct.id, title: titleOf(curProduct)}).replace('✉ ', '');
+  const revs = (state.shopRevs[id] || []).filter(r => r.comment).slice(0, 12), more = all.filter(p => p.id !== curProduct.id).slice(0, 4);
+  box.innerHTML = `<div class="ish"><a class="logo2" href="${href}">${logo}</a><div class="w"><h2><a href="${href}">${esc(st.name)}</a></h2>${st.location ? `<p>${esc(st.location)}</p>` : ''}<p class="sstats">${n ? `<span><b>★ ${avg.toFixed(1)}</b> (${n})</span>` : ''}${shopStatsRow(state.storeStats[id], all.length)}</p></div>
+      <div class="acts">${sample || state.demo ? '' : `<button type="button" class="ghostbtn fol" data-follow="${esc(id)}" aria-pressed="${on}">${on ? SPI.on : SPI.off}${esc(on ? T_.spFollowing : T_.spFollow)}</button>`}${ask}</div></div>
+    ${signs ? `<div class="signs">${signs}</div>` : ''}
+    ${revs.length ? `<div class="itshoprevs"><div class="psh"><h3>${esc(T_.ipAllRevs.replace('{n}', n))}</h3><a class="ghostbtn" href="${href}">${esc(T_.ipShowAll)}</a></div><button type="button" class="arrow l" data-slide="-1" aria-label="${esc(T_.prev)}">‹</button><div class="row">${revs.map(r => `<div class="c">${starRow(r.rating)}<p>${esc(r.comment)}</p><small><b>${esc(T_.spBuyer)}</b> · ${new Date(r.created_at / 1000).toLocaleDateString(lang, {day: 'numeric', month: 'short', year: 'numeric'})}<br>${esc(T_.ipBought)} <a href="#/p/${encodeURIComponent(r._p.id)}">${esc(titleOf(r._p))}</a></small></div>`).join('')}</div><button type="button" class="arrow r" data-slide="1" aria-label="${esc(T_.next)}">›</button></div>` : ''}
+    ${more.length ? `<div class="psh"><h3>${esc(T_.moreFrom.replace('{n}', st.name))}</h3><a class="ghostbtn plain" href="${href}">${esc(T_.ipVisit)}</a></div><div class="grid four">${more.map(card).join('')}</div>` : ''}`;
+  fillImages(box);
+}
 async function renderProduct(id, given) {
   const main = $('#main');
   if (!given) main.innerHTML = `<div class="pp"><div class="skel"></div><div></div></div>`;
@@ -1505,7 +1684,7 @@ async function renderProduct(id, given) {
   }
   const p = page.product, st = p.store, T_ = t();
   document.title = titleOf(p) + ' · PeerCraft';
-  if (!sample && state.counted !== p.id) { state.counted = p.id; count('visit', {store: st.id}); count('view', {product: p.id}); }
+  if (!sample && state.counted !== p.id) { state.counted = p.id; count('visit', {store: st.id}); count('view', {product: p.id, ...(state.fromList && state.q ? {q: state.q} : {})}); state.fromList = false; }
   const phys = p.kind === 'physical';
   const nPh = Math.max(1, p.photos || 1);
   const photo0 = sample ? sample._img : (page.cover_image && page.cover_image.startsWith('data:image/') ? page.cover_image : '');
@@ -1516,23 +1695,23 @@ async function renderProduct(id, given) {
   const sn = rated.reduce((a, x) => a + x.rating_count, 0), savg = sn ? rated.reduce((a, x) => a + x.rating_avg * x.rating_count, 0) / sn : 0;
   const shipLine = phys ? (Number(p.shipping_fiat || p.shipping_hot || 0) ? `${T_.shipping}: ${p.price_fiat && st.currency ? show(p.shipping_fiat, st.currency) : p.shipping_hot + ' HOT'}` : T_.freeShip) : T_.instant;
   const facts = [
-    phys && st.location ? `<li><span class="ic dot"></span>${esc(T_.shipsFrom)}: ${esc(st.location)}</li>` : '',
+    phys && st.location ? `<li><span class="ic">●</span>${esc(T_.shipsFrom)}: ${esc(st.location)}</li>` : '',
     `<li><span class="ic">✓</span>${esc(shipLine)}</li>`,
+    PCX.eta(p),
     st.policies ? `<li><span class="ic">✓</span>${esc(T_.returnsNote)}</li>` : ''].join('');
-  const revs = page.reviews.length ? page.reviews.map(r =>
-    `<div class="rev"><span class="stars">${'★'.repeat(r.rating)}${'☆'.repeat(5 - r.rating)}</span><time>${new Date(r.created_at / 1000).toLocaleDateString(lang)}</time>${r.comment ? `<p>${esc(r.comment)}</p>` : ''}${r.reply ? `<div class="rreply"><b>${esc(T_.replyFrom.replace('{n}', st.name))}</b><p>${esc(r.reply)}</p></div>` : ''}</div>`).join('')
-    : `<p class="shop">${T_.noReviews}</p>`;
+  const nr = page.reviews.length, ravg = nr ? page.reviews.reduce((x, r) => x + r.rating, 0) / nr : 0;
+  state.itemRevs = {list: page.reviews, st}; state.itemShow = 4;
   const others = (state.products || []).filter(x => x.id !== p.id);
   curProduct = p;
-  const more = others.filter(x => x.store.id === st.id).slice(0, 6);
-  const like = others.filter(x => x.store.id !== st.id && (GROUPS[groupOf(p.category)] || [p.category]).includes(x.category)).slice(0, 12);
+  const kin = others.filter(x => (GROUPS[groupOf(p.category)] || [p.category]).includes(x.category)), mineShown = new Set(others.filter(x => x.store.id === st.id).slice(0, 4).map(x => x.id));
+  const like = [...kin.filter(x => x.store.id !== st.id), ...kin.filter(x => x.store.id === st.id && !mineShown.has(x.id))].slice(0, 12);
   const logo = st.logo && st.logo.startsWith('data:image/') ? `<img src="${esc(st.logo)}" alt="">` : `<span>${esc((st.name || '?').charAt(0).toUpperCase())}</span>`;
   const catName = T_.cat[p.category] || p.category;
   const listed = p.updated_at ? new Date(p.updated_at / 1000).toLocaleDateString(lang, {day: 'numeric', month: 'long', year: 'numeric'}) : '';
   main.innerHTML = `<nav class="crumbs" aria-label="Breadcrumb"><a href="#/">${esc(T_.home)}</a><span aria-hidden="true">›</span><a href="${catHref(groupOf(p.category))}">${esc(catName)}</a></nav>
   <div class="pp2">
     <div class="gal ${thumbs ? '' : 'one'}">${thumbs}
-      <div class="stage">${arrows ? `<button class="arrow" data-step="-1" aria-label="${esc(T_.prev)}">‹</button>` : ''}<div class="im" id="mainPh">${photo0 ? `<img src="${esc(photo0)}" alt="${esc(titleOf(p))}" style="${focusCss(p)}">` : ''}${favBtn(p)}</div>${arrows ? `<button class="arrow" data-step="1" aria-label="${esc(T_.next)}">›</button>` : ''}</div>
+      <div class="stage"><div class="im" id="mainPh">${photo0 ? `<img src="${esc(photo0)}" alt="${esc(titleOf(p))}">` : ''}${favBtn(p)}</div>${arrows ? `<button class="arrow l" data-step="-1" aria-label="${esc(T_.prev)}">‹</button><button class="arrow r" data-step="1" aria-label="${esc(T_.next)}">›</button>` : ''}</div>${sample || !window.PCReport ? '' : `<p class="rep">${PCReport.button('item', p.id)}</p>`}
     </div>
     <div class="side">
       ${sample ? `<div class="notice" role="status">${esc(T_.sampleNote)}</div>` : ''}
@@ -1543,26 +1722,31 @@ async function renderProduct(id, given) {
       <div class="seller"><a class="slink" href="#/s/${encodeURIComponent(st.id)}">${esc(st.name)}</a>${sn ? `<span class="stars">${'★'.repeat(Math.round(savg))}${'☆'.repeat(5 - Math.round(savg))}</span>` : ''}</div>
       <ul class="facts">${facts}</ul>
       ${buyArea(p)}
-      <div class="how" ${webMethods(p).length && p.price_fiat && st.currency ? 'hidden' : ''}><strong>${T_.howTitle}</strong><ol>${T_.how.map(x => `<li>${esc(x)}</li>`).join('')}</ol></div>
-      <details><summary>${esc(T_.itemDetails)}</summary>
-        <ul class="facts"><li><span class="ic">✋</span>${esc((phys ? T_.madeBy : T_.digitalBy).replace('{n}', st.name))}</li>${p.personalization ? `<li><span class="ic">✎</span>${esc(T_.fPers)}</li>` : ''}${st.custom_orders ? `<li><span class="ic">✂</span>${esc(T_.customNote)}</li>` : ''}</ul>
+      ${sample ? '' : `<button type="button" class="favbig" data-favbig="${esc(p.id)}" aria-pressed="${favs.has(p.id)}">${favs.has(p.id) ? SPI.on : SPI.off}${esc(favs.has(p.id) ? T_.ipFavOn : T_.ipFav)}</button>`}
+      ${howBox(p)}
+      <details open><summary>${esc(T_.itemDetails)}</summary>
+        <h3 class="hl">${esc(T_.ipHigh2)}</h3><ul class="facts">${PCX.madeRows(p, st.name, (phys ? T_.madeBy : T_.digitalBy).replace('{n}', st.name))}${p.personalization ? `<li><span class="ic">✎</span>${esc(T_.fPers)}</li>` : ''}${st.custom_orders ? `<li><span class="ic">✂</span>${esc(T_.customNote)}</li>` : ''}</ul>
         <dl class="pattrs" id="pAttrs" hidden></dl>
-        <div class="desc">${esc((ownTr(p) || {}).d || p.description)}</div>
-        ${(p.tags || []).filter(x => !x.startsWith('sub:')).length ? `<div class="ptags">${p.tags.filter(x => !x.startsWith('sub:')).map(x => `<span>${esc(x)}</span>`).join('')}</div>` : ''}</details>
-      ${phys || st.policies ? `<details><summary>${esc(T_.shipReturns)}</summary>
-        ${phys ? `<p>${T_.shipsTo}: ${p.ships_to.length ? esc(p.ships_to.join(', ')) : T_.worldwide}</p>` : ''}
-        ${st.location ? `<p>${esc(T_.shipsFrom)}: ${esc(st.location)}</p>` : ''}
-        ${st.policies ? `<div class="desc">${esc(st.policies)}</div>` : ''}</details>` : ''}
-      <div class="meet"><h2>${esc(T_.meetSeller)}</h2>
+        <div class="desc" id="itDesc">${esc((ownTr(p) || {}).d || p.description)}</div><button type="button" class="morebtn" id="itMore" hidden>${esc(T_.ipMore)}</button></details>
+      ${phys || st.policies ? `<details open><summary>${esc(T_.shipReturns)}</summary><ul class="facts">
+        ${phys ? `<li><span class="ic">🚚</span><span>${esc(shipLine)}</span></li>${freeOver(st, myCountry()) ? `<li><span class="ic">✓</span><span>${esc(freeOver(st, myCountry()))}</span></li>` : ''}<li><span class="ic">🌍</span><span>${T_.shipsTo}: <b>${p.ships_to.length ? esc(p.ships_to.map(cname).slice(0, 12).join(', ')) + (p.ships_to.length > 12 ? '…' : '') : T_.worldwide}</b></span></li>` : ''}
+        ${phys && st.location ? `<li><span class="ic">📍</span><span>${esc(T_.shipsFrom)}: <b>${esc(st.location)}</b></span></li>` : ''}</ul>
+        ${st.policies ? `<div class="desc short">${esc(st.policies)}</div>` : ''}<a class="ghostbtn" href="#/s/${encodeURIComponent(st.id)}">${esc(T_.ipRules)}</a></details>` : ''}
+      ${faqOf(st).length ? `<details><summary>${esc(T_.ipFaq)}</summary>${faqHtml(st)}</details>` : ''}
+      <details class="meet"><summary>${esc(T_.meetSeller)}</summary>
         <a class="mrow" href="#/s/${encodeURIComponent(st.id)}"><span class="mlogo">${logo}</span><span><b>${esc(st.name)}</b>${st.tagline ? `<small>${esc(st.tagline)}</small>` : ''}${st.location ? `<small>${esc(st.location)}</small>` : ''}</span></a>
-        <a class="ghostbtn" href="#/s/${encodeURIComponent(st.id)}">${esc(T_.seeShop)}</a>${sample || !window.PCAsk ? '' : PCAsk.button(st, {id: p.id, title: titleOf(p)})}${sample || !window.PCReport ? '' : PCReport.button('item', p.id)}</div>
+        ${sample || !window.PCAsk ? '' : PCAsk.button(st, {id: p.id, title: titleOf(p)})}</details>
+    </div>
+    <div class="below">
+      <section class="itrevs"><h2>${esc(T_.ipRevs)}</h2>${nr ? `<p class="avg"><b>${ravg.toFixed(1)}</b><i>★</i><span>${esc(T_.spAvg)}<br><small>(${nr})</small></span></p>${nr > 1 ? revSorter() : ''}<div id="itRevs">${itemReviews()}</div>` : `<p class="shop">${esc(T_.noReviews)}</p>`}</section>
+      <section class="itshop" id="itShop" data-shop="${esc(st.id)}"></section>
     </div>
   </div>
-  <section class="psec"><h2>${T_.reviews}</h2>${revs}</section>
-  ${more.length ? `<section class="psec"><div class="psh"><h2>${esc(T_.moreFrom.replace('{n}', st.name))}</h2><a class="ghostbtn" href="#/s/${encodeURIComponent(st.id)}">${esc(T_.seeShop)}</a></div><div class="grid">${more.map(card).join('')}</div></section>` : ''}
   ${like.length ? `<section class="psec"><h2>${esc(T_.mayLike)}</h2><div class="grid">${like.map(card).join('')}</div></section>` : ''}
+  ${(p.tags || []).filter(x => !x.startsWith('sub:')).length ? `<section class="psec"><h2>${esc(T_.ipExplore)}</h2><div class="ptags">${p.tags.filter(x => !x.startsWith('sub:')).map(x => `<a href="#/" data-tagq="${esc(x)}">${esc(x)}</a>`).join('')}</div></section>` : ''}
   ${listed ? `<p class="shop listed">${esc(T_.listedOn.replace('{n}', listed))}</p>` : ''}`;
-  fillImages(main);
+  fillImages(main); shopCard(st.id);
+  { const d = $('#itDesc'), m = $('#itMore'); if (d && m && d.scrollHeight > 190) { d.classList.add('clip'); m.hidden = false; m.onclick = () => { d.classList.remove('clip'); m.hidden = true; }; } }
   setupTranslate(p); showAttrs(p); rememberView(p.id);
   // Photos: load extra ones on demand.
   const photos = [page.fast ? undefined : photo0];
@@ -1571,10 +1755,11 @@ async function renderProduct(id, given) {
   const showPh = async n => {
     cur = (n + nPh) % nPh;
     const src = await loadPh(cur);
-    const im = $('#mainPh'); const v = im.querySelector('video'); if (v) v.remove();
+    const im = $('#mainPh'); if (!im) return; // left the page while the photo was loading
+    const v = im.querySelector('video'); if (v) v.remove();
     const img = im.querySelector('img') || im.insertBefore(document.createElement('img'), im.firstChild); img.hidden = false;
     main.querySelectorAll('.vt').forEach(b => b.classList.remove('on'));
-    if (src) { img.src = src; img.alt = titleOf(p); img.style.cssText = n ? '' : focusCss(p); }
+    if (src) { img.src = src; img.alt = titleOf(p); }
     main.querySelectorAll('.thumbs button[data-ph]').forEach((b, i) => b.classList.toggle('on', i === cur));
   };
   const vsrc = [];
@@ -1582,7 +1767,8 @@ async function renderProduct(id, given) {
     const n = Number(vb.dataset.vid);
     if (!vsrc[n]) vsrc[n] = await call('web_product_video', {id: p.id, n}).catch(() => '');
     if (!vsrc[n]) return;
-    const im = $('#mainPh'); const img = im.querySelector('img'); if (img) img.hidden = true;
+    const im = $('#mainPh'); if (!im) return;
+    const img = im.querySelector('img'); if (img) img.hidden = true;
     const old = im.querySelector('video'); if (old && old.src !== vsrc[n]) old.remove();
     if (!im.querySelector('video')) { const v = document.createElement('video'); Object.assign(v, {src: vsrc[n], controls: true, autoplay: true, muted: true, loop: true, playsInline: true}); v.className = 'pvid'; im.insertBefore(v, im.firstChild); }
     main.querySelectorAll('.thumbs button').forEach(b => b.classList.toggle('on', b === vb));
@@ -1675,13 +1861,20 @@ const iyziBy = st => { try { const o = JSON.parse(st.more || '{}'); return Array
 const iyziReady = (st, total) => { try { const l = (JSON.parse(st.more || '{}').links) || {}, u = l[String(PcPrice.cents(String(total)))]; return typeof u === 'string' && iyziUrl(u) ? u.trim() : ''; } catch { return ''; } };
 const stripeGone = st => sitePay(st.card_link) && !!state.sconn && state.sconn[st.id] === false;
 const webMethods = p => (p.store.methods || []).filter(m => (m === 'card' && p.store.card_link) || (m === 'paypal' && p.store.paypal_me) || (m === 'cash' && p.store.pickup && p.kind === 'physical'));
+/** "How buying works": only where the item can be bought here, with the ways to pay this shop takes. */
+function howBox(p) {
+  const ms = p.price_fiat && p.store.currency ? webMethods(p) : [], T_ = t();
+  if (!ms.length || p.store.vacation || !p.in_stock) return '';
+  const steps = [T_.hb1, isFreeP(p) ? T_.hbFree : T_.hb2.replace('{m}', ms.map(m => T_[m]).join(', ')), p.kind === 'physical' ? (ms.every(m => m === 'cash') ? '' : T_.hbShip) : T_.hbFile].filter(Boolean);
+  return `<div class="how"><strong>${esc(T_.howTitle)}</strong><ol>${steps.map(x => `<li>${esc(x)}</li>`).join('')}</ol></div>`;
+}
 function buyArea(p) {
   if (p.store.vacation) return '';
   if (!p.in_stock) return `<button class="buy" disabled>${t().soldOut}</button>
     <form class="restock" data-restock="${esc(p.id)}"><p><b>${esc(t().rsTitle)}</b><br><span class="shop">${esc(t().rsHelp)}</span></p>
     <div class="rsrow"><input type="email" required maxlength="200" placeholder="${esc(t().rsPh)}" aria-label="${esc(t().rsPh)}"><button class="ghostbtn" type="submit">${esc(t().rsBtn)}</button></div><p class="rsmsg shop" aria-live="polite"></p></form>`;
   const ms = p.price_fiat && p.store.currency ? webMethods(p) : [];
-  if (!ms.length) return `<a class="buy" href="${DOWNLOAD_URL}">${t().buy}</a><p class="shop" style="margin-top:8px">${t().hotOnly}</p>`;
+  if (!ms.length) return `<div class="how nopay"><strong>${esc(t().noPayT)}</strong><p>${esc(p.price_hot && !p.price_fiat ? t().hotOnly : t().noPay)}</p></div>`;
   const phys = p.kind === 'physical';
   const ships = phys ? `<p class="shop" style="margin:0">${t().shipsTo}: ${p.ships_to.length ? esc(p.ships_to.join(', ')) : t().worldwide}</p>` : '';
   // Choices, personalization and quantity are shown right away (before "Buy now"); they belong to the form via form="co".
@@ -1909,7 +2102,7 @@ function wireCheckout(p) {
     const line = lineNow(); if (!line) return;
     const i = cart.findIndex(x => sameLine(x, line));
     if (i < 0) cartAdd(line); else { cart[i].qty = line.qty; cartSave(); }
-    location.hash = '#/cart';
+    state.coOpen = {...state.coOpen, [p.store.id]: true}; location.hash = '#/cart';
   });
   f.addEventListener('submit', async e => {
     e.preventDefault();
@@ -1962,6 +2155,20 @@ function cartToast() {
   clearTimeout(cartToast.t); cartToast.t = setTimeout(() => { d.hidden = true; }, 5000);
 }
 addEventListener('hashchange', () => { const d = $('#cartToast'); if (d) d.hidden = true; });
+// Saved for later: kept in this browser, next to the cart.
+let later = (() => { try { const a = JSON.parse(localStorage.getItem('pc-later') || '[]'); return Array.isArray(a) ? a.filter(l => l && typeof l.id === 'string' && Array.isArray(l.choices)) : []; } catch { return []; } })();
+function laterSave() { try { localStorage.setItem('pc-later', JSON.stringify(later.slice(0, 60))); } catch {} }
+function laterHtml() {
+  const T_ = t(), all = state.products || [], list = later.map((l, i) => ({...l, i, p: all.find(x => x.id === l.id)})).filter(l => l.p);
+  if (!list.length) return '';
+  return `<section class="claters"><h2>${esc(T_.ctLaterT)} (${list.length})</h2>${list.map(l => `<div class="cline"><a class="cim" href="#/p/${encodeURIComponent(l.p.id)}"><img alt="" data-img="${esc(l.p.id)}" hidden></a><div class="cinfo"><a href="#/p/${encodeURIComponent(l.p.id)}">${esc(titleOf(l.p))}</a><div class="shop">${esc([l.p.store.name, ...(l.p.options || []).map((o, i) => l.choices[i] ? o.name + ': ' + l.choices[i] : '').filter(Boolean)].join(' · '))}</div><div class="cacts"><button type="button" data-lback="${l.i}" ${l.p.in_stock ? '' : 'disabled'}>${esc(l.p.in_stock ? T_.ctMove : T_.soldOut)}</button><button type="button" data-ldel="${l.i}">${esc(T_.remove)}</button></div></div><div class="cprice">${price(l.p)}</div></div>`).join('')}</section>`;
+}
+function wireLater() {
+  $('#main').querySelectorAll('[data-lback]').forEach(b => b.onclick = () => { const l = later.splice(Number(b.dataset.lback), 1)[0]; laterSave(); cartAdd(l); renderCart(); });
+  $('#main').querySelectorAll('[data-ldel]').forEach(b => b.onclick = () => { later.splice(Number(b.dataset.ldel), 1); laterSave(); renderCart(); });
+  $('#main').querySelectorAll('[data-clater]').forEach(b => b.onclick = () => { const l = cart.splice(Number(b.dataset.clater), 1)[0]; cartSave(); later = [l, ...later.filter(x => !sameLine(x, l))]; laterSave(); renderCart(); });
+  $('#main').querySelectorAll('[data-cfav]').forEach(b => b.onclick = () => { const l = cart[Number(b.dataset.cfav)]; favs.add(l.id); saveFavs(); count('fav', {product: l.id}); b.textContent = '♥ ' + t().ipFavOn; b.disabled = true; });
+}
 const sameLine = (a, b) => a.id === b.id && a.choices.join('\u0001') === b.choices.join('\u0001') && (a.pers || '') === (b.pers || '') && (a.extra || []).join('\u0001') === (b.extra || []).join('\u0001') && (a.files || []).map(x => x.w).join() === (b.files || []).map(x => x.w).join();
 function cartAdd(line) {
   const i = cart.findIndex(x => sameLine(x, line));
@@ -1987,10 +2194,11 @@ function renderCart() {
   if (!state.products) { main.innerHTML = `<div class="skel" style="height:200px;margin:30px 0"></div>`; return; }
   const {groups, gone} = cartGroups();
   if (gone.length) { cart = cart.filter((_, i) => !gone.includes(i)); cartSave(); }
-  if (!groups.length) { main.innerHTML = `<div class="cartw"><h1 class="carth">${esc(T_.cartT)}</h1>${gone.length ? `<p class="shop">${esc(T_.gone)}</p>` : ''}<div class="empty">${esc(T_.cartEmpty)}</div><a class="ghostbtn cartmore" href="#/">${esc(T_.keepShop)}</a></div>`; return; }
+  if (!groups.length) { main.innerHTML = `<div class="cartw"><h1 class="carth">${esc(T_.cartT)}</h1>${gone.length ? `<p class="shop">${esc(T_.gone)}</p>` : ''}<div class="empty">${esc(T_.cartEmpty)}</div><a class="ghostbtn cartmore" href="#/">${esc(T_.keepShop)}</a>${laterHtml()}</div>`; wireLater(); fillImages(main); return; }
   main.innerHTML = `<div class="cartw"><h1 class="carth">${esc(T_.cartT)}</h1><p class="shop">${esc(T_.cartN.replace('{n}', cart.reduce((a, l) => a + (l.qty || 1), 0)))}${groups.length > 1 ? ' · ' + esc(T_.eachShop) : ''}</p>
     ${gone.length ? `<p class="shop">${esc(T_.gone)}</p>` : ''}
-    ${groups.map((g, gi) => cartGroupHtml(g, gi)).join('')}</div>`;
+    ${groups.map((g, gi) => cartGroupHtml(g, gi)).join('')}${laterHtml()}</div>`;
+  wireLater();
   groups.forEach((g, gi) => wireCartGroup(g, gi));
   fillImages(main);
 }
@@ -2003,19 +2211,21 @@ function cartGroupHtml(g, gi) {
     return `<div class="cline"><a class="cim" href="#/p/${encodeURIComponent(l.p.id)}"><img alt="" data-img="${esc(l.p.id)}" hidden></a>
       <div class="cinfo"><a href="#/p/${encodeURIComponent(l.p.id)}">${esc(titleOf(l.p))}</a>${opts.length ? `<div class="shop">${opts.join(' · ')}</div>` : ''}${lineStale(l) ? `<div class="msg">${esc(T_.itemNew)}</div>` : ''}
         <div class="crow">${physOf(l.p) ? `<label><span class="sr">${esc(T_.qty)}</span><select data-cqty="${l.i}" aria-label="${esc(T_.qty)}">${Array.from({length: 10}, (_, i) => `<option ${i + 1 === l.qty ? 'selected' : ''}>${i + 1}</option>`).join('')}${l.qty > 10 ? `<option selected>${l.qty}</option>` : ''}</select></label>` : ''}
-          <button class="linkbtn" data-cdel="${l.i}">${esc(T_.remove)}</button></div></div>
+          </div><div class="cacts"><button type="button" data-clater="${l.i}">${esc(T_.ctLater)}</button>${favs.has(l.p.id) ? '' : `<button type="button" data-cfav="${l.i}">${esc(T_.ipFav)}</button>`}<button type="button" data-cdel="${l.i}">${esc(T_.remove)}</button></div></div>
       <div class="cprice">${money(fiatTotal(unitPrice(l.p, l.choices, lineOf(l).answered), lineUnits(l, l.p), '', 0, saleFor(l.p)), l.p.store.currency)}${lineUnits(l, l.p) > 1 ? `<small class="shop">${money(fiatTotal(unitPrice(l.p, l.choices, lineOf(l).answered), 1, '', 0, saleFor(l.p)), l.p.store.currency)} × ${l.qty}</small>` : ''}</div></div>`;
   }).join('');
+  const coOpen = (state.coOpen || {})[st.id];
   let pay;
-  if (!ms.length) pay = `<p class="shop">${esc(T_.appOnly)}</p><a class="buy" href="${DOWNLOAD_URL}">${esc(T_.getApp || 'PeerCraft')}</a>`;
+  if (!ms.length) pay = `<p class="shop"><b>${esc(T_.noPayT)}</b><br>${esc(g.lines.every(l => l.p.price_hot && !l.p.price_fiat) ? T_.hotOnly : T_.noPay)}</p>`;
   else if (phys && !cc.length) pay = `<p class="msg">${esc(T_.noCountry)}</p>`;
-  else pay = `<form class="co" id="cco${gi}" novalidate>
+  else pay = `<form class="co" id="cco${gi}" novalidate><h3 class="chow">${esc(T_.ctSumT)}</h3>
     <fieldset><legend>${T_.payBy}</legend>${ms.map((m, i) => `<label class="opt"><input type="radio" name="m" value="${m}" ${i ? '' : 'checked'}> ${m === 'card' && iyziShop(st) ? esc(t().cardIyzi) : T_[m]}</label>`).join('')}</fieldset>
     ${phys ? `<label class="cty"><span>${T_.shipCountry}</span><select name="country" required><option value="">${esc(T_.chooseCountry)}</option>${cc.map(c => [c, cname(c)]).sort((a, b) => a[1].localeCompare(b[1])).map(([c, n]) => `<option value="${c}" ${c === mc ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></label>` : ''}
     ${st.has_discounts || (st.offers || []).length ? `<label><span>${T_.code}</span><input type="text" name="dcode" maxlength="20" autocomplete="off" spellcheck="false" style="text-transform:uppercase;max-width:220px"></label><p class="shop cmsg" style="margin:0" aria-live="polite"></p>` : ''}
     ${phys ? extrasHtml(st) : ''}
     ${sumHtml(T_)}
     <p class="msg cmin" hidden></p>
+    <button type="button" class="buy cgo" ${coOpen ? 'hidden' : ''}>${esc(T_.ctGo)}</button><div class="csteps" ${coOpen ? '' : 'hidden'}>
     <div class="step cpay"><h3>${T_.step1}</h3>${window.PCGift ? PCGift.field() : ''}<div class="payamt"><span>${esc(t().enterAmt)}</span><b class="amt"></b><button type="button" class="copyamt" data-copyamt="">${esc(t().copyAmt)}</button></div><a class="paylink" target="_blank" rel="noopener noreferrer"></a><p class="step1n">${T_.step1note}</p><p class="prot"></p></div>
     <div class="step cpick" hidden><p>${esc(T_.pickupAt.replace('{p}', st.pickup || ''))}</p><p class="prot">${T_.protCash}</p></div>
     <div class="step"><h3>${T_.step2}</h3>
@@ -2024,7 +2234,7 @@ function cartGroupHtml(g, gi) {
       <label><span class="cnoteLbl">${T_.payNote}</span><input type="text" name="note" maxlength="300" required></label>
     </div>
     <p class="msg cerr" role="alert" hidden></p>
-    <button class="buy" type="submit">${esc(T_.placeN.replace('{n}', unitsOf(g.lines)))}</button>
+    <button class="buy" type="submit">${esc(unitsOf(g.lines) > 1 ? T_.placeN.replace('{n}', unitsOf(g.lines)) : T_.placeN.replace(/\s*[（(].*[）)]/, ''))}</button></div>
   </form>`;
   return `<section class="cgroup"><h2 class="sh2"><a href="#/s/${encodeURIComponent(st.id)}">${esc(T_.fromShop.replace('{n}', st.name))}</a></h2><div class="ccols"><div class="clines">${lines}</div><div class="cside">${pay}</div></div></section>`;
 }
@@ -2037,6 +2247,7 @@ function wireCartGroup(g, gi) {
   const st = g.store, cur = st.currency, first = g.lines[0].p;
   let found = null, checked = '', codeWhy = '', below = false, belowMsg = '';
   const q = s => f.querySelector(s);
+  q('.cgo').onclick = () => { if (f.country && f.country.required && !f.country.value) { f.country.focus(); return; } state.coOpen = {...state.coOpen, [st.id]: true}; q('.cgo').hidden = true; q('.csteps').hidden = false; q('.csteps').scrollIntoView({block: 'nearest', behavior: 'smooth'}); };
   const update = () => {
     const m = (f.querySelector('[name=m]:checked') || {}).value, pickup = m === 'cash';
     const country = f.country ? f.country.value : '';
@@ -2134,7 +2345,7 @@ async function renderOrder(code) {
   main.innerHTML = `<a class="back" href="#/orders">${t().myOrders}</a><div class="order"><div class="skel" style="height:160px"></div></div>`;
   let o = null;
   try { o = await call('web_order_status', code); } catch { o = null; }
-  const box = main.querySelector('.order');
+  const box = main.querySelector('.order'); if (!box) return;
   if (!o) { box.innerHTML = `<div class="empty">${t().orderNotFound}</div>`; return; }
   const stat = o.cancelled ? t().cancelledT : {placed: t().st_placed, shipped: t().st_shipped, delivered: t().st_delivered}[o.status] || o.status;
   const parcels = [o.shipment, ...(o.more_shipments || [])].filter(Boolean).map(x => { try { return JSON.parse(x); } catch { return {}; } });
@@ -2154,6 +2365,7 @@ async function renderOrder(code) {
     ${files.length === 1 && o.files_of < 2 ? `<button class="buy" data-dl="${files[0].place}">${t().download}</button>` : files.map(x => `<button class="buy dlone" data-dl="${x.place}">⬇ ${esc(x.file_name)}</button>`).join('')}
     ${files.length && files.length < o.files_of ? `<p class="shop">${esc(t().filesN.replace('{n}', files.length).replace('{m}', o.files_of))}</p>` : ''}
     <p class="keep">${t().keepLink}</p>
+    ${o.cancelled ? '' : `<button class="paylink" id="recBtn" type="button">${esc(PCX.w().rec)}</button>`}
     <div id="sellerNote"></div><div id="lateSlot"></div><div id="revSlot"></div><div id="askSlot"></div>
     ${o.thanks_code ? `<p class="offer">🎁 ${esc(t().thanksOffer.replace('{n}', o.thanks_percent))} <code>${esc(o.thanks_code)}</code></p>` : ''}
     ${o.reported ? `<p class="keep">${t().repDone}</p>` : `<button class="paylink" id="repBtn" type="button">${t().rep}</button>
@@ -2162,11 +2374,18 @@ async function renderOrder(code) {
       <label><span>${t().repMsg}</span><textarea name="msg" rows="4" maxlength="2000" required></textarea></label>
       <p class="msg" id="repMsgEl" role="alert" hidden></p>
       <button class="buy" type="submit">${t().repSend}</button></form>`}`;
-  if (o.method === 'card' && o.status === 'placed' && !o.cancelled) orderPay(code, o, box);
+  sellerSaysPaid(o).then(yes => {
+    const el = box.querySelector('.stat');
+    if (yes && el) { el.textContent = PAIDTX[lang] || PAIDTX.en; el.classList.add('ok'); }
+    else if (o.method === 'card' && o.status === 'placed' && !o.cancelled) orderPay(code, o, box);
+  });
   sellerNote(code, o);
   if (o.kind !== 'digital' && o.status === 'placed' && !o.cancelled) lateBox(code, o);
   reviewBox(code, o);
-  if (window.PCAsk) call('web_get_product', o.product_id).then(pg => { const st = pg && (pg.product || pg).store, slot = $('#askSlot'); if (st && slot) slot.innerHTML = PCAsk.button(st, {id: o.product_id, title: o.title}, true); }).catch(() => {});
+  if (window.PCAsk) call('web_get_product', o.product_id).then(pg => { const st = pg && (pg.product || pg).store, slot = $('#askSlot'); if (st && slot) slot.innerHTML = PCAsk.button(st, {id: o.product_id, title: o.title}, true) + PCAsk.want(st, o); }).catch(() => {});
+  const rec = $('#recBtn'); if (rec) rec.addEventListener('click', () => PCX.receipt(o, shopNameOf((myOrders().find(x => x.code === code) || {}).store || '') || '', [
+    [t().placed, new Date(o.placed_at / 1000).toLocaleString(lang)], [t().qty, o.kind === 'physical' ? String(o.quantity) : ''],
+    [t().total, `${money(total, o.currency)} · ${t()[o.method] || o.method}`], [t().refundedT, o.refunded ? money(o.refunded, o.currency) : '']]));
   const rb = $('#repBtn'), rf = $('#repForm');
   if (rb) rb.addEventListener('click', () => { rf.hidden = false; rb.hidden = true; rf.querySelector('input').focus(); });
   if (rf) rf.addEventListener('submit', async e => {
@@ -2239,7 +2458,7 @@ async function lateBox(code, o) {
   try { j = await (await fetch('/api/late/' + code)).json(); } catch {}
   if (j.refunded) { el.innerHTML = `<p class="stat ok">${esc(L.lDone)}</p>`; return; }
   const help = `<details class="keep"><summary>${esc(L.lHelp)}</summary><p>${esc(L.lSteps)}</p></details>`;
-  if (j.rule && j.shipBy) { el.innerHTML = `<p class="keep">📦 ${esc(L.lShip.replace('{n}', day(j.shipBy)))}${j.moved ? ' ' + esc(L.lMoved) : ''}<br>${esc(L.lBack.replace('{n}', day(j.refundOn)))}</p>`; return; }
+  if (j.rule && j.shipBy) { el.innerHTML = `<p class="keep">📦 ${esc(L.lShip.replace('{n}', day(j.shipBy)))}${j.moved ? ' ' + esc(L.lMoved) + (j.was ? ' <s>' + esc(day(j.was)) + '</s>' : '') : ''}<br>${esc(L.lBack.replace('{n}', day(j.refundOn)))}</p>${j.moved ? help : ''}`; return; }
   el.innerHTML = help;
 }
 // Card order on a shop with Stripe connected: "Paid" mark, or a "Pay now" button (same basket together).
@@ -2286,18 +2505,77 @@ async function iyziPay(o, box, st) {
     ? `<a class="buy" href="${esc(link)}" rel="noopener noreferrer">${esc(t().iyziPay.replace('{n}', total))} ↗</a><p class="shop">🔒 ${esc(t().iyziSafe)}</p><p class="shop">${esc(t().iyziDone)}</p>`
     : `<p class="autopay">🔒 ${esc(t().iyziWait.replace('{n}', total))}</p>`);
 }
+// The seller said "paid" in their app (ui/src/lib/paid.ts): a note on the order, counted only from the shop's owner.
+const PAIDTX = {"en": "Paid. The seller is preparing your order.", "tr": "Ödendi. Satıcı siparişini hazırlıyor.", "de": "Bezahlt. Der Verkäufer bereitet deine Bestellung vor.", "fr": "Payé. Le vendeur prépare votre commande.", "es": "Pagado. El vendedor está preparando tu pedido.", "it": "Pagato. Il venditore sta preparando il tuo ordine.", "pt": "Pago. O vendedor está preparando o seu pedido.", "nl": "Betaald. De verkoper maakt je bestelling klaar.", "pl": "Opłacone. Sprzedawca przygotowuje Twoje zamówienie.", "ja": "支払い済みです。出品者が発送の準備をしています。"};
+async function sellerSaysPaid(o) {
+  if (!o || o.status !== 'placed' || o.cancelled || !o.order_id) return false;
+  try {
+    const ns = await call('web_notes', {id: o.order_id, kind: 'order-paid'});
+    if (!ns || !ns.length) return false;
+    const pg = await call('web_get_product', o.product_id), owner = pg && pg.product && pg.product.store && pg.product.store.owner;
+    return !!owner && ns.some(n => n.author === owner);
+  } catch { return false; }
+}
+// The buyer's orders kept in this browser. What happened to each one is asked from the network.
+const ordSeen = {};
+const shopNameOf = id => ((state.products || []).find(p => p.store.id === id) || {store: (state.storeInfo || {})[id] || {}}).store.name || '';
+function orderRow(o) {
+  const T_ = t(), x = ordSeen[o.code], p = (state.products || []).find(p => x ? p.id === x.product_id : p.store.id === o.store && p.title === o.title), pid = x ? x.product_id : p && p.id;
+  const href = '#/order/' + esc(o.code), sent = x && (x.status === 'shipped' || x.status === 'delivered') && !x.cancelled;
+  const st = !x ? (x === null ? T_.ohLost : '…') : x.cancelled ? T_.cancelledT : {placed: x.paid ? PAIDTX[lang] || PAIDTX.en : T_.st_placed, shipped: T_.st_shipped, delivered: T_.st_delivered}[x.status] || x.status;
+  const parcel = x && x.kind !== 'digital' && [x.shipment].filter(Boolean).length;
+  return `<div class="orow"><a class="oim" href="${href}" tabindex="-1" aria-hidden="true">${pid ? `<img alt="" data-img="${esc(pid)}" hidden>` : ''}</a>
+    <div class="oinf"><b class="ost${sent ? ' ok' : ''}">${esc(st)}</b><a href="${href}">${esc(o.title)}</a>${x ? `<span class="shop">${x.kind === 'physical' ? `${esc(T_.qty)}: ${x.quantity} · ` : ''}${money(x.total_fiat, x.currency)}</span>` : ''}</div>
+    <div class="oact"><a class="ghostbtn" href="${href}">${esc(parcel && sent ? T_.ohTrack : T_.ohView)}</a>${sent ? `<a class="ghostbtn" href="${href}">${esc(T_.ohRate)}</a>` : ''}${p ? `<a class="otxt" href="#/p/${encodeURIComponent(p.id)}">${esc(T_.ohAgain)}</a>` : ''}</div></div>`;
+}
 function renderOrders() {
-  const list = myOrders();
-  document.title = t().myOrders + ' · PeerCraft';
-  $('#main').innerHTML = `<a class="back" href="#/">${t().back}</a><div class="olist"><h1>${t().myOrders}</h1>` +
-    (list.length ? list.map(o => `<a href="#/order/${esc(o.code)}"><span>${esc(o.title)}</span><span class="shop">${new Date(o.at).toLocaleDateString(lang)}</span></a>`).join('') : `<div class="empty">${t().noOrders}</div>`) + '</div>';
+  const all = myOrders(), T_ = t();
+  document.title = T_.myOrders + ' · PeerCraft';
+  const draw = () => {
+    const el = $('#olst'); if (!el) return;
+    const q = ($('#oq') ? $('#oq').value : '').trim().toLocaleLowerCase(lang);
+    const groups = [];
+    for (const o of all) {
+      if (q && !(o.title + ' ' + shopNameOf(o.store)).toLocaleLowerCase(lang).includes(q)) continue;
+      const g = o.basket && groups.find(g => g[0].basket === o.basket); g ? g.push(o) : groups.push([o]);
+    }
+    el.innerHTML = groups.length ? groups.map(g => { const nm = shopNameOf(g[0].store);
+      return `<section class="ogrp"><div class="ohd">${nm ? `<a href="#/s/${encodeURIComponent(g[0].store)}">${esc(T_.ohFrom.replace('{s}', nm))}</a>` : ''}<span class="shop">${esc(T_.ohOn.replace('{d}', new Date(g[0].at).toLocaleDateString(lang, {day: 'numeric', month: 'long', year: 'numeric'})))}</span></div>${g.map(orderRow).join('')}</section>`; }).join('')
+      : `<div class="empty">${esc(all.length ? T_.ohNone : T_.noOrders)}</div>`;
+    fillImages(el);
+  };
+  $('#main').innerHTML = `<div class="opage"><div class="ohead"><h1>${esc(T_.myOrders)}</h1>${all.length ? `<input id="oq" type="search" placeholder="${esc(T_.ohFind)}" aria-label="${esc(T_.ohFind)}">` : ''}</div><div id="olst"></div></div>`;
+  if ($('#oq')) $('#oq').addEventListener('input', draw);
+  draw();
+  if (!API) return;
+  // A few at a time, newest first; a finished order is not asked again during this visit.
+  const todo = all.filter(o => !ordSeen[o.code] || ordSeen[o.code].status === 'placed');
+  const next = async () => { const o = todo.shift(); if (!o || !$('#olst')) return; const x = await call('web_order_status', o.code).catch(() => null); if (x) x.paid = await sellerSaysPaid(x); if (x || !ordSeen[o.code]) ordSeen[o.code] = x || null; draw(); return next(); };
+  for (let i = 0; i < 4; i++) next();
+}
+// Favourites: items and followed shops, each in its own tab.
+function renderFavs(note) {
+  const T_ = t(), all = (state.products || []).filter(p => favs.has(p.id)), shops = state.favTab === 'shops', q = (state.favQ || '').trim().toLocaleLowerCase(lang);
+  const list = all.filter(p => !q || (titleOf(p) + ' ' + p.store.name + ' ' + (p.tags || []).join(' ')).toLocaleLowerCase(lang).includes(q)).filter(PCX.inList).reverse();
+  PCX.catchUp(all);
+  const oneShop = ([id, name]) => { const ps = (state.products || []).filter(p => p.store.id === id), st = ps[0] && ps[0].store, nm = st ? st.name : name || id.slice(0, 8);
+    return `<div class="fshop"><a class="fpics" href="#/s/${encodeURIComponent(id)}" tabindex="-1" aria-hidden="true">${[0, 1, 2, 3].map(i => `<span>${ps[i] ? `<img alt="" data-img="${esc(ps[i].id)}" hidden>` : ''}</span>`).join('')}</a>
+      <div class="fvsb">${st && st.logo && st.logo.startsWith('data:image/') ? `<img class="flogo" src="${esc(st.logo)}" alt="">` : `<span class="flogo">${esc(nm.trim().charAt(0).toUpperCase())}</span>`}<div><a href="#/s/${encodeURIComponent(id)}"><b>${esc(nm)}</b></a><span class="shop">${esc(T_.count(ps.length))}</span></div><button type="button" class="ghostbtn" data-follow="${esc(id)}">♥</button></div></div>`; };
+  const html = `${note}<div class="fvhead"><h1>${esc(T_.favTitle)}</h1><p class="shop">${esc(T_.favEmpty)}</p></div>
+    <div class="fvbar"><div class="fvtabs" role="tablist"><button role="tab" aria-selected="${!shops}" data-fvtab="items">${esc(T_.fvItems)} (${all.length})</button><button role="tab" aria-selected="${shops}" data-fvtab="shops">${esc(T_.fvShops)} (${follows.length})</button></div>${shops || !all.length ? '' : `<input id="fvq" type="search" value="${esc(state.favQ || '')}" placeholder="${esc(T_.fvFind)}" aria-label="${esc(T_.fvFind)}">`}</div>
+    ${shops ? (follows.length ? `<div class="fshops">${follows.map(oneShop).join('')}</div>` : `<div class="empty">${esc(T_.fvNoShops)}</div>`)
+      : `${all.length ? PCX.favBar(all) : ''}<div class="grid browse">${list.length ? list.map(p => bcard(p).replace(/<\/div>$/, PCX.favExtra(p) + '</div>')).join('') : `<div class="empty">${esc(T_.none)}</div>`}</div>`}`;
+  const main = $('#main'), had = document.activeElement && document.activeElement.id === 'fvq';
+  main.innerHTML = html; fillImages(main);
+  const i = $('#fvq'); if (i) { if (had) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } i.addEventListener('input', () => { state.favQ = i.value; renderFavs(note); }); }
+  main.querySelectorAll('[data-fvtab]').forEach(b => b.addEventListener('click', () => { state.favTab = b.dataset.fvtab; renderFavs(note); }));
 }
 function route() {
   document.body.classList.toggle('paying', /^#\/(cart|order\/)/.test(location.hash));
   state.fav = location.hash === '#/favorites';
+  $('#favBtn').setAttribute('aria-current', state.fav ? 'page' : 'false');
   if (window.PCAsk && PCAsk.route($('#main'), location.hash)) return;
   if (window.PCGift && PCGift.route($('#main'), location.hash)) return;
-  $('#favBtn').setAttribute('aria-current', state.fav ? 'page' : 'false');
   const o = location.hash.match(/^#\/order\/([0-9a-f]{32,128})$/);
   if (o && API) return renderOrder(o[1]);
   if (location.hash === '#/orders') return renderOrders();
@@ -2305,15 +2583,17 @@ function route() {
   $('#cartBtn').removeAttribute('aria-current');
   const cm = location.hash.match(/^#\/c\/([a-z_]+)(?:\/([a-z0-9_]+))?$/);
   if (cm) { const c = cm[1] in GROUPS ? cm[1] : ''; if (c !== state.cat || (cm[2] || '') !== state.sub) state.catPage = 0; state.cat = c; state.sub = c ? cm[2] || '' : ''; renderCats(); }
+  const sim = location.hash.match(/^#\/similar\/(.+)$/), simId = sim ? decodeURIComponent(sim[1]) : ''; if (simId !== (state.sim || '')) { state.catPage = 0; if (simId) scrollTo(0, 0); } state.sim = simId;
   const sm = location.hash.match(/^#\/s\/(.+)$/);
   const ns = sm ? decodeURIComponent(sm[1]) : '';
   if (ns !== state.store) { state.f = {}; state.section = ''; state.shopQ = ''; state.shopTab = 'items'; state.shopPage = 0; state.revShow = 10; }
-  state.store = ns;
+  state.store = ns; document.body.classList.toggle('inshop', !!ns);
   if (state.store && !state.store.startsWith('sample-') && API) count('visit', {store: state.store});
   if (!/^#\/p\/./.test(location.hash)) state.counted = '';
   if (state.store) return renderList();
   const m = location.hash.match(/^#\/p\/(.+)$/);
   const pid = m ? decodeURIComponent(m[1]) : '';
+  if (!pid) state.fromList = true;
   if (pid && (pid.startsWith('sample-') || (!state.demo && API))) renderProduct(pid); else renderList();
 }
 function applyLang() {
@@ -2355,7 +2635,7 @@ $('#main').addEventListener('click', e => {
   const cp = e.target.closest('[data-cpage]'); if (cp && !cp.disabled) { state.catPage = Number(cp.dataset.cpage); renderList(); const h = $('#catAll'); if (h) h.scrollIntoView({block: 'start'}); return; }
   const b = e.target.closest('[data-fav]'); if (!b) return;
   e.preventDefault(); e.stopPropagation();
-  const id = b.dataset.fav; favs.has(id) ? favs.delete(id) : favs.add(id); saveFavs(); count(favs.has(id) ? 'fav' : 'unfav', {product: id});
+  const id = b.dataset.fav; favs.has(id) ? favs.delete(id) : favs.add(id); saveFavs(); PCX.noteFav((state.products || []).find(p => p.id === id) || (curProduct && curProduct.id === id ? curProduct : null), favs.has(id)); count(favs.has(id) ? 'fav' : 'unfav', {product: id});
   if (state.fav) renderList(); else b.outerHTML = favBtn((state.products || []).find(p => p.id === id) || {id});
 });
 $('#cats').addEventListener('click', e => {

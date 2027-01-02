@@ -10,14 +10,19 @@
 //
 // To stay small, a copy may leave out the photos and videos: the old listings are still on the
 // network, so they are read from there when the shop comes back (fillFromNetwork).
+import { fromB64 as unb64, toB64 as b64 } from "./bytes";
 import { SITE as SITE_URL } from "./site";
 import { decodeHashFromBase64 } from "@holochain/client";
 import { b64 as idOf, item, type Api, type Product } from "./api";
-import { makeBackup, myShop, renameIds, restoreBackup, restoreExtras, type ShopBackup } from "./backup";
+import { makeBackup, myShop, renameIds, restoreBackup, restoreExtras, restoreSettings, trustOf, type ShopBackup } from "./backup";
 import { moveSecret, registerShop, requestMove } from "./movekey";
+import { followOldShop } from "./carry";
+import { cameBack, cameBackDone, device, giveFilesBack, packKeys } from "./samekey";
 
 const SITE = SITE_URL;
 const KEY = "peercraft.vaultKey", AT = "peercraft.vaultAt", MARK = "peercraft.vaultMark", ERR = "peercraft.vaultErr", LEFT = "peercraft.vaultLeft", CHECKED = "peercraft.vaultChecked";
+// Which photos the last copy holds: "" all, "first" only each listing's first photos, "none" no photos.
+const MEDIA = "peercraft.vaultMedia";
 /** Most a copy may be on the site (characters of base64), as in vault.js. */
 const MAX = 40_000_000;
 /** Least time between two copies, and how often the app looks for changes. */
@@ -46,7 +51,7 @@ export async function readKey(text: string): Promise<string | null> {
   return group(s);
 }
 
-async function parts(key: string) {
+export async function parts(key: string) {
   const raw = fromB32(key.replace(/-/g, ""));
   const base = await crypto.subtle.importKey("raw", raw as Uint8Array<ArrayBuffer>, "HKDF", false, ["deriveBits", "deriveKey"]);
   const p = (info: string) => ({ name: "HKDF", hash: "SHA-256", salt: new TextEncoder().encode("peercraft-vault-1"), info: new TextEncoder().encode(info) });
@@ -63,8 +68,6 @@ async function squeeze(x: string | Uint8Array, how: "gzip" | "gunzip"): Promise<
   const buf = new Uint8Array(await new Response(stream).arrayBuffer());
   return how === "gzip" ? buf : new TextDecoder().decode(buf);
 }
-const b64 = (d: Uint8Array) => { let s = ""; for (let i = 0; i < d.length; i += 0x8000) s += String.fromCharCode(...d.subarray(i, i + 0x8000)); return btoa(s); };
-const unb64 = (s: string) => Uint8Array.from(atob(s), c => c.charCodeAt(0));
 
 async function lockCopy(b: ShopBackup, lockKey: CryptoKey): Promise<string> {
   const iv = crypto.getRandomValues(new Uint8Array(12));
@@ -82,7 +85,12 @@ async function openCopy(text: string, lockKey: CryptoKey): Promise<ShopBackup | 
   } catch { return null; }
 }
 
-/** Photos and videos are left out of a copy that would be too big: they come back from the network. */
+/** A copy that would be too big first loses the extra photos (6 to 20) and the videos... */
+function withoutExtras(b: ShopBackup): ShopBackup {
+  return { ...b, products: b.products.map(({ photos, clips, video, ...p }) => { void photos; void clips; void video; return { ...p, net: true } as ShopBackup["products"][number]; }) };
+}
+/** ...then every photo. What is left out comes back from the network (fillFromNetwork), as long as
+ *  the old listings can still be read there. */
 function withoutMedia(b: ShopBackup): ShopBackup {
   return { ...b, products: b.products.map(({ photos, clips, video, ...p }) => { void photos; void clips; void video; return { ...p, cover_image: "", images: [], net: true } as ShopBackup["products"][number]; }) };
 }
@@ -95,34 +103,50 @@ export const vaultKey = () => localStorage.getItem(KEY);
 export const vaultAt = () => Number(localStorage.getItem(AT) || 0);
 export const vaultError = () => localStorage.getItem(ERR) || "";
 /** Names of digital files too big for the copy (the seller keeps them somewhere else). */
+/** "first": the copy holds only the first photos of each listing; "none": no photos at all. */
+export const vaultMedia = (): "" | "first" | "none" => { const m = localStorage.getItem(MEDIA); return m === "first" || m === "none" ? m : ""; };
 export const vaultLeftOut = (): string[] => { try { return JSON.parse(localStorage.getItem(LEFT) || "[]"); } catch { return []; } };
 
 export type SaveResult = "ok" | "same" | "noshop" | "wait" | "error";
 let busy = false;
+// After a copy could not be sent: tried again after 2, 4, 8... minutes, at most every hour.
+let fails = 0, again: ReturnType<typeof setTimeout> | undefined;
+function retryLater(api: Api) {
+  clearTimeout(again);
+  again = setTimeout(() => { if (vaultKey()) saveVault(api); }, Math.min(60, 2 ** Math.min(++fails, 6)) * 60_000);
+}
 /** Makes a new locked copy and sends it, unless nothing changed (`force`: send even then). */
 export async function saveVault(api: Api, force = false): Promise<SaveResult> {
   const key = vaultKey();
   if (!key || busy) return "wait";
+  // A shop that is still being put back after a big update is only half there: no copy of that.
+  if (localStorage.getItem("peercraft.carryBusy")) return "wait";
   busy = true;
   try {
     const store = await myShop(api);
     if (!store) return "noshop";
     let b = await makeBackup(api, false, true, true, true);
     if (!b) return "noshop";
+    const keys = await packKeys();
+    if (keys) b.keys = keys;
     const mark = hex(await shaB(new TextEncoder().encode(JSON.stringify({ ...b, saved: 0 }))));
     localStorage.setItem(CHECKED, String(Date.now()));
     if (!force && mark === localStorage.getItem(MARK)) return "same";
     const { id, token, lockKey } = await parts(key);
     let text = await lockCopy(b, lockKey);
-    if (text.length > MAX) { b = withoutMedia(b); text = await lockCopy(b, lockKey); }
+    let media: "" | "first" | "none" = "";
+    if (text.length > MAX) { b = withoutExtras(b); text = await lockCopy(b, lockKey); media = "first"; }
+    if (text.length > MAX) { b = withoutMedia(b); text = await lockCopy(b, lockKey); media = "none"; }
     if (text.length > MAX) { b = withoutFiles(b); text = await lockCopy(b, lockKey); }
     if (text.length > MAX) throw new Error("too big");
     // The site checks the shop's secret against the one the shop put on the network.
     await registerShop(api, store.hash, 1);
     const post = (path: string, body: unknown) => fetch(`${SITE}/api/vault/${path}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
     const PART = 1_500_000, n = Math.ceil(text.length / PART);
-    const r = await post("begin", { id, token, store: idOf(store.hash), secret: moveSecret(), size: text.length, parts: n });
+    const r = await post("begin", { id, token, store: idOf(store.hash), secret: moveSecret(), size: text.length, parts: n, dev: device() });
     if (r.status === 429) return "wait";
+    // Another computer has this shop now: this one must not go on (main.ts shows why).
+    if (r.status === 423) { location.reload(); return "wait"; }
     if (!r.ok) throw new Error("begin " + r.status);
     const { gen } = await r.json();
     for (let i = 0; i < n; i++) {
@@ -138,10 +162,13 @@ export async function saveVault(api: Api, force = false): Promise<SaveResult> {
     localStorage.setItem(AT, String(Date.now()));
     localStorage.setItem(MARK, mark);
     localStorage.setItem(LEFT, JSON.stringify(b.left_out ?? []));
+    if (media) localStorage.setItem(MEDIA, media); else localStorage.removeItem(MEDIA);
     localStorage.removeItem(ERR);
+    fails = 0; clearTimeout(again);
     return "ok";
   } catch (e: any) {
     localStorage.setItem(ERR, String(e?.message ?? e).slice(0, 200));
+    retryLater(api);
     return "error";
   } finally { busy = false; }
 }
@@ -159,7 +186,8 @@ export async function stopVault(): Promise<boolean> {
   const { id, token } = await parts(key);
   const r = await fetch(`${SITE}/api/vault/remove`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ id, token }) }).catch(() => null);
   if (!r?.ok) return false;
-  for (const k of [KEY, AT, MARK, ERR, LEFT, CHECKED]) localStorage.removeItem(k);
+  for (const k of [KEY, AT, MARK, ERR, LEFT, CHECKED, MEDIA]) localStorage.removeItem(k);
+  clearTimeout(again); fails = 0;
   return true;
 }
 
@@ -187,7 +215,7 @@ export async function fillFromNetwork(api: Api, b: ShopBackup) {
     if (!p.net || !p.id) continue;
     try {
       const rec = await api.latestProduct(decodeHashFromBase64(p.id));
-      if (!rec) continue;
+      if (!rec) { delete p.net; continue; }
       const old = item<Product>(rec).value;
       const media = async (list: Uint8Array[] = []) => (await Promise.all(list.map(h => api.media(h).catch(() => null)))).filter((x): x is string => !!x);
       p.cover_image = old.cover_image; p.images = old.images ?? [];
@@ -213,19 +241,41 @@ export const vaultOn = () => !!vaultKey();
 export type Restored = { added: number; failed: number; past: number; moveAsked: boolean; shop: string };
 /** Brings a shop back with its recovery key: finds and opens the copy, puts the shop back here,
  *  keeps copies going with the same key, and asks the site to put the new shop in place of the old. */
-export async function restoreWithKey(api: Api, typed: string, progress: (done: number, all: number) => void = () => {}): Promise<Restored | "key" | "none" | "bad" | "offline"> {
+export async function restoreWithKey(api: Api, typed: string, progress: (done: number, all: number) => void = () => {}, copy?: ShopBackup): Promise<Restored | "key" | "none" | "bad" | "offline"> {
   const key = await readKey(typed);
   if (!key) return "key";
-  const b = await fetchVault(key);
+  const b = copy ?? (await fetchVault(key));
   if (typeof b === "string") return b;
   await fillFromNetwork(api, b);
+  const trust = await trustOf(api, b, true);
   const r = await restoreBackup(api, b, progress);
-  const past = restoreExtras(b, r.created);
+  const past = restoreExtras(b, r.created, trust);
   renameIds(r.ids);
   localStorage.setItem(KEY, key);
   localStorage.removeItem(MARK);
   let moveAsked = false;
-  if (r.created && b.store_id && b.move_secret && b.store_id !== r.storeId) moveAsked = await requestMove(b.store_id, r.storeId, b.move_secret);
+  if (r.created && b.store_id && b.move_secret && b.store_id !== r.storeId) {
+    followOldShop(b.store_id, r.storeId, b.move_secret, r.ids);
+    moveAsked = await requestMove(b.store_id, r.storeId, b.move_secret);
+  }
   myShop(api).then(s => { if (s) registerShop(api, s.hash); }).catch(() => {});
   return { added: r.added, failed: r.failed, past, moveAsked, shop: b.store.name };
+}
+
+/** Call at the start, before anything else is put back: the same shop came back with its key
+ *  (lib/samekey.ts). Settings, past sales and the files of digital listings follow from the copy.
+ *  Gives the shop's name when something was done (the window then opens again with the settings). */
+export async function finishComeBack(api: Api): Promise<{ shop: string; n: number } | null> {
+  const key = await cameBack(parts);
+  if (!key) return null;
+  const b = await fetchVault(key);
+  if (typeof b === "string") return null; // not reachable now: at the next start
+  localStorage.setItem(KEY, key);
+  localStorage.removeItem(MARK);
+  if (typeof b.move_secret === "string" && /^[0-9a-f]{64}$/.test(b.move_secret)) localStorage.setItem("peercraft.moveSecret", b.move_secret);
+  restoreExtras(b, false, "locked");
+  restoreSettings(b, true, "locked");
+  await giveFilesBack(api, b);
+  await cameBackDone();
+  return { shop: b.store.name, n: b.products.length };
 }

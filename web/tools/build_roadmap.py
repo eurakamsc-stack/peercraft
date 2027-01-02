@@ -53,7 +53,7 @@ PAGE = r'''<!DOCTYPE html>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>__TITLE__ · PeerCraft</title>
 <meta name="description" content="__LEAD__">
-<link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="canonical" href="https://peer-craft.com/roadmap/">
+<link rel="icon" href="/brand/peercraft-tab.svg" type="image/svg+xml"><link rel="canonical" href="https://peer-craft.com/roadmap/">
 <meta property="og:type" content="website"><meta property="og:site_name" content="PeerCraft"><meta property="og:title" content="__TITLE__ · PeerCraft"><meta property="og:description" content="__LEAD__"><meta property="og:url" content="https://peer-craft.com/roadmap/"><meta property="og:image" content="https://peer-craft.com/img/og.jpg"><meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;800&display=swap">

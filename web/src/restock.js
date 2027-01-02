@@ -8,6 +8,7 @@
 // KV (binding MEMBERS): restock:<product> = [{ e, lang, t, at }] (max 300, kept 180 days).
 import { send } from "./mail.js";
 import { guardList } from "./guard.js";
+import { nodeList } from "./nodelist.js";
 
 const ID = /^[A-Za-z0-9_-]{20,120}$/;
 const EMAIL = /^[^\s@<>"]{1,64}@[^\s@<>"]{1,190}\.[A-Za-z]{2,24}$/;
@@ -27,7 +28,7 @@ const fill = (s, m) => s.replace(/\{(\w)\}/g, (_, k) => m[k] ?? "");
 function mailHtml(l, title, shop, link, stop) {
   const T = tx(l);
   return `<div style="font-family:system-ui,-apple-system,Segoe UI,sans-serif;max-width:560px;margin:0 auto;color:#111">
-<div style="background:#1f3b33;color:#fff;padding:18px 22px;border-radius:14px 14px 0 0;font-weight:800;font-size:20px">peer<span style="color:#ff8a5c">craft</span></div>
+<div style="background:#1f3b33;color:#fff;padding:18px 22px;border-radius:14px 14px 0 0;font-weight:800;font-size:20px"><img src="https://peer-craft.com/brand/peercraft-logo.png" alt="Peer Craft" width="127" height="40" style="display:inline-block;border:0;vertical-align:middle"></div>
 <div style="border:1px solid #e6e6e3;border-top:0;border-radius:0 0 14px 14px;padding:22px;font-size:15px;line-height:1.55">
 <p style="font-size:20px;font-weight:700;margin:0 0 10px">${esc(T.hi)}</p><p>${fill(T.body, { t: esc(title), s: esc(shop) })}</p>
 <p style="margin:20px 0"><a href="${esc(link)}" style="background:#111;color:#fff;text-decoration:none;font-weight:700;padding:12px 22px;border-radius:999px;display:inline-block">${esc(T.btn)}</a></p>
@@ -68,20 +69,24 @@ export async function restockStop(env, url) {
     if (left.length !== list.length) await env.MEMBERS.put("restock:" + p, JSON.stringify(left), { expirationTtl: TTL });
   }
   const lang = (url.searchParams.get("l") || "en").slice(0, 2);
-  return new Response(`<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>PeerCraft</title><body style="font-family:system-ui,sans-serif;max-width:560px;margin:40px auto;padding:0 20px"><p style="font-weight:800;font-size:20px">peer<span style="color:#ff5b1f">craft</span></p><p>${esc(tx(lang).stop)}</p></body>`,
+  return new Response(`<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>PeerCraft</title><body style="font-family:system-ui,sans-serif;max-width:560px;margin:40px auto;padding:0 20px"><p style="font-weight:800;font-size:20px"><img src="https://peer-craft.com/brand/peercraft-logo.png" alt="Peer Craft" width="127" height="40" style="display:inline-block;border:0;vertical-align:middle"></p><p>${esc(tx(lang).stop)}</p></body>`,
     { headers: { "content-type": "text/html; charset=utf-8" } });
 }
 
 // Hourly: e-mail everyone waiting for an item that is in stock again.
-export async function restockCheck(env, origin = "https://peer-craft.com") {
+export async function restockCheck(env, origin = "https://peer-craft.com", ask) {
   if (!env.MEMBERS || !env.RESEND_API_KEY || !env.NODE_ORIGIN) return;
   const keys = (await env.MEMBERS.list({ prefix: "restock:" })).keys;
   if (!keys.length) return;
   const dna = (await (await fetch(new URL("/dna_hash", env.NODE_ORIGIN))).text()).trim();
-  const res = await fetch(new URL(`/gw/${dna}/peercraft/marketplace/web_list_products`, env.NODE_ORIGIN));
-  if (!res.ok) return;
+  let all = ask ? await nodeList(env, dna, ask).catch(() => null) : null;
+  if (!all) {
+    const res = await fetch(new URL(`/gw/${dna}/peercraft/marketplace/web_list_products`, env.NODE_ORIGIN));
+    if (!res.ok) return;
+    all = await res.json();
+  }
   // Only what the site shows (the safety check, guard.js): a hidden listing sends no mail.
-  const byId = new Map((await guardList(env, await res.json())).map(p => [p.id, p]));
+  const byId = new Map((await guardList(env, all)).map(p => [p.id, p]));
   for (const k of keys) {
     const id = k.name.slice(8), p = byId.get(id);
     if (!p || !p.in_stock) continue;

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import brandLogo from "../../../web/public/brand/peercraft-logo.svg";
   import { SITE as SITE_URL } from "../lib/site";
   // Browser version only (peer-craft.com/sell/): sign in with an e-mail code. A first-time
   // seller must tick the agreement, which says plainly that PeerCraft keeps their shop's key
@@ -64,21 +65,26 @@
     const r = await post("code", { email, lang: $lang }).catch(() => ({ ok: false } as { ok: boolean; error?: string }));
     busy = false;
     if (!r.ok) return fail((r as { error?: string }).error);
-    isNew = !(r as { exists?: boolean }).exists; shown = (r as { code?: string }).code ?? ""; step = "code";
+    isNew = false; shown = (r as { code?: string }).code ?? ""; step = "code";
   }
   async function signIn(ev: Event) {
     ev.preventDefault(); err = "";
     if (isNew && !agree) return fail("agree");
     busy = true;
     const r = await post("login", { email, code, agree }).catch(() => ({ ok: false } as { ok: boolean; error?: string }));
-    if (!r.ok) { busy = false; return fail((r as { error?: string }).error); }
+    if (!r.ok) {
+      busy = false;
+      // First sign-in with this e-mail: show the agreement now (the code stays valid).
+      if ((r as { error?: string }).error === "agree" && !isNew) { isNew = true; return; }
+      return fail((r as { error?: string }).error);
+    }
     location.reload();
   }
 </script>
 
 <main class="wrap">
   <div class="card">
-    <div class="brand">Peer<span>Craft</span></div>
+    <div class="brand"><img src={brandLogo} alt="Peer Craft" /></div>
     <div class="langs">
       <button class:on={$lang === "en"} onclick={() => lang.set("en")}>EN</button>
       <button class:on={$lang === "tr"} onclick={() => lang.set("tr")}>TR</button>
@@ -117,8 +123,7 @@
 <style>
   .wrap { min-height: var(--fullh, 100vh); display: grid; place-items: center; padding: 24px; background: var(--side); box-sizing: border-box; }
   .card { position: relative; width: 100%; max-width: 480px; background: var(--bg); border: 1px solid var(--line); border-radius: 20px; padding: 32px; box-sizing: border-box; }
-  .brand { font-family: Georgia, serif; font-size: 26px; font-weight: 700; margin-bottom: 18px; }
-  .brand span { color: var(--brand); }
+  .brand { margin-bottom: 18px; } .brand img { display: block; height: 44px; width: auto; filter: none; }
   .langs { position: absolute; top: 28px; right: 28px; display: flex; gap: 4px; }
   .langs button { border: 1px solid var(--line); background: none; border-radius: 8px; padding: 4px 8px; cursor: pointer; color: var(--soft); font-size: 13px; }
   .langs button.on { color: var(--ink); border-color: var(--ink); }

@@ -1,8 +1,9 @@
 <script lang="ts">
   import type { Api } from "../lib/api";
-  import { archive, isBackup, makeBackup, renameIds, restoreBackup, restoreExtras, type ShopBackup } from "../lib/backup";
+  import { archive, isBackup, makeBackup, renameIds, restoreBackup, restoreExtras, trustOf, type ShopBackup } from "../lib/backup";
   import { isLocked, lock, unlock, type Locked } from "../lib/lock";
   import { requestMove } from "../lib/movekey";
+  import { followOldShop } from "../lib/carry";
   import { fill, t } from "../lib/i18n";
   import RecoveryKey from "./RecoveryKey.svelte";
   import RecoverShop from "./RecoverShop.svelte";
@@ -15,6 +16,8 @@
   let { api, done, hasShop = true }: { api: Api; done?: () => void; hasShop?: boolean } = $props();
   let busy = $state(false);
   let msg = $state("");
+  let came = $state(false); // a shop came back here
+  let prog = $state(""); // listings put back so far
   let ok = $state("");
   let pw = $state(""), pw2 = $state("");
   let locked = $state<Locked | null>(null), openPw = $state("");
@@ -79,20 +82,25 @@
       if (!b) { msg = $t("bkPwWrong"); return; }
       if (!isBackup(b)) { msg = $t("bkBadFile"); return; }
       locked = null; openPw = "";
-      await restore(b);
+      await restore(b, true);
     } finally { busy = false; }
   }
-  async function restore(b: ShopBackup) {
+  // wasLocked: opened with the seller's password. A plain file only gives listings and harmless settings.
+  async function restore(b: ShopBackup, wasLocked = false) {
     busy = true;
     try {
-      const r = await restoreBackup(api, b);
-      const n = restoreExtras(b, r.created);
+      const trust = await trustOf(api, b, wasLocked);
+      const r = await restoreBackup(api, b, (n, all) => (prog = `${n} / ${all}`)).finally(() => (prog = ""));
+      const n = restoreExtras(b, r.created, trust);
       renameIds(r.ids);
       past = archive();
       ok = $t("bkRestored").replace("{n}", String(r.added)) + (r.failed ? " " + $t("bkFailed").replace("{n}", String(r.failed)) : "");
       if (n) ok += " " + fill($t("bkPastBack"), n);
-      if (r.created && b.store_id && b.move_secret && b.store_id !== r.storeId && (await requestMove(b.store_id, r.storeId, b.move_secret)))
-        ok += " " + $t("bkMoveAsked");
+      if (r.created && trust !== "file" && b.store_id && b.move_secret && b.store_id !== r.storeId) {
+        followOldShop(b.store_id, r.storeId, b.move_secret, r.ids);
+        if (await requestMove(b.store_id, r.storeId, b.move_secret)) ok += " " + $t("bkMoveAsked");
+      }
+      came = true;
       done?.();
     } catch (e: any) { msg = e?.message ?? String(e); }
     finally { busy = false; }
@@ -102,9 +110,10 @@
 </script>
 
 <div class="panel bk">
-  <h2>{$t("bkTitle")}</h2>
-  <p class="muted">{$t("bkFullHelp")}</p>
-  {#if hasShop}<RecoveryKey {api} />{:else}<RecoverShop {api} {done} />{/if}
+  {#if hasShop}<h2>{$t("bkTitle")}</h2>
+  <p class="muted">{$t("bkFullHelp")}</p>{/if}
+  {#if hasShop}<RecoveryKey {api} />{:else}<RecoverShop {api} done={() => { came = true; done?.(); }} />{/if}
+  {#if hasShop}
   <p class="last" class:old={!last || ago(last) >= 7}>{last ? fill($t("bkLast"), when(last), ago(last)) : $t("bkNever")}</p>
 
   <div class="box">
@@ -120,10 +129,12 @@
     </div>
     <p class="muted small">💡 {$t("bkWhere")}</p>
   </div>
+  {/if}
 
   <div class="row">
     <label class="ghost file">{$t("bkRestore")}<input type="file" accept=".json,application/json" onchange={pick} disabled={busy} /></label>
   </div>
+  <p class="muted small">{$t("bkOwnOnly")}</p>
   {#if locked}
     <div class="box">
       <b>{$t("bkLockedFile")}</b>
@@ -131,7 +142,10 @@
         <button class="btn" onclick={openLocked} disabled={busy || !openPw}>{$t("bkOpen")}</button></div>
     </div>
   {/if}
+  {#if prog}<p class="small" role="status">{$t("bkWorking").replace("{n}", prog)}</p>{/if}
   {#if ok}<p class="okm">✓ {ok}</p>{/if}
+  <!-- Opens the window again, so the settings that came back (language, looks) are used at once. -->
+  {#if came && !hasShop}<div class="row"><button class="btn" onclick={() => location.reload()}>{$t("bkOpenShop")} →</button></div>{/if}
   {#if msg}<p class="err">{msg}</p>{/if}
 
   {#if past && past.sales.length}

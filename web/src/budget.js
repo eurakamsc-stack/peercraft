@@ -20,7 +20,7 @@ async function db(env) {
 }
 const today = () => new Date().toISOString().slice(0, 10);
 async function who(ip) {
-  const d = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode("pcv|" + ip)));
+  const d = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode("pcv|" + ipKey(ip))));
   return [...d.slice(0, 10)].map(b => b.toString(16).padStart(2, "0")).join("");
 }
 /** true while visitors may still write today (all of them, and this one: ip may be ""). */
@@ -57,4 +57,52 @@ export async function visitorGate(env, request, url, childReport = false) {
   }
   if (!(await anonWriteOk(env, ip))) return json({ error: "busy, please try again tomorrow" }, 429);
   return null;
+}
+
+// Sellers' own saves (routes that need the shop's secret: "shows at once" changes, listing details,
+// sales, shop look, closing and reopening, locked copies) also write to KV, so one shop's app gone
+// wrong could use up the day for every other shop. Each shop gets a daily number per kind of save
+// (counter in D1, no KV write) and, with the Rate Limiting binding SHOP_POST, 30 a minute.
+// Past it the answer is 429 and the app tries again later; orders and payments never pass here.
+export const SHOP_DAY = { fresh: 150, attrs: 300, itemsale: 40, look: 40, lookimg: 80, away: 60, vault: 12, late: 60 };
+let madeShop = false;
+/** Counts one save of this kind for the shop; false when the shop is past today's number. */
+export async function shopWriteOk(env, store, kind) {
+  const max = SHOP_DAY[kind];
+  if (!max || !env.VISITS) return true;
+  try {
+    if (env.SHOP_POST) {
+      const { success } = await env.SHOP_POST.limit({ key: kind + "|" + store }).catch(() => ({ success: true }));
+      if (!success) return false;
+    }
+    if (!madeShop) { await env.VISITS.prepare("CREATE TABLE IF NOT EXISTS shop_writes (day TEXT, store TEXT, kind TEXT, n INTEGER, PRIMARY KEY (day, store, kind))").run(); madeShop = true; }
+    const day = today();
+    const r = await env.VISITS.prepare("INSERT INTO shop_writes (day, store, kind, n) VALUES (?1, ?2, ?3, 1) ON CONFLICT(day, store, kind) DO UPDATE SET n = n + 1 RETURNING n").bind(day, store, kind).first();
+    if (Math.random() < 0.02) await env.VISITS.prepare("DELETE FROM shop_writes WHERE day < ?1").bind(day).run();
+    return !r || Number(r.n) <= max;
+  } catch { return true; } // a counter that can't be kept never stops a seller
+}
+/** Wraps a shop-secret check: the secret must be right, and the shop under today's number.
+ *  `run(own)` is the route; when the shop was over, its answer is replaced by 429. */
+export async function shopLimited(env, kind, owns, run) {
+  let over = false;
+  const res = await run(async (store, secret) => {
+    if (!(await owns(store, secret))) return false;
+    if (await shopWriteOk(env, store, kind)) return true;
+    over = true;
+    return false;
+  });
+  return over ? new Response(JSON.stringify({ error: "too many today, try again later" }), { status: 429,
+    headers: { "content-type": "application/json", "cache-control": "no-store", "access-control-allow-origin": "*" } }) : res;
+}
+
+/** One internet connection for the per-visitor limits: an IPv4 address, or the /64 of an IPv6
+ *  address (a home connection has a whole /64 of them). */
+export function ipKey(ip) {
+  ip = String(ip || "");
+  if (!ip.includes(":")) return ip;
+  const [head, tail = ""] = ip.toLowerCase().split("::");
+  const h = head ? head.split(":") : [], t = ip.includes("::") && tail ? tail.split(":") : [];
+  const all = [...h, ...Array(Math.max(0, 8 - h.length - t.length)).fill("0"), ...t];
+  return all.slice(0, 4).map(x => x.replace(/^0+(?=.)/, "")).join(":") + "::/64";
 }

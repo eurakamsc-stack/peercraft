@@ -15,7 +15,9 @@
 //   POST /api/shop/away       { store, secret }         -> hidden, why "closed" (app button)
 //   POST /api/shop/away/state { store, secret }         -> { away: null | { why, at } }
 //   POST /api/shop/back       { store, secret }         -> shown again
-// KV (binding MEMBERS): "away" = { <store>: { at, why } }, awaykey:<store> = sha256(token).
+// The owner can pause a shop by hand (owner page, sell.js ownerBrowser): why "paused", or "paused+closed"
+// when the seller had closed it too. Same hiding; only the owner ends it. Nothing ever does this by itself.
+// D1 (binding VISITS): away = one row per hidden shop. KV (binding MEMBERS): awaykey:<store> = sha256(token).
 //
 // What a hidden shop keeps: buyers' order pages and downloads (web_order_status, web_download)
 // still work, so nobody loses what they bought. New orders, the shop page, its listings, search
@@ -34,25 +36,58 @@ async function sha(s) {
 }
 async function body(request) { try { return await request.json(); } catch { return null; } }
 
-// The map, kept for 15 seconds per Worker copy (like the guard state), so pages do not read KV each time.
-let memo = {}, memoAt = 0;
+// One row per shop in D1 (binding VISITS, table away: store, why, at), so two sellers closing or
+// coming back at the same moment never undo each other. Shops hidden before the table existed are
+// still in KV "away" (one shared map, no longer written): a row with why "back" takes one out again.
+// Without D1 (tests, a site not set up) the KV map is used as before.
+// The map is kept for 15 seconds per Worker copy (like the guard state), so pages do not read it each time.
+const TABLE = "CREATE TABLE IF NOT EXISTS away (store TEXT PRIMARY KEY, why TEXT NOT NULL, at INTEGER NOT NULL)";
+let memo = {}, memoAt = 0, made = false;
+async function rows(env) {
+  if (!env.VISITS) return null;
+  if (!made) { await env.VISITS.prepare(TABLE).run(); made = true; }
+  return (await env.VISITS.prepare("SELECT store, why, at FROM away").all()).results || [];
+}
 export async function loadAway(env, fresh = false) {
-  if (!env.MEMBERS) return (memo = {});
+  if (!env.MEMBERS && !env.VISITS) return (memo = {});
   if (!fresh && Date.now() - memoAt < 15_000) return memo;
-  const v = await env.MEMBERS.get("away", { type: "json" }).catch(() => null);
-  memo = v && typeof v === "object" ? v : {};
+  const v = env.MEMBERS ? await env.MEMBERS.get("away", { type: "json" }).catch(() => null) : null;
+  const m = v && typeof v === "object" ? { ...v } : {};
+  // When the table can't be read, the last known map stays, or the old list (a hidden shop never shows by mistake).
+  let list; try { list = await rows(env); } catch { return Object.keys(memo).length ? memo : (memo = m); }
+  for (const r of list || []) { if (r.why === "back") delete m[r.store]; else m[r.store] = { at: r.at, why: r.why }; }
+  memo = m;
   memoAt = Date.now();
   return memo;
 }
 /** true when the shop is hidden because its seller left (sync: uses the last loadAway). */
 export const isAway = id => !!id && Object.prototype.hasOwnProperty.call(memo, id);
 async function setAway(env, store, rec) {
-  const m = { ...(await loadAway(env, true)) };
-  if (rec) m[store] = rec; else delete m[store];
-  await env.MEMBERS.put("away", JSON.stringify(m));
-  memo = m; memoAt = Date.now();
+  if (env.VISITS) {
+    await rows(env);
+    // Only this shop's own row is written.
+    const old = !rec && env.MEMBERS ? await env.MEMBERS.get("away", { type: "json" }).catch(() => ({ [store]: 1 })) : null;
+    if (!rec && !(old && old[store])) await env.VISITS.prepare("DELETE FROM away WHERE store = ?1").bind(store).run();
+    else await env.VISITS.prepare("INSERT INTO away (store, why, at) VALUES (?1, ?2, ?3) ON CONFLICT(store) DO UPDATE SET why = ?2, at = ?3")
+      .bind(store, rec ? rec.why : "back", rec ? rec.at : Date.now()).run();
+    await loadAway(env, true);
+  } else {
+    const m = { ...(await loadAway(env, true)) };
+    if (rec) m[store] = rec; else delete m[store];
+    await env.MEMBERS.put("away", JSON.stringify(m));
+    memo = m; memoAt = Date.now();
+  }
   // Apps read the hidden list from a 5-minute copy (guardHidden): drop it so they see this soon.
   if (typeof caches !== "undefined") await caches.default.delete(new Request("https://peer-craft.com/api/guard/hidden?v=2")).catch(() => {});
+}
+
+const paused = rec => !!rec && String(rec.why).startsWith("paused");
+/** The owner's pause button. Ending it puts back what the seller had chosen (open or closed). */
+export async function pauseShop(env, store, on) {
+  const had = (await loadAway(env, true))[store];
+  if (on === paused(had)) return;
+  const closed = !!had && (had.why === "closed" || had.why === "paused+closed");
+  await setAway(env, store, on ? { at: Date.now(), why: closed ? "paused+closed" : "paused" } : closed ? { at: Date.now(), why: "closed" } : null);
 }
 
 export async function awayKey(env, request, owns) {
@@ -76,6 +111,10 @@ export async function awaySet(env, request, owns, ctx) {
   } else if (typeof b.secret === "string" && (await owns(b.store, b.secret))) why = "closed";
   if (!why) return json({ error: "not your shop" }, 403);
   const had = (await loadAway(env, true))[b.store];
+  if (paused(had)) {
+    if (why === "closed" && had.why === "paused") await setAway(env, b.store, { at: had.at, why: "paused+closed" });
+    return json({ ok: true, why });
+  }
   if (!had || had.why !== why) await setAway(env, b.store, { at: Date.now(), why });
   if (!had && why === "uninstall" && env.RESEND_API_KEY && env.OWNER_EMAIL) {
     const name = await shopName(env, b.store);
@@ -92,7 +131,8 @@ export async function awayState(env, request, owns) {
   const b = await body(request);
   if (!b || !ID.test(b.store || "")) return json({ error: "bad request" }, 400);
   if (!(await owns(b.store, b.secret))) return json({ error: "not your shop" }, 403);
-  return json({ away: (await loadAway(env, true))[b.store] || null });
+  const rec = (await loadAway(env, true))[b.store];
+  return json({ away: rec ? { ...rec, why: paused(rec) ? "paused" : rec.why } : null });
 }
 
 export async function awayBack(env, request, owns) {
@@ -101,6 +141,7 @@ export async function awayBack(env, request, owns) {
   if (!b || !ID.test(b.store || "")) return json({ error: "bad request" }, 400);
   if (!(await owns(b.store, b.secret))) return json({ error: "not your shop" }, 403);
   const had = (await loadAway(env, true))[b.store];
+  if (paused(had)) return json({ error: "paused" }, 409);
   if (had) await setAway(env, b.store, null);
   return json({ ok: true, was: had || null });
 }

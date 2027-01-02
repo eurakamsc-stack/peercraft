@@ -35,3 +35,5 @@ plain text. Nothing here talks to the real site or the AI.
 ## Deleted listings and the owner's yes (Dec 29)
 
 `node gone.mjs`: a listing the seller deletes leaves the site at once (the app tells the site, kept 1 h until the network has caught up); another shop cannot remove or change it. `state.mjs` now mocks the node's real `web_get_product` answer (`{ product, cover_image, reviews }`).
+
+`node shoplimit.mjs`: sellers' own saves (shop look, "shows at once" changes, details, sales, closing and reopening) have a daily number per shop (`shopLimited` in `src/budget.js`), so one shop cannot use up the day's KV writes; the shop-key check still answers when its copy of the key cannot be kept.

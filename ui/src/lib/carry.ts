@@ -1,5 +1,5 @@
 import { writable } from "svelte/store";
-// Carry the shop over to a new big version by itself (desktop app only).
+// Carry the shop over to a new big version by itself (the browser version: webcarry.ts).
 // The app keeps a fresh copy of the seller's shop in a file outside the versioned data
 // (see desktop/pc-carry.ts). When a new big version starts with no shop yet, it puts the
 // shop, all listings and this computer's settings back from that copy, then tells the site,
@@ -7,6 +7,11 @@ import { writable } from "svelte/store";
 import { b64, type Api } from "./api";
 import { isBackup, makeCarry, myShop, renameIds, restoreBackup, restoreSettings, type ShopBackup } from "./backup";
 import { carryShop, requestMove } from "./movekey";
+import { addOldShop } from "./webinbox";
+import { webMe } from "../contexts";
+import { flushSettings, IS_WEB } from "./webseller";
+import { webHistoryBack, webHistoryBridge, webShopBack } from "./webcarry";
+import { finishComeBack } from "./vault";
 import { CARRY_IDS, carryReviews, saveHistory } from "./history";
 
 type Bridge = { get: () => Promise<string | null>; save: (text: string) => Promise<boolean> };
@@ -19,7 +24,13 @@ const BUSY = "peercraft.carryBusy", TRIES = 3;
 const DONE = "peercraft.carryDone";
 // What the site still has to hear about: sent again until it answers.
 const TELL = "peercraft.carryTell";
-type Tell = { old: string; new: string; secret: string; products: [string, string][] };
+type Tell = { old: string; new: string; secret: string; products: [string, string][]; /** When a backup was restored here. */ since?: number };
+/** After a full backup made a new shop here: listing links, card payments and order e-mails follow by
+ *  themselves as soon as the seller closes the old shop (shopCarry in web/src/shopmove.js). */
+export function followOldShop(oldId: string, newId: string, secret: string, products: [string, string][]) {
+  localStorage.setItem(TELL, JSON.stringify({ old: oldId, new: newId, secret, products, since: Date.now() } satisfies Tell));
+  addOldShop(oldId); // conversations with website buyers
+}
 
 let historyAt = 0;
 let timer: ReturnType<typeof setInterval> | undefined, historyTimer: ReturnType<typeof setInterval> | undefined;
@@ -60,8 +71,12 @@ async function tellSite() {
   try { t = JSON.parse(localStorage.getItem(TELL) || "null"); } catch {}
   if (!t) return;
   const r = await carryShop(t.old, t.new, t.secret, t.products);
+  if (t.since) { // the move request went out with the restore; keep asking until the old shop is closed
+    if (r === "ok" || Date.now() - t.since > 60 * 864e5) localStorage.removeItem(TELL);
+    return;
+  }
   // Not done by itself (the site has no key for the old shop): the PeerCraft owner looks at it.
-  if (r === "ok" || (r === "no" && (await requestMove(t.old, t.new, t.secret)))) localStorage.removeItem(TELL);
+  if (r === "ok" || ((r === "no" || r === "open") && (await requestMove(t.old, t.new, t.secret)))) localStorage.removeItem(TELL);
 }
 
 async function putBack(api: Api, b: ShopBackup, progress: Progress) {
@@ -70,7 +85,7 @@ async function putBack(api: Api, b: ShopBackup, progress: Progress) {
   // First, so that everything the new shop saves on the site is signed with the same secret.
   if (b.move_secret) localStorage.setItem("peercraft.moveSecret", b.move_secret);
   // A new version starts with standard settings (language, colours...): the seller's own win.
-  restoreSettings(b, !tries);
+  restoreSettings(b, !tries, "own");
   const r = await restoreBackup(api, b, progress);
   // Which listing became which: carried reviews (history.ts) are put on the new ones.
   if (r.ids.length) {
@@ -92,12 +107,43 @@ type Progress = (done: number, all: number) => void;
 /** True once the start-up carry-over has finished (or there was nothing to carry): only then does
  *  "no shop" mean a new seller, so the first-run setup waits for it (views/Setup.svelte). */
 export const carryDone = writable(false);
-export async function startCarry(api: Api, restored: (n: number, shop: string) => void, progress: Progress = () => {}) {
-  const b = bridge(); if (!b) { carryDone.set(true); return; }
+export async function startCarry(api: Api, restored: (n: number, shop: string, same?: boolean) => void, progress: Progress = () => {}) {
+  const b = bridge();
+  if (!b) { // the browser version: the shop server kept the shop on the earlier network
+    if (IS_WEB && webMe.me) {
+      webHistoryBridge();
+      const done = localStorage.getItem(DONE);
+      if (done) { localStorage.removeItem(DONE); try { const d = JSON.parse(done); restored(d.n, d.shop); } catch {} }
+      const me = webMe.me, before = me.before ?? [];
+      if (before.some(x => !x.shop)) {
+        progress(0, 1);
+        try {
+          const r = await webShopBack(me, before, !!(await myShop(api)), c => putBack(api, c, progress), () => !!localStorage.getItem(BUSY));
+          if (r) {
+            localStorage.setItem(DONE, JSON.stringify({ n: r.added, shop: r.name }));
+            await flushSettings();
+            location.reload();
+            return;
+          }
+        } catch (e) { console.error("[peercraft] carry-over", e); }
+        progress(0, 0);
+      }
+      webHistoryBack(me, before).catch(e => console.error("[peercraft] history copy", e))
+        .then(() => carryReviews(api)).catch(e => console.error("[peercraft] carried reviews", e));
+    }
+    carryDone.set(true); tellSite();
+    clearInterval(timer); timer = setInterval(tellSite, 10 * 60_000);
+    return;
+  }
+  // The same shop just came back with its key (samekey.ts).
+  try {
+    const back = await finishComeBack(api);
+    if (back) { localStorage.setItem(DONE, JSON.stringify({ ...back, same: true })); location.reload(); return; }
+  } catch (e) { console.error("[peercraft] shop back with its key", e); }
   const done = localStorage.getItem(DONE);
   if (done) {
     localStorage.removeItem(DONE);
-    try { const d = JSON.parse(done); restored(d.n, d.shop); } catch {}
+    try { const d = JSON.parse(done); restored(d.n, d.shop, d.same); } catch {}
   }
   try {
     if (localStorage.getItem(BUSY) || !(await myShop(api))) {

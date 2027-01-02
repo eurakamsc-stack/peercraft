@@ -53,7 +53,7 @@ async function shell(env, origin) {
 
 function fill(html, m) {
   const head = `<title>${esc(m.title)}</title>
-<meta name="description" content="${esc(m.desc)}"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="canonical" href="${esc(m.url)}"><meta property="og:type" content="${m.ogType || "website"}"><meta property="og:site_name" content="PeerCraft"><meta property="og:title" content="${esc(m.title)}"><meta property="og:description" content="${esc(m.desc)}"><meta property="og:url" content="${esc(m.url)}"><meta property="og:image" content="${esc(m.image || SITE + "/img/og.jpg")}"><meta name="twitter:card" content="summary_large_image">
+<meta name="description" content="${esc(m.desc)}"><link rel="icon" href="/brand/peercraft-tab.svg" type="image/svg+xml"><link rel="canonical" href="${esc(m.url)}"><meta property="og:type" content="${m.ogType || "website"}"><meta property="og:site_name" content="PeerCraft"><meta property="og:title" content="${esc(m.title)}"><meta property="og:description" content="${esc(m.desc)}"><meta property="og:url" content="${esc(m.url)}"><meta property="og:image" content="${esc(m.image || SITE + "/img/og.jpg")}"><meta name="twitter:card" content="summary_large_image">
 <script type="application/ld+json">${JSON.stringify(m.ld).replace(/</g, "\\u003c")}</script>
 <script>if(!location.hash)history.replaceState(null,"",location.pathname+location.search+${JSON.stringify(m.hash)})</script>`;
   html = html.replace(/<title>[\s\S]*?<meta name="twitter:card" content="summary_large_image">/, head);
@@ -152,22 +152,34 @@ export async function seoPage(env, url) {
   return page(fill(html, m));
 }
 
-export async function productImage(env, id) {
-  const { dna } = await listing(env);
-  if (!dna || !env.NODE_ORIGIN || !/^uhCkk[A-Za-z0-9_-]+$/.test(id)) return new Response("Not found", { status: 404 });
+// The network's id, asked from the node at most once a minute.
+let netDna = "", netAt = 0;
+async function dnaNow(env) {
+  if (!netDna || Date.now() - netAt > 60000) {
+    const r = await fetch(new URL("/dna_hash", env.NODE_ORIGIN));
+    if (r.ok) { netDna = (await r.text()).trim(); netAt = Date.now(); }
+  }
+  return netDna;
+}
+/** A listing's main photo. v = when the listing was last changed: with it, browsers keep the picture for a week. */
+export async function productImage(env, id, v = "") {
+  if (!env.NODE_ORIGIN || !/^uhCkk[A-Za-z0-9_-]+$/.test(id)) return new Response("Not found", { status: 404 });
+  const ver = /^[1-9]\d{0,19}$/.test(v) ? v : "";
   const cache = caches.default;
-  const key = new Request(`${SITE}/shop/img/${id}.jpg?v=2`);
+  const key = new Request(`${SITE}/shop/img/${id}.jpg?v=${ver ? "3-" + ver : "2"}`);
   const hit = await cache.match(key);
   if (hit) return hit;
+  const dna = await dnaNow(env);
+  if (!dna) return new Response("Busy", { status: 503 });
   const payload = btoa(JSON.stringify(id)).replace(/\+/g, "-").replace(/\//g, "_");
   const r = await fetch(new URL(`/gw/${dna}/peercraft/marketplace/web_product_image?payload=${payload}`, env.NODE_ORIGIN));
-  if (!r.ok) return new Response("Not found", { status: 404 });
+  if (!r.ok) return new Response("Busy", { status: 503 });
   const data = String(await guardValue(env, "web_product_image", id, String(await r.json())));
   const mm = data.match(/^data:(image\/[a-z0-9.+-]+);base64,(.+)$/);
   const type = mm ? photoType(mm[1]) : "";
   if (!type) return new Response("Not found", { status: 404 });
   const bin = Uint8Array.from(atob(mm[2]), c => c.charCodeAt(0));
-  const out = new Response(bin, { headers: { ...photoHeaders(type), "cache-control": "public, max-age=3600" } });
+  const out = new Response(bin, { headers: { ...photoHeaders(type), "cache-control": `public, max-age=${ver ? 604800 : 3600}` } });
   await cache.put(key, out.clone());
   return out;
 }

@@ -37,6 +37,9 @@
     // All AI calls of the check a day (owner, Jan 1: new sellers must not wait for days). Costs
     // nothing while few listings come in; every day full would be about $40 a month.
     "GUARD_AI_DAY": "2000",
+    // Locked shop copies (src/vault.js): all copies together, in MB. One free D1 database holds 500 MB
+    // and is shared with the other tables; raise this only with a bigger database.
+    "VAULT_TOTAL_MB": "350",
     // Marketing Automation (src/leads.js): Threads app id of the Meta app "PeerCraft" (public).
     // Its secret THREADS_APP_SECRET is set in the Cloudflare dashboard.
     "THREADS_APP_ID": "1337071618584877"
@@ -51,7 +54,9 @@
   // Visitor forms (web/src/budget.js): at most 10 a minute from one visitor to one form.
   "ratelimits": [{ "name": "ORDER_BURST", "namespace_id": "4101", "simple": { "limit": 60, "period": 60 } },
     { "name": "ANON_POST", "namespace_id": "4102", "simple": { "limit": 10, "period": 60 } },
-    { "name": "PUBLIC_MISS", "namespace_id": "4103", "simple": { "limit": 300, "period": 60 } }],
+    { "name": "PUBLIC_MISS", "namespace_id": "4103", "simple": { "limit": 300, "period": 60 } },
+    // Sellers' own saves (web/src/budget.js, shopLimited): at most 30 a minute per shop and kind of save.
+    { "name": "SHOP_POST", "namespace_id": "4104", "simple": { "limit": 30, "period": 60 } }],
   "d1_databases": [{ "binding": "VISITS", "database_name": "peercraft-visits", "database_id": "b003c2d6-33fb-492f-98b9-8a2ae0d30e8f" }],
   // Keep secrets set in the dashboard when deploying.
   "keep_vars": true,
@@ -59,7 +64,7 @@
     "directory": "./public",
     "binding": "ASSETS",
     "not_found_handling": "404-page",
-    "run_worker_first": ["/sitemap.xml", "/shop/p/*", "/shop/s/*", "/shop/c/*", "/shop/img/*", "/shop/feed/*", "/cc", "/download", "/img", "/gw/*", "/api-health", "/dna_hash", "/api/*"]
+    "run_worker_first": ["/sell", "/sell/*", "/start", "/start/", "/terms/", "/privacy/", "/pricing/", "/sitemap.xml", "/shop/p/*", "/shop/s/*", "/shop/c/*", "/shop/img/*", "/shop/feed/*", "/cc", "/download", "/img", "/gw/*", "/api-health", "/dna_hash", "/api/*"]
   },
   // The TEST site (test.peer-craft.com): same code, deployed with "npx wrangler deploy --env test"
   // from the "staging" branch. Own storage, own test node and test network (docs/STAGING.md).
@@ -69,6 +74,8 @@
   "env": {
     "test": {
       "name": "peercraft-test",
+      // The browser shop's screens (testsite.js sellPage). Only here: the real site gets them from its server.
+      "build": { "command": "sh tools/build_sell.sh" },
       "routes": [{ "pattern": "test.peer-craft.com", "custom_domain": true }],
       "vars": {
         "TEST_SITE": "1",
@@ -89,7 +96,8 @@
       "kv_namespaces": [{ "binding": "MEMBERS", "id": "f53bb75d307d47699978856d557abf31" }],
       "ratelimits": [{ "name": "ORDER_BURST", "namespace_id": "4201", "simple": { "limit": 60, "period": 60 } },
         { "name": "ANON_POST", "namespace_id": "4202", "simple": { "limit": 10, "period": 60 } },
-        { "name": "PUBLIC_MISS", "namespace_id": "4203", "simple": { "limit": 300, "period": 60 } }],
+        { "name": "PUBLIC_MISS", "namespace_id": "4203", "simple": { "limit": 300, "period": 60 } },
+        { "name": "SHOP_POST", "namespace_id": "4204", "simple": { "limit": 30, "period": 60 } }],
       "d1_databases": [{ "binding": "VISITS", "database_name": "peercraft-test-visits", "database_id": "3f818d85-a2d0-4aa4-849b-d8872475b85a" }],
       "assets": { "directory": "./public", "binding": "ASSETS", "not_found_handling": "404-page", "run_worker_first": true }
     }

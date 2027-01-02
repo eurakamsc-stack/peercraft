@@ -1,6 +1,7 @@
 // Drives the installed PeerCraft app through its DevTools port (see wintest.ps1).
 //   node drive.cjs create  <version>   wait for the app, open a test shop with one listing
 //   node drive.cjs check   <version>   wait for the app, the test shop and listing must be there
+//   node drive.cjs move    <version>   first start: bring a shop over from a (big, locked) backup file, as a browser seller does
 //   node drive.cjs fails               the app must NOT reach its main window (old version, no runtime)
 // Screenshots go to ./shots. Exit code 0 = as expected.
 const { chromium } = require('playwright-core');
@@ -16,7 +17,7 @@ let page = null; // the main window, to show what it says if a step fails
 async function connect(ms) {
   const end = Date.now() + ms;
   while (Date.now() < end) {
-    try { return await chromium.connectOverCDP('http://127.0.0.1:9222', { timeout: 5000 }); } catch { await sleep(2000); }
+    try { return await chromium.connectOverCDP(`http://127.0.0.1:${process.env.CDP_PORT || 9222}`, { timeout: 5000 }); } catch { await sleep(2000); }
   }
   return null;
 }
@@ -77,13 +78,16 @@ async function mainWindow(b, ms) {
     const wizard = p.getByRole('heading', { name: "Let's get your shop ready" });
     // The first screen can take a while after the network starts: wait for the wizard or the old start button.
     await wizard.or(p.getByRole('button', { name: 'Open your shop' })).first().waitFor({ timeout: 120_000 }).catch(() => {});
+    // The dashboard with its start button can show for a moment before the wizard takes its place.
+    await wizard.waitFor({ timeout: 15_000 }).catch(() => {});
     if (await wizard.isVisible().catch(() => false)) {
       await p.screenshot({ path: `shots/${phase}-1b-setup.png` });
       // From 0.9.9 a seller who lost a computer can bring the shop back from the first screen (recovery key).
       const [, mi, pa] = (v || '0.0.0').split('.').map(Number);
       if (mi > 9 || (mi === 9 && pa >= 9) || Number((v || '0').split('.')[0]) >= 1) {
-        await p.getByText('I have a recovery key', { exact: true }).waitFor({ timeout: 10_000 });
-        log('recovery key box on the setup intro');
+        // (1.0.1: the same box also takes a backup file.)
+        await p.getByText(/^(I have a recovery key|I already have a shop)/).first().waitFor({ timeout: 10_000 });
+        log('box to bring a shop back is on the setup intro');
       }
       await p.getByRole('button', { name: /^Start/ }).click();
       await p.getByLabel('Shop name', { exact: true }).fill(SHOP);
@@ -136,7 +140,29 @@ async function mainWindow(b, ms) {
     // A setting kept on this computer (the app keeps its settings in the window's storage).
     await p.evaluate(() => localStorage.setItem('peercraft.wintest', 'kept'));
   }
-  if (phase === 'check') {
+  let moved = null;
+  if (phase === 'move') {
+    await p.getByRole('heading', { name: "Let's get your shop ready" }).waitFor({ timeout: 120_000 });
+    const file = require('path').resolve('move-backup.json');
+    moved = await require('./backup.cjs')(file, 'wintest-123', SHOP, ITEM);
+    log('backup file made, MB:', Math.round(fs.statSync(file).size / 1e6));
+    await p.getByText(/^I already have a shop/).click();
+    // Given by its path: Playwright itself sends no file this big to a window it did not open.
+    const s = await p.context().newCDPSession(p), { root } = await s.send('DOM.getDocument');
+    const { nodeId } = await s.send('DOM.querySelector', { nodeId: root.nodeId, selector: 'details.back input[type=file]' });
+    await s.send('DOM.setFileInputFiles', { nodeId, files: [file] });
+    const pw = p.getByPlaceholder('Password for the file', { exact: true });
+    await pw.waitFor({ timeout: 120_000 });
+    await pw.fill('wintest-123');
+    const t = Date.now();
+    await p.getByRole('button', { name: 'Open and restore' }).click();
+    await p.getByText(`Restored: shop and ${moved.products.length} listings.`).waitFor({ timeout: 600_000 });
+    log('shop and listings back, seconds:', Math.round((Date.now() - t) / 1000));
+    await p.screenshot({ path: `shots/${phase}-1b-restored.png` });
+    await p.getByRole('button', { name: /^Open my shop/ }).click();
+    await sleep(8000);
+  }
+  if (phase === 'check' || phase === 'move') {
     // After a big update the settings come back with the shop copy, a few seconds after start.
     let kept = null;
     for (let i = 0; i < 30 && kept !== 'kept'; i++) {
@@ -156,6 +182,14 @@ async function mainWindow(b, ms) {
     catch (e) { if (i >= 8) throw e; }
   }
   await p.screenshot({ path: `shots/${phase}-2-listings.png` });
+  if (moved) {
+    const main = p.locator('main');
+    for (const x of moved.products) await main.getByText(x.title, { exact: true }).first().waitFor({ timeout: 30_000 });
+    const shown = new Set(await main.locator('img').evaluateAll(a => a.filter(i => i.naturalWidth > 0).map(i => i.src)));
+    const lost = moved.products.filter(x => !shown.has(x.cover_image));
+    if (lost.length) throw new Error(`${lost.length} of ${moved.products.length} pictures are not the same after the move`);
+    log(`all ${moved.products.length} listings are there, each with its own picture`);
+  }
   await nav('Info & appearance');
   await p.locator('main').getByText(SHOP).first().waitFor({ timeout: 60_000 });
   await p.screenshot({ path: `shots/${phase}-3-shop.png` });

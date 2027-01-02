@@ -8,6 +8,7 @@ use marketplace::web::*;
 use marketplace::web_checkout::*;
 use marketplace::message::*;
 use marketplace::note::*;
+use marketplace::report::WebReport;
 use marketplace::product::UpdateProductInput;
 use marketplace_integrity::*;
 use std::path::Path;
@@ -330,6 +331,8 @@ async fn store_rules() {
     let _: Record = alice_c
         .call(&alice, "create_product", product(rec.action_address().clone()))
         .await;
+    // The list asks the other user's app too: wait until both have found each other, or the answer can time out.
+    await_consistency(&_cells).await.unwrap();
     let listed: Vec<Link> = alice_c.call(&alice, "get_all_products", ()).await;
     assert!(listed.is_empty());
     let web: Vec<WebProduct> = alice_c.call(&alice, "web_list_products", ()).await;
@@ -837,6 +840,14 @@ async fn web_order_in_browser() {
     assert!(st.unwrap().reported);
     let all: Vec<Record> = node_c.call(&node, "list_all_reports", ()).await;
     assert_eq!(all.len(), 1);
+    // The owner panel's list: the report with its listing and shop, and nothing about the buyer.
+    let panel: Vec<WebReport> = node_c.call(&node, "web_reports", ()).await;
+    assert_eq!(panel.len(), 1);
+    assert_eq!((panel[0].reason.as_str(), panel[0].message.as_str()), ("not_received", "Still waiting after 3 weeks"));
+    assert!(panel[0].web && panel[0].sent);
+    assert_eq!(panel[0].product_id, ring_id.to_string());
+    assert_eq!(panel[0].store_id, store_rec.action_address().to_string());
+    assert!(!format!("{:?}", panel[0]).contains("Paris"), "no address in the owner's list");
 
     // The node hides the shop from its web shop window.
     let listed: Vec<WebProduct> = node_c.call(&node, "web_list_products", ()).await;

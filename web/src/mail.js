@@ -9,6 +9,7 @@
 //   order arrived and which listing: no buyer details (those stay in the app).
 //
 // KV (binding MEMBERS): notify:<store> = {email, stop}   notifytok:<token> = {store, email}
+import { ipKey } from "./budget.js";
 const ID = /^[A-Za-z0-9_-]{20,120}$/;
 const EMAIL = /^[^\s@<>"]{1,64}@[^\s@<>"]{1,190}\.[A-Za-z]{2,24}$/;
 const cors = { "access-control-allow-origin": "*", "access-control-allow-headers": "content-type", "access-control-allow-methods": "GET, POST, OPTIONS" };
@@ -47,7 +48,7 @@ const fillT = (s, m) => s.replace(/\{(\w)\}/g, (_, k) => m[k] ?? "");
 function page(title, body) {
   return `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title>
 <body style="margin:0;background:#f6f6f3;font-family:system-ui,-apple-system,Segoe UI,sans-serif;color:#111">
-<div style="max-width:560px;margin:0 auto;padding:28px 20px"><p style="font-weight:800;font-size:20px;margin:0 0 18px">peer<span style="color:#ff5b1f">craft</span></p>
+<div style="max-width:560px;margin:0 auto;padding:28px 20px"><p style="font-weight:800;font-size:20px;margin:0 0 18px"><img src="https://peer-craft.com/brand/peercraft-logo.png" alt="Peer Craft" width="127" height="40" style="display:inline-block;border:0;vertical-align:middle"></p>
 <div style="background:#fff;border:1px solid #e6e6e3;border-radius:14px;padding:22px 22px;font-size:15px;line-height:1.55">${body}</div></div></body>`;
 }
 const button = (href, label) => `<p style="margin:20px 0"><a href="${esc(href)}" style="background:#111;color:#fff;text-decoration:none;font-weight:700;padding:12px 22px;border-radius:999px;display:inline-block">${esc(label)}</a></p>`;
@@ -135,16 +136,39 @@ export async function orderMails(env, origin, input, product, lang) {
   await Promise.allSettled(jobs);
 }
 
+// Sign-in code for a shop in the browser (src/sell.js). The code never goes in the subject line:
+// phones show that on a locked screen.
+Object.assign(TXT.en, { codeSubj: "Your PeerCraft sign-in code", codeBody: "Type this code on the sign-in page. It works for 10 minutes.", codeNot: "Didn't ask for this? Ignore this e-mail and give the code to nobody. PeerCraft never asks for it." });
+Object.assign(TXT.tr, { codeSubj: "PeerCraft giriş kodun", codeBody: "Bu kodu giriş sayfasına yaz. 10 dakika geçerlidir.", codeNot: "Bunu sen istemediysen bu e-postayı görmezden gel ve kodu kimseye verme. PeerCraft bu kodu asla sormaz." });
+const CODE_FR = { codeSubj: "Votre code de connexion PeerCraft", codeBody: "Saisissez ce code sur la page de connexion. Il est valable 10 minutes.", codeNot: "Vous n'avez rien demandé ? Ignorez ce courriel et ne donnez le code à personne. PeerCraft ne vous le demandera jamais." };
+// Change of e-mail: one code to the old address, one to the new.
+const MOVE = {
+  en: { subj: "Changing your PeerCraft e-mail", old: "Someone signed in to your browser shop asked to change its e-mail address. If it was you, type this code in the \"old address\" box. It works for 10 minutes.", new: "Type this code in the \"new address\" box to use this address for your PeerCraft browser shop. It works for 10 minutes.", oldNot: "Wasn't you? Give this code to nobody. Without it your address stays as it is." },
+  tr: { subj: "PeerCraft e-posta adresin değişiyor", old: "Tarayıcı dükkânına giriş yapmış biri e-posta adresini değiştirmek istedi. Bu sensen bu kodu \"eski adres\" kutusuna yaz. 10 dakika geçerlidir.", new: "PeerCraft tarayıcı dükkânında bu adresi kullanmak için bu kodu \"yeni adres\" kutusuna yaz. 10 dakika geçerlidir.", oldNot: "Sen değil miydin? Bu kodu kimseye verme. Bu kod olmadan adresin değişmez." },
+  fr: { subj: "Changement de votre courriel PeerCraft", old: "Une personne connectée à votre boutique dans le navigateur a demandé à changer son adresse courriel. Si c'est vous, saisissez ce code dans la case « ancienne adresse ». Il est valable 10 minutes.", new: "Saisissez ce code dans la case « nouvelle adresse » pour utiliser cette adresse avec votre boutique PeerCraft. Il est valable 10 minutes.", oldNot: "Ce n'était pas vous ? Ne donnez ce code à personne. Sans lui, votre adresse ne change pas." },
+};
+export async function sellCodeMail(env, m, mail = send) {
+  if (!EMAIL.test(m?.to || "") || !/^\d{6}$/.test(m?.code || "")) return false;
+  const T = m.lang === "fr" ? CODE_FR : tx(m.lang);
+  const C = (m.kind === "old" || m.kind === "new") && (MOVE[m.lang] || MOVE.en);
+  const subj = C ? C.subj : T.codeSubj, body = C ? C[m.kind] : T.codeBody, not = C && m.kind === "old" ? C.oldNot : T.codeNot;
+  return mail(env, m.to, subj, page(subj,
+    `<p style="margin-top:0">${body}</p><p style="font-size:32px;font-weight:800;letter-spacing:6px;margin:18px 0">${m.code}</p><p style="color:#666;font-size:13px">${not}</p>`));
+}
+
 // Orders placed in the PeerCraft app (buyer and seller both in the app) never pass through this
 // site, so the seller with order e-mails on would hear nothing while their app is closed. After
 // such an order the buyer's app tells the site which listing and which order (api.ts placeOrder):
 //   POST /api/notify/apporder { product, order } -> { ok }
 // The site can't see app orders, so the e-mail only says "a buyer ordered <listing> from the
-// app, open the app to see it", with no buyer details, and a shop gets at most APP_PER_DAY of
-// them a day (one per order id, a few per visitor), so a stranger can't flood a seller.
-// Counters in D1 (binding VISITS, table app_orders): no KV writes. Kept 2 days.
-// ALL_PER_DAY keeps most of the mail service's free daily sending for website orders.
-const APP_PER_DAY = 30, APP_PER_IP = 20, ALL_PER_DAY = 60;
+// app, open the app to see it", with no buyer details. Limits, so a stranger can't flood a seller
+// or use up the day for the other shops (only e-mails are limited; the order itself never passes here):
+// one e-mail per order id; a shop gets at most APP_PER_DAY a day; one internet connection causes
+// at most APP_PER_IP a day, APP_IP_SHOP of them for one shop; past ALL_PER_DAY for all shops
+// together (most of the mail service's free daily sending is kept for website orders) only a
+// shop's first one of the day still goes, up to ALL_HARD.
+// Only e-mails really sent are counted (D1, binding VISITS, table app_orders): no KV writes. Kept 2 days.
+const APP_PER_DAY = 30, APP_PER_IP = 6, APP_IP_SHOP = 3, ALL_PER_DAY = 60, ALL_HARD = 90;
 const APP_DDL = "CREATE TABLE IF NOT EXISTS app_orders (id TEXT PRIMARY KEY, store TEXT NOT NULL, who TEXT NOT NULL, at INTEGER NOT NULL)";
 Object.assign(TXT.en, { appSubj: "New order: {t}", appBody: "A buyer ordered <b>{t}</b> in the PeerCraft app. Open the PeerCraft app to see the order and the buyer's details." });
 Object.assign(TXT.tr, { appSubj: "Yeni sipariş: {t}", appBody: "Bir alıcı PeerCraft uygulamasından <b>{t}</b> sipariş etti. Siparişi ve alıcının bilgilerini görmek için PeerCraft uygulamasını aç." });
@@ -153,24 +177,25 @@ export async function appOrderMail(env, request, getProduct, origin) {
   if (!on(env) || !env.VISITS) return json({ ok: true });
   let b; try { b = await request.json(); } catch { return json({ error: "bad request" }, 400); }
   if (!b || !ID.test(b.product || "") || !ID.test(b.order || "") || b.product === b.order) return json({ error: "bad request" }, 400);
-  const d = env.VISITS, now = Date.now();
+  const d = env.VISITS, now = Date.now(), since = now - 86400e3;
   await d.prepare(APP_DDL).run();
   if (await d.prepare("SELECT 1 FROM app_orders WHERE id = ?1").bind(b.order).first()) return json({ ok: true });
-  const ipRaw = request.headers.get("cf-connecting-ip") || "";
+  const ipRaw = ipKey(request.headers.get("cf-connecting-ip") || "");
   const who = [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode("pc-apporder|" + ipRaw)))].slice(0, 10).map(x => x.toString(16).padStart(2, "0")).join("");
-  const mine = await d.prepare("SELECT COUNT(*) AS n FROM app_orders WHERE who = ?1 AND at > ?2").bind(who, now - 86400e3).first();
+  const mine = await d.prepare("SELECT COUNT(*) AS n FROM app_orders WHERE who = ?1 AND at > ?2").bind(who, since).first();
   if (Number(mine?.n) >= APP_PER_IP) return json({ error: "slow" }, 429);
   const pg = await getProduct(b.product);
   const p = pg && (pg.product || pg);
   const store = p && p.store && p.store.id;
   if (!store || !ID.test(store)) return json({ ok: true });
-  const today = await d.prepare("SELECT COUNT(*) AS n FROM app_orders WHERE store = ?1 AND at > ?2").bind(store, now - 86400e3).first();
-  await d.prepare("INSERT OR IGNORE INTO app_orders (id, store, who, at) VALUES (?1, ?2, ?3, ?4)").bind(b.order, store, who, now).run();
-  await d.prepare("DELETE FROM app_orders WHERE at < ?1").bind(now - 2 * 86400e3).run();
-  const all = await d.prepare("SELECT COUNT(*) AS n FROM app_orders WHERE at > ?1").bind(now - 86400e3).first();
-  if (Number(today?.n) >= APP_PER_DAY || Number(all?.n) > ALL_PER_DAY) return json({ ok: true });
   const rec = await env.MEMBERS.get("notify:" + store, { type: "json" });
   if (!rec || !rec.email) return json({ ok: true });
+  const n = await d.prepare("SELECT (SELECT COUNT(*) FROM app_orders WHERE store = ?1 AND at > ?3) AS shop, (SELECT COUNT(*) FROM app_orders WHERE store = ?1 AND who = ?2 AND at > ?3) AS both, (SELECT COUNT(*) FROM app_orders WHERE at > ?3) AS everyone")
+    .bind(store, who, since).first();
+  if (n.shop >= APP_PER_DAY || n.both >= APP_IP_SHOP || n.everyone >= ALL_HARD || (n.everyone >= ALL_PER_DAY && n.shop > 0)) return json({ ok: true });
+  const put = await d.prepare("INSERT OR IGNORE INTO app_orders (id, store, who, at) VALUES (?1, ?2, ?3, ?4)").bind(b.order, store, who, now).run();
+  if (put?.meta && put.meta.changes === 0) return json({ ok: true });
+  await d.prepare("DELETE FROM app_orders WHERE at < ?1").bind(now - 2 * 86400e3).run();
   const T = tx(rec.lang), title = String(p.title || "").slice(0, 120);
   await send(env, rec.email, fillT(T.appSubj, { t: title }), page(T.appSubj,
     `<p style="margin-top:0">${fillT(T.appBody, { t: esc(title) })}</p><p style="color:#666;font-size:13px"><a href="${origin}/api/notify/stop?s=${encodeURIComponent(store)}&k=${rec.stop}" style="color:#666">${T.selStop}</a></p>`)).catch(() => {});
@@ -197,4 +222,14 @@ export async function lateMail(env, origin, store, kind, info) {
   const subj = fillT(kind === "refunded" ? T.refSubj : T.lateSubj, { t: title });
   const text = fillT(kind === "refunded" ? T.refBody : T.lateBody, { t: esc(title), d: esc(day(info.shipBy)), r: esc(day(info.refundOn)) });
   await send(env, rec.email, subj, page(subj, `<p style="margin-top:0">${text}</p><p style="color:#666;font-size:13px"><a href="${origin}/api/notify/stop?s=${encodeURIComponent(store)}&k=${rec.stop}" style="color:#666">${T.selStop}</a></p>`));
+}
+/** To the owner (kind "stuck" in late.js): late orders the check could not look at or refund.
+ *  Numbers only: no order, buyer or shop details. */
+export async function lateOwnerMail(env, info) {
+  if (!on(env) || !env.OWNER_EMAIL) return;
+  const n = Number(info.n) || 0, stuck = Number(info.stuck) || 0;
+  await send(env, env.OWNER_EMAIL, `Geç sipariş kontrolü: ${n} sipariş işlenemiyor`, page("Geç sipariş kontrolü",
+    `<p style="margin-top:0">Geç sipariş kuralı <b>${n}</b> siparişi birkaç denemeye rağmen kontrol edemedi ya da iade edemedi.</p>` +
+    (stuck ? `<p><b>${stuck}</b> tanesinde iade denemeleri bırakıldı; alıcının sipariş sayfası artık tarih yerine parasını nasıl geri isteyeceğini gösteriyor.</p>` : "") +
+    `<p>Sık görülen nedenler: site düğümü siparişi tanımıyor (düğüm yeniden kurulduysa), dükkân Stripe bağlantısını kesmiş, ya da Stripe iadeyi reddetmiş. Diğer siparişlerin kontrolü sürüyor.</p>`));
 }

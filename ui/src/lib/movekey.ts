@@ -27,19 +27,40 @@ export function moveSecret(): string {
  *  about the shop (signed with the shop's own key; the site trusts only the shop author's note,
  *  see provenKey in web/src/shoplook.js), then the site is told. The site may need a few
  *  minutes to see the note, so this asks again a few times. */
-export async function registerShop(api: Api, store: ActionHash, tries = 4) {
+const registering = new Map<string, Promise<boolean>>();
+/** True once the site has accepted this shop's key. `wait`: time between two tries (ms). */
+export function registerShop(api: Api, store: ActionHash, tries = 4, wait = 4 * 60_000): Promise<boolean> {
   const storeId = b64(store);
-  if (localStorage.getItem(FOR) === storeId) return;
+  if (localStorage.getItem(FOR) === storeId) return Promise.resolve(true);
+  // One at a time for a shop, so the note is never written twice.
+  let p = registering.get(storeId);
+  if (!p) { p = registerOnce(api, store, tries, wait).finally(() => registering.delete(storeId)); registering.set(storeId, p); }
+  return p;
+}
+async function registerOnce(api: Api, store: ActionHash, tries: number, wait: number): Promise<boolean> {
+  const storeId = b64(store);
   try {
     const hash = await sha(moveSecret());
     const notes = await api.notesAbout(store, "shop-key");
-    if (!notes.some(n => sameHash(n.author, api.me()) && n.body.trim() === hash)) await api.addNote(store, "shop-key", hash);
+    // The newest of our own notes counts (an earlier sign-in may have left another key after ours).
+    const last = notes.filter(n => sameHash(n.author, api.me())).sort((a, b) => b.created_at - a.created_at)[0];
+    if (last?.body.trim() !== hash) await api.addNote(store, "shop-key", hash);
     const r = await fetch(`${SITE}/api/shop/key`, { method: "POST", headers: { "content-type": "application/json" },
       body: JSON.stringify({ store: storeId, hash }) });
-    if (r.ok && (await r.json()).ok) { localStorage.setItem(FOR, storeId); return; }
-    if (r.status !== 409) return;
+    if (r.ok && (await r.json()).ok) { localStorage.setItem(FOR, storeId); return true; }
+    if (!r.ok && r.status !== 409) return false;
   } catch {}
-  if (tries > 1) setTimeout(() => registerShop(api, store, tries - 1), 4 * 60_000);
+  if (tries > 1) setTimeout(() => registerShop(api, store, tries - 1, wait), wait);
+  return false;
+}
+/** The site refused our secret: prove it again now. True once it is accepted. */
+export async function proveAgain(api: Api, store: ActionHash): Promise<boolean> {
+  localStorage.removeItem(FOR);
+  for (let i = 0; i < 3; i++) {
+    if (i) await new Promise(r => setTimeout(r, 4000));
+    if (await registerShop(api, store, 1)) return true;
+  }
+  return false;
 }
 /** After restoring on a new computer: ask the site to replace the old shop with this one. */
 export async function requestMove(oldId: string, newId: string, secret: string): Promise<boolean> {
@@ -50,12 +71,14 @@ export async function requestMove(oldId: string, newId: string, secret: string):
   } catch { return false; }
 }
 /** After a big update put the shop back with new ids: plan, look, card payments, listing details
- *  and old links follow it at once (shopCarry in web/src/shopmove.js). "wait" = ask again later. */
-export async function carryShop(oldId: string, newId: string, secret: string, products: [string, string][]): Promise<"ok" | "wait" | "no"> {
+ *  and old links follow it at once (shopCarry in web/src/shopmove.js). "wait" = ask again later,
+ *  "open" = the old shop is still open. */
+export async function carryShop(oldId: string, newId: string, secret: string, products: [string, string][]): Promise<"ok" | "wait" | "open" | "no"> {
   try {
     for (let i = 0; i === 0 || i < products.length; i += 100) {
       const r = await fetch(`${SITE}/api/shop/carry`, { method: "POST", headers: { "content-type": "application/json" },
         body: JSON.stringify({ old: oldId, new: newId, secret, products: Object.fromEntries(products.slice(i, i + 100)) }) });
+      if (r.status === 409 && (await r.json().catch(() => null))?.error === "still open") return "open";
       if (r.status === 403 || r.status === 409) return "no";
       if (!r.ok) return "wait";
     }

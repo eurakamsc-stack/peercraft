@@ -5,6 +5,7 @@
 <script lang="ts">
   import { SITE as SITE_URL } from "../lib/site";
   import AttrFields from "./AttrFields.svelte";
+  import MadeHow from "./MadeHow.svelte";
   import ChoiceTable from "./ChoiceTable.svelte";
   import { comboKey, emptyChoices, following, howMany, readChoices, type Choices } from "../lib/choices";
   import PersEdit from "./PersEdit.svelte";
@@ -24,7 +25,9 @@
   import { childStrict, publicText, textTopics } from "../lib/safety";
   import { guessSub, subName, subOfTags, subsOf } from "../lib/subcats";
   import Cover from "./Cover.svelte";
-  import { focusOf, MAX_MORE, moreSize, withMore } from "../lib/more";
+  import { faqOf, withShopFacts, type Faq } from "../lib/shopfaq";
+  import ShopFaqEdit from "./ShopFaqEdit.svelte";
+  import { focusOf, madeOf, MAX_MORE, moreSize, readMore, withMore } from "../lib/more";
   import { FREE_PRICE, isFree } from "../lib/free";
   import GiftCards from "./GiftCards.svelte";
   import CoverFocus from "./CoverFocus.svelte";
@@ -194,6 +197,7 @@
   let liveStore = $derived({ ...$state.snapshot(s), sections: [...new Set(sectionsText.split("\n").map(x => x.trim()).filter(Boolean))].slice(0, 20) } as Store);
   /** Discount codes as typed. */
   type CodeForm = { code: string; gives: "percent" | "amount" | "ship"; percent: string; amount: string; from: string; to: string; min: string; uses: string };
+  let faq = $state<Faq[]>([]);
   let discs = $state<CodeForm[]>([]);
   const newCode = (): CodeForm => ({ code: "", gives: "percent", percent: "10", amount: "5", from: "", to: "", min: "", uses: "" });
   /** What is wrong with a code as typed ("" = fine; a line without a code is left out). */
@@ -366,6 +370,7 @@
     s = { ...emptyStore, ...store!.value } as typeof s;
     if (!s.currency) s.currency = "USD";
     sectionsText = (s.sections ?? []).join("\n");
+    faq = faqOf(s as Store);
     discs = (s.discounts ?? []).map(d => ({ code: d.code, gives: d.free_shipping ? "ship" : d.amount ? "amount" : "percent", percent: String(d.percent || 10), amount: d.amount || "5",
       from: dayText(d.starts), to: dayText(d.ends), min: d.min_total ?? "", uses: d.max_uses ? String(d.max_uses) : "" }));
     sale = { on: !!s.sale_percent, percent: String(s.sale_percent || 15), from: dayText(s.sale_from), until: dayText(s.sale_until), countries: (s.sale_countries ?? []).join(", ") };
@@ -512,7 +517,7 @@
     await moveToSection(list, bulkSec === "__none" ? "" : bulkSec); picked = []; bulkSec = "";
   }
   // Bulk edit: add tags, change prices by a percentage, apply a shipping profile.
-  let bulkAct = $state<"" | "tags" | "price" | "sale" | "saleoff" | "ship" | "pers">("");
+  let bulkAct = $state<"" | "tags" | "price" | "sale" | "saleoff" | "ship" | "pers" | "made">("");
   let bulkSalePct = $state("15");
   let bulkSaleUntil = $state("");
   /** Sales whose end date has passed: put the old prices back (unless the seller changed the price since). */
@@ -537,6 +542,7 @@
   let bulkPersText = $state("");
   let bulkPersReq = $state(false);
   let bulkTags = $state("");
+  let bulkMade = $state("");
   let bulkPct = $state("");
   // "Change price" writes one new price; "by %" stays as a second way (raise or lower all at once).
   let bulkPriceMode = $state<"new" | "pct">("new");
@@ -586,6 +592,8 @@
           processing_days: Math.min(90, Math.max(0, Number(prof.processing_days) || 0)),
           shipping_fiat: v.price_fiat ? (prof.shipping_fiat.trim() || "0") : v.shipping_fiat,
         };
+        // What was picked here replaces both answers; the rest of `more` (translations, cover) stays.
+        else if (bulkAct === "made") value = { ...v, more: withMore(v.more, { made: madeOf({ more: bulkMade }) || undefined, ai: readMore(bulkMade).ai }) };
         else if (bulkAct === "pers") value = bulkPersMode === "off"
           ? { ...v, personalization: "", personalization_required: false, personalization_price: "", extra_personalization: [] }
           : { ...v, personalization: (bulkPersText.trim() || $t("impPersPh")).slice(0, PERS_MAX), personalization_required: bulkPersReq };
@@ -598,7 +606,7 @@
     if (bulkAct === "ship") { try { localStorage.setItem("peercraft.shipProfileOf", JSON.stringify(profileOf)); } catch {} }
     if (store && !(await keepSales(store.key, sales))) msg ||= $t("isOffline");
     bulkDone = fill($t("bulkDone"), ok);
-    bulkAct = ""; bulkTags = ""; bulkPct = ""; bulkNewPrice = ""; bulkPriceMode = "new"; bulkProf = ""; picked = [];
+    bulkAct = ""; bulkMade = ""; bulkTags = ""; bulkPct = ""; bulkNewPrice = ""; bulkPriceMode = "new"; bulkProf = ""; picked = [];
     busy = false;
     await load();
   }
@@ -752,11 +760,13 @@
         const lv = (latest ? item<Store>(latest)?.value : null) as Partial<Store> | null;
         // iyzico card payments: the shop says which apps may write payment links (see iyzico.ts).
         (v as Store).more = withLinks(withIyzi(lv?.more ?? (s as Store).more, isIyziLink(v.card_link), b64(api.me())), readLinks((s as Store).more));
+        (v as Store).more = withShopFacts((v as Store).more, $state.snapshot(faq), v.announcement ?? "", lv?.announcement);
         if (lv) Object.assign(v, { custom_orders: lv.custom_orders ?? false, min_order: lv.min_order ?? "", bundles: lv.bundles ?? [], offers: lv.offers ?? [], sets: lv.sets ?? [],
           free_ship_over: lv.free_ship_over ?? "", free_ship_countries: lv.free_ship_countries ?? [], ship_upgrades: lv.ship_upgrades ?? [], gift_wrap_price: lv.gift_wrap_price ?? "" });
         await api.updateStore(store.hash, latest?.signed_action.hashed.hash ?? store.hash, v);
       } else {
         (v as Store).more = withLinks(withIyzi("", isIyziLink(v.card_link), b64(api.me())), readLinks((s as Store).more));
+        (v as Store).more = withShopFacts((v as Store).more, $state.snapshot(faq), v.announcement ?? "", "");
         await api.createStore(v);
       }
       const first = !store;
@@ -1134,7 +1144,7 @@
     {/if}
     {/if}
     {#if show("policies")}
-    {#if part === "policies"}<PolicyTabs bind:value={s.policies} />
+    {#if part === "policies"}<PolicyTabs bind:value={s.policies} /><ShopFaqEdit bind:list={faq} />
     {:else}<label>{$t("policies")}<textarea bind:value={s.policies} rows="4" maxlength="5000" placeholder={$t("policiesPh")}></textarea></label>{/if}
     {/if}
     <div class="row savebar">
@@ -1194,6 +1204,7 @@
           <option value="saleoff" disabled={!products.some(x => picked.includes(x.key) && $ownSales[x.key])}>{$t("bulkPromoEnd")}</option>
           <option value="ship" disabled={!profiles.length}>{$t("bulkShip")}</option>
           <option value="pers">{$t("bulkPers")}</option>
+          <option value="made">{$t("bulkMade")}</option>
         </select>
         <button class="ghost sm dangerb" disabled={!picked.length} onclick={removePicked}>{$t("delete")}{picked.length ? ` (${picked.length})` : ""}</button>
       </div>
@@ -1203,6 +1214,8 @@
           {#if bulkAct === "tags"}
             <!-- svelte-ignore a11y_autofocus -->
             <input bind:value={bulkTags} placeholder={$t("tagsPh")} aria-label={$t("bulkTags")} autofocus />
+          {:else if bulkAct === "made"}
+            <div class="bmade"><MadeHow bind:more={bulkMade} /></div>
           {:else if bulkAct === "price"}
             {#if bulkPriceMode === "new"}
               <!-- svelte-ignore a11y_autofocus -->
@@ -1228,7 +1241,7 @@
           {:else}
             <select bind:value={bulkProf} aria-label={$t("bulkShip")}><option value="">{$t("chooseProfile")}</option>{#each profiles as sp}<option value={sp.name}>{sp.name}</option>{/each}</select>
           {/if}
-          <button type="submit" class="btn sm" disabled={busy || (bulkAct === "tags" ? !bulkTags.trim() : bulkAct === "price" ? (bulkPriceMode === "new" ? !(Number(bulkNewPrice.replace(",", ".")) > 0) : !Number(bulkPct.replace(",", "."))) : bulkAct === "sale" ? !(Number(bulkSalePct) >= 1 && Number(bulkSalePct) <= 90) : bulkAct === "pers" || bulkAct === "saleoff" ? false : !bulkProf)}>{$t("apply")}</button>
+          <button type="submit" class="btn sm" disabled={busy || (bulkAct === "tags" ? !bulkTags.trim() : bulkAct === "price" ? (bulkPriceMode === "new" ? !(Number(bulkNewPrice.replace(",", ".")) > 0) : !Number(bulkPct.replace(",", "."))) : bulkAct === "sale" ? !(Number(bulkSalePct) >= 1 && Number(bulkSalePct) <= 90) : bulkAct === "made" ? !bulkMade : bulkAct === "pers" || bulkAct === "saleoff" ? false : !bulkProf)}>{$t("apply")}</button>
           <button type="button" class="link" onclick={() => { bulkAct = ""; bulkPriceMode = "new"; }}>{$t("cancel")}</button>
         </form>
       {/if}
@@ -1399,6 +1412,7 @@
       {/if}
       {@render sTags()}
       <AttrFields category={p.category} {sub} bind:attrs />
+      <MadeHow bind:more={p.more} />
     </section>
     <section class="fcard" id="f-options">
       <h2>{$t("options")}</h2>
@@ -1679,7 +1693,7 @@
   .vhead a.ghost { text-decoration: none; }
   .vcolors { background: var(--card); border-radius: 16px; padding: 18px 20px; }
   .vhint { margin: 0; }
-  .vpage { --bleed: -24px; border: 1px solid var(--line); border-radius: 16px; overflow: hidden; padding: 0 24px 24px; background: var(--bg); }
+  .vpage { --bleed: -24px; --up: 0; --down: -24px; border: 1px solid var(--line); border-radius: 16px; overflow: hidden; padding: 0 24px 24px; background: var(--bg); }
   .vpage :global(.banner) { margin-top: 0 !important; }
   .dshade { position: fixed; inset: 0; background: #0004; z-index: 900; }
   .drawer { position: fixed; top: 0; right: 0; bottom: 0; width: min(440px, 100vw); z-index: 901; background: var(--bg); box-shadow: -8px 0 30px #0003; padding: 18px 20px; overflow: auto; display: grid; gap: 12px; align-content: start; }
@@ -1772,6 +1786,7 @@
   .persx { display: grid; grid-template-columns: 1fr auto auto; gap: 10px; align-items: end; }
   .bulkform { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; margin: -6px 0 16px; background: var(--soft-bg, transparent); }
   .bulkform input { width: auto; min-width: 220px; }
+  .bmade { flex: 1 1 100%; }
   .bulkform .inl { display: inline-flex; align-items: center; gap: 4px; }
   .bulkform .inl input { min-width: 0; width: 80px; }
   .mng { font-size: 13px; text-align: left; margin-top: -6px; }

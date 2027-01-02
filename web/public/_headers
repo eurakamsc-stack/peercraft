@@ -1,6 +1,6 @@
 # Security headers for the site's own pages (peer-craft.com).
 # Cloudflare applies these to the files in web/public only. Pages the Worker makes itself
-# (/shop/s/*, /shop/p/*, /gw/*, /api/* ...) do not get them; see run_worker_first in wrangler.jsonc.
+# (/shop/s/*, /shop/p/*, /gw/*, /api/* ...) get the same from web/src/safeheaders.js.
 #
 # No other website may show peer-craft.com inside a frame. This stops a stranger's page from
 # hiding the owner panel (/owner/, whose key is kept in the browser) under its own buttons

@@ -1,6 +1,7 @@
 // node web/tools/away-tests/away.mjs : a seller removes the app, or closes the shop (src/away.js).
 // Fake KV, no node, no e-mail leaves. Checks: only the shop's own token or secret hides it, the
 // guard then hides the shop and its listings, the hidden list for apps names it, and "back" undoes it.
+import { fakeD1 } from "../guard-tests/d1.mjs";
 const kv = new Map();
 const MEMBERS = {
   async get(k, o) { const v = kv.get(k); return v === undefined ? null : o && o.type === "json" ? JSON.parse(v) : v; },
@@ -12,8 +13,9 @@ globalThis.fetch = async (url, o) => { mails.push(String(url)); return new Respo
 const store = new Map();
 globalThis.caches = { default: { match: async k => store.get(k.url), put: async (k, r) => { store.set(k.url, r); }, delete: async k => store.delete(k.url) } };
 const { awayKey, awaySet, awayState, awayBack, isAway, loadAway } = await import("../../src/away.js");
+const { pauseShop } = await import("../../src/away.js");
 const { idShown, guardList, guardHidden, hidHash } = await import("../../src/guard.js");
-const env = { MEMBERS, RESEND_API_KEY: "x", OWNER_EMAIL: "owner@example.com" };
+const env = { MEMBERS, VISITS: fakeD1(), RESEND_API_KEY: "x", OWNER_EMAIL: "owner@example.com" };
 const SHOP = "uhCkk" + "a".repeat(48), OTHER = "uhCkk" + "b".repeat(48), ITEM = "uhCkk" + "c".repeat(48);
 const SECRET = "s".repeat(64), TOKEN = "t".repeat(64);
 const owns = async (st, sec) => st === SHOP && sec === SECRET;
@@ -48,4 +50,35 @@ check(!isAway(SHOP) && (await idShown(env, SHOP)), "shop shown again");
 r = await awaySet(env, req({ store: SHOP, secret: SECRET }), owns);
 check(r.status === 200 && (await r.json()).why === "closed" && mails.length === 1, "Close my shop button hides it, no owner e-mail");
 check((await awaySet(env, req({ store: SHOP, secret: "x".repeat(30) }), owns)).status === 403, "wrong secret refused");
+// The owner's pause: the seller can't end it, and ending it puts back what the seller had chosen.
+{
+  const P = "uhCkk" + "p".repeat(48), mine = async (st, sec) => sec === SECRET, why = async () => (await loadAway(env, true))[P]?.why;
+  await pauseShop(env, P, true); check(await why() === "paused" && !(await idShown(env, P)), "paused by the owner: hidden");
+  check((await awayBack(env, req({ store: P, secret: SECRET }), mine)).status === 409 && await why() === "paused", "the seller can't end a pause");
+  check((await (await awayState(env, req({ store: P, secret: SECRET }), mine)).json()).away.why === "paused", "the seller's app is told");
+  await pauseShop(env, P, false); check(await why() === undefined, "pause ended: shown again");
+  await pauseShop(env, P, true); await awaySet(env, req({ store: P, secret: SECRET }), mine); await pauseShop(env, P, false);
+  check(await why() === "closed", "closed by the seller meanwhile: stays closed after the pause");
+}
+// Each shop has its own row: two shops changing at the same moment both keep their change.
+{
+  const A = "uhCkk" + "e".repeat(48), B = "uhCkk" + "f".repeat(48), both = async (st, sec) => sec === SECRET;
+  await Promise.all([awaySet(env, req({ store: A, secret: SECRET }), both), awaySet(env, req({ store: B, secret: SECRET }), both)]);
+  let m = await loadAway(env, true);
+  check(m[A] && m[B] && m[SHOP], "two shops closing together: both hidden, the earlier one too");
+  await Promise.all([awayBack(env, req({ store: A, secret: SECRET }), both), awaySet(env, req({ store: OTHER, secret: SECRET }), both)]);
+  m = await loadAway(env, true);
+  check(!m[A] && m[B] && m[OTHER], "one comes back while another closes: neither change is lost");
+  check(!kv.has("away"), "the shared list in KV is no longer written");
+  // A shop hidden before (in the old shared list) is still hidden, and can come back.
+  const OLD = "uhCkk" + "g".repeat(48);
+  kv.set("away", JSON.stringify({ [OLD]: { at: 1, why: "closed" } }));
+  check((await loadAway(env, true))[OLD]?.why === "closed", "a shop hidden in the old list stays hidden");
+  await awayBack(env, req({ store: OLD, secret: SECRET }), both);
+  check(!(await loadAway(env, true))[OLD] && !isAway(OLD), "and comes back when its seller returns");
+  // Without D1 the old list still works.
+  const kv2 = new Map(), env2 = { MEMBERS: { get: async (k, o) => { const v = kv2.get(k); return v === undefined ? null : o && o.type === "json" ? JSON.parse(v) : v; }, put: async (k, v) => { kv2.set(k, String(v)); } } };
+  await awaySet(env2, req({ store: A, secret: SECRET }), both);
+  check((await loadAway(env2, true))[A]?.why === "closed", "no D1: kept in KV as before");
+}
 process.exit(fails ? 1 : 0);

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import brandLogo from "../../web/public/brand/peercraft-logo.svg";
   import { SITE as SITE_URL } from "./lib/site";
   import Promos from "./views/Promos.svelte";
   import Social from "./views/Social.svelte";
@@ -9,6 +10,7 @@
   import { startCarry } from "./lib/carry";
   import { loadMoved, registerShop } from "./lib/movekey";
   import { keepVault } from "./lib/vault";
+  import { computers, watchComputers } from "./lib/peers";
   import { startAway } from "./lib/away";
   import { sendDays } from "./lib/late";
   import { watchHidden } from "./lib/safety";
@@ -40,6 +42,7 @@
   import Team from "./views/Team.svelte";
   import Helping from "./views/Helping.svelte";
   import { helping, teamCheck } from "./lib/team";
+  import { keepTrust } from "./lib/trust";
   import { webInbox } from "./lib/webinbox";
   import { startAiBridge } from "./lib/ai-bridge";
 
@@ -66,7 +69,7 @@
   $effect(() => {
     if (!api || carried) return;
     carried = true;
-    startCarry(api, (n, name) => { myStore = null; flash = fill($t("carryDone"), n, name); },
+    startCarry(api, (n, name, same) => { myStore = null; flash = same ? $t("rkBack").replace("{s}", name).replace("{n}", String(n)) : fill($t("carryDone"), n, name); },
       (done, all) => (moving = all ? { done, all } : null));
   });
   // Shops moved to a new computer are hidden; this shop's move secret is registered once.
@@ -78,6 +81,7 @@
     setTimeout(() => { myShop(a).then(s => { if (s) registerShop(a, s.hash); }).catch(() => {}); }, 20_000);
     // The locked copy for the recovery key (Settings > Back up your shop), renewed while the app is open.
     keepVault(a);
+    watchComputers($clientStore.client!);
     // A shop the uninstaller hid comes back; the farewell file is kept ready (lib/away.ts).
     setTimeout(() => { startAway(a).catch(() => {}); }, 30_000);
     // Listings' making times for the late-order rule, when the seller accepted it (lib/late.ts).
@@ -88,7 +92,14 @@
 
   // Old page names still used around the app lead to their new place in the menu.
   const alias: Partial<Record<string, View>> = { import: "shop", editshop: "set-info", marketing: "mk-sales", finances: "fin-account", settings: "set-options" };
-  function go(v: View | "import") { view = alias[v] ?? (v as View); product = null; flash = ""; openGroup = groupOf(view); }
+  function go(v: View | "import") { view = alias[v] ?? (v as View); product = null; flash = ""; shopFilter = ""; ownShop = false; openGroup = groupOf(view); }
+  /** "Shop window" in the menu: the seller's own shop page, as buyers see it. */
+  let ownShop = $state(false);
+  async function openOwnShop() {
+    const shop = api && (await myShop(api).catch(() => null));
+    if (!shop) { go("dash"); flash = $t("needShop"); return; }
+    go("discover"); shopFilter = b64(shop.hash); ownShop = true; window.scrollTo(0, 0);
+  }
   const managerViews: View[] = ["dash", "shop", "editshop", "sales", "settings", "msgs", "stats", "reports", "marketing", "finances", "help",
     "service", "visibility", "mk-sales", "mk-social", "mk-show", "fin-account", "fin-statements", "fin-pay", "set-shop", "set-info", "set-options", "set-shipping", "set-policies", "set-team", "set-ai", "apps", "helping"];
   let inManager = $derived(managerViews.includes(view) && !product);
@@ -153,6 +164,7 @@
       const saleKeys = sales.map(x => x.key);
       if (vacReply().on) myShop(api).then(async s => answerOnVacation(api!, s ? (await api!.getStore(s.hash))?.value ?? null : null, msgs, $t("vacReplyPh"))).catch(() => {});
       else forgetVacation();
+      keepTrust(api).catch(e => console.warn("trust", e));
       teamCheck(api).catch(e => console.warn("team", e));
       const web = await webInbox(api).catch(() => [] as string[]);
       const inbox = [...msgs.filter(m => !sameHash(m.from, me)).map(m => b64(m.hash)), ...web];
@@ -204,7 +216,7 @@
 
 <header>
   <div class="top">
-    <button class="logo" onclick={() => go("discover")} aria-label="PeerCraft"><b><span class="lp">peer</span><span class="lc">craft</span></b></button>
+    <button class="logo" onclick={() => go("discover")} aria-label="Peer Craft"><img src={brandLogo} alt="" width="114" height="36" /></button>
     <!-- Shop Manager pages search the seller's own listings from the left menu, so the marketplace search stays on buying pages only (Özge, Dec 31). -->
     {#if inManager}<span class="search gap" aria-hidden="true"></span>{:else}
     <form class="search" role="search" onsubmit={e => { e.preventDefault(); go("discover"); }}>
@@ -274,10 +286,10 @@
       <h3>{$t("channels")}</h3>
       <button onclick={() => go("editshop")}><span class="ch">P</span><span class="two">PeerCraft<small>{myStore?.name ?? "…"}</small></span><span class="pen" aria-hidden="true">✎</span></button>
       <button onclick={() => go("mk-show")}><span class="ch lt">↗</span><span class="two">{$t("webWindow")}<small>{SITE_URL.replace(/^https?:\/\//, "")}/shop</small></span></button>
-      <button onclick={() => go("discover")}><span class="ch lt">⌂</span><span class="two">{$t("viewWindow")}<small>{$t("viewWindowP")}</small></span></button>
+      <button onclick={openOwnShop}><span class="ch lt">⌂</span><span class="two">{$t("viewWindow")}<small>{$t("viewWindowP")}</small></span></button>
       <div class="me">
         <span class="av">{#if myStore?.logo?.startsWith("data:image/")}<img src={myStore.logo} alt="" />{:else}{(myStore?.name ?? "?").charAt(0).toUpperCase()}{/if}</span>
-        <span class="two">{myStore?.name ?? ""}<small>PeerCraft {__APP_VERSION__ === "web" ? "web" : "v" + __APP_VERSION__}</small></span>
+        <span class="two">{myStore?.name ?? ""}<small>PeerCraft {__APP_VERSION__ === "web" ? "web" : "v" + __APP_VERSION__}</small>{#if $computers.n > 1}<small title={$t("pcHelp")}>{fill($t($computers.more ? "pcMore" : "pcAbout"), $computers.n)}</small>{/if}</span>
       </div>
       {/if}
     </nav>
@@ -295,13 +307,13 @@
       {#if product}
         <ProductPage {api} {net} {product} back={() => (product = null)}
           ordered={free => { product = null; view = "orders"; flash = $t(free ? "freeOrdered" : "ordered"); }}
-          openShop={k => { shopFilter = k; product = null; view = "discover"; }}
+          openShop={k => { ownShop = ownShop && k === shopFilter; shopFilter = k; product = null; view = "discover"; }}
           open={p => (product = p)}
           search={q => { query = q; shopFilter = ""; product = null; view = "discover"; }}
           edit={() => go("editshop")} stats={() => go("stats")} viewCart={() => go("cart")} />
       {:else if view === "discover"}
         {#if shopFilter}
-          <ShopPage {api} shopKey={shopFilter} open={p => (product = p)} back={() => (shopFilter = "")} edit={() => { shopFilter = ""; go("editshop"); }} />
+          <ShopPage {api} shopKey={shopFilter} open={p => (product = p)} back={() => { if (ownShop) go("dash"); else shopFilter = ""; }} edit={() => go("editshop")} add={() => go("shop")} />
         {:else}
           <Discover {api} {query} open={p => (product = p)} />
         {/if}
@@ -335,7 +347,7 @@
       {:else if view === "marketing" || view === "mk-show"}
         {#key view}<Extra {api} page="marketing" part={view === "mk-show" ? "showcase" : ""} go={v => go(v)} />{/key}
       {:else if view === "favs"}
-        <Favorites {api} open={p => (product = p)} openShop={k => { shopFilter = k; view = "discover"; }} />
+        <Favorites {api} open={p => (product = p)} openShop={k => { ownShop = false; shopFilter = k; view = "discover"; }} />
       {:else if view === "cart"}
         <Cart {api} open={p => (product = p)} done={() => { view = "orders"; flash = $t("ordered"); }} />
       {:else if view === "orders"}
@@ -356,8 +368,7 @@
   header { position: sticky; top: 0; z-index: 5; background: var(--bg); border-bottom: 1px solid var(--line); }
   .top { display: flex; align-items: center; gap: 12px; padding: 12px max(16px, 2.4vw); }
   .logo { all: unset; cursor: pointer; flex: none; }
-  .logo b { font-weight: 600; font-size: 26px; letter-spacing: -.04em; }
-  .lp { color: var(--ink); } .lc { color: #ff5b1f; }
+  .logo img { display: block; height: 36px; width: auto; filter: none; }
   .logo:focus-visible { outline: 3px solid var(--blue); outline-offset: 4px; }
   .search { flex: 1; max-width: 680px; margin: 0 auto; display: flex; border: 1.5px solid var(--ink); border-radius: 999px; overflow: hidden; min-height: 46px; }
   .search.gap { border: 0; min-height: 0; }
@@ -423,7 +434,7 @@
     .side button:not(.burger) { white-space: nowrap; padding: 9px 12px; }
     .mgr main { padding: 24px 16px 64px; }
   }
-  @media (max-width: 640px) { .top { flex-wrap: wrap; } .search { order: 3; flex-basis: 100%; max-width: none; } .search.gap { display: none; } }
+  @media (max-width: 640px) { .top { flex-wrap: wrap; gap: 6px 0; } .top .logo { margin-right: auto; } .top .ico { width: 44px; min-width: 0; padding-inline: 0; } .search { order: 3; flex-basis: 100%; max-width: none; } .search.gap { display: none; } }
   .savedtoast { position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%); z-index: 1000; pointer-events: none; }
   .savedtoast span { display: inline-block; background: #1e6b34; color: #fff; font-weight: 700; padding: 12px 22px; border-radius: 999px; box-shadow: 0 6px 24px rgba(0,0,0,.25); animation: tin .2s ease-out; }
   @keyframes tin { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }

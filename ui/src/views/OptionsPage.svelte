@@ -1,5 +1,5 @@
 <script lang="ts">
-  // Settings > Options, in tabs: Options, Backup, Custom orders, Vacation mode, Download data.
+  // Settings > Options, in tabs: Options, Backup, Custom orders, Vacation mode, Download data, Close shop.
   import type { Api } from "../lib/api";
   import type { NetSettings } from "../lib/settings";
   import { t } from "../lib/i18n";
@@ -8,9 +8,12 @@
   import DataDownload from "./DataDownload.svelte";
   import Backup from "./Backup.svelte";
   import StoreExtras from "./StoreExtras.svelte";
+  import CloseShop from "./CloseShop.svelte";
+  import BrowserShop from "./BrowserShop.svelte";
+  import { IS_WEB } from "../lib/webseller";
 
   let { api, net, change, close, saved }: { api: Api; net: NetSettings; change: (n: NetSettings) => void; close: () => void; saved: () => void } = $props();
-  const TABS = [["options", "nOptions"], ["backup", "bkTab"], ["custom", "oCustom"], ["vacation", "vacationTitle"], ["data", "oData"]] as const;
+  const TABS = [["options", "nOptions"], ["backup", "bkTab"], ["custom", "oCustom"], ["vacation", "vacationTitle"], ["data", "oData"], ["close", IS_WEB ? "oAccount" : "oCloseTab"]] as const;
   type Tab = (typeof TABS)[number][0];
   // Other pages can open a tab directly (e.g. the dashboard's backup reminder).
   const asked = sessionStorage.getItem("peercraft.optTab") as Tab | null;
@@ -23,12 +26,15 @@
   {#each TABS as [k, l]}<button role="tab" aria-selected={tab === k} class:on={tab === k} onclick={() => (tab = k)}>{$t(l)}</button>{/each}
 </div>
 <div class="body">
-  {#if tab === "options"}<Settings {api} {net} {change} {close} part="options" />
+  {#if tab === "options"}{#if IS_WEB}<BrowserShop {api} part="account" />{/if}<Settings {api} {net} {change} {close} part="options" />
   {:else if tab === "backup"}<Backup {api} done={saved} />
   {:else if tab === "custom"}
     <h2>{$t("oCustom")}</h2>
     <p class="muted">{$t("oCustomP")}</p>
     <StoreExtras {api} part="custom" />
+  {:else if tab === "close"}
+    {#if IS_WEB}<BrowserShop {api} part="move" />{/if}
+    <CloseShop {api} />
   {:else if tab === "vacation"}<MyShop {api} mode="edit" part="options" {saved} />
   {:else}
     <h2>{$t("oData")}</h2>

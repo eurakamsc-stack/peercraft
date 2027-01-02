@@ -7,14 +7,30 @@ use marketplace_integrity::rules::{catalogue_anchor, catalogue_part, CATALOGUE_S
 pub use marketplace_integrity::rules::{ALL_PRODUCTS, ALL_STORES};
 use std::collections::HashSet;
 
-/// Every link of a list, all parts fetched in one call.
+/// How many parts are asked for at once. A small computer answers 5 such questions at a time (Holochain's
+/// own setting, `incoming_request_concurrency_limit`) and silently ignores the rest; asking for all
+/// 16 parts together left a newly installed app waiting for answers that never came.
+const AT_ONCE: u8 = 4;
+
+/// Every link of a list, a few parts at a time; a part without an answer is soon asked for again.
 pub fn list_links(list: &str, link_type: LinkTypes) -> ExternResult<Vec<Link>> {
-    let inputs = (0..CATALOGUE_SHARDS)
-        .map(|s| Ok(GetLinksInput::from_query(LinkQuery::try_new(catalogue_part(list, s)?, link_type)?, GetStrategy::default())))
-        .collect::<ExternResult<Vec<_>>>()?;
     let hidden = moderated()?;
-    Ok(HDK
-        .with(|h| h.borrow().get_links(inputs))?
+    let options = GetOptions::network().with_timeout_ms(8_000);
+    let mut found = Vec::new();
+    for first in (0..CATALOGUE_SHARDS).step_by(AT_ONCE as usize) {
+        let mut tries = 0;
+        found.extend(loop {
+            let inputs = (first..(first + AT_ONCE).min(CATALOGUE_SHARDS))
+                .map(|s| Ok(GetLinksInput::from_query(LinkQuery::try_new(catalogue_part(list, s)?, link_type)?, options.clone())))
+                .collect::<ExternResult<Vec<_>>>()?;
+            match HDK.with(|h| h.borrow().get_links(inputs)) {
+                Ok(links) => break links,
+                Err(e) if tries >= 4 => return Err(e),
+                Err(_) => tries += 1,
+            }
+        });
+    }
+    Ok(found
         .into_iter()
         .flatten()
         .filter(|l| l.target.clone().into_action_hash().map_or(true, |h| !hidden.contains(&h)))

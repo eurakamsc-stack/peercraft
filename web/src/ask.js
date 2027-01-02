@@ -31,7 +31,7 @@ const TXT = {
     foot: "Cet e-mail ne contient pas le message : il est verrouillé pour que vous seul puissiez le lire." },
 };
 const tx = l => TXT[l] || TXT.en;
-const page = body => `<div style="font-family:system-ui,-apple-system,Segoe UI,sans-serif;max-width:560px;margin:0 auto;padding:24px;font-size:15px;line-height:1.55;color:#111"><p style="font-weight:800;font-size:20px">peer<span style="color:#ff5b1f">craft</span></p>${body}</div>`;
+const page = body => `<div style="font-family:system-ui,-apple-system,Segoe UI,sans-serif;max-width:560px;margin:0 auto;padding:24px;font-size:15px;line-height:1.55;color:#111"><p style="font-weight:800;font-size:20px"><img src="https://peer-craft.com/brand/peercraft-logo.png" alt="Peer Craft" width="127" height="40" style="display:inline-block;border:0;vertical-align:middle"></p>${body}</div>`;
 
 // POST /api/ask
 export async function askSend(env, request, ctx, shopOf) {

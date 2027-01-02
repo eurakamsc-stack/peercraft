@@ -14,6 +14,11 @@ on:
   push:
     branches: [staging]
   workflow_dispatch:
+    inputs:
+      fresh_network:
+        description: Start a new, empty test network (test shops in the browser are emptied)
+        type: boolean
+        default: false
 
 concurrency:
   group: desktop-test
@@ -52,17 +57,59 @@ jobs:
           [ -n "$files" ] || { echo "no site address found in ui/src"; exit 1; }
           sed -i 's#https://peer-craft\.com#https://test.peer-craft.com#g' $files
           ! grep -rn "https://peer-craft\.com" ui/src
+      # The network settings name the REAL website node as the only one that may place website orders.
+      # The test node has its own key, so with those settings no order can be placed on
+      # test.peer-craft.com. A new test network names no node: any node may. (Seen from the next
+      # fresh test network on; the running one keeps its settings, see "Version and network name".)
+      - name: Let the test node place website orders
+        run: |
+          python3 - <<'PY'
+          import re
+          p = "dnas/marketplace/workdir/dna.yaml"
+          s = open(p).read()
+          new, n = re.subn(r"(?m)^    nodes:\n(    - .*\n)+", "    nodes: []\n", s)
+          assert n == 1, "nodes not found in dna.yaml"
+          open(p, "w").write(new)
+          PY
       - run: npm run package
-      # The version carries a short fingerprint of the hApp. Kangaroo keeps data and the network
-      # per "breaking version" (for 1.0.0-t1a2b3c4.N that is 1.0.0-t1a2b3c4): a build with changed
-      # zome code starts a fresh test network (the shop comes back from its copy), a build with
-      # only UI changes stays on the same one.
+      # The test network, and the test shops on it, must outlive ordinary changes: while the data
+      # rules (integrity zome, hdi version) are the same as in the published test build, that
+      # build's own hApp and network name are used again, byte for byte, with the new screens. The
+      # test node then doesn't restart on a new hApp either. New functions (coordinator zome) reach
+      # the test app only with changed data rules or "fresh_network".
+      #
+      # Otherwise the version carries a short fingerprint of the hApp. Kangaroo keeps data and the
+      # network per "breaking version" (for 1.0.0-t1a2b3c4.N that is 1.0.0-t1a2b3c4), so that build
+      # starts a fresh test network.
       - id: v
         name: Version and network name
+        env:
+          FRESH: ${{ inputs.fresh_network }}
         run: |
-          T=$(sha256sum workdir/peercraft.happ | cut -c1-7)
+          set -euo pipefail
+          # A higher number in desktop/test-network.txt also starts a new, empty test network.
+          rules() { git rev-parse "$1:dnas/marketplace/zomes/integrity"; git show "$1:Cargo.toml" | grep -E '^hdi '; git show "$1:desktop/test-network.txt" 2>/dev/null || echo 0; }
+          base="https://github.com/$GITHUB_REPOSITORY/releases/download/staging"
+          S=""
+          if [ "${FRESH:-false}" != "true" ] && git fetch -q --depth=1 origin refs/tags/staging:refs/tags/staging; then
+            if [ "$(rules refs/tags/staging)" = "$(rules HEAD)" ]; then
+              # A failed download stops the build: it must never empty the test shops by accident.
+              curl -fsSL --retry 5 -o /tmp/old.happ "$base/peercraft.happ"
+              S=$(curl -fsSL --retry 5 "$base/network_seed.txt" | tr -d '\r\n')
+              case "$S" in "PeerCraft Test-$APP_VERSION-t"*) ;; *) echo "unexpected test network name: $S"; exit 1 ;; esac
+              cp /tmp/old.happ workdir/peercraft.happ
+              hc web-app pack workdir
+              cmp /tmp/old.happ workdir/peercraft.happ
+              T=${S#"PeerCraft Test-$APP_VERSION-t"}
+              echo "same data rules: staying on the test network"
+            fi
+          fi
+          if [ -z "$S" ]; then
+            T=$(sha256sum workdir/peercraft.happ | cut -c1-7)
+            S="PeerCraft Test-$APP_VERSION-t$T"
+            echo "NEW test network"
+          fi
           V="$APP_VERSION-t$T.$GITHUB_RUN_NUMBER"
-          S="PeerCraft Test-$APP_VERSION-t$T"
           echo "version=$V" >> "$GITHUB_OUTPUT"
           echo "seed=$S" >> "$GITHUB_OUTPUT"
           printf '%s\n' "$S" > workdir/network_seed.txt
@@ -166,6 +213,8 @@ jobs:
           ls -la out
           ls out/*setup*.exe >/dev/null || { echo "No Windows installer: not publishing"; exit 1; }
           gh release delete staging -R "$GITHUB_REPOSITORY" --cleanup-tag -y 2>/dev/null || true
+          # GitHub can take a few seconds to forget the old release; creating it too early fails.
+          for i in 1 2 3 4 5 6; do gh release view staging -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 || break; sleep 10; gh release delete staging -R "$GITHUB_REPOSITORY" --cleanup-tag -y 2>/dev/null || true; done
           gh release create staging -R "$GITHUB_REPOSITORY" --prerelease --latest=false --target "$GITHUB_SHA" \
             --title "PeerCraft Test $VERSION (not for sellers)" \
             --notes "TEST build for trying new versions first. Not for real shops: it uses the test site test.peer-craft.com and the test network \"$SEED\". It installs next to the real PeerCraft and does not touch it." \

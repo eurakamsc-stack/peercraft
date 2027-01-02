@@ -20,7 +20,7 @@ const country = c => {
   try { return new Intl.DisplayNames(["tr"], { type: "region" }).of(c) || c; } catch { return c; }
 };
 const mail = (title, text) => `<!doctype html><html><body style="margin:0;background:#f3eee7;font-family:Helvetica,Arial,sans-serif;color:#1b1b1b">
-<div style="max-width:560px;margin:0 auto;padding:32px 14px"><div style="background:#141414;border-radius:18px 18px 0 0;padding:22px 28px;font-size:22px;font-weight:800;color:#fff">peer<span style="color:#ff5b1f">craft</span></div>
+<div style="max-width:560px;margin:0 auto;padding:32px 14px"><div style="background:#141414;border-radius:18px 18px 0 0;padding:22px 28px;font-size:22px;font-weight:800;color:#fff"><img src="https://peer-craft.com/brand/peercraft-logo.png" alt="Peer Craft" width="127" height="40" style="display:inline-block;border:0;vertical-align:middle"></div>
 <div style="background:#fff;border-radius:0 0 18px 18px;padding:28px"><h1 style="margin:0 0 12px;font-size:22px">${title}</h1><p style="margin:0 0 22px;font-size:15px;line-height:1.6">${text}</p>
 <a href="https://peer-craft.com/owner/" style="display:inline-block;background:#ff5b1f;color:#fff;text-decoration:none;font-weight:700;font-size:15px;padding:13px 24px;border-radius:999px">Yönetim sayfasını aç</a></div></div></body></html>`;
 const canMail = env => !!(env.RESEND_API_KEY && env.OWNER_EMAIL);

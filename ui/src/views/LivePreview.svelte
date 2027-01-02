@@ -32,10 +32,10 @@
 </div>
 
 <style>
-  .live { position: fixed; inset: 0; z-index: 1000; background: var(--bg); overflow: auto; }
+  .live { position: fixed; inset: 0; z-index: 1000; background: var(--bg); overflow: hidden auto; }
   .livebar { position: sticky; top: 0; z-index: 5; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; padding: 10px 20px; background: var(--ink); color: var(--bg); }
   .livebar .ghost { color: var(--bg); border-color: var(--bg); background: transparent; }
   .livebar .btn { background: var(--bg); color: var(--ink); }
   .grow { flex: 1; }
-  .livepage { max-width: 1280px; margin: 0 auto; padding: 0 24px 40px; }
+  .livepage { --up: 0; --down: 0; --bleed: 0; --bartop: 60px; }
 </style>

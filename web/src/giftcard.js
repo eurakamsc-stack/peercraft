@@ -153,7 +153,7 @@ const TXT = {
     copy: "Votre carte-cadeau est payée", copyB: "Nous avons envoyé la carte-cadeau pour <b>{s}</b> ({a}) à {t}. Son code, au besoin :", foot: "La carte-cadeau est vendue par la boutique; l'argent est allé à la boutique. Une question? Demandez à la boutique." },
 };
 const money = (cents, cur) => { try { return new Intl.NumberFormat("en", { style: "currency", currency: cur }).format(cents / 100); } catch { return (cents / 100).toFixed(2) + " " + cur; } };
-const mailPage = body => `<div style="font-family:system-ui,-apple-system,Segoe UI,sans-serif;max-width:560px;margin:0 auto;padding:24px;font-size:15px;line-height:1.55;color:#111"><p style="font-weight:800;font-size:20px">peer<span style="color:#ff5b1f">craft</span></p>${body}</div>`;
+const mailPage = body => `<div style="font-family:system-ui,-apple-system,Segoe UI,sans-serif;max-width:560px;margin:0 auto;padding:24px;font-size:15px;line-height:1.55;color:#111"><p style="font-weight:800;font-size:20px"><img src="https://peer-craft.com/brand/peercraft-logo.png" alt="Peer Craft" width="127" height="40" style="display:inline-block;border:0;vertical-align:middle"></p>${body}</div>`;
 
 /** Connect webhook, checkout.session.completed for a gift card: makes the card and e-mails it. */
 export async function issueGift(env, session, acct, origin) {

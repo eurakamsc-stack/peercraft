@@ -1,0 +1,32 @@
+// node web/tools/problems-tests/problems.mjs : buyers' order problems reach the owner (src/problems.js), with a fake D1 and node.
+import { fakeD1 } from "../guard-tests/d1.mjs";
+import { ownerProblems, problemsCron } from "../../src/problems.js";
+let fails = 0; const check = (c, m) => { if (!c) { fails++; console.log("FAIL", m); } else console.log("ok  ", m); };
+const id = c => "uhCkk" + c.repeat(48), env = { VISITS: fakeD1(), RESEND_API_KEY: "x", OWNER_EMAIL: "owner@example.com" };
+const rep = (c, at, o = {}) => ({ id: id(c), order_id: id("z"), reason: "not_received", message: "Still <b>waiting</b>", at: at * 1000, ordered_at: 1000, web: true, sent: false, product_id: id("p"), title: "Ring", store_id: id("s"), store_name: "Ada", ...o });
+let list = [rep("a", 5000), rep("b", 9000)], mails = [], mailOk = true;
+const asked = [], node = async fn => (asked.push(fn), list);
+const mail = async (e, to, subj, html) => (mails.push({ to, subj, html }), mailOk);
+mailOk = false; await problemsCron(env, node, mail);
+mailOk = true; await problemsCron(env, node, mail);
+check(mails.length === 2, "a failed e-mail is tried again");
+await problemsCron(env, node, mail);
+check(mails.length === 2 && mails[1].subj.includes("2") && !mails[1].html.includes("waiting"), "one e-mail for all new ones, without the buyer's words");
+const own = (b, chk = async () => null) => ownerProblems(env, new Request("https://x/api/owner/problems", b ? { method: "POST", body: JSON.stringify(b) } : {}), chk, node);
+let j = await (await own()).json();
+check(j.node && j.list.length === 2 && j.list[0].id === id("b") && j.list[0].at === 9000 && j.list[0].shop === "Ada", "newest first, with shop and time");
+j = await (await own({ id: id("a"), status: "solved" })).json();
+check(j.list.find(r => r.id === id("a")).status === "solved", "mark solved");
+list = [rep("a", 5000, { sent: true }), rep("b", 9000), rep("c", 9500, { reason: "<x>" }), { id: "<script>" }, null];
+j = await (await own()).json();
+const a = j.list.find(r => r.id === id("a"));
+check(a.sent && a.status === "solved", "sent later: updated, the owner's status stays");
+check(j.list.length === 3 && j.list[0].reason === "other", "bad ids dropped, unknown reason = other");
+await problemsCron(env, node, mail);
+check(mails.length === 3, "a new one: a new e-mail");
+list = null; j = await (await own()).json();
+check(j.node === false && j.list.length === 3, "node down: the kept list still shows");
+check((await own({ id: id("a"), status: "x" })).status === 400, "unknown status refused");
+asked.length = 0;
+check((await own(null, async () => new Response("no", { status: 401 }))).status === 401 && !asked.length, "owner check first");
+if (fails) { console.log(fails + " failed"); process.exit(1); }

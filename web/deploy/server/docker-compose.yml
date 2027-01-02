@@ -27,7 +27,8 @@ services:
   # nothing in it is real. It uses the real node's meeting point (a different network name keeps
   # the networks apart). SELLER_HOST runs the browser seller service (web/deploy/sellers/).
   node-test:
-    image: ghcr.io/eurakamsc-stack/peercraft-node:latest
+    # Its own image, built from the staging branch (.github/workflows/node-image-test.yaml).
+    image: ghcr.io/eurakamsc-stack/peercraft-node:staging
     restart: unless-stopped
     # 1.5 GB: its own conductor plus one seller room (~500-670 MB measured). The real node has
     # no cap and keeps the rest of the 4 GB server.
@@ -52,6 +53,27 @@ services:
     volumes:
       - node-test-data:/data
       - node-test-public:/public
+  # Shops in the browser on the REAL network (web/deploy/sellers/). OFF: a service with a profile is
+  # not started. To open it, with the owner's yes: README "Opening it on the real site".
+  sellers:
+    image: ghcr.io/eurakamsc-stack/peercraft-node:latest
+    profiles: ["sellers"]
+    restart: unless-stopped
+    entrypoint: ["/opt/peercraft/sellers/alone.sh"]
+    # One room (about 670 MB with 40 sellers) needs 1 GB; each further 40 sellers about 1 GB more.
+    mem_limit: 1536m
+    memswap_limit: 1536m
+    cpus: 1.5
+    environment:
+      - CONDUCTOR_PASSPHRASE=${CONDUCTOR_PASSPHRASE}
+      - NETWORK_SEED=PeerCraft-1.x.x
+      - BOOTSTRAP_URL=https://node.peer-craft.com
+      - HAPP_URL=https://github.com/eurakamsc-stack/peercraft/releases/download/v1.0.0/peercraft.happ
+      - SELLER_ORIGINS=https://peer-craft.com,https://www.peer-craft.com
+      - SELLER_VIA_SITE=1
+      - SELLER_MAX=40
+    volumes:
+      - sellers-data:/data
   web:
     image: caddy:2
     restart: unless-stopped
@@ -68,7 +90,7 @@ services:
       # keep it inside the server only, with no certificate.
       - TEST_NODE_DOMAIN=${TEST_NODE_DOMAIN:-test-node.peer-craft.com}
       # Bump to make the updater recreate Caddy so it reads a changed Caddyfile.
-      - CADDYFILE_REV=10
+      - CADDYFILE_REV=11
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - node-public:/node/public:ro
@@ -92,7 +114,7 @@ services:
           docker compose pull -q node web && docker compose up -d node node-test web
         done
   # Test side only: every 5 minutes, takes a new image for the TEST node (and nothing else), so
-  # test.peer-craft.com shows changes a few minutes after they reach main. The real node keeps its
+  # test.peer-craft.com shows changes a few minutes after they reach staging. The real node keeps its
   # hourly update above: pulling the image does not touch a running container.
   updater-test:
     image: docker:cli
@@ -113,4 +135,5 @@ volumes:
   node-public:
   node-test-data:
   node-test-public:
+  sellers-data:
   caddy-data:
