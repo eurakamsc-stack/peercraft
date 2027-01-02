@@ -69,6 +69,87 @@ pub fn list_all_reports(_: ()) -> ExternResult<Vec<Record>> {
     )?)
 }
 
+/// How many of the newest reports the owner panel is given.
+const WEB_REPORTS_MAX: usize = 200;
+
+/// One problem report for PeerCraft's owner panel. Never any buyer detail: no name, address,
+/// e-mail, payment note or order code.
+#[derive(Serialize, Deserialize, Debug)]
+pub struct WebReport {
+    pub id: String,
+    pub order_id: String,
+    pub reason: String,
+    pub message: String,
+    /// When it was reported, and when the order was placed (microseconds).
+    pub at: i64,
+    pub ordered_at: i64,
+    /// Ordered on the website (else in the app).
+    pub web: bool,
+    /// The seller has sent the order (a parcel or the files).
+    pub sent: bool,
+    pub product_id: String,
+    pub title: String,
+    pub store_id: String,
+    pub store_name: String,
+}
+
+/// The newest problem reports with their listing and shop, for the owner panel. The website asks
+/// for it itself; visitors can't (GW_FNS in web/src/worker.js does not have it).
+#[hdk_extern]
+pub fn web_reports(_: ()) -> ExternResult<Vec<WebReport>> {
+    let mut links = get_links(
+        LinkQuery::try_new(Path::from("all_reports").path_entry_hash()?, LinkTypes::AllReports)?,
+        GetStrategy::default(),
+    )?;
+    links.sort_by_key(|l| std::cmp::Reverse(l.timestamp));
+    let mut seen = HashSet::new();
+    let mut out = vec![];
+    for link in links {
+        if out.len() >= WEB_REPORTS_MAX {
+            break;
+        }
+        // Anyone may add a link here: one that is no report, or a second one to the same, is skipped.
+        let Some(hash) = link.target.into_action_hash() else { continue };
+        if !seen.insert(hash.clone()) {
+            continue;
+        }
+        if let Ok(Some(r)) = web_report_of(hash) {
+            out.push(r);
+        }
+    }
+    out.sort_by_key(|r| std::cmp::Reverse(r.at));
+    Ok(out)
+}
+
+fn web_report_of(hash: ActionHash) -> ExternResult<Option<WebReport>> {
+    let Some(record) = get(hash.clone(), GetOptions::default())? else { return Ok(None) };
+    let Some(report) = record.entry().to_app_option::<Report>().ok().flatten() else { return Ok(None) };
+    let Some(order_record) = get(report.order_hash.clone(), GetOptions::default())? else { return Ok(None) };
+    let Some(order) = order_record.entry().to_app_option::<Order>().ok().flatten() else { return Ok(None) };
+    let original = crate::sales::get_original_product_hash(order.product_hash.clone())?;
+    let product = crate::product::get_latest_product(original.clone())?
+        .and_then(|r| r.entry().to_app_option::<Product>().ok().flatten());
+    let store = match &product {
+        Some(p) => crate::store::get_latest_store(p.store_hash.clone())?
+            .and_then(|r| r.entry().to_app_option::<Store>().ok().flatten()),
+        None => None,
+    };
+    Ok(Some(WebReport {
+        id: hash.to_string(),
+        order_id: report.order_hash.to_string(),
+        reason: report.reason,
+        message: report.message,
+        at: record.action().timestamp().as_micros(),
+        ordered_at: order_record.action().timestamp().as_micros(),
+        web: !order.web_ref.is_empty(),
+        sent: !crate::sales::list_deliveries(report.order_hash)?.is_empty(),
+        product_id: original.to_string(),
+        title: product.as_ref().map(|p| p.title.clone()).unwrap_or_default(),
+        store_id: product.as_ref().map(|p| p.store_hash.to_string()).unwrap_or_default(),
+        store_name: store.map(|s| s.name).unwrap_or_default(),
+    }))
+}
+
 /// Stores this agent has chosen to hide (used by the always-on node for its web shop window).
 /// Shops this node hid, and everything a moderator hid for the whole network.
 pub(crate) fn blocked() -> ExternResult<HashSet<ActionHash>> {

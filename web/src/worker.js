@@ -35,6 +35,7 @@ import { founderConfirm, founderDeadlines, founderJoin, founderSeats, ownerFound
 import { ownerIdeas, sendIdea } from "./ideas.js";
 import { helpJoin, helpPreflight, ownerHelp } from "./helpme.js";
 import { ownerContact, sendContact } from "./contact.js";
+import { ownerProblems, problemsCron } from "./problems.js";
 import { lateCheck, lateInfo, refundProbe, lateNewDate, latePreflight, lateRule, lateState } from "./late.js";
 import { vaultBegin, vaultCleanup, vaultDone, vaultGet, vaultPart, vaultPreflight, vaultRemove } from "./vault.js";
 import { leadsCron, ownerLeads, threadsCallback } from "./leads.js";
@@ -397,6 +398,8 @@ export default {
     if (event.cron === "23 * * * *") ctx.waitUntil(leadsCron(env).catch(() => {}));
     // Moved shops: what the safety check decided on the old network follows them (guard.js carryGuard).
     if (event.cron === "23 * * * *") ctx.waitUntil(carryGuardAll(env).catch(() => {}));
+    // Hourly: problems buyers reported with an order, for the owner panel (problems.js).
+    if (event.cron === "23 * * * *") ctx.waitUntil(problemsCron(env, (fn, x) => nodeCall(env, fn, x)).catch(() => {}));
     // Hourly: late orders that are due (late.js), a few a run so the run's outside requests are enough.
     if (event.cron === "23 * * * *") ctx.waitUntil(lateCheck(env, (fn, x) => nodeCall(env, fn, x),
       (store, kind, info) => (kind === "stuck" ? lateOwnerMail(env, info) : lateMail(env, "https://peer-craft.com", store, kind, info)), (acct, ref, cents) => refundOrder(env, acct, ref, cents)).catch(() => {}));
@@ -547,6 +550,7 @@ async function route(request, env, ctx, url) {
       if (rest === "remove" && m === "POST") return vaultRemove(env, request);
       if (m === "GET") return vaultGet(env, rest);
     }
+    if (url.pathname === "/api/owner/problems") return ownerProblems(env, request, r => checkOwner(env, r), (fn, x) => nodeCall(env, fn, x));
     if (url.pathname === "/api/owner/contact") return ownerContact(env, request, r => checkOwner(env, r));
     if (url.pathname === "/api/owner/leads") return ownerLeads(env, request, r => checkOwner(env, r));
     if (url.pathname === "/api/threads/callback") return threadsCallback(env, request);
