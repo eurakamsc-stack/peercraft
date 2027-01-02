@@ -267,7 +267,7 @@ footer .big{font-weight:800;font-size:clamp(40px,min(15.4vw,calc((100vw - 60px)/
 <nav class="tabs" aria-label="Legal"><a href="/terms/" id="tT">Terms of use</a><a href="/privacy/" id="tP">Privacy</a><a href="/prohibited/" id="tB">Banned items</a></nav>
 </div>
 <main><aside id="toc"></aside><div class="body" id="body">__STATIC__</div></main>
-<footer><div class="big"><img src="/brand/peercraft-logo.svg" alt="Peer Craft" width="1030" height="325" loading="lazy" style="display:block;width:100%;max-width:900px;height:auto;margin:0 auto"></div><div class="foot"><span>Built on Holochain</span><div class="fg"><b>Shop</b><a href="/help/">Help</a><a href="/roadmap/">Roadmap</a><a href="/contact/">Contact us</a></div><div class="fg"><b>Rules</b><a href="/terms/">Terms</a><a href="/privacy/">Privacy</a><a href="/prohibited/">Banned items</a></div><span>© 2026 PeerCraft</span></div></footer>
+<footer><div class="big" style="padding:0"><img src="/brand/peercraft-logo.svg" alt="Peer Craft" width="1030" height="325" loading="lazy" style="display:block;width:102.79%;max-width:none;height:auto;margin:-1.9% 0 -1.6% -1.65%"></div><div class="foot"><span>Built on Holochain</span><div class="fg"><b>Shop</b><a href="/help/">Help</a><a href="/roadmap/">Roadmap</a><a href="/contact/">Contact us</a></div><div class="fg"><b>Rules</b><a href="/terms/">Terms</a><a href="/privacy/">Privacy</a><a href="/prohibited/">Banned items</a></div><span>© 2026 PeerCraft</span></div></footer>
 <script src="/nav.js"></script>
 <script src="/social.js" defer></script>
 <script src="/visit.js" defer></script>
