@@ -103,6 +103,7 @@ agents). Run with `cargo test` after `npm run build:happ`.
 |---|---|
 | Two people run one shop | `ui/src/lib/team.ts`, `views/Team.svelte`, `views/Helping.svelte` |
 | Messages from website buyers | `ui/src/lib/webinbox.ts`, `views/WebMessages.svelte` |
+| Buyers ask to cancel or return (a locked message shown on the order; counts only from the order's own buyer or with the order's e-mail) | `ui/src/lib/orderask.ts`, `want` in `web/public/shop/ask.js` |
 | Prices, discounts, sets, shipping sums | `ui/src/lib/quote.ts` → `web/public/shop/price.js` (shared with the site) |
 | Options, per-choice prices, ready lists | `lib/choices.ts`, `lib/optlists.ts`, `views/ChoiceTable.svelte`, `views/OptLists.svelte` |
 | Personalization, buyer files | `lib/pers.ts`, `lib/orderdetails.ts`, `lib/filebox.ts` |

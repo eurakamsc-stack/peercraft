@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { askedInApp, wantText, type OrderAsk, type Want } from "../lib/orderask";
   import type { Api, DeliveryInfo, Item, Offer, Order, OrderMarks, Product, Shipment, Store } from "../lib/api";
   import { b64, isHotOrder, item, isPhysical, methodKey, NO_MARKS, offerOf, orderFiat, REPORT_REASONS } from "../lib/api";
   import { orderTotal } from "../lib/eth";
@@ -26,7 +27,7 @@
 
   type Row = {
     order: Item<Order>; product: Product | null; delivered: boolean; reviewed: boolean;
-    physical: boolean; parcels: Shipment[]; files: DeliveryInfo[]; marks: OrderMarks; address: string; wrote: string; reported: boolean; thanks: Offer | null;
+    physical: boolean; parcels: Shipment[]; files: DeliveryInfo[]; marks: OrderMarks; address: string; wrote: string; reported: boolean; thanks: Offer | null; ask: OrderAsk | null;
   };
   const storeCache: Record<string, Promise<Item<Store> | null>> = {};
   let reason: Record<string, string> = $state({});
@@ -39,6 +40,7 @@
 
   async function load() {
     const orders = (await api.myOrders()).sort((a, b) => b.time - a.time);
+    const msgs = await api.myMessages().catch(() => []);
     rows = await Promise.all(orders.map(async order => {
       const rec = await api.latestProduct(order.value.product_hash).catch(() => null);
       const product = rec ? item<Product>(rec).value : null;
@@ -57,7 +59,7 @@
         storeCache[k] ??= api.getStore(product.store_hash).catch(() => null);
         thanks = offerOf((await storeCache[k])?.value, "thanks");
       }
-      return { order, product, delivered, reviewed, physical, parcels, files, marks, address, wrote, reported, thanks };
+      return { order, product, delivered, reviewed, physical, parcels, files, marks, address, wrote, reported, thanks, ask: askedInApp(msgs, order) };
     }));
     loaded = true;
   }
@@ -71,6 +73,20 @@
       const f = await api.openOne(d.hash);
       saveBytes(f.file_name, f.mime, f.data);
     } catch (e: any) { msg = e?.message ?? String(e); }
+  }
+
+  /** What the buyer can ask the shop for now: cancel before it is sent, return a parcel after. */
+  const canAsk = (r: Row): Want | null => r.marks.cancelled || r.marks.refunded ? null : !r.delivered ? "cancel" : r.physical ? "return" : null;
+  let why: Record<string, string> = $state({});
+  let asking = $state("");
+  async function sendAsk(r: Row, kind: Want) {
+    msg = ""; asking = r.order.key;
+    try {
+      const head = fill($t(kind === "cancel" ? "owHeadCancel" : "owHeadReturn"), r.product?.title ?? "");
+      await api.sendMessage(r.order.value.seller, wantText(kind, head, why[r.order.key] ?? ""), r.order.hash);
+      await load();
+    } catch (e: any) { msg = e?.message ?? String(e); }
+    asking = "";
   }
 
   async function sendReport(r: Row) {
@@ -167,6 +183,20 @@
           {/if}
         {:else if !r.marks.cancelled}
           <span class="muted">{isFreeOrder(r.order.value, r.product) ? $t("freeWait") : r.order.value.method === "cash" ? $t("waitingPickup") : r.physical ? $t("waitingShip") : $t("waiting")}</span>
+        {/if}
+        {#if canAsk(r)}
+          {@const kind = canAsk(r)!}
+          {#if r.ask?.kind === kind}
+            <span class="muted small">↩ {fill($t(kind === "cancel" ? "owAskedCancel" : "owAskedReturn"), new Date(r.ask.at / 1000).toLocaleDateString())}</span>
+          {:else}
+            <details><summary class="small">↩ {$t(kind === "cancel" ? "owCancel" : "owReturn")}</summary>
+              <div class="rev">
+                <span class="muted small">{$t(kind === "cancel" ? "owCancelP" : "owReturnP")}</span>
+                <textarea rows="3" aria-label={$t("owWhy")} placeholder={$t("owWhy")} bind:value={why[r.order.key]} maxlength="1500"></textarea>
+                <button class="ghost" disabled={asking === r.order.key} onclick={() => sendAsk(r, kind)}>{$t("owSend")}</button>
+              </div>
+            </details>
+          {/if}
         {/if}
         {#if r.reported}
           <span class="muted small">⚑ {$t("repDone")}</span>

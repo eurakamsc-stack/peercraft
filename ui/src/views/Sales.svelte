@@ -8,6 +8,7 @@
   import { parsePers } from "../lib/pers";
   import { fill, t } from "../lib/i18n";
   import { stripePaid, stripeRefund } from "../lib/stripeconnect";
+  import { orderAsks, type OrderAsk } from "../lib/orderask";
   import { lateBack, lateState, newDate } from "../lib/late";
   import { isBlockedAgent } from "../lib/block";
   import { isIyziLink } from "../lib/iyzico";
@@ -32,6 +33,9 @@
     const o = readOwn(b64(r.order.value.product_hash)), sku = skuFor(o, r.order.value.choices ?? []);
     return { text: [sku, packText(o), o.note].filter(Boolean).join(" · ") };
   }
+  // Buyers who ask to cancel or return (lib/orderask.ts). Answered once the order is cancelled or refunded.
+  let asked = $state<Record<string, OrderAsk>>({});
+  const askOf = (r: Row) => (r.marks.cancelled || r.marks.refunded || moneyBack(r) || (asked[r.order.key]?.kind === "cancel" && r.delivered) ? null : asked[r.order.key] ?? null);
   let loaded = $state(false);
   let hasShop = $state(false);
   let shop = $state<Item<Store> | null>(null);
@@ -110,6 +114,7 @@
         note: old?.note ?? "",
       };
     }));
+    if (stores[0]) asked = await orderAsks(api, stores[0], rows).catch(() => asked);
     loaded = true;
     // The late-order rule (lib/late.ts): orders it refunded, and new dates agreed with buyers.
     // Asked for card orders still waiting to be sent (in pages, however many there are).
@@ -324,6 +329,7 @@
     late: rows.filter(r => open(r) && r.physical && whenOf(r) === "late").length,
     today: rows.filter(r => open(r) && r.physical && whenOf(r) === "today").length,
     reports: rows.filter(r => r.reports.length && open(r)).length,
+    asks: rows.filter(r => askOf(r)).length,
     toCheck: rows.filter(r => open(r) && !r.paid && r.order.value.method !== "cash").length,
   });
   let shown = $derived(rows.filter(r =>
@@ -360,6 +366,7 @@
     <button onclick={() => { tab = "new"; when = "all"; how = "all"; }}><b>{counts.toCheck}</b>{$t("kToCheck")}</button>
     <button class:hot={counts.reports > 0} onclick={() => { tab = "new"; when = "all"; }}><b>{counts.reports}</b>{$t("kReports")}</button>
   </div>
+  {#if counts.asks}<p class="askn">↩ {fill($t("owCount"), counts.asks)}</p>{/if}
   <div class="otabs" role="tablist">
     <button role="tab" aria-selected={tab === "new"} class:on={tab === "new"} onclick={() => (tab = "new")}>{$t("oNew")} <span>{rows.filter(open).length}</span></button>
     <button role="tab" aria-selected={tab === "done"} class:on={tab === "done"} onclick={() => (tab = "done")}>{$t("oDone")} <span>{rows.filter(r => !open(r)).length}</span></button>
@@ -405,10 +412,13 @@
       {#if g.label}<tr class="grp" class:late={g.late}><th colspan="5">{$t("oShipBy")} {g.label}{#if g.late} · {$t("kLate")}{/if} ({g.rows.length})</th></tr>{/if}
       {#each g.rows as r (r.order.key)}
         {@const own = ownLine(r)}
+        {@const ask = askOf(r)}
         {@const to = splitGift(r.address)}
         <tr>
           <td>{r.title}{#if own.text}<div class="small">{own.text}</div>{/if}<div class="muted small">{$t("oOrdered")} {new Date(r.order.time).toLocaleDateString()}{#if r.physical && open(r)} · {$t("oShipBy")} {fmtDay(r.shipBy)}{/if}</div>
             {#each r.reports as rep}<div class="small err">⚑ {$t(("r_" + rep.reason) as any)}: {rep.message}</div>{/each}
+            {#if ask}<div class="small ask"><b>↩ {$t(ask.kind === "cancel" ? "owSellCancel" : "owSellReturn")}</b> <span class="muted">{new Date(ask.at / 1000).toLocaleDateString()}</span>
+              {#if ask.text}<p>“{ask.text}”</p>{/if}<span class="muted">{$t(ask.kind === "cancel" ? "owHowCancel" : "owHowReturn")}</span></div>{/if}
             {#if open(r) && stages.length}
               <select class="stagesel" aria-label={$t("oStage")} value={stageOf[r.order.key] ?? ""} onchange={e => { const v = (e.currentTarget as HTMLSelectElement).value; if (v) stageOf[r.order.key] = v; else delete stageOf[r.order.key]; stageOf = { ...stageOf }; }}>
                 <option value="">{$t("oNoStage")}</option>{#each stages as st}<option value={st}>{st}</option>{/each}
@@ -520,6 +530,8 @@
 {#if hasShop}<PastHistory part="sales" />{/if}
 
 <style>
+  .ask, .askn { background: #fff1e8; color: #222; border-radius: 10px; padding: 8px 12px; margin: 6px 0; max-width: 420px; }
+  .ask p { margin: 4px 0; white-space: pre-wrap; } .ask .muted { color: #555; }
   .giftm { border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; }
   .formbox { border: 1px solid var(--line); border-radius: 12px; padding: 12px; margin-top: 8px; }
   .acts2 { display: flex; gap: 14px; flex-wrap: wrap; }

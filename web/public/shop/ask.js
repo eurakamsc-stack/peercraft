@@ -10,26 +10,29 @@
 //
 // Needs nacl.min.js and window.PCShop = {call, lang, esc, main} from index.html.
 (function () {
-  const KEY = 'pc-asks', MAX = 2000;
+  const KEY = 'pc-asks', WANTS = 'pc-wants', MAX = 2000;
   const W = {
     en: { ask: 'Ask the seller', askOrder: 'Message the seller', title: 'Message {s}', about: 'About: {t}', name: 'Your name', msg: 'Your message', email: 'Your e-mail (optional)',
       emailWhy: 'The seller can answer you there too.', tell: 'E-mail me when the shop answers (the e-mail never contains the message)', send: 'Send', sending: 'Sending…', cancel: 'Close',
       locked: 'Locked in your browser: only the seller can read it.', sent: 'Message sent', sentP: 'The answer will appear in My messages, on this device. To read it on another device, save this private link:',
       copy: 'Copy link', copied: 'Copied', keep: 'Anyone with this link can read the conversation. Keep it to yourself.', mine: 'My messages', none: 'Messages you send to shops from this browser appear here.',
       you: 'You', shop: 'Shop', wait: 'Waiting for the answer…', reply: 'Write again', err: 'The message could not be sent. Try again later.', slow: 'Too many messages for now. Try again in a while.',
-      noKey: "This conversation's key is not in this browser. Open the private link you saved when you wrote.", short: 'Write a message.', long: 'At most 2000 characters.', badMail: 'Check the e-mail address.', open: 'Open', order: 'About my order', notReady: 'This shop does not take website messages yet.' },
+      noKey: "This conversation's key is not in this browser. Open the private link you saved when you wrote.", short: 'Write a message.', long: 'At most 2000 characters.', badMail: 'Check the e-mail address.', open: 'Open', order: 'About my order', notReady: 'This shop does not take website messages yet.',
+      wCancel: "Ask to cancel", wReturn: "Ask to return it", wCancelP: "The shop has not sent it yet. It sees your request on the order and decides.", wReturnP: "The shop sees your request on the order and answers you. Its own return rules are on its shop page.", wWhy: "Why? (optional)", wMail: "The e-mail you ordered with", wMailP: "The shop checks it, so that nobody else can ask in your name.", wSend: "Send request", wNeedMail: "Write the e-mail you ordered with.", wHeadCancel: "Request to cancel: {t}", wHeadReturn: "Request to return: {t}", wAskedCancel: "You asked the shop to cancel this order on {d}.", wAskedReturn: "You asked the shop to take this order back on {d}." },
     tr: { ask: 'Satıcıya soru sor', askOrder: 'Satıcıya yaz', title: '{s} dükkânına yaz', about: 'Konu: {t}', name: 'Adın', msg: 'Mesajın', email: 'E-postan (isteğe bağlı)',
       emailWhy: 'Satıcı sana oradan da cevap verebilir.', tell: 'Dükkân cevap verince bana e-posta at (e-posta mesajın içini asla yazmaz)', send: 'Gönder', sending: 'Gönderiliyor…', cancel: 'Kapat',
       locked: 'Tarayıcında kilitlenir: sadece satıcı okuyabilir.', sent: 'Mesajın gönderildi', sentP: 'Cevap bu cihazda, Mesajlarım bölümünde görünecek. Başka bir cihazdan okumak için bu gizli linki sakla:',
       copy: 'Linki kopyala', copied: 'Kopyalandı', keep: 'Bu linke sahip olan herkes yazışmayı okuyabilir. Kimseyle paylaşma.', mine: 'Mesajlarım', none: 'Bu tarayıcıdan dükkânlara gönderdiğin mesajlar burada görünür.',
       you: 'Sen', shop: 'Dükkân', wait: 'Cevap bekleniyor…', reply: 'Tekrar yaz', err: 'Mesaj gönderilemedi. Biraz sonra tekrar dene.', slow: 'Şimdilik çok fazla mesaj gönderildi. Biraz sonra tekrar dene.',
-      noKey: 'Bu yazışmanın anahtarı bu tarayıcıda yok. Yazarken sakladığın gizli linki aç.', short: 'Bir mesaj yaz.', long: 'En fazla 2000 harf.', badMail: 'E-posta adresini kontrol et.', open: 'Aç', order: 'Siparişim hakkında', notReady: 'Bu dükkân henüz siteden mesaj almıyor.' },
+      noKey: 'Bu yazışmanın anahtarı bu tarayıcıda yok. Yazarken sakladığın gizli linki aç.', short: 'Bir mesaj yaz.', long: 'En fazla 2000 harf.', badMail: 'E-posta adresini kontrol et.', open: 'Aç', order: 'Siparişim hakkında', notReady: 'Bu dükkân henüz siteden mesaj almıyor.',
+      wCancel: "İptal iste", wReturn: "İade iste", wCancelP: "Dükkân bunu henüz göndermedi. İsteğini siparişin üstünde görür ve kararı o verir.", wReturnP: "Dükkân isteğini siparişin üstünde görür ve sana cevap verir. Kendi iade koşulları dükkân sayfasında yazar.", wWhy: "Neden? (isteğe bağlı)", wMail: "Sipariş verirken yazdığın e-posta", wMailP: "Senin adına başkası istekte bulunamasın diye dükkân bunu kontrol eder.", wSend: "İsteği gönder", wNeedMail: "Sipariş verirken yazdığın e-postayı yaz.", wHeadCancel: "İptal isteği: {t}", wHeadReturn: "İade isteği: {t}", wAskedCancel: "{d} tarihinde dükkândan bu siparişi iptal etmesini istedin.", wAskedReturn: "{d} tarihinde dükkândan iade istedin." },
     fr: { ask: 'Poser une question', askOrder: 'Écrire au vendeur', title: 'Écrire à {s}', about: 'Sujet : {t}', name: 'Votre nom', msg: 'Votre message', email: 'Votre e-mail (facultatif)',
       emailWhy: 'Le vendeur pourra aussi vous répondre par e-mail.', tell: "M'écrire quand la boutique répond (l'e-mail ne contient jamais le message)", send: 'Envoyer', sending: 'Envoi…', cancel: 'Fermer',
       locked: 'Verrouillé dans votre navigateur : seul le vendeur peut le lire.', sent: 'Message envoyé', sentP: 'La réponse apparaîtra dans Mes messages, sur cet appareil. Pour la lire ailleurs, gardez ce lien privé :',
       copy: 'Copier le lien', copied: 'Copié', keep: 'Toute personne qui a ce lien peut lire la conversation. Gardez-le pour vous.', mine: 'Mes messages', none: 'Les messages envoyés aux boutiques depuis ce navigateur apparaissent ici.',
       you: 'Vous', shop: 'Boutique', wait: 'En attente de la réponse…', reply: 'Écrire encore', err: "Le message n'a pas pu être envoyé. Réessayez plus tard.", slow: 'Trop de messages pour le moment. Réessayez plus tard.',
-      noKey: "La clé de cette conversation n'est pas dans ce navigateur. Ouvrez le lien privé gardé lors de l'envoi.", short: 'Écrivez un message.', long: '2000 caractères au maximum.', badMail: "Vérifiez l'adresse e-mail.", open: 'Ouvrir', order: 'À propos de ma commande', notReady: "Cette boutique ne reçoit pas encore de messages du site." },
+      noKey: "La clé de cette conversation n'est pas dans ce navigateur. Ouvrez le lien privé gardé lors de l'envoi.", short: 'Écrivez un message.', long: '2000 caractères au maximum.', badMail: "Vérifiez l'adresse e-mail.", open: 'Ouvrir', order: 'À propos de ma commande', notReady: "Cette boutique ne reçoit pas encore de messages du site.",
+      wCancel: "Demander l'annulation", wReturn: "Demander un retour", wCancelP: "La boutique ne l'a pas encore envoyée. Elle voit votre demande sur la commande et décide.", wReturnP: "La boutique voit votre demande sur la commande et vous répond. Ses conditions de retour sont sur sa page.", wWhy: "Pourquoi ? (facultatif)", wMail: "L'e-mail utilisé pour la commande", wMailP: "La boutique le vérifie, pour que personne d'autre ne demande à votre place.", wSend: "Envoyer la demande", wNeedMail: "Écrivez l'e-mail utilisé pour la commande.", wHeadCancel: "Demande d'annulation : {t}", wHeadReturn: "Demande de retour : {t}", wAskedCancel: "Vous avez demandé l'annulation de cette commande le {d}.", wAskedReturn: "Vous avez demandé le retour de cette commande le {d}." },
   };
   const S = () => Object.assign({}, W.en, W[window.PCShop.lang()] || {});
   const esc = s => window.PCShop.esc(s);
@@ -77,20 +80,32 @@
     const T = S();
     return `<button type="button" class="ghostbtn askbtn" data-ask="${esc(st.id)}" data-shop="${esc(st.name)}" data-inbox="${esc(inboxOf(st))}"${item ? ` data-item="${esc(item.id)}" data-title="${esc(item.title)}"` : ''}${order ? ' data-order="1"' : ''}>✉ ${esc(order ? T.askOrder : T.ask)}</button>`;
   }
+  // "Ask to cancel" (not sent yet) or "Ask to return" (sent) on the order page: the same locked
+  // message, which also says what is asked and for which order. The seller's app shows it on that
+  // order when the e-mail is the order's own (ui/src/lib/orderask.ts).
+  const wants = () => { try { return JSON.parse(localStorage.getItem(WANTS) || '{}') || {}; } catch { return {}; } };
+  function want(st, o) {
+    const kind = o.cancelled || Number(o.refunded) > 0 ? '' : o.status === 'placed' ? 'cancel' : o.kind === 'physical' ? 'return' : '';
+    if (!kind || !inboxOf(st)) return '';
+    const T = S(), had = wants()[o.order_id];
+    if (had && had.kind === kind) return `<p class="keep">↩ ${esc(T[kind === 'cancel' ? 'wAskedCancel' : 'wAskedReturn'].replace('{d}', new Date(had.at).toLocaleDateString(window.PCShop.lang())))} <a href="#/m/${esc(had.store)}/${esc(had.thread)}">${esc(T.mine)}</a></p>`;
+    return `<button type="button" class="ghostbtn askbtn" data-ask="${esc(st.id)}" data-shop="${esc(st.name)}" data-inbox="${esc(inboxOf(st))}" data-item="${esc(o.product_id)}" data-title="${esc(o.title)}" data-order="1" data-want="${kind}" data-oid="${esc(o.order_id)}">↩ ${esc(T[kind === 'cancel' ? 'wCancel' : 'wReturn'])}</button>`;
+  }
   function dialog(d) {
-    const T = S();
+    const T = S(), W_ = d.want === 'cancel' ? 'Cancel' : d.want === 'return' ? 'Return' : '';
     const back = document.createElement('div');
     back.className = 'askback';
     back.innerHTML = `<form class="askdlg" role="dialog" aria-modal="true" aria-labelledby="askT" novalidate>
-      <h2 id="askT">${esc(T.title.replace('{s}', d.shop))}</h2>
+      <h2 id="askT">${esc(W_ ? T['w' + W_] : T.title.replace('{s}', d.shop))}</h2>
       ${d.title ? `<p class="askabout">${esc(T.about.replace('{t}', d.order ? `${T.order}: ${d.title}` : d.title))}</p>` : ''}
+      ${W_ ? `<p class="askabout">${esc(T['w' + W_ + 'P'])}</p>` : ''}
       <label>${esc(T.name)}<input name="name" maxlength="80" autocomplete="name" required></label>
-      <label>${esc(T.msg)}<textarea name="text" rows="5" maxlength="${MAX}" required></textarea></label>
-      <label>${esc(T.email)}<input name="email" type="email" maxlength="200" autocomplete="email"><small>${esc(T.emailWhy)}</small></label>
+      <label>${esc(W_ ? T.wWhy : T.msg)}<textarea name="text" rows="${W_ ? 3 : 5}" maxlength="${W_ ? 1500 : MAX}"${W_ ? '' : ' required'}></textarea></label>
+      <label>${esc(W_ ? T.wMail : T.email)}<input name="email" type="email" maxlength="200" autocomplete="email"><small>${esc(W_ ? T.wMailP : T.emailWhy)}</small></label>
       <label class="askchk"><input type="checkbox" name="tell" checked> <span>${esc(T.tell)}</span></label>
       <p class="asklock">🔒 ${esc(T.locked)}</p>
       <p class="askerr" role="alert"></p>
-      <div class="askacts"><button type="button" class="ghostbtn" data-close>${esc(T.cancel)}</button><button class="btnp" type="submit">${esc(T.send)}</button></div>
+      <div class="askacts"><button type="button" class="ghostbtn" data-close>${esc(T.cancel)}</button><button class="btnp" type="submit">${esc(W_ ? T.wSend : T.send)}</button></div>
     </form>`;
     document.body.append(back);
     const f = back.querySelector('form'), err = back.querySelector('.askerr');
@@ -103,7 +118,9 @@
     (prev.name ? f.text : f.name).focus();
     f.addEventListener('submit', async e => {
       e.preventDefault();
-      const text = f.text.value.trim(), email = f.email.value.trim();
+      const why = f.text.value.trim(), email = f.email.value.trim();
+      const text = W_ ? `${T['wHead' + W_].replace('{t}', () => d.title || '')}\n${why}`.trim() : why;
+      if (W_ && !email) return (err.textContent = T.wNeedMail);
       if (!text) return (err.textContent = T.short);
       if (text.length > MAX) return (err.textContent = T.long);
       if (email && !EMAIL.test(email)) return (err.textContent = T.badMail);
@@ -112,11 +129,15 @@
       // One key pair per shop: writing again to the same shop continues the same conversation.
       const had = load().find(x => x.store === d.ask && x.to === d.inbox);
       const c = had || { store: d.ask, to: d.inbox, shop: d.shop, sec: b64(nacl.box.keyPair().secretKey) };
-      const plain = { v: 1, name: f.name.value.trim().slice(0, 80), email, text, lang: window.PCShop.lang(), item: d.item ? { id: d.item, title: d.title || '' } : null, order: !!d.order };
+      const plain = { v: 1, name: f.name.value.trim().slice(0, 80), email, text, lang: window.PCShop.lang(), item: d.item ? { id: d.item, title: d.title || '' } : null, order: !!d.order, ...(W_ ? { want: d.want, order_id: d.oid } : {}) };
       try {
         c.thread = await send(c, plain, f.tell.checked && email ? email : '');
         c.at = Date.now(); c.title = d.title || c.title || ''; c.name = plain.name; c.email = email;
         remember(c);
+        if (W_) {
+          try { localStorage.setItem(WANTS, JSON.stringify({ ...wants(), [d.oid]: { kind: d.want, at: c.at, store: c.store, thread: c.thread } })); } catch {}
+          document.querySelector(`[data-oid="${CSS.escape(d.oid)}"]`)?.remove();
+        }
         f.innerHTML = `<h2 id="askT">✓ ${esc(T.sent)}</h2><p>${esc(T.sentP)}</p>
           <div class="asklink"><input readonly value="${esc(linkOf(c))}" aria-label="${esc(T.copy)}"><button type="button" class="ghostbtn" data-copy>${esc(T.copy)}</button></div>
           <p class="asklock">${esc(T.keep)}</p>
@@ -125,7 +146,7 @@
         cp.addEventListener('click', () => { navigator.clipboard?.writeText(linkOf(c)).then(() => (cp.textContent = T.copied)).catch(() => f.querySelector('.asklink input').select()); });
         f.querySelector('a').addEventListener('click', close);
       } catch (x) {
-        btn.disabled = false; btn.textContent = T.send;
+        btn.disabled = false; btn.textContent = W_ ? T.wSend : T.send;
         err.textContent = x.message === 'slow' ? T.slow : T.err;
       }
     });
@@ -198,5 +219,5 @@
     if (m) { thread(main, m[1], m[2], m[3]); return true; }
     return false;
   }
-  window.PCAsk = { button, inboxOf, route, count: () => load().length, _seal: seal, _open: open };
+  window.PCAsk = { button, want, inboxOf, route, count: () => load().length, _seal: seal, _open: open };
 })();

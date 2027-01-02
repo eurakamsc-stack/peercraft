@@ -122,6 +122,22 @@ export async function webThreads(api: Api, shop: ActionHash): Promise<WebThread[
     .sort((a, b) => b.msgs[b.msgs.length - 1].at - a.msgs[a.msgs.length - 1].at);
 }
 
+/** Requests to cancel or return an order (see orderask.ts), newest first, without reading the answers. */
+export async function webWants(api: Api, shop: ActionHash) {
+  const keys = inboxKeys(), out: { kind: "cancel" | "return"; order: string; email: string; text: string; at: number }[] = [];
+  if (!keys.length) return out;
+  for (const n of await api.notesAbout(shop, MSG_KIND)) {
+    let env: any; try { env = JSON.parse(n.body); } catch { continue; }
+    const key = keys.find(k => k.pub === env?.to);
+    if (!key || typeof env.from !== "string") continue;
+    const p = open(env.n, env.c, env.from, key.sec);
+    if (!p || (p.want !== "cancel" && p.want !== "return") || typeof p.order_id !== "string") continue;
+    const email = String(p.email || "").slice(0, 200);
+    if (!isBlockedWeb(env.from, email)) out.push({ kind: p.want, order: p.order_id, email, text: String(p.text || "").split("\n").slice(1).join("\n").trim().slice(0, 2000), at: n.created_at });
+  }
+  return out;
+}
+
 /** Answer a website buyer: locked for their key, then a short "the shop answered" e-mail if they asked for one. */
 export async function replyWeb(api: Api, shop: ActionHash, t: WebThread, text: string) {
   const key = inboxKeys().find(k => k.pub === t.to);
