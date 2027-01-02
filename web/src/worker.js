@@ -7,7 +7,7 @@
 //  /download    sends the visitor to the installer for their computer from the
 //               latest public GitHub release (falls back to the releases page).
 import { isTest, testSite } from "./testsite.js";
-import { isSell, sellOpen, sellProxy, syncWebShops, withDoors } from "./sell.js";
+import { isSell, sellOpen, sellProxy, syncWebShops, withDoors, SELL_TEXT, withSellText } from "./sell.js";
 import { orderLimit, forgetOrderCounts } from "./orderlimit.js";
 import { photoHeaders, photoType } from "./imagetype.js";
 import { askSend, askAnswered, askPreflight } from "./ask.js";
@@ -643,6 +643,7 @@ async function route(request, env, ctx, url) {
       return out;
     }
     if (sellOpen(env) && (url.pathname === "/start/" || url.pathname === "/start")) return withDoors(await env.ASSETS.fetch(request));
+    if (sellOpen(env) && SELL_TEXT.has(url.pathname)) return withSellText(request, env);
     return env.ASSETS.fetch(request);
   }
 }

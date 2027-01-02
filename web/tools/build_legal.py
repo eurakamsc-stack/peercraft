@@ -274,6 +274,7 @@ footer .big{font-weight:800;font-size:clamp(40px,min(15.4vw,calc((100vw - 60px)/
 <script>
 const KIND="__KIND__",UI=__UI__,D=__DATA__,MAIL="__MAIL__";
 document.getElementById({terms:"tT",privacy:"tP",prohibited:"tB"}[KIND]).setAttribute("aria-current","page");
+if(window.pcSell)pcSell(KIND,D);
 const el=(t,x)=>{const e=document.createElement(t);if(x!=null)e.textContent=x;return e};
 const list=a=>{const u=el("ul");u.append(...a.map(x=>el("li",x)));return u};
 function set(l){const u=UI[l]||UI.en,d=D[l]||D.en;document.documentElement.lang=D[l]?l:"en";

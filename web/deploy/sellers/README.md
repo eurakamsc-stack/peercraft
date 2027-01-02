@@ -21,7 +21,8 @@ which e-mails it; `web/src/sell.js`), `SELLER_NEW_CODES_DAY` (40), `SELLER_ORIGI
 
 ## Opening it on the real site (only with the owner's yes)
 
-1. Terms and privacy text for browser shops approved and live; the three Stripe payment links
+1. Terms, privacy and pricing text: approved Jan 2, 2027, shown by themselves with step 4
+   (`web/public/sell-legal.js`). The three Stripe payment links
    ($9.99, $14.99, $24.99) in `MEMBER_LINK_WEB_100`, `_500`, `_1000` (until then: "payment opens soon").
 2. Server memory: one room needs about 1 GB free. The 4 GB server also runs the real and the test node.
 3. `web/deploy/server/docker-compose.yml`: take `profiles` off the `sellers` service and add

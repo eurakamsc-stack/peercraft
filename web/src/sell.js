@@ -46,6 +46,19 @@ export async function sellProxy(request, env, url, mail = send) {
 /** The two doors on /start/, above the download section. */
 export const withDoors = res => new HTMLRewriter().on("section#install", { element(e) { e.before(DOORS, { html: true }); } }).transform(res);
 
+/** Terms, privacy and pricing for browser shops (public/sell-legal.js), only while they are open. */
+export const SELL_TEXT = new Set(["/terms/", "/privacy/", "/pricing/"]);
+export async function withSellText(request, env) {
+  // Ask for the whole page: a copy the browser kept from before the opening has no browser shop text.
+  const h = new Headers(request.headers);
+  for (const k of ["if-none-match", "if-modified-since"]) h.delete(k);
+  const res = await env.ASSETS.fetch(new Request(request, { headers: h }));
+  if (!res.ok) return res;
+  const out = new Response(res.body, res);
+  out.headers.delete("etag");
+  return new HTMLRewriter().on("head", { element(e) { e.append('<script src="/sell-legal.js"></script>', { html: true }); } }).transform(out);
+}
+
 /** Notes which shops are browser shops. Nothing changes when the service can't be reached. */
 export async function syncWebShops(env) {
   if (!sellOpen(env) || !env.NODE_ORIGIN || !env.MEMBERS) return;
