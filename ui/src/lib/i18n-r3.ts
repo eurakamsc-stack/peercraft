@@ -29,6 +29,12 @@ export const EN12 = {
   owHowReturn: "Agree on the return in Messages. When the item is back, note the refund below.",
   owCount: "Buyers who ask to cancel or return: {n}",
   ownEmpty: "Your shop has no listings yet. Buyers see them here.",
+  trReplyH: "Usually replies within a few hours",
+  trReplyD: "Usually replies within a day",
+  trShip: "Ships on time",
+  trNote: "Measured by the shop's own app over the last 90 days.",
+  trSeller: "Good results also show on your shop page, for buyers: at least 3 conversations or 3 sent orders in 90 days, answered within a day or sent on time.",
+  trShown: "Buyers see now:",
 };
 export const TR12: Record<keyof typeof EN12, string> = {
   oAccount: "Çıkış ve dükkânı kapat",
@@ -59,6 +65,12 @@ export const TR12: Record<keyof typeof EN12, string> = {
   owHowReturn: "İadeyi Mesajlar'dan konuşun. Ürün sana dönünce para iadesini aşağıdan işle.",
   owCount: "İptal veya iade isteyen alıcı: {n}",
   ownEmpty: "Dükkânında henüz ürün yok. Ekleyince alıcılar burada görür.",
+  trReplyH: "Genelde birkaç saatte cevap verir",
+  trReplyD: "Genelde bir günde cevap verir",
+  trShip: "Zamanında gönderir",
+  trNote: "Dükkânın kendi uygulaması son 90 güne göre ölçer.",
+  trSeller: "İyi sonuçlar dükkân sayfanda alıcılara da görünür: 90 günde en az 3 yazışma veya 3 gönderilmiş sipariş, bir gün içinde cevap ya da zamanında gönderim.",
+  trShown: "Alıcılar şimdi şunu görüyor:",
 };
 export const FR12: Record<keyof typeof EN12, string> = {
   oAccount: "Se déconnecter ou fermer",
@@ -89,4 +101,10 @@ export const FR12: Record<keyof typeof EN12, string> = {
   owHowReturn: "Mettez-vous d'accord dans Messages. Quand l'article est revenu, notez le remboursement ci-dessous.",
   owCount: "Acheteurs qui demandent une annulation ou un retour : {n}",
   ownEmpty: "Votre boutique n'a pas encore d'articles. Les acheteurs les verront ici.",
+  trReplyH: "Répond en général en quelques heures",
+  trReplyD: "Répond en général en un jour",
+  trShip: "Expédie à temps",
+  trNote: "Mesuré par l'application de la boutique sur les 90 derniers jours.",
+  trSeller: "Les bons résultats s'affichent aussi sur votre boutique, pour les acheteurs : au moins 3 conversations ou 3 envois en 90 jours, avec une réponse en un jour ou un envoi à temps.",
+  trShown: "Les acheteurs voient maintenant :",
 };

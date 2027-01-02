@@ -14,6 +14,7 @@
   import { followedShops, toggle } from "../lib/favs";
   import { loadLook, PLACES, textOn, type Look } from "../lib/look";
   import LookBanner from "./LookBanner.svelte";
+  import { trustOf, type Trust } from "../lib/trust";
   import AboutExtras from "./AboutExtras.svelte";
 
   let { api, shopKey, open, back, edit = () => {}, add = () => {}, lookOverride = null, storeOverride = null, onedit = null }: {
@@ -51,18 +52,21 @@
   let look = $state<Look | null>(null);
   let stats = $state<{ opened_at: number; sales: number; more: boolean } | null>(null);
 
+  let trust = $state<Trust | null>(null);
+
   async function load() {
     const found = (await api.allStores()).find(s => s.key === shopKey) ?? null;
     const st = found ? (await api.getStore(found.hash)) ?? found : null;
     raw = st;
     if (st) {
+      trustOf(api, found ? { ...st, hash: found.hash } : st).then(x => (trust = x)).catch(() => {});
       products = (await api.productsForStore(st.hash)).sort((a, b) => b.time - a.time);
       reviews = (await Promise.all(products.map(p => api.reviewsForProduct(p.hash).catch(() => [])))).flat().sort((a, b) => b.time - a.time);
       stats = await api.storeStats(found?.hash ?? st.hash);
     }
     loaded = true;
   }
-  $effect(() => { shopKey; loaded = false; stats = null; sf = {}; fOpen = false; section = ""; tab = "items"; page = 0; look = null; load(); loadLook(shopKey).then(l => { if (!lookOverride) look = l; }); });
+  $effect(() => { shopKey; loaded = false; stats = null; trust = null; sf = {}; fOpen = false; section = ""; tab = "items"; page = 0; look = null; load(); loadLook(shopKey).then(l => { if (!lookOverride) look = l; }); });
   $effect(() => { if (lookOverride) look = lookOverride; });
   $effect(() => { section; q; sort; sf; page = 0; });
 
@@ -183,6 +187,8 @@
           <span>{fill($t("nItems"), products.length)}</span>
           <span>{fill($t("onPeerCraftSince"), since)}</span>
         {/if}
+        {#if trust?.reply}<span title={$t("trNote")}>💬 {$t(trust.reply === "h" ? "trReplyH" : "trReplyD")}</span>{/if}
+        {#if trust?.ship}<span title={$t("trNote")}>📦 {$t("trShip")}</span>{/if}
       </p>
     </div>
     <div class="acts">

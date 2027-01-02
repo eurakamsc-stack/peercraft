@@ -423,6 +423,22 @@ for (const l in FOOT) Object.assign(T[l], FOOT[l]);
 for (const [k, v] of Object.entries({en: ['{n} sale', '{n} sales', '{d} on PeerCraft'], tr: ['{n} satış', '{n} satış', 'PeerCraft\'ta {d}'], de: ['{n} Verkauf', '{n} Verkäufe', '{d} auf PeerCraft'],
   fr: ['{n} vente', '{n} ventes', '{d} sur PeerCraft'], es: ['{n} venta', '{n} ventas', '{d} en PeerCraft'], it: ['{n} vendita', '{n} vendite', '{d} su PeerCraft'], pt: ['{n} venda', '{n} vendas', '{d} no PeerCraft'],
   nl: ['{n} verkoop', '{n} verkopen', '{d} op PeerCraft'], pl: ['{n} sprzedaż', 'Sprzedaże: {n}', '{d} na PeerCraft'], ja: ['販売 {n}件', '販売 {n}件', 'PeerCraft で {d}']})) if (T[k]) { T[k].sale1 = v[0]; T[k].saleN = v[1]; T[k].onPC = v[2]; }
+// Trust signs the seller's app leaves as a note (ui/src/lib/trust.ts); too old or none = nothing.
+for (const [k, v] of Object.entries({"en": ["Usually replies within a few hours", "Usually replies within a day", "Ships on time", "Measured by the shop's own app over the last 90 days."], "tr": ["Genelde birkaç saatte cevap verir", "Genelde bir günde cevap verir", "Zamanında gönderir", "Dükkânın kendi uygulaması son 90 güne göre ölçer."], "fr": ["Répond en général en quelques heures", "Répond en général en un jour", "Expédie à temps", "Mesuré par l'application de la boutique sur les 90 derniers jours."], "de": ["Antwortet meist in wenigen Stunden", "Antwortet meist innerhalb eines Tages", "Versendet pünktlich", "Von der App des Shops über die letzten 90 Tage gemessen."], "es": ["Suele responder en unas horas", "Suele responder en un día", "Envía a tiempo", "Medido por la app de la tienda en los últimos 90 días."], "it": ["Di solito risponde in poche ore", "Di solito risponde entro un giorno", "Spedisce in tempo", "Misurato dall'app del negozio negli ultimi 90 giorni."], "pt": ["Costuma responder em poucas horas", "Costuma responder num dia", "Envia a tempo", "Medido pela aplicação da loja nos últimos 90 dias."], "nl": ["Antwoordt meestal binnen enkele uren", "Antwoordt meestal binnen een dag", "Verzendt op tijd", "Gemeten door de app van de winkel over de laatste 90 dagen."], "pl": ["Zwykle odpowiada w kilka godzin", "Zwykle odpowiada w ciągu dnia", "Wysyła na czas", "Zmierzone przez aplikację sklepu z ostatnich 90 dni."], "ja": ["通常、数時間以内に返信", "通常、1日以内に返信", "期日どおりに発送", "ショップのアプリが過去90日間を計測したものです。"]})) if (T[k]) T[k].trust = v;
+function trustSigns(st) {
+  state.trust = state.trust || {};
+  const id = st.id, v = t().trust || T.en.trust;
+  if (!(id in state.trust)) {
+    state.trust[id] = null;
+    call('web_notes', {id, kind: 'shop-trust'}).then(ns => {
+      const n = (ns || []).filter(x => st.owner && x.author === st.owner).sort((a, b) => b.created_at - a.created_at)[0];
+      const o = n && JSON.parse(n.body);
+      if (o && Date.now() - o.at < 45 * 864e5 && (/^[hd]$/.test(o.reply) || o.ship === true)) { state.trust[id] = o; if (state.store === id) renderShop(''); }
+    }).catch(() => {});
+  }
+  const o = state.trust[id];
+  return o ? [/^[hd]$/.test(o.reply) ? '💬 ' + v[o.reply === 'h' ? 0 : 1] : '', o.ship === true ? '📦 ' + v[2] : ''].filter(Boolean).map(x => `<span title="${esc(v[3])}">${esc(x)}</span>`).join('') : '';
+}
 // A shop run in the browser (its key is on our server, see the privacy page).
 for (const [k, v] of Object.entries({en: 'Run in the browser', tr: 'Tarayıcıdan yönetiliyor', de: 'Im Browser geführt', fr: 'Gérée dans le navigateur', es: 'Gestionada en el navegador', it: 'Gestito nel browser', pt: 'Gerida no navegador', nl: 'Beheerd in de browser', pl: 'Prowadzony w przeglądarce', ja: 'ブラウザで運営'})) if (T[k]) T[k].webShop = v;
 // Etsy-style product page texts.
@@ -1424,7 +1440,7 @@ function renderShop(note) {
   main.innerHTML = note + `<div class="themed${themed ? ' has' : ''}"${themed}>${banner}
     <div class="shead2"><div class="slogo2">${logo}</div><div class="who"><h1>${esc(st.name)}</h1>
       ${st.tagline ? `<p class="stag">${esc(st.tagline)}</p>` : ''}${st.location ? `<p class="sloc">${esc(st.location)}</p>` : ''}
-      <p class="sstats">${n ? `<span><b>★ ${avg.toFixed(1)}</b> (${n})</span>` : ''}${shopStatsRow(sample ? null : state.storeStats[state.store], all.length)}${st.web ? `<span>${esc(T_.webShop)}</span>` : ''}</p>${sample ? '' : shopLinks(look)}</div>
+      <p class="sstats">${n ? `<span><b>★ ${avg.toFixed(1)}</b> (${n})</span>` : ''}${shopStatsRow(sample ? null : state.storeStats[state.store], all.length)}${st.web ? `<span>${esc(T_.webShop)}</span>` : ''}${sample || state.demo ? '' : trustSigns(st)}</p>${sample ? '' : shopLinks(look)}</div>
       <div class="sacts">${st.custom_orders ? `<a class="ghostbtn" href="${DOWNLOAD_URL}">✎ ${esc(T_.customReq)}</a>` : ''}${(window.PCAsk && PCAsk.button(st)) || `<a class="ghostbtn" href="${DOWNLOAD_URL}">${esc(T_.contactApp)}</a>`}${!sample && window.PCGift ? PCGift.shopButton(st, look) : ''}${!sample && window.PCReport ? PCReport.button('shop', st.id) : ''}</div></div>
     ${st.vacation ? `<div class="vacnote"><b>${esc(T_.vacation)}</b>${st.vacation_note ? `<p>${esc(st.vacation_note)}</p>` : ''}</div>` : ''}
     ${saleOf(st) ? `<div class="sannounce2"><b>${esc(T_.saleShop.replace('{n}', saleOf(st)))}</b></div>` : ''}

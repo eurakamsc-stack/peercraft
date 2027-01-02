@@ -473,6 +473,7 @@ export function api(client: AppClient) {
     },
     // Notes (room for later features): here, the iyzico payment link of an order.
     addNote: (about: ActionHash | null, kind: string, body: string) => call<ActionHash>("add_note", { about, kind, body }),
+    deleteNote: (h: ActionHash) => call<null>("delete_note", h),
     notesAbout: (about: ActionHash, kind = "") => call<{ hash: ActionHash; author: AgentPubKey; created_at: number; kind: string; body: string }[]>("get_notes", { about, agent: null, kind }),
     latestStoreRecord: (h: ActionHash) => call<Record | null>("get_latest_store", h),
     getStore: (h: ActionHash) => call<Record | null>("get_latest_store", h).then(r => (r ? item<Store>(r, h) : null)),

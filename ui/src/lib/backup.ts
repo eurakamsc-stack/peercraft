@@ -49,7 +49,7 @@ function localSettings(): Record<string, string> {
 
 // What the automatic carry-over leaves out: marks about messages, orders and other shops of the
 // old network, which mean nothing on the new one.
-const CARRY_SKIP = /^peercraft\.(cart|favItems|followedShops|savedForLater|seen\w+|readMsgs|starredConvs|trashedConvs|archivedConvs|convLabels|vacReplied|orderStageOf|shippedAt|paidOrders|net|carry\w+)$/;
+const CARRY_SKIP = /^peercraft\.(cart|favItems|followedShops|savedForLater|seen\w+|readMsgs|starredConvs|trashedConvs|archivedConvs|convLabels|vacReplied|orderStageOf|shippedAt|trustAt|paidOrders|net|carry\w+)$/;
 /** Settings on this computer point to listings by id: put the new ids in place of the old. */
 export function renameIds(ids: [string, string][]) {
   const map = new Map(ids);
@@ -69,7 +69,7 @@ const SAFE = new Set(["lang", "theme", "currency", "country", "listLang", "listL
   "shipProfiles", "shipProfileOf", "profiles", "schedule", "msgLabels", "hiddenTips", "attrTyped", "ownNotes"].map(k => "peercraft." + k));
 // Never from a file, whatever it is: secrets and rights of one computer, and marks that only
 // mean something where they were made.
-const NEVER = /^peercraft\.(moveSecret\w*|team|carry\w+|carriedDone|farewell\w*|vault\w+|paidOrders|archive|shopDraft|lastBackup|net|hidden2?|modHidden|lateDays|lateBack|updateLater)$/;
+const NEVER = /^peercraft\.(moveSecret\w*|team|carry\w+|carriedDone|farewell\w*|vault\w+|trustAt|paidOrders|archive|shopDraft|lastBackup|net|hidden2?|modHidden|lateDays|lateBack|updateLater)$/;
 function mayRestore(k: string, trust: Trust): boolean {
   if (!k.startsWith("peercraft.")) return false;
   if (trust === "own") return true;

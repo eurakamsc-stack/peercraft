@@ -40,6 +40,7 @@
   import Team from "./views/Team.svelte";
   import Helping from "./views/Helping.svelte";
   import { helping, teamCheck } from "./lib/team";
+  import { keepTrust } from "./lib/trust";
   import { webInbox } from "./lib/webinbox";
   import { startAiBridge } from "./lib/ai-bridge";
 
@@ -160,6 +161,7 @@
       const saleKeys = sales.map(x => x.key);
       if (vacReply().on) myShop(api).then(async s => answerOnVacation(api!, s ? (await api!.getStore(s.hash))?.value ?? null : null, msgs, $t("vacReplyPh"))).catch(() => {});
       else forgetVacation();
+      keepTrust(api).catch(e => console.warn("trust", e));
       teamCheck(api).catch(e => console.warn("team", e));
       const web = await webInbox(api).catch(() => [] as string[]);
       const inbox = [...msgs.filter(m => !sameHash(m.from, me)).map(m => b64(m.hash)), ...web];

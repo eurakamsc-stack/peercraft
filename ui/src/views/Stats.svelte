@@ -5,6 +5,7 @@
   import { orderTotal } from "../lib/eth";
   import { fill, t } from "../lib/i18n";
   import { loadShopStats, siteDay, type ShopStats } from "../lib/shopstats";
+  import { trustOf, type Trust } from "../lib/trust";
   import Cover from "./Cover.svelte";
 
   let { api, part = "traffic" }: { api: Api; part?: "traffic" | "service" } = $props();
@@ -15,6 +16,7 @@
   let sales: Sale[] = $state([]);
   let reviews: Item<Review>[] = $state([]);
   let msgs: ChatMessage[] = $state([]);
+  let signs = $state<Trust | null>(null);
   let loaded = $state(false);
   let reports = $state(0);
   let days = $state(30);
@@ -23,6 +25,7 @@
   async function load() {
     const mine = (await api.allStores()).filter(x => sameHash(x.author, api.me())).sort((a, b) => a.time - b.time);
     store = mine[0] ?? null;
+    if (store) trustOf(api, store).then(x => (signs = x)).catch(() => {});
     if (store) products = await api.productsForStore(store.hash);
     const raw = await api.mySales();
     const cache: Record<string, Product | null> = {};
@@ -325,6 +328,7 @@
       </div>
     </div>
     <p class="muted small">{$t("svcLocalNote")}</p>
+    <p class="muted small">{$t("trSeller")}{#if signs} {$t("trShown")} <b>{[signs.reply && $t(signs.reply === "h" ? "trReplyH" : "trReplyD"), signs.ship && $t("trShip")].filter(Boolean).join(" · ")}</b>{/if}</p>
   </section>
   {/if}
 {/if}
