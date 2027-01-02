@@ -30,4 +30,23 @@ j = await (await own({ id: j.list[0].id, remove: true })).json();
 check(j.list.length === 3, "delete");
 const deny = await ownerContact(env, new Request("https://x/api/owner/contact"), async () => new Response("no", { status: 401 }));
 check(deny.status === 401, "owner check enforced");
+// Daily limits: one connection, and all together.
+{
+  const db = env.VISITS._db, sendAs = (ip, b = ok) => sendContact(env, req(b, { "cf-connecting-ip": ip }));
+  const age = () => db.prepare("UPDATE contact SET at = at - 2 * 3600000").run(); // two hours later, same day
+  db.prepare("DELETE FROM contact").run();
+  let n = 0;
+  for (let h = 0; h < 4; h++) { for (let i = 0; i < 3; i++) if ((await sendAs("3.3.3.3")).status === 200) n++; age(); }
+  check(n === 6, "one connection: 6 messages a day at most (got " + n + ")");
+  db.prepare("DELETE FROM contact").run();
+  await sendAs("2001:db8:5:6::1"); await sendAs("2001:db8:5:6:1::2"); await sendAs("2001:db8:5:6:ffff::3");
+  check((await sendAs("2001:db8:5:6:abcd::4")).status === 429 && (await sendAs("2001:db8:5:7::1")).status === 200, "addresses of one IPv6 home connection count as one");
+  db.prepare("DELETE FROM contact").run();
+  // 40 connections fill the day's usual number...
+  for (let h = 0; h < 2; h++) { for (let k = 0; k < 40; k++) for (let i = 0; i < 3; i++) await sendAs("10.0." + k + ".1"); age(); }
+  check(db.prepare("SELECT COUNT(*) AS n FROM contact").get().n === 200, "usual number for a day: 200");
+  check((await sendAs("10.0.0.1")).status === 429, "past it: a connection that already wrote today waits");
+  check((await sendAs("77.1.1.1")).status === 200, "past it: a new visitor's message is still taken");
+  check((await sendAs("77.1.1.1")).status === 429, "(once)");
+}
 process.exit(fails ? 1 : 0);

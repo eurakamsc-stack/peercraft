@@ -23,7 +23,7 @@ import { awayBack, awayKey, awaySet, awayState } from "./away.js";
 import { carriedSales, carriedSalesInfo, carryGuardAll, movePreflight, movedMap, ownerMoves, shopCarried, shopCarry, shopKey, shopMove, shopMoved } from "./shopmove.js";
 import { fx } from "./fx.js";
 import { aiListing, aiPreflight, aiStatus } from "./ai.js";
-import { appOrderMail, lateMail, mailPreflight, notifyConfirm, notifyInfo, notifyStart, notifyStop, orderMails } from "./mail.js";
+import { appOrderMail, lateMail, lateOwnerMail, mailPreflight, notifyConfirm, notifyInfo, notifyStart, notifyStop, orderMails } from "./mail.js";
 import { ownerModerate } from "./moderate.js";
 import { checkOwner, filterList, loadMembers, memberInfo, ownerApi, shown, stripeWebhook } from "./members.js";
 import { noteDownload, ownerDownloads, tellNewShops } from "./downloads.js";
@@ -38,9 +38,9 @@ import { ownerContact, sendContact } from "./contact.js";
 import { lateCheck, lateInfo, refundProbe, lateNewDate, latePreflight, lateRule, lateState } from "./late.js";
 import { vaultBegin, vaultCleanup, vaultDone, vaultGet, vaultPart, vaultPreflight, vaultRemove } from "./vault.js";
 import { leadsCron, ownerLeads, threadsCallback } from "./leads.js";
-import { checkout, connectBegin, connectCallback, connectPreflight, connectStatus, connectStop, connectWebhook, paidOrders, paidStatus, refund, refundRef } from "./stripeconnect.js";
+import { checkout, connectBegin, connectCallback, connectPreflight, connectStatus, connectStop, connectWebhook, paidOrders, paidStatus, refund, refundOrder } from "./stripeconnect.js";
 import { seoPage, productImage, sitemap } from "./seo.js";
-import { anonWrote, visitorGate, VISITOR_POSTS } from "./budget.js";
+import { anonWrote, shopLimited, visitorGate, VISITOR_POSTS } from "./budget.js";
 import { guardBody, guardHidden, guardList, guardScan, guardStatus, guardValue, idShown, ownerGuard, ownerPhoto, ownerView, reportPreflight, reportSend } from "./guard.js";
 //  /api/member/<shop>, /api/stripe-webhook, /api/owner
 //               web showcase membership (see members.js).
@@ -294,6 +294,8 @@ async function nodeCall(env, fn, input) {
     return res.ok ? await res.json() : null;
   } catch { return null; }
 }
+// Sellers' saves that write to KV: the shop's secret, and the shop's daily number (budget.js).
+const capped = (env, kind, run) => shopLimited(env, kind, (st, sec) => owns(env, st, sec, id => storeExists(env, id)), run);
 /** Like nodeCall, but keeps the node's answer when it refuses (the owner panel shows why). */
 async function nodeCallRaw(env, fn, input) {
   if (!env.NODE_ORIGIN) return { ok: false, text: "No node" };
@@ -395,10 +397,12 @@ export default {
     if (event.cron === "23 * * * *") ctx.waitUntil(leadsCron(env).catch(() => {}));
     // Moved shops: what the safety check decided on the old network follows them (guard.js carryGuard).
     if (event.cron === "23 * * * *") ctx.waitUntil(carryGuardAll(env).catch(() => {}));
+    // Hourly: late orders that are due (late.js), a few a run so the run's outside requests are enough.
+    if (event.cron === "23 * * * *") ctx.waitUntil(lateCheck(env, (fn, x) => nodeCall(env, fn, x),
+      (store, kind, info) => (kind === "stuck" ? lateOwnerMail(env, info) : lateMail(env, "https://peer-craft.com", store, kind, info)), (acct, ref, cents) => refundOrder(env, acct, ref, cents)).catch(() => {}));
     if (event.cron !== "17 3 * * *") return;
     ctx.waitUntil(founderDeadlines(env).catch(() => {}));
     ctx.waitUntil(vaultCleanup(env).catch(() => {}));
-    ctx.waitUntil(lateCheck(env, (fn, x) => nodeCall(env, fn, x), (store, kind, info) => lateMail(env, "https://peer-craft.com", store, kind, info), (acct, ref) => refundRef(env, acct, ref)).catch(() => {}));
     const v = await env.MEMBERS.get("members");
     if (v) await env.MEMBERS.put("backup:members:" + new Date().toISOString().slice(0, 10), v, { expirationTtl: 35 * 86400 });
     const fv = await env.MEMBERS.get("founders");
@@ -484,30 +488,30 @@ async function route(request, env, ctx, url) {
     if (url.pathname === "/api/restock" && request.method === "POST") return restockJoin(env, request);
     if (url.pathname.startsWith("/api/restock/count/")) return restockCount(env, decodeURIComponent(url.pathname.slice(19)));
     if (url.pathname === "/api/restock/stop") return restockStop(env, url);
-    if (url.pathname === "/api/shop/look" && request.method === "POST") return saveLook(env, request, id => storeExists(env, id));
-    if (url.pathname === "/api/shop/look/img" && request.method === "POST") return saveLookImage(env, request, id => storeExists(env, id));
+    if (url.pathname === "/api/shop/look" && request.method === "POST") return capped(env, "look", own => saveLook(env, request, own));
+    if (url.pathname === "/api/shop/look/img" && request.method === "POST") return capped(env, "lookimg", own => saveLookImage(env, request, own));
     if (url.pathname.startsWith("/api/shop/look/") && request.method === "GET") {
       const [store, img, id] = url.pathname.slice(15).split("/");
       return img === "img" ? getLookImage(env, store, id || "") : getLook(env, store);
     }
     // A seller removed the app (its uninstaller) or closed the shop: hidden, not deleted (away.js).
-    if (url.pathname === "/api/shop/away/key" && request.method === "POST") return awayKey(env, request, (st, sec) => owns(env, st, sec, id => storeExists(env, id)));
-    if (url.pathname === "/api/shop/away" && request.method === "POST") return awaySet(env, request, (st, sec) => owns(env, st, sec, id => storeExists(env, id)), ctx);
+    if (url.pathname === "/api/shop/away/key" && request.method === "POST") return capped(env, "away", own => awayKey(env, request, own));
+    if (url.pathname === "/api/shop/away" && request.method === "POST") return capped(env, "away", own => awaySet(env, request, own, ctx));
     if (url.pathname === "/api/shop/away/state" && request.method === "POST") return awayState(env, request, (st, sec) => owns(env, st, sec, id => storeExists(env, id)));
-    if (url.pathname === "/api/shop/back" && request.method === "POST") return awayBack(env, request, (st, sec) => owns(env, st, sec, id => storeExists(env, id)));
+    if (url.pathname === "/api/shop/back" && request.method === "POST") return capped(env, "away", own => awayBack(env, request, own));
     if (url.pathname === "/api/shop/key" && request.method === "POST") return shopKey(env, request, id => storeExists(env, id));
     if (url.pathname === "/api/shop/move" && request.method === "POST") return shopMove(env, request, id => storeExists(env, id));
     if (url.pathname === "/api/orderfile" && request.method === "POST") return saveOrderFile(env, request, id => shownCall(env, "web_get_product", id));
     if (url.pathname.startsWith("/api/orderfile/") && request.method === "GET") return getOrderFile(env, url.pathname.slice(15));
     if (url.pathname === "/api/itemsale" && request.method === "OPTIONS") return itemSalePreflight();
-    if (url.pathname === "/api/itemsale" && request.method === "POST") return saveItemSale(env, request, (st, sec) => owns(env, st, sec, id => storeExists(env, id)));
+    if (url.pathname === "/api/itemsale" && request.method === "POST") return capped(env, "itemsale", own => saveItemSale(env, request, own));
     if (url.pathname === "/api/itemsale" && request.method === "GET") return itemSales(env);
     if (url.pathname.startsWith("/api/attrs") && request.method === "OPTIONS") return attrsPreflight();
-    if (url.pathname === "/api/attrs" && request.method === "POST") return saveAttrs(env, request, (st, sec) => owns(env, st, sec, id => storeExists(env, id)));
+    if (url.pathname === "/api/attrs" && request.method === "POST") return capped(env, "attrs", own => saveAttrs(env, request, own));
     if (url.pathname === "/api/attrs" && request.method === "GET") return attrsIndex(env);
     if (url.pathname.startsWith("/api/attrs/") && request.method === "GET") return getAttrs(env, decodeURIComponent(url.pathname.slice(11)));
     if (url.pathname === "/api/shop/fresh" && request.method === "OPTIONS") return freshPreflight();
-    if (url.pathname === "/api/shop/fresh" && request.method === "POST") return saveFresh(env, request, (st, sec) => owns(env, st, sec, id => storeExists(env, id)));
+    if (url.pathname === "/api/shop/fresh" && request.method === "POST") return capped(env, "fresh", own => saveFresh(env, request, own));
     if (url.pathname === "/api/shop/carry" && request.method === "OPTIONS") return movePreflight();
     if (url.pathname === "/api/shop/carry" && request.method === "POST") return shopCarry(env, request, id => storeExists(env, id));
     if (url.pathname.startsWith("/api/shop/carried/") && request.method === "GET") return shopCarried(env, url.pathname.slice(18));
@@ -527,8 +531,8 @@ async function route(request, env, ctx, url) {
     if (url.pathname.startsWith("/api/late/")) {
       const m = request.method, rest = url.pathname.slice(10), own = (st, sec) => owns(env, st, sec, id => storeExists(env, id));
       if (m === "OPTIONS") return latePreflight();
-      if (rest === "rule" && m === "POST") return lateRule(env, request, own);
-      if (rest === "newdate" && m === "POST") return lateNewDate(env, request, own, (fn, x) => nodeCall(env, fn, x));
+      if (rest === "rule" && m === "POST") return capped(env, "late", o => lateRule(env, request, o));
+      if (rest === "newdate" && m === "POST") return capped(env, "late", o => lateNewDate(env, request, o, (fn, x) => nodeCall(env, fn, x)));
       if (rest === "state" && m === "POST") return lateState(env, request, own);
       if (rest === "probe" && m === "GET") return refundProbe(env);
       if (m === "GET") return lateInfo(env, rest);
@@ -537,7 +541,7 @@ async function route(request, env, ctx, url) {
     if (url.pathname.startsWith("/api/vault/")) {
       const m = request.method, rest = url.pathname.slice(11);
       if (m === "OPTIONS") return vaultPreflight();
-      if (rest === "begin" && m === "POST") return vaultBegin(env, request, (st, sec) => owns(env, st, sec, id => storeExists(env, id)));
+      if (rest === "begin" && m === "POST") return capped(env, "vault", own => vaultBegin(env, request, own));
       if (rest === "part" && m === "PUT") return vaultPart(env, request, url);
       if (rest === "done" && m === "POST") return vaultDone(env, request);
       if (rest === "remove" && m === "POST") return vaultRemove(env, request);

@@ -23,4 +23,13 @@ const idx = JSON.parse(kv.get("freshidx")); ok(idx[`fresh:${A}:p:${p1}`] - Date.
 await F.saveFresh(env, req({ store: B, secret: "s" + B, product: p2, fields: { title: "Cup v2" } }), owns);
 out = JSON.parse(await F.withFresh(env, "web_list_products", JSON.stringify(list), ""));
 ok(out.find(p => p.id === p2)?.title === "Cup v2", "own edit still shows at once");
+// A shop's own change stays laid over its listing when another shop sends a note about the same id afterwards.
+const p3 = "uhCkk" + "3".repeat(48), list3 = [{ id: p3, title: "Plate", price_fiat: "20.00", store: { id: A } }];
+await F.saveFresh(env, req({ store: A, secret: "s" + A, product: p3, fields: { price_fiat: "25.00" } }), owns);
+await F.saveFresh(env, req({ store: B, secret: "s" + B, product: p3, fields: { price_fiat: "1.00" } }), owns);
+await F.saveFresh(env, req({ store: B, secret: "s" + B, product: p3, gone: true }), owns);
+out = JSON.parse(await F.withFresh(env, "web_list_products", JSON.stringify(list3), ""));
+ok(out.length === 1 && out[0].price_fiat === "25.00", "another shop's later note does not push the seller's own change aside");
+out = JSON.parse(await F.withFresh(env, "web_get_product", JSON.stringify({ product: list3[0] }), p3));
+ok(out && out.product.price_fiat === "25.00", "the listing page shows the seller's change too");
 console.log(`${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);

@@ -390,13 +390,13 @@ async function gapi(body) {
 }
 const GBY = {auto: 'otomatik kontrol', report: 'ziyaretçi şikâyeti', owner: 'sen', legacy: 'eski ilan'};
 const gwhat = r => `${r.kind === 'shop' ? 'Dükkân' : 'İlan'}: <b>${esc(r.title || r.id.slice(0, 12) + '…')}</b>`;
-const gwhy = r => r.why.length ? esc(r.why.join(', ')) : r.ai === 'fail' ? 'otomatik kontrol çalışamadı, bakman gerekiyor' : r.kind === 'shop' ? 'yeni dükkân: ilk onayın' : '–';
+const gwhy = r => r.why.length ? esc(r.why.join(', ')) : r.ask ? 'dükkâna evet dedin; bu ilanın fotoğraflarına henüz kimse bakmadı: bakıp karar ver (ya da otomatik kontrolü bekle)' : r.ai === 'fail' ? 'otomatik kontrol çalışamadı, bakman gerekiyor' : r.kind === 'shop' ? 'yeni dükkân: ilk onayın' : '–';
 function gshow(j) {
   const child = j.waiting.filter(r => r.child), rest = j.waiting.filter(r => !r.child);
   const openReps = j.reports.filter(r => !r.done);
   waiting.guard = j.waiting.length + openReps.filter(r => !r.child).length; waiting.child = child.length; todo();
   const MODES = ['Kapalı (sadece senin gizlediklerin gizli)', 'Açık: yeni ve değişen ilanlar siteye çıkmadan kontrol edilir', 'Açık: kontrol + her yeni dükkân bir kez senin onayını bekler'];
-  $('#gstate').innerHTML = `<b>Kontrol:</b> ${esc(MODES[j.mode] || j.mode)}<br><b>Fotoğraf kontrolü (yapay zekâ):</b> ${j.ai ? '<span class="ok">açık</span>' : '<span class="muted">kapalı, sadece yazılar kontrol ediliyor</span>'}<br><span class="muted">${j.checked} kayıt temiz bulundu${j.started ? ' · başladığı gün ' + d(j.started) : ''}</span>`;
+  $('#gstate').innerHTML = `<b>Kontrol:</b> ${esc(MODES[j.mode] || j.mode)}<br><b>Fotoğraf kontrolü (yapay zekâ):</b> ${j.ai ? '<span class="ok">açık</span>' : '<span class="muted">kapalı, sadece yazılar kontrol ediliyor</span>'}<br><span class="muted">${j.checked} kayıt temiz bulundu${j.started ? ' · başladığı gün ' + d(j.started) : ''}</span>${j.node && j.node !== 'sent' ? `<br><span style="color:#f29b9b">Not: bu karar sitede ve uygulamalarda geçerli, ama site düğümüne iletilemedi (${j.node === 'off' ? 'GUARD_NODE_KEY ayarlı değil' : 'düğüm kabul etmedi'}).</span>` : ''}`;
   $('#gchild').hidden = !child.length;
   const btns = (r, acts) => acts.map(([a, t]) => `<button data-ga="${a}" data-gk="${r.kind}" data-gi="${esc(r.id)}">${t}</button>`).join('');
   $('#gchildrows').innerHTML = child.map(r => `<div class="todo"><span>${gwhat(r)} · ${esc(r.shop)} · ${esc(GBY[r.by] || r.by)} · ${d(r.at)}<br><code style="font-size:12px">https://peer-craft.com/shop/${r.kind === 'shop' ? 's' : 'p'}/${esc(r.id)}</code></span><span>${btns(r, [['block', 'Kalıcı gizle'], ['ok', 'Yanlış alarm, göster']])}</span></div>`).join('');
@@ -530,11 +530,13 @@ function lshow(j) {
   $('#lk').innerHTML = [['Yeni aday', c.new || 0], ['Gönderilen', c.sent || 0], ['Cevap veren', c.answered || 0], ['Dükkân açan', c.shop || 0]].map(([k, v]) => `<div><b>${esc(v)}</b><span class="muted">${esc(k)}</span></div>`).join('');
   lrows();
 }
+// Links that come from outside (Threads, listings) are only opened when they are https addresses.
+const https = u => typeof u === 'string' && u.startsWith('https://');
 function lrows() {
   const f = $('#lf').value, list = leads.list.filter(r => (r.kind || 'seller') === lkind && (!f || r.status === f));
-  const item = r => { let m; try { m = JSON.parse(r.match || 'null'); } catch {} return m && m.url ? m : null; };
+  const item = r => { let m; try { m = JSON.parse(r.match || 'null'); } catch {} return m && https(m.url) ? m : null; };
   $('#lrows').innerHTML = list.map(r => `<div class="lead" data-i="${esc(r.id)}">
-    <div class="h"><b>@${esc(r.username)}</b><span class="stars">${'★'.repeat(r.stars)}${'☆'.repeat(3 - r.stars)}</span><span class="muted">${esc(LANG(r.lang))}${r.product ? ' · ' + esc(r.product) : ''} · ${d(r.at)}</span><span class="st ${LS[r.status]?.[1] || ''}">${esc(LS[r.status]?.[0] || r.status)}</span><a href="${esc(r.permalink)}" target="_blank" rel="noopener">Paylaşımı aç ↗</a></div>
+    <div class="h"><b>@${esc(r.username)}</b><span class="stars">${'★'.repeat(r.stars)}${'☆'.repeat(3 - r.stars)}</span><span class="muted">${esc(LANG(r.lang))}${r.product ? ' · ' + esc(r.product) : ''} · ${d(r.at)}</span><span class="st ${LS[r.status]?.[1] || ''}">${esc(LS[r.status]?.[0] || r.status)}</span>${https(r.permalink) ? `<a href="${esc(r.permalink)}" target="_blank" rel="noopener">Paylaşımı aç ↗</a>` : ''}</div>
     <div class="sum">${esc(r.summary)}</div>
     ${item(r) ? `<div class="small">Uyan ürün: <a href="${esc(item(r).url)}" target="_blank" rel="noopener">${esc(item(r).title)}</a> <span class="muted">· ${esc(item(r).shop || '')} · ${esc(item(r).price || '')}</span> ${r.replied ? '' : `<button data-l="link" data-u="${esc(item(r).url)}">Ürün bağlantısını ekle</button>`}</div>` : ''}
     <details><summary>Kişinin yazdığı</summary><p>${esc(r.text)}</p></details>
@@ -559,7 +561,7 @@ $('#lrows').onclick = async e => {
   }
   if (b.dataset.l === 'copy') {
     try { await navigator.clipboard.writeText(text); } catch {}
-    window.open(r.permalink, '_blank', 'noopener');
+    if (https(r.permalink)) window.open(r.permalink, '_blank', 'noopener');
     b.textContent = 'Kopyalandı. Gönderince "Gönderildi"ye bas.'; return;
   }
   if (b.dataset.l === 'send' && !confirm('Bu cevap PeerCraft\'ın Threads hesabından @' + r.username + ' kişisine herkese açık olarak gidecek:\n\n' + text)) return;

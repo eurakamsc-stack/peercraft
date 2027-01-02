@@ -18,11 +18,20 @@
 //   POST /api/vault/done { id, token, gen }                          -> { ok, at }
 //   POST /api/vault/remove { id, token }                             -> { ok }
 //   GET  /api/vault/<id>      -> { at, parts, size }   GET /api/vault/<id>/<n> -> base64 text
-// Limits: one copy per key, at most MAX_SIZE characters, all copies together TOTAL (D1 free has 5 GB),
-// a new copy at most once every MIN_GAP per key. Copies not renewed for KEEP_DAYS are deleted.
+// Limits: one copy per key, at most MAX_SIZE characters, a new copy at most once every MIN_GAP per
+// key. Copies not renewed for KEEP_DAYS are deleted.
+// Room is counted per shop: a shop has at most MAX_IDS keys' copies and SHOP_MAX characters in all
+// (finished copies plus the one being sent), so one shop can't take the room of the others.
+// All shops together: TOTAL. One D1 database on the free plan holds 500 MB (the 5 GB is for the
+// whole account) and this one is shared with orders' paid marks, the safety journal and the rest,
+// so TOTAL leaves them room. With a bigger database set the var VAULT_TOTAL_MB.
+// A copy that was announced and not finished holds its room for PENDING_EMPTY (no piece sent
+// yet) or PENDING (pieces coming in); after that the room is free again for others.
 const HEX = /^[0-9a-f]{64}$/;
 const ID = /^[A-Za-z0-9_-]{20,120}$/;
-export const PART = 1_500_000, MAX_SIZE = 40_000_000, TOTAL = 4_000_000_000, MIN_GAP = 10 * 60e3, KEEP_DAYS = 400;
+export const PART = 1_500_000, MAX_SIZE = 40_000_000, TOTAL = 350_000_000, MIN_GAP = 10 * 60e3, KEEP_DAYS = 400;
+export const MAX_IDS = 3, SHOP_MAX = 2 * MAX_SIZE, PENDING_EMPTY = 15 * 60e3, PENDING = 2 * 3600e3;
+const totalOf = env => (Number(env.VAULT_TOTAL_MB) > 0 ? Number(env.VAULT_TOTAL_MB) * 1e6 : TOTAL);
 const MAX_PARTS = Math.ceil(MAX_SIZE / PART);
 const DDL = [
   "CREATE TABLE IF NOT EXISTS vault (id TEXT PRIMARY KEY, wtok TEXT NOT NULL, store TEXT NOT NULL, gen INTEGER NOT NULL DEFAULT 0, parts INTEGER NOT NULL DEFAULT 0, size INTEGER NOT NULL DEFAULT 0, at INTEGER NOT NULL DEFAULT 0, pgen INTEGER NOT NULL DEFAULT 0, pparts INTEGER NOT NULL DEFAULT 0, psize INTEGER NOT NULL DEFAULT 0, pat INTEGER NOT NULL DEFAULT 0)",
@@ -58,13 +67,18 @@ export async function vaultBegin(env, request, owns) {
     || !Number.isInteger(size) || size < 1 || !Number.isInteger(parts) || parts < 1 || parts !== Math.ceil(size / PART))
     return json({ error: "bad request" }, 400);
   if (size > MAX_SIZE) return json({ error: "too big", max: MAX_SIZE }, 413);
-  const r = await row(d, b.id);
+  let r = await row(d, b.id);
   if (r && !(await tokenOk(r, b.token))) return json({ error: "not yours" }, 403);
   if (!(await owns(b.store, b.secret))) return json({ error: "not your shop" }, 403);
   const now = Date.now();
+  if (await clearStale(d, now, 20)) r = await row(d, b.id);
   if (r && r.pat && now - r.pat < MIN_GAP) return json({ error: "wait" }, 429);
+  // This shop's other copies (other recovery keys): a few at most, and a fixed amount of room.
+  const mine = await d.prepare("SELECT COUNT(*) AS ids, COALESCE(SUM(size + psize), 0) AS n FROM vault WHERE store = ?1 AND id != ?2").bind(b.store, b.id).first();
+  if (Number(mine?.ids || 0) >= MAX_IDS) return json({ error: "too many copies for this shop" }, 409);
+  if (Number(mine?.n || 0) + (r ? r.size : 0) + size > SHOP_MAX) return json({ error: "too big", max: SHOP_MAX }, 413);
   const used = await d.prepare("SELECT COALESCE(SUM(size + psize), 0) AS n FROM vault WHERE id != ?1").bind(b.id).first();
-  if (Number(used?.n || 0) + (r ? r.size : 0) + size > TOTAL) return json({ error: "full" }, 507);
+  if (Number(used?.n || 0) + (r ? r.size : 0) + size > totalOf(env)) return json({ error: "full" }, 507);
   const gen = Math.max(now, (r?.gen || 0) + 1, (r?.pgen || 0) + 1);
   // A copy that was started and never finished goes first.
   if (r?.pgen) await d.prepare("DELETE FROM vault_parts WHERE id = ?1 AND gen = ?2").bind(b.id, r.pgen).run();
@@ -133,6 +147,22 @@ export async function vaultGet(env, rest) {
   return new Response(p.data, { headers: { "content-type": "text/plain", "cache-control": "no-store", ...cors } });
 }
 
+/** Copies that were announced and not finished in time give their room back (at most `max` a call). */
+async function clearStale(d, now, max) {
+  const stale = (await d.prepare("SELECT id, pgen, pat FROM vault WHERE pgen != 0 AND pat < ?1 ORDER BY pat LIMIT ?2").bind(now - PENDING_EMPTY, max).all()).results || [];
+  for (const { id, pgen, pat } of stale) {
+    if (pat >= now - PENDING) {
+      const got = await d.prepare("SELECT COUNT(*) AS n FROM vault_parts WHERE id = ?1 AND gen = ?2").bind(id, pgen).first();
+      if (Number(got?.n || 0) > 0) continue; // pieces are coming in: it has until PENDING
+    }
+    await d.prepare("DELETE FROM vault_parts WHERE id = ?1 AND gen = ?2").bind(id, pgen).run();
+    await d.prepare("UPDATE vault SET pgen = 0, pparts = 0, psize = 0 WHERE id = ?1 AND pgen = ?2").bind(id, pgen).run();
+  }
+  // Rows with no finished copy left (never finished, now cleared) go too.
+  if (stale.length) await d.prepare("DELETE FROM vault WHERE gen = 0 AND pgen = 0").run();
+  return stale.length;
+}
+
 /** Daily: copies not renewed for KEEP_DAYS, and copies started and never finished. */
 export async function vaultCleanup(env) {
   const d = await db(env);
@@ -143,11 +173,7 @@ export async function vaultCleanup(env) {
     await d.prepare("DELETE FROM vault_parts WHERE id = ?1").bind(id).run();
     await d.prepare("DELETE FROM vault WHERE id = ?1").bind(id).run();
   }
-  const stale = (await d.prepare("SELECT id, pgen FROM vault WHERE pgen != 0 AND pat < ?1").bind(now - 86400e3).all()).results || [];
-  for (const { id, pgen } of stale) {
-    await d.prepare("DELETE FROM vault_parts WHERE id = ?1 AND gen = ?2").bind(id, pgen).run();
-    await d.prepare("UPDATE vault SET pgen = 0, pparts = 0, psize = 0 WHERE id = ?1").bind(id).run();
-  }
+  await clearStale(d, now, 500);
   // Rows with no finished copy left (never finished, now cleared) go too.
   await d.prepare("DELETE FROM vault WHERE gen = 0 AND pgen = 0").run();
 }

@@ -55,10 +55,11 @@ async function noteFresh(env, key, ttl = TTL) {
   await env.MEMBERS.put(IDX, JSON.stringify(idx), { expirationTtl: Math.max(TTL, Math.ceil((far - now) / 1000)) });
 }
 
-/** All fresh changes now kept: {stores: {id: {fields, banner?}}, products: {id: fields}}. */
+/** All fresh changes now kept: {stores: {id: {fields, banner?}}, products: {"<store>:<listing>": fields}}.
+ *  A listing's change is kept under the shop that sent it and applies only to that shop's own
+ *  listing, so a note from another shop about the same listing id changes nothing and takes no room. */
 async function loadFresh(env) {
-  // owner: listing id -> the shop that sent it (a change applies only to that shop's listing).
-  const out = { stores: {}, products: {}, owner: {} };
+  const out = { stores: {}, products: {} };
   if (!env.MEMBERS) return out;
   const now = Date.now();
   const idx = (await env.MEMBERS.get(IDX, { type: "json" }).catch(() => null)) || {};
@@ -70,7 +71,7 @@ async function loadFresh(env) {
     if (!v) return;
     const [, store, kind, id] = name.split(":");
     if (kind === "s") out.stores[store] = v;
-    else if (kind === "p" && id) { out.products[id] = v; out.owner[id] = store; }
+    else if (kind === "p" && id) out.products[store + ":" + id] = v;
   });
   return out;
 }
@@ -81,7 +82,7 @@ function patchStore(st, fr) {
   return st;
 }
 // The kept change for listing p, only when it came from p's own shop.
-const mine = (fr, p) => (p && p.id && fr.products[p.id] && p.store && (fr.owner || {})[p.id] === p.store.id ? fr.products[p.id] : null);
+const mine = (fr, p) => (p && p.id && p.store && p.store.id && fr.products[p.store.id + ":" + p.id]) || null;
 const goneOf = (fr, p) => !!(mine(fr, p) || {}).gone;
 function patchList(list, fr) {
   list = list.filter(p => !goneOf(fr, p));
@@ -197,7 +198,7 @@ export async function saveFresh(env, request, owns) {
     const dna = (await (await fetch(new URL("/dna_hash", env.NODE_ORIGIN))).text()).trim();
     const fr = await loadFresh(env);
     // KV reads elsewhere may lag a little: make sure this change is in.
-    if (b.product !== undefined) { fr.products[b.product] = pv || productFields(b.fields); fr.owner[b.product] = b.store; }
+    if (b.product !== undefined) fr.products[b.store + ":" + b.product] = pv || productFields(b.fields);
     else fr.stores[b.store] = { fields: storeFields(b.fields), ...(typeof b.banner === "string" ? { banner: b.banner } : {}) };
     await repaint(env, new URL(request.url).origin, dna, b.store, fr, b.product);
     await keepFresh(env, dna, fr);
