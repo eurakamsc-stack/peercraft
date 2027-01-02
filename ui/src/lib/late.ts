@@ -48,9 +48,37 @@ export async function newDate(storeId: string, ref: string, date: number): Promi
     return String(j.error || r.status);
   } catch (e: any) { return e?.message ?? String(e); }
 }
-export async function lateState(storeId: string, refs: string[]): Promise<{ refunded: string[]; dates: Record<string, number> }> {
-  try {
-    const r = await post("state", { store: storeId, secret: moveSecret(), refs: refs.slice(0, 100) });
-    return r.ok ? await r.json() : { refunded: [], dates: {} };
-  } catch { return { refunded: [], dates: {} }; }
+// Orders the rule paid back, remembered on this computer: a refund is never undone, and the site
+// forgets old ones after a while.
+const BACK = "peercraft.lateBack";
+const back = new Set<string>((() => { try { const a = JSON.parse(localStorage.getItem(BACK) || "[]"); return Array.isArray(a) ? a.filter(x => typeof x === "string") : []; } catch { return []; } })());
+const keepBack = () => { try { localStorage.setItem(BACK, JSON.stringify([...back].slice(-2000))); } catch {} };
+/** True when the late-order rule gave this order's money back (as far as this computer knows). */
+export const lateBack = (ref: string | undefined | null) => !!ref && back.has(ref);
+
+export type LateState = { refunded: string[]; dates: Record<string, number>; ok: boolean };
+const cache = new Map<string, { at: number; out: LateState }>();
+/** Which of these orders the rule refunded, and the new dates agreed with buyers. The site takes
+ *  100 references at a time, so longer lists are asked in pages. `ok: false` = the site could not
+ *  be asked for all of them (what this computer already knows is still returned).
+ *  `maxAge`: an answer for the same list not older than this (ms) is used again. */
+export async function lateState(storeId: string, refs: string[], maxAge = 0): Promise<LateState> {
+  const list = [...new Set(refs.filter(Boolean))], key = storeId + "|" + list.join();
+  const had = cache.get(key);
+  if (had && maxAge && Date.now() - had.at < maxAge) return had.out;
+  const out: LateState = { refunded: [], dates: {}, ok: true };
+  for (let i = 0; i < list.length; i += 100) {
+    try {
+      const r = await post("state", { store: storeId, secret: moveSecret(), refs: list.slice(i, i + 100) });
+      if (!r.ok) { out.ok = false; break; }
+      const j = await r.json();
+      for (const x of Array.isArray(j.refunded) ? j.refunded : []) if (typeof x === "string") back.add(x);
+      if (j.dates && typeof j.dates === "object") Object.assign(out.dates, j.dates);
+    } catch { out.ok = false; break; }
+  }
+  keepBack();
+  out.refunded = list.filter(x => back.has(x));
+  cache.clear();
+  if (out.ok) cache.set(key, { at: Date.now(), out });
+  return out;
 }

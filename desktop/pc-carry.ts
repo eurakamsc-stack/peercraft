@@ -9,7 +9,14 @@ import path from 'path';
 const file = () => path.join(app.getPath('appData'), 'peercraft-shop-carry.json');
 // The copy a big version found when it first started (0.8 finds the one from 0.7), kept as it
 // was in case something goes wrong while the shop is put back.
-const before = () => path.join(app.getPath('appData'), `peercraft-shop-carry.before-${app.getVersion().split('.').slice(0, 2).join('.')}.json`);
+// "Big version" by the same rule as Kangaroo: 0.x.y -> "0.x", 1.x.y and later -> "1".
+const big = () => { const [a, b] = app.getVersion().split('.'); return a === '0' ? `0.${b}` : a; };
+const before = () => path.join(app.getPath('appData'), `peercraft-shop-carry.before-${big()}.json`);
+// 1.0.0 named this file "before-1.0": it counts as this big version's too, so no second one is made.
+const hasBefore = () => {
+  if (fs.existsSync(before())) return true;
+  try { return fs.readdirSync(app.getPath('appData')).some((n) => n.startsWith(`peercraft-shop-carry.before-${big()}.`) && /^\d+\.json$/.test(n.slice(`peercraft-shop-carry.before-${big()}.`.length))); } catch { return false; }
+};
 // Longest text Electron passes in one go is about 500 million characters.
 const MAX = 400_000_000;
 
@@ -19,7 +26,7 @@ export function registerPcCarry() {
   });
   ipcMain.handle('pc-carry-save', (_e, text: unknown) => {
     if (typeof text !== 'string' || text.length > MAX) return false;
-    if (fs.existsSync(file()) && !fs.existsSync(before())) fs.copyFileSync(file(), before());
+    if (fs.existsSync(file()) && !hasBefore()) fs.copyFileSync(file(), before());
     const tmp = file() + '.tmp';
     fs.writeFileSync(tmp, text, { mode: 0o600 });
     fs.renameSync(tmp, file());

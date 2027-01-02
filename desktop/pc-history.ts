@@ -17,10 +17,15 @@ import fs from 'fs';
 import path from 'path';
 
 const dir = () => app.getPath('appData');
-const big = () => app.getVersion().split('.').slice(0, 2).join('.');
+// The big version a version (or a file's version label) belongs to, by the same rule as Kangaroo:
+// 0.x.y changes network with x ("0.9"), 1.x.y and later only with the first number ("1").
+// 1.0.0 named its file "1.0": that label still reads as big version "1" (see adoptOldName).
+const bigOf = (v: string) => { const [a, b] = v.split('.'); return a === '0' ? `0.${b ?? '0'}` : a; };
+const big = () => bigOf(app.getVersion());
 const fileOf = (v: string) => path.join(dir(), `peercraft-history-${v}.bin`);
+const LABEL = /^\d+(\.\d+)?$/;
 const keyFile = () => path.join(dir(), 'peercraft-history.key');
-const NAME = /^peercraft-history-(\d+\.\d+)\.bin$/;
+const NAME = /^peercraft-history-(\d+(?:\.\d+)?)\.bin$/;
 const MAX = 400_000_000;
 // File start: "PCH1" then 1 = locked with the system key, 0 = not locked.
 const MAGIC = Buffer.from('PCH1');
@@ -70,7 +75,20 @@ function open(buf: Buffer): string | null {
   }
 }
 
+/** This big version's copy under a name from before the rule above ("1.0"): it becomes this
+ *  version's file ("1"), so there is one copy per big version and it is not shown as an older one. */
+function adoptOldName() {
+  try {
+    if (fs.existsSync(fileOf(big()))) return;
+    const old = fs.readdirSync(dir()).map((n) => NAME.exec(n)?.[1]).filter((v): v is string => !!v && v !== big() && bigOf(v) === big()).sort().pop();
+    if (old) fs.renameSync(fileOf(old), fileOf(big()));
+  } catch (e) {
+    console.error('History file name: ', e);
+  }
+}
+
 export function registerPcHistory() {
+  adoptOldName();
   // This version's copy: always this version's file, so a new version never overwrites an old one.
   ipcMain.handle('pc-history-save', (_e, text: unknown) => {
     if (typeof text !== 'string' || text.length > MAX) return false;
@@ -90,7 +108,7 @@ export function registerPcHistory() {
     try {
       return fs.readdirSync(dir()).flatMap((n) => {
         const v = NAME.exec(n)?.[1];
-        return v ? [{ version: v, now: v === big(), size: fs.statSync(path.join(dir(), n)).size }] : [];
+        return v ? [{ version: v, now: bigOf(v) === big(), size: fs.statSync(path.join(dir(), n)).size }] : [];
       });
     } catch {
       return [];
@@ -98,11 +116,11 @@ export function registerPcHistory() {
   });
   // The person removes a copy from an EARLIER version (this version's own is kept up to date).
   ipcMain.handle('pc-history-delete', (_e, v: unknown) => {
-    if (typeof v !== 'string' || !/^\d+\.\d+$/.test(v) || v === big()) return false;
+    if (typeof v !== 'string' || !LABEL.test(v) || bigOf(v) === big()) return false;
     try { fs.rmSync(fileOf(v), { force: true }); return true; } catch { return false; }
   });
   ipcMain.handle('pc-history-get', (_e, v: unknown) => {
-    if (typeof v !== 'string' || !/^\d+\.\d+$/.test(v)) return null;
+    if (typeof v !== 'string' || !LABEL.test(v)) return null;
     try { return open(fs.readFileSync(fileOf(v))); } catch { return null; }
   });
 }

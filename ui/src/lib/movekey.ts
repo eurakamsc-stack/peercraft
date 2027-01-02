@@ -27,19 +27,29 @@ export function moveSecret(): string {
  *  about the shop (signed with the shop's own key; the site trusts only the shop author's note,
  *  see provenKey in web/src/shoplook.js), then the site is told. The site may need a few
  *  minutes to see the note, so this asks again a few times. */
-export async function registerShop(api: Api, store: ActionHash, tries = 4) {
+const registering = new Map<string, Promise<boolean>>();
+/** True once the site has accepted this shop's key. `wait`: time between two tries (ms). */
+export function registerShop(api: Api, store: ActionHash, tries = 4, wait = 4 * 60_000): Promise<boolean> {
   const storeId = b64(store);
-  if (localStorage.getItem(FOR) === storeId) return;
+  if (localStorage.getItem(FOR) === storeId) return Promise.resolve(true);
+  // One at a time for a shop, so the note is never written twice.
+  let p = registering.get(storeId);
+  if (!p) { p = registerOnce(api, store, tries, wait).finally(() => registering.delete(storeId)); registering.set(storeId, p); }
+  return p;
+}
+async function registerOnce(api: Api, store: ActionHash, tries: number, wait: number): Promise<boolean> {
+  const storeId = b64(store);
   try {
     const hash = await sha(moveSecret());
     const notes = await api.notesAbout(store, "shop-key");
     if (!notes.some(n => sameHash(n.author, api.me()) && n.body.trim() === hash)) await api.addNote(store, "shop-key", hash);
     const r = await fetch(`${SITE}/api/shop/key`, { method: "POST", headers: { "content-type": "application/json" },
       body: JSON.stringify({ store: storeId, hash }) });
-    if (r.ok && (await r.json()).ok) { localStorage.setItem(FOR, storeId); return; }
-    if (r.status !== 409) return;
+    if (r.ok && (await r.json()).ok) { localStorage.setItem(FOR, storeId); return true; }
+    if (r.status !== 409) return false;
   } catch {}
-  if (tries > 1) setTimeout(() => registerShop(api, store, tries - 1), 4 * 60_000);
+  if (tries > 1) setTimeout(() => registerShop(api, store, tries - 1, wait), wait);
+  return false;
 }
 /** After restoring on a new computer: ask the site to replace the old shop with this one. */
 export async function requestMove(oldId: string, newId: string, secret: string): Promise<boolean> {

@@ -12,6 +12,7 @@ import { EN8 as ENAWAY, TR8 as TRAWAY, FR8 as FRAWAY } from "./i18n-away";
 import { EN9, TR9, FR9 } from "./i18n-vault";
 import { EN10, TR10, FR10 } from "./i18n-late";
 import { EN11, TR11, FR11 } from "./i18n-shopf";
+import { EN12, TR12, FR12 } from "./i18n-r3";
 import { derived, writable } from "svelte/store";
 
 const en = {
@@ -152,7 +153,7 @@ const en = {
   priceRange: "Price", min: "Min", max: "Max", shipsToCountry: "Ships to", clearFilters: "Clear filters", nResults: "{n} results",
   notifSale: "You have a new order.", notifMsg: "You have a new message.",
 };
-type Dict = typeof en & typeof EN2 & typeof EN3 & typeof EN4 & typeof EN5 & typeof EN6 & typeof EN7 & typeof EN8 & typeof ENAWAY & typeof EN9 & typeof ENLW & typeof EN10 & typeof EN11 & typeof ENDS;
+type Dict = typeof en & typeof EN2 & typeof EN3 & typeof EN4 & typeof EN5 & typeof EN6 & typeof EN7 & typeof EN8 & typeof ENAWAY & typeof EN9 & typeof ENLW & typeof EN10 & typeof EN11 & typeof ENDS & typeof EN12;
 const tr: typeof en = {
   discover: "Keşfet", myShop: "Mağazam", orders: "Siparişlerim", sales: "Satışlarım", settings: "Ödeme ayarları",
   search: "Takı, seramik, şablon, müzik ara…", all: "Tümü",
@@ -1076,9 +1077,9 @@ lang.subscribe(l => {
   try { localStorage.setItem("peercraft.lang", l); } catch {}
 });
 const WEB = import.meta.env.VITE_TARGET === "web";
-const enAll: Dict = { ...en, ...EN2, ...EN3, ...EN4, ...EN5, ...EN6, ...EN7, ...EN8, ...ENAWAY, ...EN9, ...ENLW, ...EN10, ...EN11, ...ENDS, ...(WEB ? ENWEB : {}) };
-const trAll: Dict = { ...tr, ...TR2, ...TR3, ...TR4, ...TR5, ...TR6, ...TR7, ...TR8, ...TRAWAY, ...TR9, ...TRLW, ...TR10, ...TR11, ...TRDS, ...(WEB ? TRWEB : {}) };
-const frAll: Dict = { ...fr, ...FR2, ...FR3, ...FR4, ...FR5, ...FR6, ...FR7, ...FR8, ...FRAWAY, ...FR9, ...FRLW, ...FR10, ...FR11, ...FRDS, ...(WEB ? FRWEB : {}) };
+const enAll: Dict = { ...en, ...EN2, ...EN3, ...EN4, ...EN5, ...EN6, ...EN7, ...EN8, ...ENAWAY, ...EN9, ...ENLW, ...EN10, ...EN11, ...ENDS, ...EN12, ...(WEB ? ENWEB : {}) };
+const trAll: Dict = { ...tr, ...TR2, ...TR3, ...TR4, ...TR5, ...TR6, ...TR7, ...TR8, ...TRAWAY, ...TR9, ...TRLW, ...TR10, ...TR11, ...TRDS, ...TR12, ...(WEB ? TRWEB : {}) };
+const frAll: Dict = { ...fr, ...FR2, ...FR3, ...FR4, ...FR5, ...FR6, ...FR7, ...FR8, ...FRAWAY, ...FR9, ...FRLW, ...FR10, ...FR11, ...FRDS, ...FR12, ...(WEB ? FRWEB : {}) };
 const ALL: Record<Lang, Dict> = { en: enAll, tr: trAll, fr: frAll };
 export const t = derived(lang, l => (k: keyof Dict) => (ALL[l] ?? enAll)[k] ?? enAll[k]);
 

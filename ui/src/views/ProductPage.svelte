@@ -63,6 +63,7 @@
     catch (e: any) { msg = e?.message ?? String(e); }
   }
   let mine = $derived(sameHash(product.author, api.me()));
+  let hiddenNow = $state(false);
   let physical = $derived(isPhysical(product.value));
   let qty = $state(1);
   let address = $state("");
@@ -137,6 +138,10 @@
     store = null; reviews = []; shopItems = []; similar = []; shopReviews = [];
     if (typeof window !== "undefined") window.scrollTo?.({ top: 0 });
     api.getStore(p.value.store_hash).then(s => (store = s));
+    // Hidden by a moderator or by the website: not shown and not for sale, also when the page was
+    // opened from a favourite, the basket or an older order.
+    hiddenNow = false;
+    api.originalProduct(p.hash).catch(() => p.hash).then(first => api.notForSale(first, p.value.store_hash)).then(x => { if (product === p) hiddenNow = x; }).catch(() => {});
     api.reviewsForProduct(p.hash).then(r => (reviews = r));
     const load = (list: Uint8Array[] | undefined, put: (x: string[]) => void) =>
       Promise.all((list ?? []).map(h => api.media(h).catch(() => null))).then(x => { if (product === p) put(x.map(v => v ?? "")); });
@@ -270,6 +275,10 @@
   </div>
 {/if}
 
+{#if hiddenNow && !mine}
+<div class="empty">{$t("sfNoOrder")}</div>
+<p><button class="ghost" onclick={back}>{$t("homePage")}</button></p>
+{:else}
 <nav class="crumbs" aria-label="Breadcrumb">
   <button onclick={back}>{$t("homePage")}</button><span aria-hidden="true">›</span>
   <button onclick={() => search($t(product.value.category as any))}>{$t(product.value.category as any)}</button>
@@ -522,6 +531,7 @@
 {/if}
 
 <p class="muted small listed">{fill($t("listedOn"), listed)}</p>
+{/if}
 
 <style>
   .vac { background: var(--warnbg); border-radius: 12px; padding: 12px 14px; margin: 0 0 10px; }

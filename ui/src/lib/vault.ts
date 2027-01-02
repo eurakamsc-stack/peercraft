@@ -13,11 +13,13 @@
 import { SITE as SITE_URL } from "./site";
 import { decodeHashFromBase64 } from "@holochain/client";
 import { b64 as idOf, item, type Api, type Product } from "./api";
-import { makeBackup, myShop, renameIds, restoreBackup, restoreExtras, type ShopBackup } from "./backup";
+import { makeBackup, myShop, renameIds, restoreBackup, restoreExtras, trustOf, type ShopBackup } from "./backup";
 import { moveSecret, registerShop, requestMove } from "./movekey";
 
 const SITE = SITE_URL;
 const KEY = "peercraft.vaultKey", AT = "peercraft.vaultAt", MARK = "peercraft.vaultMark", ERR = "peercraft.vaultErr", LEFT = "peercraft.vaultLeft", CHECKED = "peercraft.vaultChecked";
+// Which photos the last copy holds: "" all, "first" only each listing's first photos, "none" no photos.
+const MEDIA = "peercraft.vaultMedia";
 /** Most a copy may be on the site (characters of base64), as in vault.js. */
 const MAX = 40_000_000;
 /** Least time between two copies, and how often the app looks for changes. */
@@ -82,7 +84,12 @@ async function openCopy(text: string, lockKey: CryptoKey): Promise<ShopBackup | 
   } catch { return null; }
 }
 
-/** Photos and videos are left out of a copy that would be too big: they come back from the network. */
+/** A copy that would be too big first loses the extra photos (6 to 20) and the videos... */
+function withoutExtras(b: ShopBackup): ShopBackup {
+  return { ...b, products: b.products.map(({ photos, clips, video, ...p }) => { void photos; void clips; void video; return { ...p, net: true } as ShopBackup["products"][number]; }) };
+}
+/** ...then every photo. What is left out comes back from the network (fillFromNetwork), as long as
+ *  the old listings can still be read there. */
 function withoutMedia(b: ShopBackup): ShopBackup {
   return { ...b, products: b.products.map(({ photos, clips, video, ...p }) => { void photos; void clips; void video; return { ...p, cover_image: "", images: [], net: true } as ShopBackup["products"][number]; }) };
 }
@@ -95,14 +102,24 @@ export const vaultKey = () => localStorage.getItem(KEY);
 export const vaultAt = () => Number(localStorage.getItem(AT) || 0);
 export const vaultError = () => localStorage.getItem(ERR) || "";
 /** Names of digital files too big for the copy (the seller keeps them somewhere else). */
+/** "first": the copy holds only the first photos of each listing; "none": no photos at all. */
+export const vaultMedia = (): "" | "first" | "none" => { const m = localStorage.getItem(MEDIA); return m === "first" || m === "none" ? m : ""; };
 export const vaultLeftOut = (): string[] => { try { return JSON.parse(localStorage.getItem(LEFT) || "[]"); } catch { return []; } };
 
 export type SaveResult = "ok" | "same" | "noshop" | "wait" | "error";
 let busy = false;
+// After a copy could not be sent: tried again after 2, 4, 8... minutes, at most every hour.
+let fails = 0, again: ReturnType<typeof setTimeout> | undefined;
+function retryLater(api: Api) {
+  clearTimeout(again);
+  again = setTimeout(() => { if (vaultKey()) saveVault(api); }, Math.min(60, 2 ** Math.min(++fails, 6)) * 60_000);
+}
 /** Makes a new locked copy and sends it, unless nothing changed (`force`: send even then). */
 export async function saveVault(api: Api, force = false): Promise<SaveResult> {
   const key = vaultKey();
   if (!key || busy) return "wait";
+  // A shop that is still being put back after a big update is only half there: no copy of that.
+  if (localStorage.getItem("peercraft.carryBusy")) return "wait";
   busy = true;
   try {
     const store = await myShop(api);
@@ -114,7 +131,9 @@ export async function saveVault(api: Api, force = false): Promise<SaveResult> {
     if (!force && mark === localStorage.getItem(MARK)) return "same";
     const { id, token, lockKey } = await parts(key);
     let text = await lockCopy(b, lockKey);
-    if (text.length > MAX) { b = withoutMedia(b); text = await lockCopy(b, lockKey); }
+    let media: "" | "first" | "none" = "";
+    if (text.length > MAX) { b = withoutExtras(b); text = await lockCopy(b, lockKey); media = "first"; }
+    if (text.length > MAX) { b = withoutMedia(b); text = await lockCopy(b, lockKey); media = "none"; }
     if (text.length > MAX) { b = withoutFiles(b); text = await lockCopy(b, lockKey); }
     if (text.length > MAX) throw new Error("too big");
     // The site checks the shop's secret against the one the shop put on the network.
@@ -138,10 +157,13 @@ export async function saveVault(api: Api, force = false): Promise<SaveResult> {
     localStorage.setItem(AT, String(Date.now()));
     localStorage.setItem(MARK, mark);
     localStorage.setItem(LEFT, JSON.stringify(b.left_out ?? []));
+    if (media) localStorage.setItem(MEDIA, media); else localStorage.removeItem(MEDIA);
     localStorage.removeItem(ERR);
+    fails = 0; clearTimeout(again);
     return "ok";
   } catch (e: any) {
     localStorage.setItem(ERR, String(e?.message ?? e).slice(0, 200));
+    retryLater(api);
     return "error";
   } finally { busy = false; }
 }
@@ -159,7 +181,8 @@ export async function stopVault(): Promise<boolean> {
   const { id, token } = await parts(key);
   const r = await fetch(`${SITE}/api/vault/remove`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ id, token }) }).catch(() => null);
   if (!r?.ok) return false;
-  for (const k of [KEY, AT, MARK, ERR, LEFT, CHECKED]) localStorage.removeItem(k);
+  for (const k of [KEY, AT, MARK, ERR, LEFT, CHECKED, MEDIA]) localStorage.removeItem(k);
+  clearTimeout(again); fails = 0;
   return true;
 }
 
@@ -187,7 +210,7 @@ export async function fillFromNetwork(api: Api, b: ShopBackup) {
     if (!p.net || !p.id) continue;
     try {
       const rec = await api.latestProduct(decodeHashFromBase64(p.id));
-      if (!rec) continue;
+      if (!rec) { delete p.net; continue; }
       const old = item<Product>(rec).value;
       const media = async (list: Uint8Array[] = []) => (await Promise.all(list.map(h => api.media(h).catch(() => null)))).filter((x): x is string => !!x);
       p.cover_image = old.cover_image; p.images = old.images ?? [];
@@ -219,8 +242,9 @@ export async function restoreWithKey(api: Api, typed: string, progress: (done: n
   const b = await fetchVault(key);
   if (typeof b === "string") return b;
   await fillFromNetwork(api, b);
+  const trust = await trustOf(api, b, true);
   const r = await restoreBackup(api, b, progress);
-  const past = restoreExtras(b, r.created);
+  const past = restoreExtras(b, r.created, trust);
   renameIds(r.ids);
   localStorage.setItem(KEY, key);
   localStorage.removeItem(MARK);

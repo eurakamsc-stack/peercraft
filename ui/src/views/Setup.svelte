@@ -14,6 +14,7 @@
   import { b64 } from "../lib/api";
   import { addShipProfile, hasPay, removeShipProfile, setup, shipProfiles, stepsDone, stepsReal, type ShipProfile } from "../lib/setup";
   import StripeConnect from "./StripeConnect.svelte";
+  import { registerShop } from "../lib/movekey";
   import PolicyTabs from "./PolicyTabs.svelte";
   import RecoverShop from "./RecoverShop.svelte";
 
@@ -81,6 +82,9 @@
       await api.createStore(v);
       try { localStorage.removeItem("peercraft.shopDraft"); } catch {}
       await load(); done(); step = 2;
+      // The site learns the new shop's key now (it can need a few minutes to see the shop), so
+      // that "how buyers pay" two steps later can already talk to it. Not waited for.
+      if (store) registerShop(api, store.hash, 8, 45_000).catch(() => {});
     } catch (e: any) { msg = e?.message ?? String(e); }
     finally { busy = false; }
   }
@@ -273,7 +277,7 @@
     <div class="ways g2">
       <div class="way" class:sel={ways.card}>
         <label class="wh"><input type="checkbox" bind:checked={ways.card} /><span class="ic">💳</span><span><b>{$t("su2Card")}</b><span class="muted">{$t("su2CardP")}</span></span></label>
-        {#if ways.card && store}<div class="wb"><StripeConnect storeId={store.key} hasLink={!!store.value.card_link} {cardLink} /></div>{/if}
+        {#if ways.card && store}<div class="wb"><StripeConnect {api} storeId={store.key} hasLink={!!store.value.card_link} {cardLink} /></div>{/if}
       </div>
       <div class="way" class:sel={ways.paypal}>
         <label class="wh"><input type="checkbox" bind:checked={ways.paypal} /><span class="ic">🅿️</span><span><b>{$t("su2Paypal")}</b><span class="muted">{$t("su2PaypalP")}</span></span></label>

@@ -325,6 +325,11 @@ export function plain<T>(v: T): T {
 // app ask for it at the same moment: they share one answer. Forgotten after 20 seconds and
 // after every save.
 const SHARE_MS = 20_000;
+// Shops and listings a moderator hid on the network (1.0), by id. Asked at most once a minute;
+// when it can't be asked, the last list known stays in force (also after the app starts again).
+const MOD = "peercraft.modHidden";
+let modSet = new Set<string>((() => { try { const a = JSON.parse(localStorage.getItem(MOD) || "[]"); return Array.isArray(a) ? a.filter(x => typeof x === "string") : []; } catch { return []; } })());
+let modAt = 0, modAsk: Promise<Set<string>> | null = null;
 let listings: { key: string; list: Promise<Item<Product>[]> } | undefined;
 
 export function api(client: AppClient) {
@@ -403,6 +408,19 @@ export function api(client: AppClient) {
     return { ...p, cover_image, images };
   }
 
+  const moderated = (): Promise<Set<string>> => {
+    if (Date.now() - modAt < 60_000) return Promise.resolve(modSet);
+    modAsk ??= call<{ item: ActionHash }[]>("get_moderated", null)
+      .then(l => { modSet = new Set(l.map(x => b64(x.item))); modAt = Date.now(); try { localStorage.setItem(MOD, JSON.stringify([...modSet].slice(0, 5000))); } catch {} return modSet; })
+      .catch(() => modSet).finally(() => { modAsk = null; });
+    return modAsk;
+  };
+  /** Hidden by a moderator on the network or by the website's list: not shown to others and not
+   *  for sale. `product` is the listing's first version; `store` its shop, when known. */
+  const notForSale = async (product: ActionHash, store?: ActionHash | null): Promise<boolean> => {
+    const hid = await moderated(), p = b64(product), s = store ? b64(store) : "";
+    return isHiddenItem(p, s) || hid.has(p) || (!!s && hid.has(s));
+  };
   async function many<T>(hashes: ActionHash[], fn: string): Promise<Item<T>[]> {
     if (fn === "get_latest_product_light") {
       // Browser version: one request for up to 40 listings (the seller service keeps them ready).
@@ -487,13 +505,11 @@ export function api(client: AppClient) {
       return h;
     },
     media,
+    notForSale,
     // Listings of shops a moderator hid are left out too (1.0; the listings' own hides are
     // already left out by the network list).
     allProducts: async () => {
-      const [links, hidden] = await Promise.all([
-        call<Link[]>("get_all_products"),
-        call<{ item: ActionHash }[]>("get_moderated", null).then(l => new Set(l.map(x => b64(x.item)))).catch(() => new Set<string>()),
-      ]);
+      const [links, hidden] = await Promise.all([call<Link[]>("get_all_products"), moderated()]);
       return (await many<Product>(targets(links), "get_latest_product"))
         .filter(x => sameHash(x.author, client.myPubKey) || (!isMoved(b64(x.value.store_hash)) && !hidden.has(b64(x.value.store_hash)) && !isHiddenItem(b64(x.hash), b64(x.value.store_hash))));
     },
@@ -509,9 +525,11 @@ export function api(client: AppClient) {
         mine.list.then(() => setTimeout(forget, SHARE_MS), forget);
         listings = kept = mine;
       }
+      const hid = await moderated();
       // Copies: the caller may sort the list or change a listing in a form. Listings the website
       // hides (safety.ts) are left out, except for their own seller.
-      return (await kept.list).filter(p => sameHash(p.author, client.myPubKey) || !isHiddenItem(b64(p.hash), key)).map(p => ({ ...p, value: { ...p.value } }));
+      // The same goes for what a moderator hid on the network: a hidden shop shows no listings.
+      return (await kept.list).filter(p => sameHash(p.author, client.myPubKey) || (!isHiddenItem(b64(p.hash), key) && !hid.has(key) && !hid.has(b64(p.hash)))).map(p => ({ ...p, value: { ...p.value } }));
     },
     // Files up to 20 MB: those over 3 MB are kept in parts (see lib/parts.ts).
     setFile: async (product_hash: ActionHash, f: OpenedFile, progress?: (part: number, all: number) => void) =>
@@ -526,7 +544,11 @@ export function api(client: AppClient) {
     /** Physical orders give the address; `sent` is what the buyer wrote and the files they
      *  chose for the personalization boxes. Both are sealed for the seller. */
     placeOrder: async (order: Order, address: string | null, sent: Sent) => {
-      if (isHiddenItem(b64(order.product_hash))) throw new Error(get(t)("sfNoOrder"));
+      // The order names the listing's newest version; hides are kept by its first one.
+      const first = await call<ActionHash>("get_original_product_hash", order.product_hash).catch(() => order.product_hash);
+      const rec = await call<Record | null>("get_latest_product", first).catch(() => null);
+      const shop = rec ? (() => { try { return item<Product>(rec, first).value.store_hash; } catch { return null; } })() : null;
+      if (isHiddenItem(b64(order.product_hash)) || (await notForSale(first, shop))) throw new Error(get(t)("sfNoOrder"));
       const files = await Promise.all(sent.files.map(async f => ({ b: f.box, n: f.name, m: f.mime,
         ...(await call<{ hash: ActionHash; key: Uint8Array }>("add_order_file", { data: f.data })) })));
       const made = item<Order>(await call<Record>("place_order", { order, address, details: detailsText(sent, files) }));
