@@ -8,7 +8,7 @@ export const ENWEB = {
   ha4: "No. Your shop stays on the PeerCraft network when you close this page. Only automatic delivery of digital files and automatic replies wait until you open it again.",
   // A shop run in the browser costs more than one run from the desktop app (we keep it running).
   // Example price on the test site; the real price is not decided yet.
-  vitHelp: "A shop run in the browser is free for the first 3 months, then $9.99 a month (we keep your shop running for you). With the free desktop app it is $5 a month.",
+  vitHelp: "A shop run in the browser is free for the first 3 months, then $9.99 a month for up to 100 listings ($14.99 up to 500, $24.99 up to 1,000), because we keep your shop running for you. With the free desktop app it starts at $5 a month.",
   vitMonth: "Join for $9.99 a month",
 };
 export const TRWEB: typeof ENWEB = {
@@ -17,7 +17,7 @@ export const TRWEB: typeof ENWEB = {
   bkFullHelp: "Bu dosya dükkânının tam kopyası: ilanlar, alıcı adresleriyle geçmiş siparişler, mesajlar ve ayarların. Güvenli bir yerde sakla. Dükkânını masaüstü uygulamaya taşımak için de bu dosya kullanılır.",
   hq4: "Bilgisayarımın açık kalması gerekiyor mu?",
   ha4: "Hayır. Bu sayfayı kapatınca da dükkânın PeerCraft ağında kalır. Yalnızca dijital dosyaların kendiliğinden teslimi ve otomatik cevaplar, sayfayı yeniden açınca yapılır.",
-  vitHelp: "Tarayıcıdan yönetilen dükkân ilk 3 ay bedava, sonra ayda $9,99 (dükkânını senin yerine biz çalışır tutuyoruz). Ücretsiz masaüstü uygulamayla ayda $5.",
+  vitHelp: "Tarayıcıdan yönetilen dükkân ilk 3 ay bedava, sonra 100 ürüne kadar ayda $9,99 (500'e kadar $14,99, 1.000'e kadar $24,99), çünkü dükkânını senin yerine biz çalışır tutuyoruz. Ücretsiz masaüstü uygulamayla ayda $5'dan başlar.",
   vitMonth: "Aylık $9,99 ile katıl",
 };
 
@@ -28,6 +28,6 @@ export const FRWEB: typeof ENWEB = {
   bkFullHelp: "Ce fichier est une copie complète de votre boutique : fiches, anciennes commandes avec l'adresse des acheteurs, messages et réglages. Gardez-le en lieu sûr. Il vous permet aussi de déplacer votre boutique vers l'application de bureau.",
   hq4: "Mon ordinateur doit-il rester allumé ?",
   ha4: "Non. Votre boutique reste sur le réseau PeerCraft quand vous fermez cette page. Seules la livraison automatique des fichiers numériques et les réponses automatiques attendent que vous la rouvriez.",
-  vitHelp: "Une boutique gérée dans le navigateur est gratuite les 3 premiers mois, puis coûte 9,99 $ par mois (nous faisons tourner votre boutique pour vous). Avec l'application de bureau gratuite, c'est 5 $ par mois.",
+  vitHelp: "Une boutique gérée dans le navigateur est gratuite les 3 premiers mois, puis coûte 9,99 $ par mois jusqu'à 100 annonces (14,99 $ jusqu'à 500, 24,99 $ jusqu'à 1 000), car nous faisons tourner votre boutique pour vous. Avec l'application de bureau gratuite, c'est à partir de 5 $ par mois.",
   vitMonth: "S'abonner pour 9,99 $ par mois",
 };
