@@ -87,7 +87,8 @@ jobs:
           FRESH: ${{ inputs.fresh_network }}
         run: |
           set -euo pipefail
-          rules() { git rev-parse "$1:dnas/marketplace/zomes/integrity"; git show "$1:Cargo.toml" | grep -E '^hdi '; }
+          # A higher number in desktop/test-network.txt also starts a new, empty test network.
+          rules() { git rev-parse "$1:dnas/marketplace/zomes/integrity"; git show "$1:Cargo.toml" | grep -E '^hdi '; git show "$1:desktop/test-network.txt" 2>/dev/null || echo 0; }
           base="https://github.com/$GITHUB_REPOSITORY/releases/download/staging"
           S=""
           if [ "${FRESH:-false}" != "true" ] && git fetch -q --depth=1 origin refs/tags/staging:refs/tags/staging; then

@@ -28,14 +28,13 @@ is real, and nothing there can reach a real shop, order or payment.
 6. When it is good: merge the same change into `main` (with `[release]` for an app release).
 
 The test network and its shops stay while the data rules (integrity zome) are unchanged: the
-build then uses the published test hApp again. Changed data rules, or running `desktop-test` by
-hand with "fresh_network", start a new, empty test network; shops made in the browser start over
+build then uses the published test hApp again. Changed data rules, a higher number in
+`desktop/test-network.txt`, or running `desktop-test` by hand with "fresh_network", start a new, empty test network; shops made in the browser start over
 there, and the test app puts its shop back from its own copy.
 
 Website orders on the test site: the network settings name the REAL website node as the only one
-that may place them, so on the test network started before Jan 2 2027 every order placed on
-test.peer-craft.com is refused (HTTP 500). `desktop-test.yaml` now names no node, which takes effect
-with the next fresh test network.
+that may place them, so `desktop-test.yaml` names no node when it builds a fresh test network (since
+Jan 2 2027; before that every order placed on test.peer-craft.com was refused).
 
 ## What keeps the two apart
 
