@@ -28,6 +28,7 @@ export const EN12 = {
   owHowCancel: "If you agree, press “Cancel order” below and give the money back. If not, answer in Messages.",
   owHowReturn: "Agree on the return in Messages. When the item is back, note the refund below.",
   owCount: "Buyers who ask to cancel or return: {n}",
+  ownEmpty: "Your shop has no listings yet. Buyers see them here.",
 };
 export const TR12: Record<keyof typeof EN12, string> = {
   oAccount: "Çıkış ve dükkânı kapat",
@@ -57,6 +58,7 @@ export const TR12: Record<keyof typeof EN12, string> = {
   owHowCancel: "Kabul edersen aşağıdaki “Siparişi iptal et”e bas ve parayı geri ver. Etmezsen Mesajlar'dan cevap yaz.",
   owHowReturn: "İadeyi Mesajlar'dan konuşun. Ürün sana dönünce para iadesini aşağıdan işle.",
   owCount: "İptal veya iade isteyen alıcı: {n}",
+  ownEmpty: "Dükkânında henüz ürün yok. Ekleyince alıcılar burada görür.",
 };
 export const FR12: Record<keyof typeof EN12, string> = {
   oAccount: "Se déconnecter ou fermer",
@@ -86,4 +88,5 @@ export const FR12: Record<keyof typeof EN12, string> = {
   owHowCancel: "Si vous acceptez, appuyez sur « Annuler la commande » ci-dessous et remboursez. Sinon, répondez dans Messages.",
   owHowReturn: "Mettez-vous d'accord dans Messages. Quand l'article est revenu, notez le remboursement ci-dessous.",
   owCount: "Acheteurs qui demandent une annulation ou un retour : {n}",
+  ownEmpty: "Votre boutique n'a pas encore d'articles. Les acheteurs les verront ici.",
 };

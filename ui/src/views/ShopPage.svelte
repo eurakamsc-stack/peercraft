@@ -16,8 +16,8 @@
   import LookBanner from "./LookBanner.svelte";
   import AboutExtras from "./AboutExtras.svelte";
 
-  let { api, shopKey, open, back, edit = () => {}, lookOverride = null, storeOverride = null, onedit = null }: {
-    api: Api; shopKey: string; open: (p: Item<Product>) => void; back: () => void; edit?: () => void;
+  let { api, shopKey, open, back, edit = () => {}, add = () => {}, lookOverride = null, storeOverride = null, onedit = null }: {
+    api: Api; shopKey: string; open: (p: Item<Product>) => void; back: () => void; edit?: () => void; add?: () => void;
     /** Settings preview: show this (unsaved) look instead of the saved one. */
     lookOverride?: Look | null;
     /** Settings preview: show these (unsaved) shop details. */
@@ -268,7 +268,8 @@
             <button class="link" onclick={() => (sf = {})}>{$t("sfClear")}</button>
           </div>
         {/if}
-        {#if !filtered.length}<p class="muted">{$t("noMatch")}</p>{/if}
+        {#if !products.length && mine && !ed}<div class="empty"><p>{$t("ownEmpty")}</p><button class="btn" onclick={add}>+ {$t("addListing")}</button></div>
+        {:else if !filtered.length}<p class="muted">{$t("noMatch")}</p>{/if}
         <div class="grid items">
           {#each shown as p (p.key)}
             <div class="cw"><Heart id={p.key} /><button class="card" onclick={() => open(p)}>
