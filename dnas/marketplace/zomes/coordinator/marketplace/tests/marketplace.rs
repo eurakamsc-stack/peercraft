@@ -331,6 +331,8 @@ async fn store_rules() {
     let _: Record = alice_c
         .call(&alice, "create_product", product(rec.action_address().clone()))
         .await;
+    // The list asks the other user's app too: wait until both have found each other, or the answer can time out.
+    await_consistency(&_cells).await.unwrap();
     let listed: Vec<Link> = alice_c.call(&alice, "get_all_products", ()).await;
     assert!(listed.is_empty());
     let web: Vec<WebProduct> = alice_c.call(&alice, "web_list_products", ()).await;
