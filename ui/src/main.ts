@@ -21,6 +21,15 @@ async function start() {
       return mount(SellWait, { target: document.body });
     }
     refreshTheme();
+  } else if (localStorage.getItem("peercraft.vaultKey")) {
+    // The shop was brought to another computer: nothing may be written here any more (lib/samekey.ts).
+    const [{ movedAway }, { parts }] = await Promise.all([import("./lib/samekey"), import("./lib/vault")]);
+    const at = await movedAway(parts);
+    if (at) {
+      const { default: MovedAway } = await import("./views/MovedAway.svelte");
+      return mount(MovedAway, { target: document.body, props: { at } });
+    }
+    setInterval(async () => { if (await movedAway(parts)) location.reload(); }, 10 * 60_000);
   }
   const { default: App } = await import("./App.svelte");
   return mount(App, { target: document.body });

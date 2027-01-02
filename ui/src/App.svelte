@@ -68,7 +68,7 @@
   $effect(() => {
     if (!api || carried) return;
     carried = true;
-    startCarry(api, (n, name) => { myStore = null; flash = fill($t("carryDone"), n, name); },
+    startCarry(api, (n, name, same) => { myStore = null; flash = same ? $t("rkBack").replace("{s}", name).replace("{n}", String(n)) : fill($t("carryDone"), n, name); },
       (done, all) => (moving = all ? { done, all } : null));
   });
   // Shops moved to a new computer are hidden; this shop's move secret is registered once.

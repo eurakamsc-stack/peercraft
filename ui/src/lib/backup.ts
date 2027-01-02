@@ -27,6 +27,8 @@ export type ShopBackup = {
     files?: SavedFile[] })[];
   /** Names of files too big to fit in this copy. */
   left_out?: string[];
+  /** Recovery copies of the desktop app only: the key the shop belongs to (lib/samekey.ts). */
+  keys?: unknown;
   /** Full backups only. */
   store_id?: string; move_secret?: string; sales?: PastSale[]; messages?: PastMessage[]; local?: Record<string, string>;
 };

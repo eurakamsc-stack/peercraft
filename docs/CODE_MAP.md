@@ -90,6 +90,8 @@ agents). Run with `cargo test` after `npm run build:happ`.
 | `desktop/kangaroo-patch.mjs` | Patches a fresh Kangaroo checkout at build time (engine version, network modes, the files below) |
 | `desktop/pc-network.ts` | Internet / host local network / join local network |
 | `desktop/pc-carry.ts`, `ui/src/lib/carry.ts`, `ui/src/lib/backup.ts` | Carrying a shop over to a new big version; backups |
+| `ui/src/lib/vault.ts`, `web/src/vault.js` | The locked recovery copy and its recovery key |
+| `desktop/pc-keys.ts`, `ui/src/lib/samekey.ts`, `ui/src/views/MovedAway.svelte` | The SAME shop on another computer with the recovery key (Holochain's `restore_from_dht`); the computer before stops. One key must never write on two computers |
 | `desktop/pc-engine.ts` | Safe Holochain engine updates |
 | `desktop/pc-update.ts` | Notice when a new big version exists (Kangaroo will not offer it) |
 | `desktop/pc-farewell.ts`, `desktop/farewell-patch.mjs` | Removing the app (Windows uninstaller, Linux .deb) hides the shop on the website; never on an update |

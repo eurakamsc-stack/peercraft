@@ -11,6 +11,7 @@ import { addOldShop } from "./webinbox";
 import { webMe } from "../contexts";
 import { flushSettings, IS_WEB } from "./webseller";
 import { webHistoryBack, webHistoryBridge, webShopBack } from "./webcarry";
+import { finishComeBack } from "./vault";
 import { CARRY_IDS, carryReviews, saveHistory } from "./history";
 
 type Bridge = { get: () => Promise<string | null>; save: (text: string) => Promise<boolean> };
@@ -106,7 +107,7 @@ type Progress = (done: number, all: number) => void;
 /** True once the start-up carry-over has finished (or there was nothing to carry): only then does
  *  "no shop" mean a new seller, so the first-run setup waits for it (views/Setup.svelte). */
 export const carryDone = writable(false);
-export async function startCarry(api: Api, restored: (n: number, shop: string) => void, progress: Progress = () => {}) {
+export async function startCarry(api: Api, restored: (n: number, shop: string, same?: boolean) => void, progress: Progress = () => {}) {
   const b = bridge();
   if (!b) { // the browser version: the shop server kept the shop on the earlier network
     if (IS_WEB && webMe.me) {
@@ -134,10 +135,15 @@ export async function startCarry(api: Api, restored: (n: number, shop: string) =
     clearInterval(timer); timer = setInterval(tellSite, 10 * 60_000);
     return;
   }
+  // The same shop just came back with its key (samekey.ts).
+  try {
+    const back = await finishComeBack(api);
+    if (back) { localStorage.setItem(DONE, JSON.stringify({ ...back, same: true })); location.reload(); return; }
+  } catch (e) { console.error("[peercraft] shop back with its key", e); }
   const done = localStorage.getItem(DONE);
   if (done) {
     localStorage.removeItem(DONE);
-    try { const d = JSON.parse(done); restored(d.n, d.shop); } catch {}
+    try { const d = JSON.parse(done); restored(d.n, d.shop, d.same); } catch {}
   }
   try {
     if (localStorage.getItem(BUSY) || !(await myShop(api))) {

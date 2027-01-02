@@ -40,7 +40,7 @@ import { helpJoin, helpPreflight, ownerHelp } from "./helpme.js";
 import { ownerContact, sendContact } from "./contact.js";
 import { ownerProblems, problemsCron } from "./problems.js";
 import { lateCheck, lateInfo, refundProbe, lateNewDate, latePreflight, lateRule, lateState } from "./late.js";
-import { vaultBegin, vaultCleanup, vaultDone, vaultGet, vaultPart, vaultPreflight, vaultRemove } from "./vault.js";
+import { vaultBegin, vaultCleanup, vaultDone, vaultGet, vaultPart, vaultPreflight, vaultRemove, vaultTake } from "./vault.js";
 import { leadsCron, ownerLeads, threadsCallback } from "./leads.js";
 import { checkout, connectBegin, connectCallback, connectPreflight, connectStatus, connectStop, connectWebhook, paidOrders, paidStatus, refund, refundOrder } from "./stripeconnect.js";
 import { seoPage, productImage, sitemap } from "./seo.js";
@@ -566,6 +566,7 @@ async function route(request, env, ctx, url) {
       if (rest === "part" && m === "PUT") return vaultPart(env, request, url);
       if (rest === "done" && m === "POST") return vaultDone(env, request);
       if (rest === "remove" && m === "POST") return vaultRemove(env, request);
+      if ((rest === "take" || rest === "untake") && m === "POST") return vaultTake(env, request, rest === "take");
       if (m === "GET") return vaultGet(env, rest);
     }
     if (url.pathname === "/api/owner/problems") return ownerProblems(env, request, r => checkOwner(env, r), (fn, x) => nodeCall(env, fn, x));

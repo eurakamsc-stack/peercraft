@@ -1,6 +1,6 @@
 // node web/tools/vault-tests/vault.mjs : checks the locked shop copies (src/vault.js) with a fake D1.
 import { fakeD1 } from "../guard-tests/d1.mjs";
-import { MAX_IDS, MAX_SIZE, PENDING, PENDING_EMPTY, SHOP_MAX, TOTAL, PART, vaultBegin, vaultCleanup, vaultDone, vaultGet, vaultPart, vaultRemove } from "../../src/vault.js";
+import { MAX_IDS, MAX_SIZE, PENDING, PENDING_EMPTY, SHOP_MAX, TOTAL, PART, vaultBegin, vaultCleanup, vaultDone, vaultGet, vaultPart, vaultRemove, vaultTake } from "../../src/vault.js";
 const env = { VISITS: fakeD1() };
 let fails = 0; const check = (c, m) => { if (!c) { fails++; console.log("FAIL", m); } else console.log("ok  ", m); };
 const hex = c => c.repeat(64);
@@ -43,6 +43,21 @@ check(env.VISITS._db.prepare("SELECT COUNT(*) AS n FROM vault_parts").get().n ==
 check((await vaultRemove(env, post("remove", { id: ID, token: hex("c") }))).status === 403, "remove needs the write code");
 check((await vaultRemove(env, post("remove", { id: ID, token: TOK }))).status === 200, "remove");
 check((await vaultGet(env, ID)).status === 404 && env.VISITS._db.prepare("SELECT COUNT(*) AS n FROM vault_parts").get().n === 0, "all gone after remove");
+// Which computer has the shop.
+{
+  const D1 = hex("1"), D2 = hex("2"), D3 = hex("3"), take = (dev, on = true, token = TOK) => vaultTake(env, post("take", { id: ID, token, dev }), on);
+  const has = async () => (await (await vaultGet(env, ID)).json()).taken?.dev;
+  const b = { ...ok, size: 4, parts: 1 }, g = (await (await begin(b)).json()).gen; await put(g, 0, "QUJD"); await vaultDone(env, post("done", { id: ID, token: TOK, gen: g }));
+  check((await has()) === undefined, "nobody took the shop yet");
+  check((await take(D1, true, hex("c"))).status === 403, "take needs the write code");
+  await take(D1); check((await has()) === D1, "taken by the new computer");
+  env.VISITS._db.prepare("UPDATE vault SET pat = 0").run();
+  check((await begin(b)).status === 423 && (await begin({ ...b, dev: D2 })).status === 423, "the old computer's copies are refused");
+  check((await begin({ ...b, dev: D1 })).status === 200, "the new computer's copies are taken");
+  await take(D2); await take(D1, false); check((await has()) === D2, "only the one that has it can give it back");
+  await take(D2, false); check((await has()) === D1, "given back to the one before");
+  await take(D3); await vaultRemove(env, post("remove", { id: ID, token: TOK })); check((await has()) === D3, "the mark outlives the copy");
+}
 // Room is counted per shop.
 {
   const db = env.VISITS._db, any = async () => true, h = n => n.toString(16).padStart(64, "0");

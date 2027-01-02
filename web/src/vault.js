@@ -17,7 +17,12 @@
 //   PUT  /api/vault/part?id=&gen=&n=   body: base64 text, header x-vault-token -> { ok }
 //   POST /api/vault/done { id, token, gen }                          -> { ok, at }
 //   POST /api/vault/remove { id, token }                             -> { ok }
-//   GET  /api/vault/<id>      -> { at, parts, size }   GET /api/vault/<id>/<n> -> base64 text
+//   POST /api/vault/take { id, token, dev } / untake                 -> { ok }
+//   GET  /api/vault/<id>      -> { at, parts, size, taken? }   GET /api/vault/<id>/<n> -> base64 text
+// "take": which computer has the shop. The desktop app can bring the SAME shop to another computer
+// (ui/src/lib/samekey.ts); two computers writing with one shop key would end that shop on the
+// network, so the other computer's app asks here first and stops, and its copies are refused (423).
+// The mark (random names of copy and computer, a date) stays after the copy is deleted.
 // Limits: one copy per key, at most MAX_SIZE characters, a new copy at most once every MIN_GAP per
 // key. Copies not renewed for KEEP_DAYS are deleted.
 // Room is counted per shop: a shop has at most MAX_IDS keys' copies and SHOP_MAX characters in all
@@ -36,6 +41,7 @@ const MAX_PARTS = Math.ceil(MAX_SIZE / PART);
 const DDL = [
   "CREATE TABLE IF NOT EXISTS vault (id TEXT PRIMARY KEY, wtok TEXT NOT NULL, store TEXT NOT NULL, gen INTEGER NOT NULL DEFAULT 0, parts INTEGER NOT NULL DEFAULT 0, size INTEGER NOT NULL DEFAULT 0, at INTEGER NOT NULL DEFAULT 0, pgen INTEGER NOT NULL DEFAULT 0, pparts INTEGER NOT NULL DEFAULT 0, psize INTEGER NOT NULL DEFAULT 0, pat INTEGER NOT NULL DEFAULT 0)",
   "CREATE TABLE IF NOT EXISTS vault_parts (id TEXT NOT NULL, gen INTEGER NOT NULL, n INTEGER NOT NULL, data TEXT NOT NULL, PRIMARY KEY (id, gen, n))",
+  "CREATE TABLE IF NOT EXISTS vault_taken (id TEXT PRIMARY KEY, dev TEXT NOT NULL, at INTEGER NOT NULL, prev TEXT, prev_at INTEGER)",
 ];
 const cors = { "access-control-allow-origin": "*", "access-control-allow-headers": "content-type, x-vault-token", "access-control-allow-methods": "GET, POST, PUT, OPTIONS" };
 const json = (v, status = 200) => new Response(JSON.stringify(v), { status, headers: { "content-type": "application/json", "cache-control": "no-store", ...cors } });
@@ -69,6 +75,8 @@ export async function vaultBegin(env, request, owns) {
   if (size > MAX_SIZE) return json({ error: "too big", max: MAX_SIZE }, 413);
   let r = await row(d, b.id);
   if (r && !(await tokenOk(r, b.token))) return json({ error: "not yours" }, 403);
+  const t = await takenBy(d, b.id);
+  if (t && t.dev !== b.dev) return json({ error: "moved", at: t.at }, 423);
   if (!(await owns(b.store, b.secret))) return json({ error: "not your shop" }, 403);
   const now = Date.now();
   if (await clearStale(d, now, 20)) r = await row(d, b.id);
@@ -118,6 +126,24 @@ export async function vaultDone(env, request) {
   return json({ ok: true, at: now });
 }
 
+const takenBy = (d, id) => d.prepare("SELECT dev, at, prev, prev_at FROM vault_taken WHERE id = ?1").bind(id).first();
+/** `on`: this computer has the shop now. Off: it did not work out, so the one before has it again. */
+export async function vaultTake(env, request, on) {
+  const d = await db(env);
+  if (!d) return json({ error: "off" }, 503);
+  const b = await body(request);
+  if (!b || !HEX.test(b.id || "") || !HEX.test(b.dev || "")) return json({ error: "bad request" }, 400);
+  if (!(await tokenOk(await row(d, b.id), b.token))) return json({ error: "not yours" }, 403);
+  const t = await takenBy(d, b.id);
+  if (on) {
+    if (t?.dev !== b.dev) await d.prepare("INSERT OR REPLACE INTO vault_taken (id, dev, at, prev, prev_at) VALUES (?1, ?2, ?3, ?4, ?5)").bind(b.id, b.dev, Date.now(), t?.dev ?? null, t?.at ?? null).run();
+  } else if (t?.dev === b.dev) {
+    if (t.prev) await d.prepare("UPDATE vault_taken SET dev = prev, at = prev_at, prev = NULL, prev_at = NULL WHERE id = ?1").bind(b.id).run();
+    else await d.prepare("DELETE FROM vault_taken WHERE id = ?1").bind(b.id).run();
+  }
+  return json({ ok: true });
+}
+
 export async function vaultRemove(env, request) {
   const d = await db(env);
   if (!d) return json({ error: "off" }, 503);
@@ -138,8 +164,9 @@ export async function vaultGet(env, rest) {
   const [id, nText] = rest.split("/");
   if (!HEX.test(id || "")) return json({ error: "bad request" }, 400);
   const r = await row(d, id);
-  if (!r || !r.gen) return json({ error: "none" }, 404);
-  if (nText === undefined) return json({ at: r.at, parts: r.parts, size: r.size });
+  const t = nText === undefined && (await takenBy(d, id)), taken = t ? { taken: { dev: t.dev, at: t.at } } : {};
+  if (!r || !r.gen) return json({ error: "none", ...taken }, 404);
+  if (nText === undefined) return json({ at: r.at, parts: r.parts, size: r.size, ...taken });
   const n = Number(nText);
   if (!Number.isInteger(n) || n < 0 || n >= r.parts) return json({ error: "bad request" }, 400);
   const p = await d.prepare("SELECT data FROM vault_parts WHERE id = ?1 AND gen = ?2 AND n = ?3").bind(id, r.gen, n).first();

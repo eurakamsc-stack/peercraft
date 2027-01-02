@@ -14,9 +14,10 @@ import { fromB64 as unb64, toB64 as b64 } from "./bytes";
 import { SITE as SITE_URL } from "./site";
 import { decodeHashFromBase64 } from "@holochain/client";
 import { b64 as idOf, item, type Api, type Product } from "./api";
-import { makeBackup, myShop, renameIds, restoreBackup, restoreExtras, trustOf, type ShopBackup } from "./backup";
+import { makeBackup, myShop, renameIds, restoreBackup, restoreExtras, restoreSettings, trustOf, type ShopBackup } from "./backup";
 import { moveSecret, registerShop, requestMove } from "./movekey";
 import { followOldShop } from "./carry";
+import { cameBack, cameBackDone, device, giveFilesBack, packKeys } from "./samekey";
 
 const SITE = SITE_URL;
 const KEY = "peercraft.vaultKey", AT = "peercraft.vaultAt", MARK = "peercraft.vaultMark", ERR = "peercraft.vaultErr", LEFT = "peercraft.vaultLeft", CHECKED = "peercraft.vaultChecked";
@@ -50,7 +51,7 @@ export async function readKey(text: string): Promise<string | null> {
   return group(s);
 }
 
-async function parts(key: string) {
+export async function parts(key: string) {
   const raw = fromB32(key.replace(/-/g, ""));
   const base = await crypto.subtle.importKey("raw", raw as Uint8Array<ArrayBuffer>, "HKDF", false, ["deriveBits", "deriveKey"]);
   const p = (info: string) => ({ name: "HKDF", hash: "SHA-256", salt: new TextEncoder().encode("peercraft-vault-1"), info: new TextEncoder().encode(info) });
@@ -126,6 +127,8 @@ export async function saveVault(api: Api, force = false): Promise<SaveResult> {
     if (!store) return "noshop";
     let b = await makeBackup(api, false, true, true, true);
     if (!b) return "noshop";
+    const keys = await packKeys();
+    if (keys) b.keys = keys;
     const mark = hex(await shaB(new TextEncoder().encode(JSON.stringify({ ...b, saved: 0 }))));
     localStorage.setItem(CHECKED, String(Date.now()));
     if (!force && mark === localStorage.getItem(MARK)) return "same";
@@ -140,8 +143,10 @@ export async function saveVault(api: Api, force = false): Promise<SaveResult> {
     await registerShop(api, store.hash, 1);
     const post = (path: string, body: unknown) => fetch(`${SITE}/api/vault/${path}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
     const PART = 1_500_000, n = Math.ceil(text.length / PART);
-    const r = await post("begin", { id, token, store: idOf(store.hash), secret: moveSecret(), size: text.length, parts: n });
+    const r = await post("begin", { id, token, store: idOf(store.hash), secret: moveSecret(), size: text.length, parts: n, dev: device() });
     if (r.status === 429) return "wait";
+    // Another computer has this shop now: this one must not go on (main.ts shows why).
+    if (r.status === 423) { location.reload(); return "wait"; }
     if (!r.ok) throw new Error("begin " + r.status);
     const { gen } = await r.json();
     for (let i = 0; i < n; i++) {
@@ -236,10 +241,10 @@ export const vaultOn = () => !!vaultKey();
 export type Restored = { added: number; failed: number; past: number; moveAsked: boolean; shop: string };
 /** Brings a shop back with its recovery key: finds and opens the copy, puts the shop back here,
  *  keeps copies going with the same key, and asks the site to put the new shop in place of the old. */
-export async function restoreWithKey(api: Api, typed: string, progress: (done: number, all: number) => void = () => {}): Promise<Restored | "key" | "none" | "bad" | "offline"> {
+export async function restoreWithKey(api: Api, typed: string, progress: (done: number, all: number) => void = () => {}, copy?: ShopBackup): Promise<Restored | "key" | "none" | "bad" | "offline"> {
   const key = await readKey(typed);
   if (!key) return "key";
-  const b = await fetchVault(key);
+  const b = copy ?? (await fetchVault(key));
   if (typeof b === "string") return b;
   await fillFromNetwork(api, b);
   const trust = await trustOf(api, b, true);
@@ -255,4 +260,22 @@ export async function restoreWithKey(api: Api, typed: string, progress: (done: n
   }
   myShop(api).then(s => { if (s) registerShop(api, s.hash); }).catch(() => {});
   return { added: r.added, failed: r.failed, past, moveAsked, shop: b.store.name };
+}
+
+/** Call at the start, before anything else is put back: the same shop came back with its key
+ *  (lib/samekey.ts). Settings, past sales and the files of digital listings follow from the copy.
+ *  Gives the shop's name when something was done (the window then opens again with the settings). */
+export async function finishComeBack(api: Api): Promise<{ shop: string; n: number } | null> {
+  const key = await cameBack(parts);
+  if (!key) return null;
+  const b = await fetchVault(key);
+  if (typeof b === "string") return null; // not reachable now: at the next start
+  localStorage.setItem(KEY, key);
+  localStorage.removeItem(MARK);
+  if (typeof b.move_secret === "string" && /^[0-9a-f]{64}$/.test(b.move_secret)) localStorage.setItem("peercraft.moveSecret", b.move_secret);
+  restoreExtras(b, false, "locked");
+  restoreSettings(b, true, "locked");
+  await giveFilesBack(api, b);
+  await cameBackDone();
+  return { shop: b.store.name, n: b.products.length };
 }

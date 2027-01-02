@@ -18,6 +18,7 @@ fs.copyFileSync(path.join(here, 'pc-carry.ts'), 'src/main/pc-carry.ts');
 fs.copyFileSync(path.join(here, 'pc-history.ts'), 'src/main/pc-history.ts');
 fs.copyFileSync(path.join(here, 'pc-update.ts'), 'src/main/pc-update.ts');
 fs.copyFileSync(path.join(here, 'pc-farewell.ts'), 'src/main/pc-farewell.ts');
+fs.copyFileSync(path.join(here, 'pc-keys.ts'), 'src/main/pc-keys.ts');
 
 // Holochain engine: Kangaroo pins 0.7.0; ship the current 0.7 release instead. The keystore
 // (lair 0.9) needs the matching zome call signer. Hashes: sha256 of the files on
@@ -138,6 +139,59 @@ edit('src/main/index.ts', 'const KANGAROO_FILESYSTEM = KangarooFileSystem.connec
 }
 
 const KANGAROO_FILESYSTEM = KangarooFileSystem.connect(`);
+// The seller's own shop on another computer (see pc-keys.ts): files wait for a start, go in place
+// before the keystore opens, and the install reads the shop's history back from the network.
+edit('src/main/index.ts', 'const KANGAROO_EMITTER = new KangarooEmitter();',
+  'applyOrders(KANGAROO_FILESYSTEM.profileDataDir);\n\nconst KANGAROO_EMITTER = new KangarooEmitter();');
+edit('src/main/index.ts', "  ipcMain.handle('get-name-and-version', () => ({",
+  `  {
+    const dir = KANGAROO_FILESYSTEM.profileDataDir;
+    ipcMain.handle('pc-keys-pack', () => (HOLOCHAIN_MANAGER ? pack(dir, HOLOCHAIN_MANAGER.adminWebsocket, PC_HAPP_APP_ID) : null));
+    ipcMain.handle('pc-keys-result', (_e, forget: boolean) => lastResult(dir, !!forget));
+    ipcMain.handle('pc-keys-order', async (_e, bundle: unknown) => {
+      if (!HOLOCHAIN_MANAGER) return 'bad';
+      const r = await order(dir, HOLOCHAIN_MANAGER.adminWebsocket, PC_HAPP_APP_ID, bundle);
+      // The window's own notes (localStorage) must be on disk before the app closes.
+      if (r === 'ok') { _e.sender.session.flushStorageData(); setTimeout(() => { app.relaunch(); app.exit(0); }, 2000); }
+      return r;
+    });
+  }
+  ipcMain.handle('get-name-and-version', () => ({`);
+edit('src/main/launch.ts', '  await holochainManager.installHappIfNecessary(',
+  `  if (restoring(kangarooFs.profileDataDir) && splashscreenWindow)
+    splashscreenWindow.webContents.send('loading-progress-update', 'Bringing your shop back...');
+  await holochainManager.installHappIfNecessary(`);
+edit('src/main/launch.ts', "import { createHappWindow } from './windows';", "import { createHappWindow } from './windows';\nimport { restoring } from './pc-keys';");
+edit('src/main/holochainManager.ts', "import { app } from 'electron';", "import { app } from 'electron';\nimport { fail, finished, restoring, settle, wait } from './pc-keys';");
+edit('src/main/holochainManager.ts', 'includes(HAPP_APP_ID)) return;', `includes(HAPP_APP_ID) && !restoring(this.fs.profileDataDir)) return;
+    const back = restoring(this.fs.profileDataDir);
+    if (back) {
+      // A start that was cut short finds the app installed and only waits on.
+      const dir = this.fs.profileDataDir;
+      let ok = true;
+      if (!installedApps.some((a) => a.installed_app_id === HAPP_APP_ID)) {
+        await settle(dir);
+        try {
+          await this.adminWebsocket.installApp({
+            agent_key: back, installed_app_id: HAPP_APP_ID, network_seed: networkSeed,
+            source: { type: 'path', value: HAPP_PATH }, restore_from_dht: true,
+          } as any);
+        } catch (e) { ok = fail(dir, String((e as any)?.message ?? e)); }
+      }
+      if (ok) ok = await wait(dir, this.adminWebsocket, HAPP_APP_ID);
+      if (ok) {
+        try { await this.adminWebsocket.enableApp({ installed_app_id: HAPP_APP_ID }); } catch (e) { ok = fail(dir, String((e as any)?.message ?? e)); }
+      }
+      if (!ok) { // the next start has this computer's earlier data again
+        app.relaunch();
+        app.exit(0);
+        return new Promise<void>(() => {});
+      }
+      finished(dir);
+      this.installedApps = await this.adminWebsocket.listApps({});
+      this.kangarooEmitter.emitHappInstalled();
+      return;
+    }`);
 // index.ts: tell people about a new big version, which Kangaroo's own updater skips.
 edit('src/main/index.ts', "    console.log('updateCheckResult: ', updateCheckResult);",
   "    console.log('updateCheckResult: ', updateCheckResult);\n    void offerBigUpdate();");
@@ -146,7 +200,7 @@ edit('src/main/filesystem.ts', 'fs.rmdirSync(defaultLogsPath);',
   'try { fs.rmdirSync(defaultLogsPath); } catch (e) { console.warn("Default logs folder not removed: ", e); }');
 const idx = fs.readFileSync('src/main/index.ts', 'utf-8');
 fs.writeFileSync('src/main/index.ts',
-  "import { pcNetInfo, writePcNet, PcNet } from './pc-network';\nimport { registerPcAi } from './pc-ai';\nimport { registerPcCarry } from './pc-carry';\nimport { registerPcHistory } from './pc-history';\nimport { registerPcFarewell } from './pc-farewell';\nimport { offerBigUpdate } from './pc-update';\nimport { BINARIES_DIRECTORY as PC_BINARIES_DIRECTORY } from './const';\n" +
+  "import { pcNetInfo, writePcNet, PcNet } from './pc-network';\nimport { registerPcAi } from './pc-ai';\nimport { registerPcCarry } from './pc-carry';\nimport { registerPcHistory } from './pc-history';\nimport { registerPcFarewell } from './pc-farewell';\nimport { applyOrders, lastResult, order, pack } from './pc-keys';\nimport { HAPP_APP_ID as PC_HAPP_APP_ID } from './const';\nimport { offerBigUpdate } from './pc-update';\nimport { BINARIES_DIRECTORY as PC_BINARIES_DIRECTORY } from './const';\n" +
   idx.replaceAll('pcNetInfo(BINARIES_DIRECTORY)', 'pcNetInfo(PC_BINARIES_DIRECTORY)'));
 
 // preload: expose the two calls to the PeerCraft UI.
@@ -185,6 +239,14 @@ contextBridge.exposeInMainWorld('__PEERCRAFT_AI__', {
     ipcRenderer.send('pc-ai-ready');
   },
   respond: (id: string, ok: boolean, data: unknown) => ipcRenderer.send('pc-ai-res', { id, ok, data }),
+});
+`);
+// preload: the same shop on another computer (see pc-keys.ts and ui/src/lib/samekey.ts).
+fs.appendFileSync('src/preload/happ.ts', `
+contextBridge.exposeInMainWorld('__PEERCRAFT_KEYS__', {
+  pack: () => ipcRenderer.invoke('pc-keys-pack'),
+  order: (bundle: unknown) => ipcRenderer.invoke('pc-keys-order', bundle),
+  result: (forget: boolean) => ipcRenderer.invoke('pc-keys-result', forget),
 });
 `);
 // preload: the farewell file the uninstallers send (see pc-farewell.ts and ui/src/lib/away.ts).
