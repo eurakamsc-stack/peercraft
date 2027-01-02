@@ -14,10 +14,11 @@
 //   POST /api/shop/carry  { old, new, secret, products: { old: new } } -> a big app update started a
 //                                                    fresh network and the app put the shop back there:
 //                                                    done at once when the secret matches (see shopCarry)
+//   GET  /api/shop/items-from                     -> { from: { new product: [old products] } } (same network: apps show their reviews too)
 //   GET  /api/shop/carried/<product>              -> { to } (old listing links keep working)
 //   GET/POST /api/owner/moves                     -> requests; POST { old, new, ok } (Bearer OWNER_KEY)
 // The owner approves each move, so nobody can hide someone else's shop by registering first.
-// KV (binding MEMBERS): "carried" = { old product: new product }, "pub:before" = { old product: its shop }, shopkey:<store>, "moved" = { old: new }, "moverequests" = [{ old, new, match, at, oldName, newName, status }].
+// KV (binding MEMBERS): "carried" = { old product: new product }, "pub:before" = { old product: its shop }, "itemfrom" = { new product: [old product, its shop] } (same network only), shopkey:<store>, "moved" = { old: new }, "moverequests" = [{ old, new, match, at, oldName, newName, status }].
 import { loadMembers } from "./members.js";
 import { send } from "./mail.js";
 import { carryStats } from "./shopstats.js";
@@ -168,7 +169,14 @@ async function carryListings(env, oldStore, newStore, pairs) {
   const KV = env.MEMBERS, map = Object.fromEntries(pairs);
   const [sales, index, carried, before] = await Promise.all(["itemsales", "attrs:index", "carried", "pub:before"].map(async k => (await KV.get(k, { type: "json" })) || {}));
   // A move on the same network: the old listings are in today's product list.
-  try { for (const p of JSON.parse((await KV.get("pub:list", { type: "json" })).body)) if (p?.store?.id === oldStore) before[p.id] = oldStore; } catch {}
+  // The public list leaves moved shops out, so "itemfrom" from an earlier try counts as well.
+  const here = (await KV.get("itemfrom", { type: "json" })) || {}, was = new Set(Object.values(here).map(x => x[0]));
+  let h = false;
+  try {
+    for (const p of JSON.parse((await KV.get("pub:list", { type: "json" })).body)) if (p?.store?.id === oldStore) before[p.id] = oldStore;
+    for (const [o, n] of pairs) if (before[o] === oldStore && !here[n] && !was.has(o)) { here[n] = [o, oldStore]; was.add(o); h = true; }
+  } catch {}
+  if (h) await KV.put("itemfrom", JSON.stringify(here));
   let s = false, i = false;
   for (const [o, n] of pairs) {
     // Only what belongs to this shop: ids come from the app.
@@ -191,6 +199,55 @@ async function carryListings(env, oldStore, newStore, pairs) {
     if (look.featured) look.featured.items = (look.featured.items || []).map(link);
     if (JSON.stringify(look) !== before) await KV.put("look:" + newStore, JSON.stringify(look));
   }
+}
+// Reviews after a move on the same network. Nothing is copied: the buyers' own signed reviews stay on
+// the old listing and are shown with the new one too. It can't be used to fake or to harm: the old shop's
+// secret proved the move, a listing of another shop is never joined (the new listing must be in the shop
+// the old one moved to), and each old listing counts once.
+/** [old listing, older listing, ...] for a listing now in `store`. */
+function olderItems(from, moved, id, store) {
+  const end = s => { for (let i = 0; i < 20 && moved[s]; i++) s = moved[s]; return s; };
+  const out = [];
+  for (let at = id; from[at] && out.length < 10 && !out.includes(from[at][0]); at = from[at][0]) {
+    if (from[at][1] === store || end(from[at][1]) !== store) break;
+    out.push(from[at][0]);
+  }
+  return out;
+}
+const itemFrom = async env => (env.MEMBERS && (await env.MEMBERS.get("itemfrom", { type: "json" }))) || null;
+/** The listing list, before moved shops are taken out: new listings take on the old ones' stars. */
+export async function addOldRatings(env, list, moved) {
+  const from = await itemFrom(env);
+  if (!from) return list;
+  const by = new Map(list.filter(p => p?.id).map(p => [p.id, { n: p.rating_count || 0, sum: (p.rating_avg || 0) * (p.rating_count || 0) }]));
+  for (const p of list) {
+    if (!p?.store || !from[p.id]) continue;
+    const all = [p.id, ...olderItems(from, moved, p.id, p.store.id)].map(i => by.get(i)).filter(Boolean), n = all.reduce((a, x) => a + x.n, 0);
+    if (n > (p.rating_count || 0)) { p.rating_count = n; p.rating_avg = all.reduce((a, x) => a + x.sum, 0) / n; }
+  }
+  return list;
+}
+/** web_get_product's answer with the reviews its older listings got. `ask(id)`: the node's answer for a listing. */
+export async function addOldReviews(env, page, ask) {
+  const from = page?.product?.store && Array.isArray(page.reviews) ? await itemFrom(env) : null;
+  if (!from || !from[page.product.id]) return page;
+  for (const id of olderItems(from, await movedMap(env), page.product.id, page.product.store.id)) {
+    const old = await ask(id).catch(() => null);
+    if (old && Array.isArray(old.reviews)) page.reviews.push(...old.reviews);
+  }
+  page.reviews.sort((a, b) => b.created_at - a.created_at);
+  const n = page.reviews.length;
+  if (n) { page.product.rating_count = n; page.product.rating_avg = page.reviews.reduce((a, r) => a + r.rating, 0) / n; }
+  return page;
+}
+export async function shopItemsFrom(env) {
+  const from = await itemFrom(env), out = {};
+  if (from) {
+    const moved = await movedMap(env);
+    let list = []; try { list = JSON.parse((await env.MEMBERS.get("pub:list", { type: "json" })).body); } catch {}
+    for (const p of list) if (p?.store && from[p.id]) { const o = olderItems(from, moved, p.id, p.store.id); if (o.length) out[p.id] = o; }
+  }
+  return new Response(JSON.stringify({ from: out }), { headers: { "content-type": "application/json", "cache-control": "public, max-age=600", ...cors } });
 }
 /** Hourly: shops that moved before carryGuard existed, or whose listings the check met first. */
 export async function carryGuardAll(env) {
@@ -248,11 +305,14 @@ async function carriedSalesMap(env) {
   carriedCache = { at: Date.now(), of: all };
   return all;
 }
-export async function carriedSales(env, id) {
-  const sales = await carriedSalesMap(env);
-  if (!Object.keys(sales).length) return 0;
-  const moved = await movedMap(env);
+// `live(shop)`: what the node counts today for a shop that moved here on this same network.
+export async function carriedSales(env, id, live) {
+  const sales = await carriedSalesMap(env), moved = await movedMap(env);
   let n = 0;
+  if (live) {
+    const from = await itemFrom(env), end = s => { for (let i = 0; i < 20 && moved[s]; i++) s = moved[s]; return s; };
+    for (const old of new Set(Object.values(from || {}).map(x => x[1]))) if (old !== id && end(old) === id) n += Number((await live(old).catch(() => null))?.sales) || 0;
+  }
   for (const [old, count] of Object.entries(sales)) {
     // Follow old -> new -> newer, at most a few steps, and count it when the chain ends at this shop.
     let at = old;
@@ -262,7 +322,7 @@ export async function carriedSales(env, id) {
   return n;
 }
 // GET /api/shop/carried-sales/<shop> -> { sales } (the app adds it to its own count).
-export async function carriedSalesInfo(env, id) {
+export async function carriedSalesInfo(env, id, live) {
   if (!ID.test(id || "")) return json({ error: "bad id" }, 400);
-  return new Response(JSON.stringify({ sales: await carriedSales(env, id) }), { headers: { "content-type": "application/json", "cache-control": "public, max-age=600", ...cors } });
+  return new Response(JSON.stringify({ sales: await carriedSales(env, id, live) }), { headers: { "content-type": "application/json", "cache-control": "public, max-age=600", ...cors } });
 }

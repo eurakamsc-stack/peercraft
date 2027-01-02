@@ -142,11 +142,15 @@ agents). Run with `cargo test` after `npm run build:happ`.
 | `followOldShop` in `ui/src/lib/carry.ts`, `shopCarry` in `web/src/shopmove.js` | After a full backup made a new shop (browser shop taken to the app, new computer): once the old shop is closed, its links, card payments and order e-mails move to the new one. Website conversations of the old shop stay readable (`oldShops`, `webinbox.ts`) |
 | `ui/src/lib/bytes.ts` | base64 for whole-shop copies; `Uint8Array.from(atob(s), …)` crashes the window above about 100 MB |
 | `ownerBrowser` in `web/src/sell.js` | Owner page list of browser sign-ups, with or without a shop (`GET accounts` of the seller service) |
+| `pauseShop` in `web/src/away.js`, `POST pause` of the seller service | Owner page: stops or reopens a browser account by hand. Data and backups stay; the seller can't undo it. Nothing stops a shop by itself |
+| `addOldReviews`, `addOldRatings`, `carriedSales` in `web/src/shopmove.js`, `itemsFrom` in `ui/src/lib/api.ts` | After a proven move on the same network, the reviews and sales of the old shop are shown with the new one. They are read where the buyers signed them, never copied (KV `itemfrom`) |
+| `shared`, `askAgain` in `ui/src/lib/api.ts`; `list_links` in coordinator `catalogue.rs` | A computer answers only a few network questions at a time (`incoming_request_concurrency_limit`) and ignores the rest: same question once, few at a time, asked again. Before this, "Opening your shop" could stay for minutes on a first start |
 | `syncSettings` in `ui/src/lib/webseller.ts`, `ui/src/main.ts` | The seller's own settings (and the shop's secret) follow the account to any computer; the app is loaded only after they arrive. Nothing may replace `localStorage.setItem` itself (toast.ts) |
 | `web/public/shop/index.html` | The browser shop: catalogue, basket, checkout, order page |
 | `web/public/shop/price.js` | Price sums shared with the app |
 | `web/public/shop/search.js` | Product search (every word, typing mistakes, best match first), shared with the app through `ui/src/lib/search.ts`. Test: `node web/tools/search-tests/search.mjs` |
 | `web/src/stripeconnect.js` | Card checkout on the shop's own Stripe account (money goes straight to the shop) |
+| `web/src/nodelist.js` | The whole list of listings: the node says what changed (`web_list_state`), only that is read (`web_products`). Older nodes: `web_list_products`, newest 200 only. Test: `node web/tools/list-tests/nodelist.mjs` |
 | `web/src/seo.js` | Real addresses and pages for search engines |
 | `web/src/guard.js`, `web/src/guardwords.js` | Safety check: what the site shows and what waits for a person |
 | `web/src/away.js` | Shops whose seller removed the app or closed the shop: hidden (not deleted), back when the app opens again. One row per shop in D1 `away`. Test: `node web/tools/away-tests/away.mjs` |

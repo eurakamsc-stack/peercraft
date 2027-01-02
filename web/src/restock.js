@@ -8,6 +8,7 @@
 // KV (binding MEMBERS): restock:<product> = [{ e, lang, t, at }] (max 300, kept 180 days).
 import { send } from "./mail.js";
 import { guardList } from "./guard.js";
+import { nodeList } from "./nodelist.js";
 
 const ID = /^[A-Za-z0-9_-]{20,120}$/;
 const EMAIL = /^[^\s@<>"]{1,64}@[^\s@<>"]{1,190}\.[A-Za-z]{2,24}$/;
@@ -73,15 +74,19 @@ export async function restockStop(env, url) {
 }
 
 // Hourly: e-mail everyone waiting for an item that is in stock again.
-export async function restockCheck(env, origin = "https://peer-craft.com") {
+export async function restockCheck(env, origin = "https://peer-craft.com", ask) {
   if (!env.MEMBERS || !env.RESEND_API_KEY || !env.NODE_ORIGIN) return;
   const keys = (await env.MEMBERS.list({ prefix: "restock:" })).keys;
   if (!keys.length) return;
   const dna = (await (await fetch(new URL("/dna_hash", env.NODE_ORIGIN))).text()).trim();
-  const res = await fetch(new URL(`/gw/${dna}/peercraft/marketplace/web_list_products`, env.NODE_ORIGIN));
-  if (!res.ok) return;
+  let all = ask ? await nodeList(env, dna, ask).catch(() => null) : null;
+  if (!all) {
+    const res = await fetch(new URL(`/gw/${dna}/peercraft/marketplace/web_list_products`, env.NODE_ORIGIN));
+    if (!res.ok) return;
+    all = await res.json();
+  }
   // Only what the site shows (the safety check, guard.js): a hidden listing sends no mail.
-  const byId = new Map((await guardList(env, await res.json())).map(p => [p.id, p]));
+  const byId = new Map((await guardList(env, all)).map(p => [p.id, p]));
   for (const k of keys) {
     const id = k.name.slice(8), p = byId.get(id);
     if (!p || !p.in_stock) continue;

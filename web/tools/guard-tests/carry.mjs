@@ -85,5 +85,13 @@ ok(g3.items.x.s === "check", "a later check is not undone by an old carried one"
   await Aw.awaySet(env, new Request("https://x/", { method: "POST", body: JSON.stringify({ store: A, secret }) }), async () => true);
   ok((await ask("t".repeat(64)))[0] === 403, "another secret is refused, also for a closed shop");
   r = await ask(); ok(r[0] === 200 && kv.get("stripeacct:" + B) === "acct" && kv.has("notify:" + B) && JSON.parse(kv.get("moved"))[A] === B, "closed: the new shop takes its place");
+  // Reviews and sales: shown with the new listing, never with somebody else's.
+  const body = [{ id: la, store: { id: A }, rating_count: 2, rating_avg: 5 }, { id: lb, store: { id: B }, rating_count: 2, rating_avg: 3 }];
+  const mv = JSON.parse(kv.get("moved")), rated = await M.addOldRatings(env, structuredClone(body), mv);
+  ok(rated[1].rating_count === 4 && rated[1].rating_avg === 4, "stars of the old listing count for the new one");
+  const page = store => ({ product: { id: lb, store: { id: store } }, reviews: [{ rating: 3, created_at: 5 }] }), asked = async id => id === la ? { reviews: [{ rating: 5, created_at: 9 }] } : null;
+  const pg = await M.addOldReviews(env, page(B), asked); ok(pg.reviews.length === 2 && pg.reviews[0].rating === 5 && pg.product.rating_count === 2, "old reviews shown with the new listing");
+  ok((await M.addOldReviews(env, page(OTHER), asked)).reviews.length === 1, "a listing of another shop never gets them");
+  ok((await M.carriedSales(env, B, async s => s === A ? { sales: 7 } : null)) === 7 && (await M.carriedSales(env, OTHER, async () => ({ sales: 7 }))) === 0, "sales of the old shop count for the new one only");
   ok(JSON.parse(kv.get("carried"))[la] === lb && !JSON.parse(kv.get("carried"))[other], "old listing links follow, only this shop's own");
 }

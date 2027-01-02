@@ -367,7 +367,8 @@ export function api(client: AppClient) {
     payload = plain(payload);
     for (let i = 0; ; i++) {
       try {
-        const out = (await client.callZome({ role_name: "marketplace", zome_name: "marketplace", fn_name, payload })) as T;
+        const ask = () => client.callZome({ role_name: "marketplace", zome_name: "marketplace", fn_name, payload }) as Promise<T>;
+        const out = await (AGAIN.has(fn_name) ? shared(fn_name, payload, ask) : ask());
         answered.set(true);
         if (isWrite(fn_name)) { listings = undefined; saved(); }
         return out;
@@ -623,7 +624,12 @@ export function api(client: AppClient) {
         many<Review>(targets(await call<Link[]>("get_reviews_for_product", p)), "get_review"),
         call<{ hash: ActionHash; review: Review; written_at: number; buyer: AgentPubKey }[]>("get_carried_reviews", p).catch(() => []),
       ]);
-      return [...own, ...old.map(c => ({ hash: c.hash, key: b64(c.hash), author: c.buyer, time: Math.floor(c.written_at / 1000),
+      // The same listing before its shop moved here (browser to app, new computer): the buyers' own
+      // reviews, still on the old listing. The site names it only for a proven move (shopmove.js).
+      const before = (await Promise.all(((await itemsFrom())[b64(p)] ?? []).map(async id =>
+        many<Review>(targets(await call<Link[]>("get_reviews_for_product", decodeHashFromBase64(id)).catch(() => [])), "get_review")))).flat()
+        .map(r => ({ ...r, value: { ...r.value, product_hash: p } }));
+      return [...own, ...before, ...old.map(c => ({ hash: c.hash, key: b64(c.hash), author: c.buyer, time: Math.floor(c.written_at / 1000),
         value: { ...c.review, product_hash: p, carried: true } }))] as Item<Review>[];
     },
     /** Puts back a review from an earlier network with its original signed records (see lib/history.ts). */
@@ -637,6 +643,44 @@ export function api(client: AppClient) {
 }
 
 export type Api = ReturnType<typeof api>;
+
+// { listing: [the same listing in the shops this one moved from] }, asked at most every 10 minutes.
+let fromAt = 0, fromMap: Promise<{ [id: string]: string[] }> = Promise.resolve({});
+function itemsFrom() {
+  if (Date.now() - fromAt > 600_000) {
+    fromAt = Date.now();
+    fromMap = fetch(`${SITE_URL}/api/shop/items-from`, { signal: AbortSignal.timeout(8000) }).then(r => (r.ok ? r.json() : null)).then(x => x?.from ?? {}).catch(() => { fromAt = 0; return {}; });
+  }
+  return fromMap;
+}
+
+// While an app fills up after its first start, these questions go to other computers. Each of those
+// answers only a few at a time (5 on a small computer) and ignores the rest without a word (Holochain's own limit), so "Opening your
+// shop" could stay for minutes. So: the same question is asked once for everyone who wants it at that
+// moment, and one without an answer is asked again after a few seconds.
+const AGAIN = new Set(["get_all_stores", "get_latest_store", "get_original_store", "get_latest_product", "get_products_for_store",
+  "get_my_sales", "get_my_orders", "get_my_messages", "get_order", "get_order_events", "is_order_delivered", "get_reviews_for_product"]);
+const asking = new Map<string, Promise<unknown>>();
+function shared<T>(fn: string, payload: unknown, ask: () => Promise<T>): Promise<T> {
+  const key = fn + (payload instanceof Uint8Array ? b64(payload) : JSON.stringify(payload));
+  let p = asking.get(key) as Promise<T> | undefined;
+  if (!p) { p = askAgain(ask); asking.set(key, p); const gone = () => { asking.delete(key); }; p.then(gone, gone); }
+  return p;
+}
+function askAgain<T>(ask: () => Promise<T>, after = [5_000, 8_000, 12_000, 15_000]): Promise<T> {
+  return new Promise((yes, no) => {
+    let out = 0, i = 0, timer: ReturnType<typeof setTimeout> | undefined;
+    const go = () => {
+      out++;
+      ask().then(v => { clearTimeout(timer); i = after.length; yes(v); }, e => {
+        // A real refusal ends it at once; a timeout only when nothing else is on its way.
+        if (!/time(d)? ?out/i.test(String(e?.message ?? e)) || (--out === 0 && i >= after.length)) { clearTimeout(timer); i = after.length; no(e); }
+      });
+      if (i < after.length) timer = setTimeout(go, after[i++]);
+    };
+    go();
+  });
+}
 
 /** Find the original (first) hash of a product from any of its revisions. */
 export function sameHash(a: Uint8Array, b: Uint8Array) {

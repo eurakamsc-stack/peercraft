@@ -4,6 +4,7 @@
 #      (shows the test really reproduces the bug people saw).
 #   3. Install the new version over the old one: it must open, and the shop and listing are still there.
 #   4. Fresh start of the new version (no earlier data): it must open and can make a shop.
+#   5. Fresh start again: a shop opened in the browser comes over with its backup file.
 # The app is pointed at an unreachable meeting point (bootstrap), so it finds no other PeerCraft
 # and the test shop never reaches the real network. (On the build machine the app quits at once
 # when both --bootstrap-url and --relay-url are given, so only the bootstrap is changed.)
@@ -107,11 +108,20 @@ Stop-PeerCraft
 # 4. New version on a computer with no earlier PeerCraft data.
 # The app also keeps a copy of the shop outside its data folder, to bring it back by itself
 # after a big update (desktop/pc-carry.ts): put that aside too, or the shop comes back.
-if (Test-Path $data) { Rename-Item $data "$data.from-update-test" }
-Get-ChildItem $env:APPDATA -Filter 'peercraft-shop-carry*.json' -ErrorAction SilentlyContinue |
-  ForEach-Object { Rename-Item $_.FullName ($_.Name + '.from-update-test') }
+function Set-Aside($label) {
+  if (Test-Path $data) { Rename-Item $data "$data.from-$label" }
+  Get-ChildItem $env:APPDATA -Filter 'peercraft-shop-carry*.json' -ErrorAction SilentlyContinue |
+    ForEach-Object { Rename-Item $_.FullName ($_.Name + ".from-$label") }
+}
+Set-Aside 'update-test'
 Start-PeerCraft
 $results["4. v$NewVersion fresh start without the runtime, makes a shop + listing"] = Drive 'create' $NewVersion
+Stop-PeerCraft
+
+# 5. A browser seller moves to the app: first start, then the (big, locked) backup file.
+Set-Aside 'fresh-test'
+Start-PeerCraft
+$results["5. v$NewVersion fresh start, a browser shop comes over with its backup file"] = Drive 'move' $NewVersion
 Stop-PeerCraft
 
 $md = "## Windows test (no Microsoft C runtime)`n`n"

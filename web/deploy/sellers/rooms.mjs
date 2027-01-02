@@ -34,6 +34,9 @@ ${PLAIN ? "  advanced:\n    irohTransport:\n      relayAllowPlainText: true\n" :
 keystore:
   type: lair_server_in_proc
   lair_root: "${dir}/holochain/ks"
+# Questions from newly installed apps answered at once; the rest is silently ignored (default: 5 on a small server).
+db_max_readers: 32
+incoming_request_concurrency_limit: 28
 `;
 }
 

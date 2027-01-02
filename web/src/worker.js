@@ -22,7 +22,8 @@ import { itemSalePreflight, itemSales, saveItemSale } from "./itemsale.js";
 import { getOrderFile, keepOrderFiles, saveOrderFile } from "./orderfile.js";
 import { awayBack, awayKey, awaySet, awayState } from "./away.js";
 import { safeHeaders } from "./safeheaders.js";
-import { carriedSales, carriedSalesInfo, carryGuardAll, movePreflight, movedMap, ownerMoves, shopCarried, shopCarry, shopKey, shopMove, shopMoved } from "./shopmove.js";
+import { nodeList } from "./nodelist.js";
+import { addOldRatings, addOldReviews, carriedSales, carriedSalesInfo, carryGuardAll, movePreflight, movedMap, ownerMoves, shopCarried, shopCarry, shopItemsFrom, shopKey, shopMove, shopMoved } from "./shopmove.js";
 import { fx } from "./fx.js";
 import { aiListing, aiPreflight, aiStatus } from "./ai.js";
 import { appOrderMail, lateMail, lateOwnerMail, mailPreflight, notifyConfirm, notifyInfo, notifyStart, notifyStop, orderMails } from "./mail.js";
@@ -113,10 +114,16 @@ const FRESH_MS = 60_000;
 // show at once however many there are. Without ?page the whole list is sent, as before.
 const LIST_PAGE = 300;
 async function fromNode(target, fn, env) {
-  const res = await fetch(target, { headers: { accept: "application/json" }, cf: { cacheTtl: 0 } });
+  const whole = fn === "web_list_products" ? await nodeList(env, target.pathname.split("/")[2], (f, x) => nodeCall(env, f, x)).catch(() => null) : null;
+  const res = whole ? new Response(JSON.stringify(whole), { headers: { "content-type": "application/json" } })
+    : await fetch(target, { headers: { accept: "application/json" }, cf: { cacheTtl: 0 } });
   if (!res.ok) return null;
   let body = await res.text();
   if (fn === "web_list_products") body = slimList(await movedFilter(env, await membersFilter(env, body)));
+  if (fn === "web_get_product") {
+    // A listing that moved here with its shop shows the reviews it got before (shopmove.js).
+    try { const pg = JSON.parse(body); if (pg && pg.product) body = JSON.stringify(await addOldReviews(env, pg, id => nodeCall(env, "web_get_product", id))); } catch {}
+  }
   body = await withFresh(env, fn, body, payloadOf(target));
   if (fn === "web_get_store") {
     try { const st = JSON.parse(body); if (st && st.id && (await movedMap(env))[st.id]) body = "null"; } catch {}
@@ -131,7 +138,7 @@ async function fromNode(target, fn, env) {
         else {
           const first = Number(((await loadMembers(env)).stores[id] || {}).first || 0);
           if (first > 0 && first < st.opened_at) st.opened_at = first;
-          if (Number.isInteger(st.sales)) st.sales += await carriedSales(env, id);
+          if (Number.isInteger(st.sales)) st.sales += await carriedSales(env, id, s => nodeCall(env, "web_store_stats", s));
           body = JSON.stringify(st);
         }
       }
@@ -163,7 +170,7 @@ async function movedFilter(env, text) {
   try {
     const moved = await movedMap(env);
     if (!Object.keys(moved).length) return text;
-    return JSON.stringify(JSON.parse(text).filter(p => !p || !p.store || !moved[p.store.id]));
+    return JSON.stringify((await addOldRatings(env, JSON.parse(text), moved)).filter(p => !p || !p.store || !moved[p.store.id]));
   } catch { return text; }
 }
 async function membersFilter(env, text) {
@@ -392,7 +399,7 @@ export default {
       ctx.waitUntil(warmList(env).catch(() => {}).then(() => guardScan(env, (fn, x) => nodeCall(env, fn, x))).catch(() => {}).then(() => tellNewShops(env)).catch(() => {}));
       return;
     }
-    ctx.waitUntil(restockCheck(env).catch(() => {}));
+    ctx.waitUntil(restockCheck(env, undefined, (fn, x) => nodeCall(env, fn, x)).catch(() => {}));
     ctx.waitUntil(forgetOrderCounts(env).catch(() => {}));
     // Gift card parts held for Stripe pages that were never paid go back on the cards.
     ctx.waitUntil(releaseHeld(env, env.STRIPE_CONNECT_KEY).catch(() => {}));
@@ -529,7 +536,8 @@ async function route(request, env, ctx, url) {
     if (url.pathname === "/api/shop/carry" && request.method === "POST") return shopCarry(env, request, id => storeExists(env, id));
     if (url.pathname.startsWith("/api/shop/carried/") && request.method === "GET") return shopCarried(env, url.pathname.slice(18));
     if (url.pathname === "/api/shop/moved" && request.method === "GET") return shopMoved(env);
-    if (url.pathname.startsWith("/api/shop/carried-sales/") && request.method === "GET") return carriedSalesInfo(env, url.pathname.slice(24));
+    if (url.pathname.startsWith("/api/shop/carried-sales/") && request.method === "GET") return carriedSalesInfo(env, url.pathname.slice(24), s => nodeCall(env, "web_store_stats", s));
+    if (url.pathname === "/api/shop/items-from" && request.method === "GET") return shopItemsFrom(env);
     if (url.pathname === "/api/owner/moves") return ownerMoves(env, request, r => checkOwner(env, r));
     if (url.pathname === "/api/founders/seats" && request.method === "GET") return founderSeats(env);
     if (url.pathname === "/api/founders" && request.method === "POST") return founderJoin(env, request);
