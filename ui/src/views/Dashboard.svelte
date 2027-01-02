@@ -216,8 +216,8 @@
   let otherUnits = $derived(revenue.filter(([u]) => u !== mainUnit));
   /** Change against the period before, in %; null when there is nothing to compare with. */
   const change = (a: number, b: number) => (b > 0 ? Math.round(((a - b) / b) * 100) : null);
-  let convNow = $derived(seen ? (inPeriod.length / seen) * 100 : 0);
-  let convPrev = $derived(seenPrev ? (prevPeriod.length / seenPrev) * 100 : 0);
+  let convNow = $derived(seen ? Math.min(100, (inPeriod.length / seen) * 100) : 0);
+  let convPrev = $derived(seenPrev ? Math.min(100, (prevPeriod.length / seenPrev) * 100) : 0);
 
   // Buckets for the chart and the small lines: days for 7 and 30 days, weeks for a year.
   let step = $derived(days > 60 ? 7 * 864e5 : 864e5);
