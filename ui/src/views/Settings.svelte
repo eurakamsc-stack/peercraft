@@ -67,8 +67,8 @@
 {/if}
 {#if has("ai")}<AiAssistants />{/if}
 {#if has("options")}
-<div class="panel">
-  <h2>{$t("hotSettings")}</h2>
+<details class="panel hotd">
+  <summary><h2>{$t("hotSettings")}</h2></summary>
   <p class="muted">{$t("netNote")}</p>
   <div class="row">
     <button class="ghost" onclick={() => apply(MAINNET)}>{$t("reset")}</button>
@@ -82,11 +82,12 @@
     <button class="btn" onclick={save} disabled={!isAddress(n.token) || !n.rpc.startsWith("https://")}>{$t("save")}</button>
     <button class="ghost" onclick={close}>{$t("back")}</button>
   </div>
-</div>
+</details>
 
 {/if}
 
 <style>
+  .hotd:not([open]) { gap: 0; } .hotd summary { cursor: pointer; } .hotd summary h2 { display: inline; } .hotd > * + * { margin-top: 12px; }
   .panel { display: grid; gap: 12px; max-width: none; }
   .look { margin-bottom: 28px; }
   .curpick { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 16px; font-weight: 600; }

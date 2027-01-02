@@ -27,7 +27,20 @@ const BAR = `<div style="position:relative;z-index:30;background:#e8590c;color:#
 
 export const isTest = env => env && env.TEST_SITE === "1";
 
+// Tables that were made by hand in the real site's database: the test database gets the same
+// ones by itself, once per start.
+const TABLES = [
+  "shopviews (day TEXT NOT NULL, store TEXT NOT NULL, product TEXT NOT NULL DEFAULT '', kind TEXT NOT NULL, source TEXT NOT NULL DEFAULT '', n INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (store, day, kind, product, source)) WITHOUT ROWID",
+  "visits (day TEXT NOT NULL, country TEXT NOT NULL, source TEXT NOT NULL, page TEXT NOT NULL, n INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (day, country, source, page)) WITHOUT ROWID",
+  "contact (id TEXT PRIMARY KEY, at INTEGER NOT NULL, day TEXT NOT NULL, ip TEXT NOT NULL, name TEXT NOT NULL, email TEXT NOT NULL, topic TEXT NOT NULL, lang TEXT NOT NULL, src TEXT NOT NULL DEFAULT '', text TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'new')",
+  "ideas (id TEXT PRIMARY KEY, at INTEGER NOT NULL, day TEXT NOT NULL, who TEXT NOT NULL, lang TEXT NOT NULL, text TEXT NOT NULL, email TEXT NOT NULL DEFAULT '', status TEXT NOT NULL DEFAULT 'new')",
+  "helpme (id TEXT PRIMARY KEY, at INTEGER NOT NULL, day TEXT NOT NULL, email TEXT NOT NULL UNIQUE, lang TEXT NOT NULL, country TEXT NOT NULL DEFAULT '', os TEXT NOT NULL DEFAULT '', who TEXT NOT NULL DEFAULT '', status TEXT NOT NULL DEFAULT 'new')",
+];
+let tablesReady = null;
+const testTables = env => (tablesReady ??= env.VISITS.batch(TABLES.map(t => env.VISITS.prepare("CREATE TABLE IF NOT EXISTS " + t))).catch(() => { tablesReady = null; }));
+
 export async function testSite(request, env, url, inner) {
+  if (env.VISITS && request.method === "POST" && url.pathname.startsWith("/api/")) await testTables(env);
   if (url.pathname === "/robots.txt")
     return new Response("User-agent: *\nDisallow: /\n", { headers: { "content-type": "text/plain", "x-robots-tag": "noindex" } });
   const res = isSell(url) ? (await sellPage(request, env, url)) ?? await sellProxy(request, env, url) : await inner();
