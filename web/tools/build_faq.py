@@ -18,7 +18,7 @@ page = """<!DOCTYPE html>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Questions and answers · PeerCraft</title>
 <meta name="description" content="__LEAD__">
-<link rel="icon" href="/brand/peercraft-logo-black.svg" type="image/svg+xml"><link rel="canonical" href="https://peer-craft.com/faq/">
+<link rel="icon" href="/brand/peercraft-tab.svg" type="image/svg+xml"><link rel="canonical" href="https://peer-craft.com/faq/">
 <meta property="og:type" content="website"><meta property="og:site_name" content="PeerCraft"><meta property="og:title" content="PeerCraft: questions and answers"><meta property="og:description" content="__LEAD__"><meta property="og:url" content="https://peer-craft.com/faq/"><meta property="og:image" content="https://peer-craft.com/img/og.jpg"><meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;800&display=swap">
