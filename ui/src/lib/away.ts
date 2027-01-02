@@ -20,8 +20,8 @@ const TOKEN = "peercraft.farewellToken", FOR = "peercraft.farewellFor";
 type Bridge = { save: (v: { store: string; token: string }) => Promise<boolean> };
 const bridge = () => (window as any).__PEERCRAFT_FAREWELL__ as Bridge | undefined;
 
-/** "open", "closed" (the seller pressed Close my shop), or "" while unknown. */
-export const shopOnSite = writable<"" | "open" | "closed">("");
+/** "open", "closed" (the seller pressed Close my shop), "paused" (by PeerCraft, by hand), or "" while unknown. */
+export const shopOnSite = writable<"" | "open" | "closed" | "paused">("");
 
 async function sha(s: string) {
   const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s));
@@ -52,7 +52,7 @@ export async function startAway(api: Api, tries = 4) {
     if (r.ok) {
       const away = (await r.json()).away as { why: string } | null;
       if (away && away.why === "uninstall") { await post("/api/shop/back", { store, secret }); shopOnSite.set("open"); }
-      else shopOnSite.set(away ? "closed" : "open");
+      else shopOnSite.set(away ? (away.why === "paused" ? "paused" : "closed") : "open");
     } else if (r.status === 403) { again = true; proveAgain(api, shop.hash as ActionHash).catch(() => {}); }
   } catch { again = true; }
   const b = bridge();

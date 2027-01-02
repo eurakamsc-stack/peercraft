@@ -2,6 +2,7 @@
 export const EN8 = {
   csTitle: "Close my shop or remove PeerCraft",
   csOpen: "Your shop is open on peer-craft.com.",
+  csPaused: "PeerCraft paused your shop, so buyers can't see it now. Nothing is deleted: you can finish open orders, answer messages and download your backup.", csPausedAsk: "Write to PeerCraft",
   csClosed: "Your shop is closed: the website and other people's PeerCraft apps don't show it. Nothing is deleted.",
   csHelp: "If you remove PeerCraft from Windows, or from Linux (.deb), while online, your shop is hidden on the website by itself. It comes back when you install PeerCraft again and open it. On a Mac, or offline, removing the app tells nobody: press \"Close my shop\" first.",
   csOrders: "Before you close: send the files and parcels of orders that are still open, because only your app can deliver them. Buyers keep their order pages and downloads.",
@@ -12,6 +13,7 @@ export const EN8 = {
 export const TR8: Record<keyof typeof EN8, string> = {
   csTitle: "Dükkânımı kapat veya PeerCraft'ı kaldır",
   csOpen: "Dükkânın peer-craft.com'da açık.",
+  csPaused: "PeerCraft dükkânını durdurdu, alıcılar şu an göremiyor. Hiçbir şey silinmedi: açık siparişlerini bitirebilir, mesajlara cevap verebilir ve yedeğini indirebilirsin.", csPausedAsk: "PeerCraft'a yaz",
   csClosed: "Dükkânın kapalı: site ve diğer insanların PeerCraft uygulamaları onu göstermiyor. Hiçbir şey silinmedi.",
   csHelp: "PeerCraft'ı Windows'tan veya Linux'tan (.deb) internete bağlıyken kaldırırsan dükkânın sitede kendiliğinden gizlenir. PeerCraft'ı yeniden kurup açınca geri gelir. Mac'te veya internet yokken uygulamayı kaldırmak kimseye haber vermez: önce \"Dükkânımı kapat\"a bas.",
   csOrders: "Kapatmadan önce: hâlâ açık siparişlerin dosyalarını ve kargolarını gönder, çünkü onları sadece senin uygulaman teslim edebilir. Alıcıların sipariş sayfaları ve indirmeleri çalışmaya devam eder.",
@@ -24,6 +26,7 @@ export const TR8: Record<keyof typeof EN8, string> = {
 export const FR8: Record<keyof typeof EN8, string> = {
   csTitle: "Fermer ma boutique ou désinstaller PeerCraft",
   csOpen: "Votre boutique est ouverte sur peer-craft.com.",
+  csPaused: "PeerCraft a mis votre boutique en pause : les acheteurs ne la voient pas pour le moment. Rien n'est supprimé : vous pouvez terminer vos commandes, répondre aux messages et télécharger votre sauvegarde.", csPausedAsk: "Écrire à PeerCraft",
   csClosed: "Votre boutique est fermée : le site web et les applications PeerCraft des autres ne l'affichent plus. Rien n'est supprimé.",
   csHelp: "Si vous désinstallez PeerCraft de Windows ou de Linux (.deb) en étant connecté, votre boutique est masquée sur le site web toute seule. Elle revient quand vous réinstallez PeerCraft et l'ouvrez. Sur un Mac, ou hors ligne, désinstaller l'application ne prévient personne : appuyez d'abord sur « Fermer ma boutique ».",
   csOrders: "Avant de fermer : envoyez les fichiers et les colis des commandes encore ouvertes, car seule votre application peut les livrer. Les acheteurs gardent leurs pages de commande et leurs téléchargements.",

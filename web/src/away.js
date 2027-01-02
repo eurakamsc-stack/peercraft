@@ -15,6 +15,8 @@
 //   POST /api/shop/away       { store, secret }         -> hidden, why "closed" (app button)
 //   POST /api/shop/away/state { store, secret }         -> { away: null | { why, at } }
 //   POST /api/shop/back       { store, secret }         -> shown again
+// The owner can pause a shop by hand (owner page, sell.js ownerBrowser): why "paused", or "paused+closed"
+// when the seller had closed it too. Same hiding; only the owner ends it. Nothing ever does this by itself.
 // D1 (binding VISITS): away = one row per hidden shop. KV (binding MEMBERS): awaykey:<store> = sha256(token).
 //
 // What a hidden shop keeps: buyers' order pages and downloads (web_order_status, web_download)
@@ -79,6 +81,15 @@ async function setAway(env, store, rec) {
   if (typeof caches !== "undefined") await caches.default.delete(new Request("https://peer-craft.com/api/guard/hidden?v=2")).catch(() => {});
 }
 
+const paused = rec => !!rec && String(rec.why).startsWith("paused");
+/** The owner's pause button. Ending it puts back what the seller had chosen (open or closed). */
+export async function pauseShop(env, store, on) {
+  const had = (await loadAway(env, true))[store];
+  if (on === paused(had)) return;
+  const closed = !!had && (had.why === "closed" || had.why === "paused+closed");
+  await setAway(env, store, on ? { at: Date.now(), why: closed ? "paused+closed" : "paused" } : closed ? { at: Date.now(), why: "closed" } : null);
+}
+
 export async function awayKey(env, request, owns) {
   if (!env.MEMBERS) return json({ error: "off" }, 503);
   const b = await body(request);
@@ -100,6 +111,10 @@ export async function awaySet(env, request, owns, ctx) {
   } else if (typeof b.secret === "string" && (await owns(b.store, b.secret))) why = "closed";
   if (!why) return json({ error: "not your shop" }, 403);
   const had = (await loadAway(env, true))[b.store];
+  if (paused(had)) {
+    if (why === "closed" && had.why === "paused") await setAway(env, b.store, { at: had.at, why: "paused+closed" });
+    return json({ ok: true, why });
+  }
   if (!had || had.why !== why) await setAway(env, b.store, { at: Date.now(), why });
   if (!had && why === "uninstall" && env.RESEND_API_KEY && env.OWNER_EMAIL) {
     const name = await shopName(env, b.store);
@@ -116,7 +131,8 @@ export async function awayState(env, request, owns) {
   const b = await body(request);
   if (!b || !ID.test(b.store || "")) return json({ error: "bad request" }, 400);
   if (!(await owns(b.store, b.secret))) return json({ error: "not your shop" }, 403);
-  return json({ away: (await loadAway(env, true))[b.store] || null });
+  const rec = (await loadAway(env, true))[b.store];
+  return json({ away: rec ? { ...rec, why: paused(rec) ? "paused" : rec.why } : null });
 }
 
 export async function awayBack(env, request, owns) {
@@ -125,6 +141,7 @@ export async function awayBack(env, request, owns) {
   if (!b || !ID.test(b.store || "")) return json({ error: "bad request" }, 400);
   if (!(await owns(b.store, b.secret))) return json({ error: "not your shop" }, 403);
   const had = (await loadAway(env, true))[b.store];
+  if (paused(had)) return json({ error: "paused" }, 409);
   if (had) await setAway(env, b.store, null);
   return json({ ok: true, was: had || null });
 }

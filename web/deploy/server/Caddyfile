@@ -147,6 +147,15 @@
 		reverse_proxy node-test:8090
 	}
 	handle /sell/* {
+		# The owner page's questions (who signed up, pause) only through the test site.
+		@ownerNotFromSite {
+			path /sell/api/accounts /sell/api/pause
+			not {
+				import cf_ips
+				header CF-Worker peer-craft.com
+			}
+		}
+		respond @ownerNotFromSite 403
 		request_body {
 			max_size 8MB
 		}

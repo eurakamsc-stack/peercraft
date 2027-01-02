@@ -9,6 +9,8 @@
 import { loadMembers, saveMembers, statusOf, tierOf } from "./members.js";
 import { send, sellCodeMail } from "./mail.js";
 import { DOORS } from "./sell-doors.js";
+import { loadAway, pauseShop } from "./away.js";
+import { founderMarks } from "./founders.js";
 
 export const sellOpen = env => !!env && (env.SELL_OPEN === "1" || env.TEST_SITE === "1");
 export const isSell = url => url.pathname === "/sell" || url.pathname.startsWith("/sell/");
@@ -16,7 +18,7 @@ const json = (v, status = 200) => new Response(JSON.stringify(v), { status, head
 // Between the service and this Worker only.
 // Answers of these addresses can hold codes: they are e-mailed here and never passed on.
 const CODES = new Set(["/sell/api/code", "/sell/api/email"]);
-const INSIDE = new Set(["/sell/api/shops", "/sell/api/accounts"]);
+const INSIDE = new Set(["/sell/api/shops", "/sell/api/accounts", "/sell/api/pause"]);
 
 export async function sellProxy(request, env, url, mail = send) {
   if (!env.NODE_ORIGIN) return new Response("No node", { status: 503 });
@@ -64,22 +66,38 @@ export async function withSellText(request, env) {
 
 /** Owner page, GET /api/owner/browser: every browser sign-up, also those who have not opened a shop yet.
  *  { open, max, count, accounts: [{ email, created, seen, shop, name, status, price, trial_ends, paid_until }] }
- *  `accounts` is null while the seller service is an older one that only tells the numbers. */
+ *  While the seller service is an older one, only the opened shops are listed (no e-mail), `partial`.
+ *  POST { shop, account, pause: true | false }: the owner pauses an account by hand, or ends the pause.
+ *  Its shop is hidden, new shops and listings are refused; open orders, messages, sign-in and backup
+ *  keep working and nothing is deleted. Nothing ever pauses by itself, not even an unpaid plan. */
 export async function ownerBrowser(env, request, checkOwner) {
   const bad = await checkOwner(request);
   if (bad) return bad;
   const open = sellOpen(env);
   if (!open || !env.NODE_ORIGIN) return json({ open, max: 0, count: 0, accounts: [] });
   const ask = async p => { const r = await fetch(new URL("/sell/api/" + p, env.NODE_ORIGIN)).catch(() => null); return r && r.ok ? r.json().catch(() => null) : null; };
-  const a = await ask("accounts");
+  let a = await ask("accounts"), count = a?.accounts?.length, partial = false;
   if (!a || !Array.isArray(a.accounts)) {
-    const h = await ask("health");
-    return h ? json({ open, max: h.max, count: h.sellers, accounts: null }) : json({ error: "service down" }, 502);
+    const [h, s] = await Promise.all([ask("health"), ask("shops")]);
+    if (!h) return json({ error: "service down" }, 502);
+    a = { max: h.max, accounts: (s?.shops || []).map(shop => ({ id: "", email: "", created: 0, seen: 0, shop })) };
+    count = h.sellers; partial = true;
   }
-  const m = await loadMembers(env);
-  return json({ open, max: a.max, count: a.accounts.length, accounts: a.accounts.sort((x, y) => y.created - x.created).map(x => {
+  if (request.method === "POST") {
+    const b = await request.json().catch(() => ({}));
+    const x = typeof b.pause === "boolean" && a.accounts.find(y => (b.account ? y.id === b.account : !!b.shop && y.shop === b.shop));
+    if (!x) return json({ error: "unknown account" }, 404);
+    if (x.id) {
+      const r = await fetch(new URL("/sell/api/pause", env.NODE_ORIGIN), { method: "POST", headers: { "content-type": "application/json", origin: new URL(request.url).origin }, body: JSON.stringify({ id: x.id, on: b.pause }) }).catch(() => null);
+      if (!r || !r.ok) return json({ error: "service down" }, 502);
+      x.paused = b.pause;
+    }
+    if (x.shop) await pauseShop(env, x.shop, b.pause);
+  }
+  const m = await loadMembers(env), [away, founders] = await Promise.all([loadAway(env, true), founderMarks(env, m)]);
+  return json({ open, max: a.max, count, partial, accounts: a.accounts.sort((x, y) => y.created - x.created).map(x => {
     const r = x.shop && m.stores[x.shop];
-    return { ...x, name: r?.name || "", ...(r ? { ...statusOf(env, r), price: tierOf({ ...r, web: true }).price } : {}) };
+    return { ...x, name: r?.name || "", paused: !!x.paused || String(away[x.shop]?.why).startsWith("paused"), founder: founders.shops.has(x.shop) || (!!x.email && founders.emails.has(x.email)), ...(r ? { ...statusOf(env, r), price: tierOf({ ...r, web: true }).price } : {}) };
   }) });
 }
 

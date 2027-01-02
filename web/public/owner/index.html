@@ -196,7 +196,7 @@ dialog iframe{width:100%;height:min(52vh,560px);border:0;border-radius:12px;back
   <div class="card"><table><thead><tr><th>Mağaza</th><th>Durum</th><th>Deneme bitişi</th><th>Ödendiği tarih</th><th>Plan</th><th></th></tr></thead><tbody id="rows"></tbody></table></div>
   <h2>Tarayıcıdan kayıt olanlar</h2>
   <p class="muted" id="brInfo"></p>
-  <div class="card"><table><thead><tr><th>E-posta</th><th>Kayıt</th><th>Son giriş</th><th>Dükkân</th><th>Durum</th><th>Deneme bitişi</th></tr></thead><tbody id="brRows"></tbody></table></div>
+  <div class="card"><table><thead><tr><th>E-posta</th><th>Kayıt</th><th>Son giriş</th><th>Dükkân</th><th>Durum</th><th>Deneme bitişi</th><th></th></tr></thead><tbody id="brRows"></tbody></table></div>
   <h2>Dükkân taşıma istekleri</h2>
   <div class="card"><p class="muted" style="margin:0 0 10px;font-size:14px">Bilgisayarı bozulan bir satıcı dükkânını yedekten yeni bilgisayara kurunca burada bir istek görürsün. Onaylarsan eski dükkân sitede ve uygulamalarda gizlenir, üyeliği yeni dükkâna geçer. "Anahtar tutuyor ✓" ise istek büyük ihtimalle gerçek dükkân sahibinden geliyor; emin değilsen önce satıcıya yaz.</p>
   <table><thead><tr><th>Eski dükkân</th><th>Yeni dükkân</th><th>Yedekteki anahtar</th><th>Tarih</th><th>Durum</th><th></th></tr></thead><tbody id="mrows"></tbody></table></div>
@@ -229,11 +229,21 @@ function show(j) {
 // Everyone who signed up in the browser, with or without a shop (src/sell.js ownerBrowser).
 function brshow(j) {
   const n = j.count || 0, none = (j.accounts || []).filter(a => !a.shop).length;
-  $('#brInfo').textContent = !j.open ? 'Tarayıcıdan dükkân açma henüz kapalı.' : `${n} / ${j.max} yer dolu.` + (j.accounts ? ` ${none} kişi kayıt oldu ama henüz dükkân açmadı.` : ' Ayrıntılı liste, sunucu yenilenince burada görünecek.');
-  $('#brRows').innerHTML = (j.accounts || []).map(a => `<tr><td>${esc(a.email)}</td><td>${d(a.created)}</td><td>${d(a.seen)}</td>
+  $('#brInfo').textContent = !j.open ? 'Tarayıcıdan dükkân açma henüz kapalı.' : `${n} / ${j.max} yer dolu.` + (j.partial ? ' Şimdilik sadece dükkân açanlar listede; e-postalar ve dükkân açmayanlar sunucu yenilenince görünecek.' : ` ${none} kişi kayıt oldu ama henüz dükkân açmadı.`) + ' "Durdur" dükkânı siteden ve uygulamalardan gizler; hiçbir şey silinmez, satıcı açık siparişlerini bitirebilir ve yedeğini alabilir. Kimse kendiliğinden durdurulmaz.';
+  $('#brRows').innerHTML = (j.accounts || []).map(a => `<tr><td>${esc(a.email || '–')}${a.founder ? ' <span class="st accepted">Kurucu</span>' : ''}</td><td>${d(a.created)}</td><td>${d(a.seen)}</td>
     <td>${a.shop ? `<a href="/shop/#/s/${encodeURIComponent(a.shop)}" target="_blank">${esc(a.name || a.shop.slice(0, 12) + '…')}</a>` : '<span class="muted">Henüz açmadı</span>'}</td>
-    <td>${a.status ? `<span class="st ${esc(a.status)}">${esc(TR[a.status] || a.status)}</span> <span class="muted">$${esc(a.price)}</span>` : '–'}</td><td>${d(a.trial_ends)}</td></tr>`).join('') || '<tr><td colspan="6" class="muted">Gösterilecek kayıt yok.</td></tr>';
+    <td>${a.paused ? '<span class="st rejected">Durduruldu</span> ' : ''}${a.status ? `<span class="st ${esc(a.status)}">${esc(TR[a.status] || a.status)}</span> <span class="muted">$${esc(a.price)}</span>` : a.paused ? '' : '–'}</td><td>${d(a.trial_ends)}</td>
+    <td><button data-acc="${esc(a.id)}" data-s="${esc(a.shop)}" data-on="${a.paused ? '' : 1}">${a.paused ? 'Yeniden aç' : 'Durdur'}</button></td></tr>`).join('') || '<tr><td colspan="7" class="muted">Gösterilecek kayıt yok.</td></tr>';
 }
+$('#brRows').onclick = async e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const on = !!b.dataset.on;
+  if (on && !confirm('Bu dükkân siteden ve uygulamalardan gizlensin mi? Hiçbir şey silinmez, istediğin zaman yeniden açarsın.')) return;
+  b.disabled = true;
+  const r = await fetch('/api/owner/browser', {method: 'POST', headers: {authorization: 'Bearer ' + key, 'content-type': 'application/json'}, body: JSON.stringify({account: b.dataset.acc, shop: b.dataset.s, pause: on})}).catch(() => null);
+  const j = r && await r.json().catch(() => null);
+  if (r && r.ok && j) brshow(j); else { b.disabled = false; alert('Olmadı, tekrar dene.'); }
+};
 async function load() { try { const [a, f, m, l, o, v] = await Promise.all([api(), fapi(), mapi(), get('downloads'), get('overview'), get('visits').catch(() => null)]); get('browser').then(brshow).catch(() => { $('#brInfo').textContent = 'Tarayıcı dükkânları sunucusuna şu an ulaşılamıyor.'; }); iapi().then(ishow).catch(() => {}); hapi().then(hshow).catch(() => {}); capi().then(cshow).catch(() => {}); papi().then(pshow).catch(() => {}); lapi().then(lshow).catch(() => {}); gapi().then(gshow).catch(() => {}); show(a); fshow(f); mshow(m); dshow(l); vshow(v); home(o, l, v); } catch (e) { $('#err').textContent = e.message === 'wrong key' ? 'Şifre yanlış' : e.message; $('#login').hidden = false; } }
 $('#go').onclick = () => { key = $('#key').value.trim(); localStorage.setItem('pc-owner', key); load(); };
 $('#key').onkeydown = e => { if (e.key === 'Enter') $('#go').click(); };
@@ -621,7 +631,7 @@ function home(o, l, v) {
   $('#tiles').innerHTML = [...(v ? [['visits', 'Bugünkü ziyaret', v.today, `bu hafta ${v.week}`]] : []), ['shops', 'Açık dükkân', o.open, `bu hafta ${o.newShops} yeni`], ['shops', 'Satıştaki ürün', o.items, 'sitede görünen'],
     ['shops', 'Siteden sipariş', o.orders.total, `bugün ${o.orders.day}, bu hafta ${o.orders.week}`], ['downloads', 'İndirme', l.total, `bu hafta ${l.week}`]]
     .map(([p, t, n, s]) => `<button class="tile" data-p="${p}"><span>${t}</span><b>${esc(n)}</b><span>${esc(s)}</span></button>`).join('');
-  $('#srows').innerHTML = o.shops.map(s => `<tr><td><a href="/shop/#/s/${encodeURIComponent(s.id)}" target="_blank">${esc(s.name || s.id.slice(0, 12) + '…')}</a>${s.away === 'uninstall' ? ' <span class="no">· uygulamayı kaldırdı, sitede gizli</span>' : s.away === 'closed' ? ' <span class="muted">· satıcı dükkânı kapattı</span>' : ''}</td><td>${s.items || '<span class="muted">0 (sitede görünmez)</span>'}</td><td>${s.orders}</td><td>${s.card ? '<span class="ok">✓ Stripe bağlı</span>' : '<span class="muted">–</span>'}</td><td>${d(s.first)}</td></tr>`).join('') || '<tr><td colspan="5" class="muted">Henüz dükkân yok.</td></tr>';
+  $('#srows').innerHTML = o.shops.map(s => `<tr><td><a href="/shop/#/s/${encodeURIComponent(s.id)}" target="_blank">${esc(s.name || s.id.slice(0, 12) + '…')}</a>${s.away === 'uninstall' ? ' <span class="no">· uygulamayı kaldırdı, sitede gizli</span>' : String(s.away).startsWith('paused') ? ' <span class="no">· sen durdurdun, gizli</span>' : s.away === 'closed' ? ' <span class="muted">· satıcı dükkânı kapattı</span>' : ''}</td><td>${s.items || '<span class="muted">0 (sitede görünmez)</span>'}</td><td>${s.orders}</td><td>${s.card ? '<span class="ok">✓ Stripe bağlı</span>' : '<span class="muted">–</span>'}</td><td>${d(s.first)}</td></tr>`).join('') || '<tr><td colspan="5" class="muted">Henüz dükkân yok.</td></tr>';
 }
 const PT = {home: ['Genel bakış', 'Bugün olanlar ve senden bekleyenler'], founders: ['Kurucu satıcılar', 'İlk 100 satıcı başvuruları ve davetler'], shops: ['Dükkânlar', 'Açık dükkânlar, ürünleri ve siparişleri'], plans: ['Üyelik ve taşıma', 'Web vitrini üyelikleri ve dükkân taşıma istekleri'],
   leads: ['Marketing Automation', 'Threads\'te satıcı ve alıcı adayları, hazır cevaplar'], ideas: ['İstekler', 'Kullanıcıların peer-craft.com/ideas\'tan yazdıkları'], helpme: ['Yardım isteyenler', 'Uygulamada "yardım gerekirse bana yazın" diyenler'], contact: ['Bize yazanlar', 'peer-craft.com/contact formundan gelen mesajlar'], visits: ['Ziyaretçiler', 'Siteye kim, nereden geldi'], downloads: ['İndirmeler', 'Uygulamayı kim indirdi'], problems: ['Sipariş sorunları', 'Alıcıların siparişleriyle ilgili bildirdikleri'], guard: ['Güvenlik', 'Kontrol bekleyen ilanlar, şikâyetler ve gizlenenler']};

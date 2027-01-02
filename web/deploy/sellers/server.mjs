@@ -21,6 +21,7 @@
 //   GET  /sell/api/signals                          server-sent events (base64 msgpack signals)
 //   GET  /sell/api/kv  PUT /sell/api/kv {k: v|null} the app's own settings ("peercraft.*" keys)
 //   POST /sell/api/close   {confirm: "CLOSE"}       remove this browser shop's agent from the node
+//   GET  /sell/api/accounts  POST /sell/api/pause {id, on}   owner page, through the website only
 //   GET  /sell/api/health                           counts only
 //   GET  /sell/*                                    the seller app (ui/ built for the web)
 import http from "node:http";
@@ -355,7 +356,7 @@ const api = {
   },
   async "GET me"(req, res, s) {
     const d = db.sellers[s.id];
-    send(res, 200, { email: d.email, agent: d.agent, created: d.created, canMoveEmail: true });
+    send(res, 200, { email: d.email, agent: d.agent, created: d.created, canMoveEmail: true, paused: !!d.paused });
   },
   // Change of e-mail. Both addresses must answer: the old one, so a browser left open somewhere is not
   // enough to take a shop; the new one, so a typing mistake can't lock the seller out.
@@ -390,6 +391,8 @@ const api = {
     if (limited("zome:" + s.id, 1200, 60_000)) return send(res, 429, { error: "wait" });
     const { fn, payload } = decode(await readBody(req, 12 * 1024 * 1024));
     if (typeof fn !== "string" || !/^[a-z0-9_]{1,64}$/.test(fn) || DENY.has(fn)) return send(res, 400, { error: "fn" });
+    // Paused by the owner: nothing new goes up; orders, messages, reading and backups go on.
+    if (db.sellers[s.id].paused && (fn === "create_store" || fn === "create_product")) return send(res, 200, encode({ err: "PeerCraft paused this account" }));
     const call = async (name = fn, pl = payload) => {
       const run = async () => { const l = await sellerApp(s.id); return l.ws.callZome({ cell_id: l.cell, zome_name: ZOME, fn_name: name, payload: pl ?? null }, 60_000); };
       try { return await run(); }
@@ -466,13 +469,20 @@ const api = {
       const links = await shared("get_all_stores", null, async () => { const l = await sellerApp(id); return l.ws.callZome({ cell_id: l.cell, zome_name: ZOME, fn_name: "get_all_stores", payload: null }, 30_000); }).catch(() => null);
       for (const l of links || []) shops[encodeHashToBase64(l.author)] ??= encodeHashToBase64(l.target);
     }
-    send(res, 200, { max: MAX_SELLERS, accounts: Object.entries(db.sellers).map(([k, d]) => ({ email: VIA_SITE ? d.email : hide(d.email), created: d.created, seen: last[k] || 0, shop: shops[d.agent] || "" })) });
+    send(res, 200, { max: MAX_SELLERS, accounts: Object.entries(db.sellers).map(([k, d]) => ({ id: k, paused: !!d.paused, email: VIA_SITE ? d.email : hide(d.email), created: d.created, seen: last[k] || 0, shop: shops[d.agent] || "" })) });
+  },
+  async "POST pause"(req, res) {
+    const { id, on } = JSON.parse(await readBody(req, 500)), d = Object.hasOwn(db.sellers, id) ? db.sellers[id] : null;
+    if (!d || typeof on !== "boolean") return send(res, 404, { error: "unknown" });
+    if (on) d.paused = Date.now(); else delete d.paused;
+    saveDb(); log(on ? "browser account paused" : "pause ended", id);
+    send(res, 200, { ok: true });
   },
   async "GET health"(req, res) {
     send(res, 200, { sellers: Object.keys(db.sellers).length, max: MAX_SELLERS, rooms: rooms.filter(Boolean).length, active: live.size });
   },
 };
-const OPEN = new Set(["POST code", "POST login", "POST logout", "GET health", "GET shops", "GET accounts"]);
+const OPEN = new Set(["POST code", "POST login", "POST logout", "GET health", "GET shops", "GET accounts", "POST pause"]);
 
 // ---------- static seller app ----------
 const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml",

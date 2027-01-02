@@ -343,6 +343,12 @@ export async function founderConfirm(env, url) {
   return donePage(waitlist ? c.doneWait : c.done);
 }
 
+/** Who is a founder, for other owner lists: shop ids as they are now, and e-mails of accepted sellers. */
+export async function founderMarks(env, m) {
+  const ok = (await load(env)).list.filter(r => r.status === "accepted");
+  return { shops: new Set(ok.map(r => r.store && nowAt(m, r.store)).filter(Boolean)), emails: new Set(ok.map(r => r.email)) };
+}
+
 export async function ownerFounders(env, request, checkOwner) {
   const bad = await checkOwner(request);
   if (bad) return bad;

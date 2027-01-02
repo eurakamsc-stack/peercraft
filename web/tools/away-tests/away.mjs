@@ -13,6 +13,7 @@ globalThis.fetch = async (url, o) => { mails.push(String(url)); return new Respo
 const store = new Map();
 globalThis.caches = { default: { match: async k => store.get(k.url), put: async (k, r) => { store.set(k.url, r); }, delete: async k => store.delete(k.url) } };
 const { awayKey, awaySet, awayState, awayBack, isAway, loadAway } = await import("../../src/away.js");
+const { pauseShop } = await import("../../src/away.js");
 const { idShown, guardList, guardHidden, hidHash } = await import("../../src/guard.js");
 const env = { MEMBERS, VISITS: fakeD1(), RESEND_API_KEY: "x", OWNER_EMAIL: "owner@example.com" };
 const SHOP = "uhCkk" + "a".repeat(48), OTHER = "uhCkk" + "b".repeat(48), ITEM = "uhCkk" + "c".repeat(48);
@@ -49,6 +50,16 @@ check(!isAway(SHOP) && (await idShown(env, SHOP)), "shop shown again");
 r = await awaySet(env, req({ store: SHOP, secret: SECRET }), owns);
 check(r.status === 200 && (await r.json()).why === "closed" && mails.length === 1, "Close my shop button hides it, no owner e-mail");
 check((await awaySet(env, req({ store: SHOP, secret: "x".repeat(30) }), owns)).status === 403, "wrong secret refused");
+// The owner's pause: the seller can't end it, and ending it puts back what the seller had chosen.
+{
+  const P = "uhCkk" + "p".repeat(48), mine = async (st, sec) => sec === SECRET, why = async () => (await loadAway(env, true))[P]?.why;
+  await pauseShop(env, P, true); check(await why() === "paused" && !(await idShown(env, P)), "paused by the owner: hidden");
+  check((await awayBack(env, req({ store: P, secret: SECRET }), mine)).status === 409 && await why() === "paused", "the seller can't end a pause");
+  check((await (await awayState(env, req({ store: P, secret: SECRET }), mine)).json()).away.why === "paused", "the seller's app is told");
+  await pauseShop(env, P, false); check(await why() === undefined, "pause ended: shown again");
+  await pauseShop(env, P, true); await awaySet(env, req({ store: P, secret: SECRET }), mine); await pauseShop(env, P, false);
+  check(await why() === "closed", "closed by the seller meanwhile: stays closed after the pause");
+}
 // Each shop has its own row: two shops changing at the same moment both keep their change.
 {
   const A = "uhCkk" + "e".repeat(48), B = "uhCkk" + "f".repeat(48), both = async (st, sec) => sec === SECRET;

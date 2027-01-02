@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { shopOnSite } from "../lib/away";
+  import { IS_WEB, whoAmI } from "../lib/webseller";
   import LivePreview from "./LivePreview.svelte";
   import { SITE as SITE_URL } from "../lib/site";
   import { loadShopStats, siteDay, type ShopStats } from "../lib/shopstats";
@@ -317,7 +319,12 @@
     return [j.bad ? "bad" : "info", ICON.shield];
   }
   let loc = $derived($lang === "tr" ? "tr-TR" : $lang === "fr" ? "fr-CA" : "en-US");
+  // PeerCraft paused this account by hand (web/src/away.js): said on top, also before there is a shop.
+  let pausedAcc = $state(false);
+  if (IS_WEB) whoAmI().then(m => (pausedAcc = !!m?.paused)).catch(() => {});
 </script>
+
+{#if pausedAcc || $shopOnSite === "paused"}<div class="pausebar" role="alert"><span>{$t("csPaused")}</span> <a href={SITE_URL + "/contact/"} target="_blank" rel="noopener">{$t("csPausedAsk")}</a></div>{/if}
 
 {#if setupOpen}
   <Setup {api} go={fromSetup} done={load} />
@@ -544,6 +551,8 @@
 {#if store && shopPrev}<LivePreview {api} storeId={store.key} onclose={() => (shopPrev = false)} saved />{/if}
 
 <style>
+  .pausebar { margin: 0 0 18px; padding: 14px 18px; border-radius: 14px; border: 1px solid var(--bad); font-weight: 600; }
+  .pausebar a { color: inherit; white-space: nowrap; }
   /* Modern home (Dec 30) */
   .mh { --panel: var(--bg); --sh: 0 1px 2px rgba(20,20,20,.04), 0 6px 24px rgba(20,20,20,.05);
     --okc: #1f8a5b; --okb: #e3f4ea; --badc: #d1352b; --badb: #fde6e3; --warnc: #b86e00; --warnb: #fff3dc; --infoc: #2d5bd6; --infob: #e6edff;

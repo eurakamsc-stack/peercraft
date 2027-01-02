@@ -7,7 +7,7 @@ import { encode, decode } from "@msgpack/msgpack";
 export const IS_WEB = import.meta.env.VITE_TARGET === "web";
 export const API = `${import.meta.env.BASE_URL}api`;
 
-export type Me = { email: string; agent: string; created: number; canMoveEmail?: boolean };
+export type Me = { email: string; agent: string; created: number; canMoveEmail?: boolean; paused?: boolean };
 
 export async function whoAmI(): Promise<Me | null> {
   const r = await fetch(`${API}/me`, { credentials: "same-origin" });
