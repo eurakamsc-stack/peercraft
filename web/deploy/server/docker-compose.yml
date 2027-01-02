@@ -27,7 +27,8 @@ services:
   # nothing in it is real. It uses the real node's meeting point (a different network name keeps
   # the networks apart). SELLER_HOST runs the browser seller service (web/deploy/sellers/).
   node-test:
-    image: ghcr.io/eurakamsc-stack/peercraft-node:latest
+    # Its own image, built from the staging branch (.github/workflows/node-image-test.yaml).
+    image: ghcr.io/eurakamsc-stack/peercraft-node:staging
     restart: unless-stopped
     # 1.5 GB: its own conductor plus one seller room (~500-670 MB measured). The real node has
     # no cap and keeps the rest of the 4 GB server.
@@ -113,7 +114,7 @@ services:
           docker compose pull -q node web && docker compose up -d node node-test web
         done
   # Test side only: every 5 minutes, takes a new image for the TEST node (and nothing else), so
-  # test.peer-craft.com shows changes a few minutes after they reach main. The real node keeps its
+  # test.peer-craft.com shows changes a few minutes after they reach staging. The real node keeps its
   # hourly update above: pulling the image does not touch a running container.
   updater-test:
     image: docker:cli

@@ -14,6 +14,11 @@ on:
   push:
     branches: [staging]
   workflow_dispatch:
+    inputs:
+      fresh_network:
+        description: Start a new, empty test network (test shops in the browser are emptied)
+        type: boolean
+        default: false
 
 concurrency:
   group: desktop-test
@@ -53,16 +58,43 @@ jobs:
           sed -i 's#https://peer-craft\.com#https://test.peer-craft.com#g' $files
           ! grep -rn "https://peer-craft\.com" ui/src
       - run: npm run package
-      # The version carries a short fingerprint of the hApp. Kangaroo keeps data and the network
-      # per "breaking version" (for 1.0.0-t1a2b3c4.N that is 1.0.0-t1a2b3c4): a build with changed
-      # zome code starts a fresh test network (the shop comes back from its copy), a build with
-      # only UI changes stays on the same one.
+      # The test network, and the test shops on it, must outlive ordinary changes: while the data
+      # rules (integrity zome, hdi version) are the same as in the published test build, that
+      # build's own hApp and network name are used again, byte for byte, with the new screens. The
+      # test node then doesn't restart on a new hApp either. New functions (coordinator zome) reach
+      # the test app only with changed data rules or "fresh_network".
+      #
+      # Otherwise the version carries a short fingerprint of the hApp. Kangaroo keeps data and the
+      # network per "breaking version" (for 1.0.0-t1a2b3c4.N that is 1.0.0-t1a2b3c4), so that build
+      # starts a fresh test network.
       - id: v
         name: Version and network name
+        env:
+          FRESH: ${{ inputs.fresh_network }}
         run: |
-          T=$(sha256sum workdir/peercraft.happ | cut -c1-7)
+          set -euo pipefail
+          rules() { git rev-parse "$1:dnas/marketplace/zomes/integrity"; git show "$1:Cargo.toml" | grep -E '^hdi '; }
+          base="https://github.com/$GITHUB_REPOSITORY/releases/download/staging"
+          S=""
+          if [ "${FRESH:-false}" != "true" ] && git fetch -q --depth=1 origin refs/tags/staging:refs/tags/staging; then
+            if [ "$(rules refs/tags/staging)" = "$(rules HEAD)" ]; then
+              # A failed download stops the build: it must never empty the test shops by accident.
+              curl -fsSL --retry 5 -o /tmp/old.happ "$base/peercraft.happ"
+              S=$(curl -fsSL --retry 5 "$base/network_seed.txt" | tr -d '\r\n')
+              case "$S" in "PeerCraft Test-$APP_VERSION-t"*) ;; *) echo "unexpected test network name: $S"; exit 1 ;; esac
+              cp /tmp/old.happ workdir/peercraft.happ
+              hc web-app pack workdir
+              cmp /tmp/old.happ workdir/peercraft.happ
+              T=${S#"PeerCraft Test-$APP_VERSION-t"}
+              echo "same data rules: staying on the test network"
+            fi
+          fi
+          if [ -z "$S" ]; then
+            T=$(sha256sum workdir/peercraft.happ | cut -c1-7)
+            S="PeerCraft Test-$APP_VERSION-t$T"
+            echo "NEW test network"
+          fi
           V="$APP_VERSION-t$T.$GITHUB_RUN_NUMBER"
-          S="PeerCraft Test-$APP_VERSION-t$T"
           echo "version=$V" >> "$GITHUB_OUTPUT"
           echo "seed=$S" >> "$GITHUB_OUTPUT"
           printf '%s\n' "$S" > workdir/network_seed.txt

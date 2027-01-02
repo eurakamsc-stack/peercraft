@@ -25,3 +25,6 @@
 .running
 .hc
 __pycache__/
+
+# the browser shop's screens, built for the test site (web/tools/build_sell.sh)
+/web/public/sell/

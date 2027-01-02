@@ -74,6 +74,8 @@
   "env": {
     "test": {
       "name": "peercraft-test",
+      // The browser shop's screens (testsite.js sellPage). Only here: the real site gets them from its server.
+      "build": { "command": "sh tools/build_sell.sh" },
       "routes": [{ "pattern": "test.peer-craft.com", "custom_domain": true }],
       "vars": {
         "TEST_SITE": "1",
