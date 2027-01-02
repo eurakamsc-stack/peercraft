@@ -77,6 +77,8 @@ async function mainWindow(b, ms) {
     const wizard = p.getByRole('heading', { name: "Let's get your shop ready" });
     // The first screen can take a while after the network starts: wait for the wizard or the old start button.
     await wizard.or(p.getByRole('button', { name: 'Open your shop' })).first().waitFor({ timeout: 120_000 }).catch(() => {});
+    // The dashboard with its start button can show for a moment before the wizard takes its place.
+    await wizard.waitFor({ timeout: 15_000 }).catch(() => {});
     if (await wizard.isVisible().catch(() => false)) {
       await p.screenshot({ path: `shots/${phase}-1b-setup.png` });
       // From 0.9.9 a seller who lost a computer can bring the shop back from the first screen (recovery key).
