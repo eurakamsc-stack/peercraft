@@ -29,8 +29,9 @@ is real, and nothing there can reach a real shop, order or payment.
 
 The test network and its shops stay while the data rules (integrity zome) are unchanged: the
 build then uses the published test hApp again. Changed data rules, a higher number in
-`desktop/test-network.txt`, or running `desktop-test` by hand with "fresh_network", start a new, empty test network; shops made in the browser start over
-there, and the test app puts its shop back from its own copy.
+`desktop/test-network.txt`, or running `desktop-test` by hand with "fresh_network", start a new, empty test network. Shops
+made in the browser come over by themselves when their seller opens the panel (once the test node runs
+the seller service with `followNetwork`, which comes with its image), and the test app puts its shop back from its own copy.
 
 Website orders on the test site: the network settings name the REAL website node as the only one
 that may place them, so `desktop-test.yaml` names no node when it builds a fresh test network (since

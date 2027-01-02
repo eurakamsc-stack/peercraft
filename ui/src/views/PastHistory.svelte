@@ -1,9 +1,10 @@
 <script lang="ts">
-  // Orders, messages and reviews from earlier big versions, kept on this computer (lib/history.ts).
-  // Shows nothing in the browser, or when there is no older copy.
+  // Orders, messages and reviews from earlier big versions, kept on this computer or, in the browser
+  // version, in the seller's account (lib/history.ts, lib/webcarry.ts). Shows nothing when there is no older copy.
   import { onMount } from "svelte";
   import { hasHistory, olderHistories, removeHistory, type History, type PastOrder } from "../lib/history";
   import { fill, t } from "../lib/i18n";
+  import { IS_WEB } from "../lib/webseller";
 
   let { part }: { part: "sales" | "purchases" | "messages" } = $props();
   let list = $state<(History & { from: string })[]>([]);
@@ -29,14 +30,14 @@
   {#if rows(h).length}
     <details class="past">
       <summary>{fill($t(title[part]), h.from, rows(h).length)}</summary>
-      <p class="muted small">{$t("phNote")}{#if h.private === false} {$t("phNoPrivate")}{/if}</p>
-      <p class="small"><button class="link" onclick={() => remove(h.from)}>{asking === h.from ? $t("phDeleteSure") : $t("phDelete")}</button></p>
+      <p class="muted small">{$t(IS_WEB ? "phNoteWeb" : "phNote")}{#if h.private === false} {$t("phNoPrivate")}{/if}</p>
+      <p class="small"><button class="link" onclick={() => remove(h.from)}>{asking === h.from ? $t("phDeleteSure") : $t(IS_WEB ? "phDeleteWeb" : "phDelete")}</button></p>
       {#if part === "messages"}
         <div class="scroll"><table>
           <thead><tr><th>{$t("fDate")}</th><th>{$t("phWith")}</th><th></th></tr></thead>
           <tbody>
             {#each h.messages.slice().sort((a, b) => (b.time > 1e14 ? b.time / 1000 : b.time) - (a.time > 1e14 ? a.time / 1000 : a.time)) as m (m.id)}
-              <tr><td>{msgWhen(m.time)}</td><td>{shopOf(h, m.with) || m.with.slice(0, 12) + "…"}<br><i class="muted">{m.mine ? $t("phMe") : $t("phThem")}</i></td><td class="txt">{m.text}</td></tr>
+              <tr><td>{msgWhen(m.time)}</td><td>{m.web ? [m.name, m.with].filter(Boolean).join(" · ") || "website" : shopOf(h, m.with) || m.with.slice(0, 12) + "…"}<br><i class="muted">{m.mine ? $t("phMe") : $t("phThem")}</i></td><td class="txt">{m.text}</td></tr>
             {/each}
           </tbody>
         </table></div>

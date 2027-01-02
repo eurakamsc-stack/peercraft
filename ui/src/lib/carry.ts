@@ -1,5 +1,5 @@
 import { writable } from "svelte/store";
-// Carry the shop over to a new big version by itself (desktop app only).
+// Carry the shop over to a new big version by itself (the browser version: webcarry.ts).
 // The app keeps a fresh copy of the seller's shop in a file outside the versioned data
 // (see desktop/pc-carry.ts). When a new big version starts with no shop yet, it puts the
 // shop, all listings and this computer's settings back from that copy, then tells the site,
@@ -8,6 +8,9 @@ import { b64, type Api } from "./api";
 import { isBackup, makeCarry, myShop, renameIds, restoreBackup, restoreSettings, type ShopBackup } from "./backup";
 import { carryShop, requestMove } from "./movekey";
 import { addOldShop } from "./webinbox";
+import { webMe } from "../contexts";
+import { flushSettings, IS_WEB } from "./webseller";
+import { webHistoryBack, webHistoryBridge, webShopBack } from "./webcarry";
 import { CARRY_IDS, carryReviews, saveHistory } from "./history";
 
 type Bridge = { get: () => Promise<string | null>; save: (text: string) => Promise<boolean> };
@@ -105,7 +108,28 @@ type Progress = (done: number, all: number) => void;
 export const carryDone = writable(false);
 export async function startCarry(api: Api, restored: (n: number, shop: string) => void, progress: Progress = () => {}) {
   const b = bridge();
-  if (!b) { // the browser version keeps no copy on this computer
+  if (!b) { // the browser version: the shop server kept the shop on the earlier network
+    if (IS_WEB && webMe.me) {
+      webHistoryBridge();
+      const done = localStorage.getItem(DONE);
+      if (done) { localStorage.removeItem(DONE); try { const d = JSON.parse(done); restored(d.n, d.shop); } catch {} }
+      const me = webMe.me, before = me.before ?? [];
+      if (before.some(x => !x.shop)) {
+        progress(0, 1);
+        try {
+          const r = await webShopBack(me, before, !!(await myShop(api)), c => putBack(api, c, progress), () => !!localStorage.getItem(BUSY));
+          if (r) {
+            localStorage.setItem(DONE, JSON.stringify({ n: r.added, shop: r.name }));
+            await flushSettings();
+            location.reload();
+            return;
+          }
+        } catch (e) { console.error("[peercraft] carry-over", e); }
+        progress(0, 0);
+      }
+      webHistoryBack(me, before).catch(e => console.error("[peercraft] history copy", e))
+        .then(() => carryReviews(api)).catch(e => console.error("[peercraft] carried reviews", e));
+    }
     carryDone.set(true); tellSite();
     clearInterval(timer); timer = setInterval(tellSite, 10 * 60_000);
     return;

@@ -51,6 +51,10 @@ function localSettings(): Record<string, string> {
 // What the automatic carry-over leaves out: marks about messages, orders and other shops of the
 // old network, which mean nothing on the new one.
 const CARRY_SKIP = /^peercraft\.(cart|favItems|followedShops|savedForLater|seen\w+|readMsgs|starredConvs|trashedConvs|archivedConvs|convLabels|vacReplied|orderStageOf|shippedAt|trustAt|paidOrders|net|carry\w+)$/;
+/** Browser version: its settings stay when the network changes, so these marks are removed there. */
+export function dropOldMarks() {
+  for (const k of Object.keys(localStorage)) if (CARRY_SKIP.test(k) && !/^peercraft\.(carry|net$)/.test(k)) localStorage.removeItem(k);
+}
 /** Settings on this computer point to listings by id: put the new ids in place of the old. */
 export function renameIds(ids: [string, string][]) {
   const map = new Map(ids);
@@ -250,24 +254,35 @@ export async function restoreBackup(api: Api, b: ShopBackup, progress: (done: nu
     const h = decodeHashFromBase64(id), there = new Set((await api.fileList(h)).map(f => f.file_name));
     for (const f of files) if (!there.has(f.name)) await api.addFile(h, { file_name: f.name, mime: f.mime, data: toBytes(f.data) });
   };
-  for (const [i, p] of (b.products ?? []).entries()) {
-    progress(i, b.products.length);
+  const putBack = async (p: ShopBackup["products"][number]): Promise<boolean> => {
     const { id, photos = [], clips = [], files = [], video, ...rest } = p;
     const there = have.get(p.title);
     if (there) {
       if (id && id !== there) ids.push([id, there]);
       // The app was closed halfway: the listing is there, some of its files may not be.
-      await giveFiles(there, files).catch(() => { failed++; });
-      continue;
+      return giveFiles(there, files).then(() => true, () => false);
     }
     try {
       const media = { ...(await placePhotos(api, [rest.cover_image, ...(rest.images ?? []), ...photos].filter(Boolean))), videos: await placeVideos(api, video ? [video, ...clips] : clips) };
       const made = await api.createProduct({ ...rest, ...media, section: secs.includes(rest.section ?? "") ? rest.section : "", store_hash: store.hash } as Product);
+      have.set(p.title, made.key); added++;
       if (id) ids.push([id, made.key]);
       await giveFiles(made.key, files);
-      added++;
-    } catch { failed++; }
+      return true;
+    } catch { return false; }
+  };
+  const all = b.products ?? [];
+  let missed: typeof all = [];
+  for (const [i, p] of all.entries()) { progress(i, all.length); if (!(await putBack(p))) missed.push(p); }
+  // A short break in the connection: what did not go in is tried again. The list is read again first,
+  // as a listing may be there although its answer got lost.
+  for (let round = 1; missed.length && round <= 2; round++) {
+    await new Promise(r => setTimeout(r, 3000 * round));
+    for (const x of await api.productsForStore(store.hash).catch(() => [])) have.set(x.value.title, x.key);
+    const again = missed; missed = [];
+    for (const p of again) { ids.splice(0, ids.length, ...ids.filter(([o]) => o !== p.id)); if (!(await putBack(p))) missed.push(p); }
   }
+  failed += missed.length;
   await restoreSets(api, b, ids).catch(e => { failed++; console.error("[peercraft] sets", e); });
   return { added, failed, storeId: b64(store.hash), created, ids };
 }

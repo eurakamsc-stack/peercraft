@@ -53,3 +53,4 @@ does not start `node-image.yaml`: note it below (or run the workflow by hand) to
 - Dec 31: Listings bulk menu: "Change price" takes a new price, the % sale is "Add promotion" (#106) go into the test node image.
 - Dec 31: no language menu in the header; language comes from the browser, chosen in Settings > Options (and the site footer).
 - Dec 31: French for the whole seller panel (browser language fr-* opens it in French; also in Settings > Options) goes into the test node image.
+- Jan 2, 2027: after a big update (new network) a browser shop comes over by itself: shop, listings, past orders, messages and reviews (see `docs/CODE_MAP.md`). Try it locally by stopping the service and starting it with another `NETWORK_SEED`.

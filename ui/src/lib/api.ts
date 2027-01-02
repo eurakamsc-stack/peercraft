@@ -330,9 +330,12 @@ const SHARE_MS = 20_000;
 const MOD = "peercraft.modHidden";
 let modSet = new Set<string>((() => { try { const a = JSON.parse(localStorage.getItem(MOD) || "[]"); return Array.isArray(a) ? a.filter(x => typeof x === "string") : []; } catch { return []; } })());
 let modAt = 0, modAsk: Promise<Set<string>> | null = null;
-let listings: { key: string; list: Promise<Item<Product>[]> } | undefined;
 
 export function api(client: AppClient) {
+  // Per connection: in the browser version a second one reads an earlier network (lib/webcarry.ts),
+  // and the two must never get each other's answers.
+  let listings: { key: string; list: Promise<Item<Product>[]> } | undefined;
+  const asking = new Map<string, Promise<unknown>>();
   // The desktop shell (Kangaroo) opens this window a moment before its zome call
   // signer is ready, so the first calls can fail with "signer undefined": retry those.
   /** A screen that doesn't know the `more` text of a shop or listing must not wipe it. */
@@ -368,7 +371,7 @@ export function api(client: AppClient) {
     for (let i = 0; ; i++) {
       try {
         const ask = () => client.callZome({ role_name: "marketplace", zome_name: "marketplace", fn_name, payload }) as Promise<T>;
-        const out = await (AGAIN.has(fn_name) ? shared(fn_name, payload, ask) : ask());
+        const out = await (AGAIN.has(fn_name) ? shared(asking, fn_name, payload, ask) : ask());
         answered.set(true);
         if (isWrite(fn_name)) { listings = undefined; saved(); }
         return out;
@@ -660,8 +663,7 @@ function itemsFrom() {
 // moment, and one without an answer is asked again after a few seconds.
 const AGAIN = new Set(["get_all_stores", "get_latest_store", "get_original_store", "get_latest_product", "get_products_for_store",
   "get_my_sales", "get_my_orders", "get_my_messages", "get_order", "get_order_events", "is_order_delivered", "get_reviews_for_product"]);
-const asking = new Map<string, Promise<unknown>>();
-function shared<T>(fn: string, payload: unknown, ask: () => Promise<T>): Promise<T> {
+function shared<T>(asking: Map<string, Promise<unknown>>, fn: string, payload: unknown, ask: () => Promise<T>): Promise<T> {
   const key = fn + (payload instanceof Uint8Array ? b64(payload) : JSON.stringify(payload));
   let p = asking.get(key) as Promise<T> | undefined;
   if (!p) { p = askAgain(ask); asking.set(key, p); const gone = () => { asking.delete(key); }; p.then(gone, gone); }

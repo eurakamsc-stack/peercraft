@@ -7,7 +7,10 @@ import { encode, decode } from "@msgpack/msgpack";
 export const IS_WEB = import.meta.env.VITE_TARGET === "web";
 export const API = `${import.meta.env.BASE_URL}api`;
 
-export type Me = { email: string; agent: string; created: number; canMoveEmail?: boolean; paused?: boolean };
+export type Me = { email: string; agent: string; created: number; canMoveEmail?: boolean; paused?: boolean;
+  /** Earlier networks (before a big update) whose shop or orders were not brought over yet: lib/webcarry.ts. */
+  before?: Before[] };
+export type Before = { n: number; version: string; shop: boolean; hist: boolean };
 
 export async function whoAmI(): Promise<Me | null> {
   const r = await fetch(`${API}/me`, { credentials: "same-origin" });
@@ -72,6 +75,8 @@ export async function syncSettings(me: Me) {
   Storage.prototype.removeItem = function (k: string) { rm.call(this, k); if (this === localStorage) note(k, null); };
   addEventListener("pagehide", () => void flush());
 }
+/** Sends changed settings now (before the page opens again). */
+export const flushSettings = () => flush();
 /** After sign-out or closing: nothing of this account stays in the browser. */
 function forgetAccount() {
   flush = async () => true;
@@ -131,6 +136,23 @@ export function webClient(me: Me): AppClient {
       return d.ok;
   }
   return client as unknown as AppClient;
+}
+
+/** Reads the same seller's shop on an earlier network (kept switched off by the shop server). */
+export function oldClient(me: Me, n: number): AppClient {
+  return { myPubKey: decodeHashFromBase64(me.agent), installedAppId: "peercraft", on: () => () => {}, async appInfo() { return null; },
+    async callZome(req: { fn_name: string; payload?: unknown }) {
+      for (let i = 0; ; i++) {
+        const r = await fetch(`${API}/old`, { method: "POST", credentials: "same-origin", headers: { "content-type": "application/msgpack" },
+          body: encode({ n, fn: req.fn_name, payload: req.payload ?? null }) as BodyInit }).catch(() => null);
+        // A shop with many photos asks a lot: wait a little when the server says so.
+        if ((!r || r.status === 429 || r.status >= 500) && i < 6) { await pause(3000 * (i + 1)); continue; }
+        if (!r?.ok) throw new Error(`The shop server answered ${r?.status ?? "nothing"}`);
+        const d = decode(new Uint8Array(await r.arrayBuffer())) as { ok?: unknown; err?: string };
+        if (d.err !== undefined) throw new Error(d.err);
+        return d.ok;
+      }
+    } } as unknown as AppClient;
 }
 
 const KEEP_MS = 60_000;

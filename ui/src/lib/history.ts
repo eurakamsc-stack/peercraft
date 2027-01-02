@@ -19,6 +19,7 @@ import nacl from "tweetnacl";
 import type { ActionHash, Record } from "@holochain/client";
 import { b64, item, sameHash, SHIPMENT_MIME, type Api, type Item, type Order, type Product, type Review, type Shipment, type Store } from "./api";
 import { myShop } from "./backup";
+import { webThreads } from "./webinbox";
 import { decodeHashFromBase64 } from "@holochain/client";
 import { detailsLine, orderDetails } from "./orderdetails";
 
@@ -50,7 +51,9 @@ export type PastOrder = {
   via: "app" | "web";
   reviews: PastReview[];
 };
-export type PastChat = { id: string; time: number; mine: boolean; with: string; name: string; about: string; text: string };
+export type PastChat = { id: string; time: number; mine: boolean; with: string; name: string; about: string; text: string;
+  /** A website buyer's conversation: `name` is how they signed, `with` their e-mail (when given). */
+  web?: boolean };
 export type History = {
   kind: "peercraft-history"; version: 1; saved: number;
   /** false: addresses, e-mails, personalization and message texts were left out (no key store to lock them). */
@@ -83,7 +86,10 @@ async function carryKey(api: Api, store: Item<Store> | null): Promise<{ note: Ra
   return { note: raw(await api.record(toBytes(hash)).catch(() => null)), key };
 }
 
-export async function makeHistory(api: Api): Promise<History> {
+/** `strict`: fails when something can't be read, instead of leaving it out (the browser version makes
+ *  this copy once, lib/webcarry.ts; the desktop app makes it again and again). */
+export async function makeHistory(api: Api, strict = false): Promise<History> {
+  const none = (e: unknown): never[] => { if (strict) throw e; return []; };
   const me = api.me();
   const store = await myShop(api).catch(() => null);
   const products = new Map<string, Promise<Product | null>>();
@@ -132,15 +138,18 @@ export async function makeHistory(api: Api): Promise<History> {
 
   // One at a time: a big shop has many orders, and the app must stay quick meanwhile.
   const each = async <T, U>(list: T[], fn: (x: T) => Promise<U>) => { const out: U[] = []; for (const x of list) out.push(await fn(x)); return out; };
-  const sales = await each(await api.mySales().catch(() => []), o => past(o, true));
-  const purchases = await each(await api.myOrders().catch(() => []), o => past(o, false));
+  const sales = await each(await api.mySales().catch(none), o => past(o, true));
+  const purchases = await each(await api.myOrders().catch(none), o => past(o, false));
   const names = new Map<string, string>();
   // Shop names of the people this computer bought from (in a sale, "with" is the buyer, not a shop).
   for (const o of purchases) if (o.shop && !names.has(o.with)) names.set(o.with, o.shop);
-  const messages = (await api.myMessages().catch(() => [])).map(m => {
+  const messages: PastChat[] = (await api.myMessages().catch(none)).map(m => {
     const mine = sameHash(m.from, me), other = b64(mine ? m.to : m.from);
     return { id: b64(m.hash), time: Math.floor(m.time / 1000), mine, with: other, name: names.get(other) ?? "", about: m.about ? b64(m.about) : "", text: m.text };
   });
+  // Website buyers' questions and the answers (lib/webinbox.ts).
+  for (const t of store ? await webThreads(api, store.hash).catch(none) : []) for (const m of t.msgs)
+    messages.push({ id: m.hash, time: Math.floor(m.at / 1000), mine: m.mine, with: t.email, name: t.name, about: m.item?.title ?? "", text: m.text, web: true });
   // Offline or a slow network: the note is tried again with the next copy.
   const { note, key } = await carryKey(api, store).catch(e => { console.error("[peercraft] carry key", e); return { note: null, key: null }; });
   return {
@@ -162,7 +171,7 @@ export async function saveHistory(api: Api) {
     if (!(await b.lockable().catch(() => false))) {
       h.private = false;
       for (const o of [...h.sales, ...h.purchases]) { o.address = ""; o.contact = ""; o.personalization = ""; }
-      for (const m of h.messages) m.text = "";
+      for (const m of h.messages) { m.text = ""; if (m.web) m.with = m.name = ""; }
       h.carry_key = h.carry_key && { ...h.carry_key, secret: "" };
     }
     const text = JSON.stringify(h), mark = JSON.stringify({ ...h, saved: 0 });

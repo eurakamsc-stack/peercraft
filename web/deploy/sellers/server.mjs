@@ -20,6 +20,9 @@
 //   POST /sell/api/zome    msgpack {fn, payload}    msgpack result (the app's own zome calls)
 //   GET  /sell/api/signals                          server-sent events (base64 msgpack signals)
 //   GET  /sell/api/kv  PUT /sell/api/kv {k: v|null} the app's own settings ("peercraft.*" keys)
+//   POST /sell/api/old     msgpack {n, fn, payload} reads the seller's shop on an earlier network (big update)
+//   POST /sell/api/olddone {n, what: "shop"|"hist"} that part was brought over
+//   GET  /sell/api/hists  POST /sell/api/hist {version, op, text?}  copies of earlier orders, messages, reviews
 //   POST /sell/api/close   {confirm: "CLOSE"}       remove this browser shop's agent from the node
 //   GET  /sell/api/accounts  POST /sell/api/pause {id, on}   owner page, through the website only
 //   GET  /sell/api/health                           counts only
@@ -28,6 +31,7 @@ import http from "node:http";
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
+import zlib from "node:zlib";
 import { AppWebsocket, encodeHashToBase64, decodeHashFromBase64 } from "@holochain/client";
 import { Room, ROOM_SIZE, ORIGIN_TAG } from "./rooms.mjs";
 import { encode, decode } from "@msgpack/msgpack";
@@ -77,6 +81,7 @@ function room(n) {
     const r = (rooms[n] = new Room(n, DATA));
     r.onReset = () => {
       for (const [id, l] of live) if (db.sellers[id]?.room === n) live.delete(id);
+      for (const [app, e] of oldLive) if (e.room === n) oldLive.delete(app);
       setTimeout(() => r.start().catch(e => log(`room ${n} restart failed`, e?.message)), 2000);
     };
   }
@@ -106,19 +111,83 @@ async function createAgent(id) {
   return { app, room: n, agent: encodeHashToBase64(agent), seed: NETWORK_SEED };
 }
 
-/** The test network starts over when its seed changes (a new staging release). The seller keeps
- *  the same key and account, and gets PeerCraft installed again on the new network. */
+// A new big version starts a new network (its seed changes). The seller keeps the same key and
+// account and gets PeerCraft installed again on the new network. The installation on the earlier
+// network stays in the room, switched off: the seller's own screens read the shop, orders, messages
+// and reviews from it ("POST old") and put them back (ui/src/lib/webcarry.ts). `before` lists the
+// earlier networks, oldest first: [{app, seed, at, shop?, hist?}] (shop/hist: when each was brought over).
+const KEEP_OLD_MS = 90 * 86400_000;
 async function followNetwork(id) {
   const s = db.sellers[id];
   if (!NETWORK_SEED || (s.seed ?? NETWORK_SEED) === NETWORK_SEED) { if (!s.seed) { s.seed = NETWORK_SEED; saveDb(); } return; }
   const r = room(s.room), agent = decodeHashFromBase64(s.agent);
   const app = `seller-${id}-${crypto.randomBytes(3).toString("hex")}`;
-  await r.call(a => a.uninstallApp({ installed_app_id: s.app })).catch(() => {});
+  await r.call(a => a.disableApp({ installed_app_id: s.app })).catch(() => {});
   await r.call(a => a.installApp({ source: { type: "path", value: HAPP_PATH }, agent_key: agent, installed_app_id: app, network_seed: NETWORK_SEED }));
   await r.call(a => a.enableApp({ installed_app_id: app }));
+  (s.before ||= []).push({ app: s.app, seed: s.seed, at: Date.now() });
   Object.assign(s, { app, seed: NETWORK_SEED }); saveDb();
-  log("seller moved to the new test network", id);
+  log("seller moved to the new network", id);
 }
+/** "PeerCraft-1.x.x" is big version "1" (as in the desktop app); a test network keeps its whole name. */
+const versionOf = seed => String(seed || "").replace(/^PeerCraft( Test)?-/, "").replace(/(\.x)+$/, "").replace(/[^\w.-]/g, "") || "0";
+
+/** A connection to one installed app of a seller. */
+async function openApp(s, app) {
+  const r = room(s.room), port = await r.appInterface();
+  const { token } = await r.call(a => a.issueAppAuthenticationToken({ installed_app_id: app, single_use: true, expiry_seconds: 30 }));
+  const ws = await AppWebsocket.connect({ url: new URL(`ws://127.0.0.1:${port}`), token, wsClientOptions: { origin: ORIGIN_TAG } });
+  const info = await ws.appInfo();
+  const cell = info.cell_info[ROLE].find(c => c.type === "provisioned").value.cell_id;
+  await r.call(a => a.authorizeSigningCredentials(cell));
+  return { ws, cell };
+}
+const oldLive = new Map(); // app id -> { p: Promise<{ws, cell}>, used, room }
+function oldApp(s, b) {
+  let e = oldLive.get(b.app);
+  if (!e) {
+    e = { room: s.room, p: room(s.room).call(a => a.enableApp({ installed_app_id: b.app })).then(() => openApp(s, b.app)) };
+    oldLive.set(b.app, e);
+    e.p.then(({ ws }) => ws.client.socket.addEventListener?.("close", () => { if (oldLive.get(b.app) === e) oldLive.delete(b.app); }), () => oldLive.delete(b.app));
+  }
+  e.used = Date.now();
+  return e.p;
+}
+/** Switched off again when nobody reads it: it would use the room's memory for nothing. */
+async function closeOld(app) {
+  const e = oldLive.get(app);
+  if (!e) return;
+  oldLive.delete(app);
+  await e.p.then(({ ws }) => ws.client.close?.()).catch(() => {});
+  await room(e.room).call(a => a.disableApp({ installed_app_id: app })).catch(x => log("old network off", x?.message));
+}
+setInterval(() => { for (const [app, e] of oldLive) if (Date.now() - e.used > 10 * 60_000) closeOld(app); }, 60_000).unref();
+// Once everything was brought over, the earlier installation stays 90 days more, then goes.
+setInterval(async () => {
+  for (const s of Object.values(db.sellers)) for (const b of [...(s.before || [])]) {
+    if (!b.shop || !b.hist || Date.now() - Math.max(b.shop, b.hist) < KEEP_OLD_MS) continue;
+    await closeOld(b.app);
+    try { await room(s.room).call(a => a.uninstallApp({ installed_app_id: b.app, force: true })); } catch (e) { log("old network uninstall", e?.message); continue; }
+    s.before = s.before.filter(x => x !== b); saveDb();
+  }
+}, 6 * 3600_000).unref();
+
+// The readable copy of an earlier network's orders, messages and reviews, as the desktop app keeps
+// one on the seller's computer (desktop/pc-history.ts). Locked with a key made from the
+// conductor's passphrase: it holds buyers' addresses.
+const histDir = id => path.join(DATA, "hist", id);
+let histKey; const keyForHist = () => (histKey ||= crypto.scryptSync(env.CONDUCTOR_PASSPHRASE || "local", "peercraft-seller-history-1", 32));
+function lockHist(data) {
+  const iv = crypto.randomBytes(12), c = crypto.createCipheriv("aes-256-gcm", keyForHist(), iv);
+  const body = Buffer.concat([c.update(data), c.final()]);
+  return Buffer.concat([iv, c.getAuthTag(), body]);
+}
+function openHist(buf) {
+  const d = crypto.createDecipheriv("aes-256-gcm", keyForHist(), buf.subarray(0, 12));
+  d.setAuthTag(buf.subarray(12, 28));
+  return Buffer.concat([d.update(buf.subarray(28)), d.final()]);
+}
+const okVersion = v => typeof v === "string" && /^[\w-][\w.-]{0,60}$/.test(v);
 
 const live = new Map(); // seller id -> { ws, cell, used, listeners:Set }
 const opening = new Map(); // seller id -> Promise of the entry while it connects
@@ -241,14 +310,8 @@ async function sellerApp(id) {
   if (l) { l.used = Date.now(); return l; }
   if (opening.has(id)) return opening.get(id);
   const p = (async () => {
-    const r = room(s.room);
     await followNetwork(id);
-    const port = await r.appInterface();
-    const { token } = await r.call(a => a.issueAppAuthenticationToken({ installed_app_id: s.app, single_use: true, expiry_seconds: 30 }));
-    const ws = await AppWebsocket.connect({ url: new URL(`ws://127.0.0.1:${port}`), token, wsClientOptions: { origin: ORIGIN_TAG } });
-    const info = await ws.appInfo();
-    const cell = info.cell_info[ROLE].find(c => c.type === "provisioned").value.cell_id;
-    await r.call(a => a.authorizeSigningCredentials(cell));
+    const { ws, cell } = await openApp(s, s.app);
     const entry = { ws, cell, used: Date.now(), listeners: new Set() };
     ws.on("signal", sig => { for (const f of entry.listeners) f(sig); });
     ws.client.socket.addEventListener?.("close", () => { if (live.get(id) === entry) live.delete(id); });
@@ -356,7 +419,50 @@ const api = {
   },
   async "GET me"(req, res, s) {
     const d = db.sellers[s.id];
-    send(res, 200, { email: d.email, agent: d.agent, created: d.created, canMoveEmail: true, paused: !!d.paused });
+    // First opening after a big update: the answer must already name the earlier network (`before`).
+    if (NETWORK_SEED && d.seed && d.seed !== NETWORK_SEED) await sellerApp(s.id);
+    send(res, 200, { email: d.email, agent: d.agent, created: d.created, canMoveEmail: true, paused: !!d.paused,
+      // Earlier networks whose shop or history was not brought over yet (n: place in the list).
+      before: (d.before || []).map((b, n) => ({ n, version: versionOf(b.seed), shop: !!b.shop, hist: !!b.hist })).filter(b => !b.shop || !b.hist) });
+  },
+  // Reading the seller's own shop, orders and messages on an earlier network (and leaving the one
+  // note there that proves old and new shop are the same seller's: ui/src/lib/history.ts).
+  async "POST old"(req, res, s) {
+    if (limited("zome:" + s.id, 1200, 60_000)) return send(res, 429, { error: "wait" });
+    const { n, fn, payload } = decode(await readBody(req, 1024 * 1024)), d = db.sellers[s.id];
+    const b = Number.isInteger(n) ? d.before?.[n] : null;
+    const read = typeof fn === "string" && /^(get|list|read|is|open)_[a-z0-9_]{1,60}$/.test(fn) && !DENY.has(fn);
+    if (!b || !(read || (fn === "add_note" && payload?.kind === "carry-key"))) { log("old network: not allowed", String(fn).slice(0, 64)); return send(res, 400, { error: "fn" }); }
+    try {
+      const l = await oldApp(d, b);
+      send(res, 200, encode({ ok: await l.ws.callZome({ cell_id: l.cell, zome_name: ZOME, fn_name: fn, payload: payload ?? null }, 60_000) }));
+    } catch (e) { send(res, 200, encode({ err: String(e?.message ?? e).slice(0, 2000) })); }
+  },
+  async "POST olddone"(req, res, s) {
+    const { n, what } = JSON.parse(await readBody(req, 500)), d = db.sellers[s.id], b = Number.isInteger(n) ? d.before?.[n] : null;
+    if (!b || (what !== "shop" && what !== "hist")) return send(res, 400, { error: "what" });
+    b[what] ||= Date.now(); saveDb();
+    if (b.shop && b.hist) closeOld(b.app);
+    send(res, 200, { ok: true });
+  },
+  async "GET hists"(req, res, s) {
+    let l = []; try { l = fs.readdirSync(histDir(s.id)); } catch {}
+    send(res, 200, { list: l.filter(f => f.endsWith(".bin")).map(f => ({ version: f.slice(0, -4), now: false, size: fs.statSync(path.join(histDir(s.id), f)).size })) });
+  },
+  async "POST hist"(req, res, s) {
+    const { version, op, text } = JSON.parse(await readBody(req, 64 * 1024 * 1024));
+    if (!okVersion(version)) return send(res, 400, { error: "version" });
+    const f = path.join(histDir(s.id), version + ".bin");
+    if (op === "save") {
+      if (typeof text !== "string") return send(res, 400, { error: "text" });
+      fs.mkdirSync(histDir(s.id), { recursive: true });
+      fs.writeFileSync(f + ".tmp", lockHist(zlib.gzipSync(text)), { mode: 0o600 }); fs.renameSync(f + ".tmp", f);
+    } else if (op === "remove") fs.rmSync(f, { force: true });
+    else if (op === "get") {
+      if (!fs.existsSync(f)) return send(res, 200, { text: null });
+      return send(res, 200, { text: zlib.gunzipSync(openHist(fs.readFileSync(f))).toString("utf8") });
+    } else return send(res, 400, { error: "op" });
+    send(res, 200, { ok: true });
   },
   // Change of e-mail. Both addresses must answer: the old one, so a browser left open somewhere is not
   // enough to take a shop; the new one, so a typing mistake can't lock the seller out.
@@ -445,6 +551,8 @@ const api = {
     const d = db.sellers[s.id];
     live.get(s.id)?.ws?.client?.close?.().catch?.(() => {}); live.delete(s.id);
     await room(d.room).call(a => a.uninstallApp({ installed_app_id: d.app, force: true })).catch(e => log("uninstall", e?.message));
+    for (const b of d.before || []) { await closeOld(b.app); await room(d.room).call(a => a.uninstallApp({ installed_app_id: b.app, force: true })).catch(e => log("uninstall", e?.message)); }
+    fs.rmSync(histDir(s.id), { recursive: true, force: true });
     delete db.byEmail[d.email]; delete db.sellers[s.id]; saveDb();
     fs.rmSync(path.join(DATA, "kv", s.id + ".json"), { force: true });
     for (const [k, x] of Object.entries(sessions)) if (x.id === s.id) delete sessions[k];
