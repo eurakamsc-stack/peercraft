@@ -21,6 +21,7 @@ import { attrsPreflight, saveAttrs, getAttrs, attrsIndex } from "./attrs.js";
 import { itemSalePreflight, itemSales, saveItemSale } from "./itemsale.js";
 import { getOrderFile, keepOrderFiles, saveOrderFile } from "./orderfile.js";
 import { awayBack, awayKey, awaySet, awayState } from "./away.js";
+import { safeHeaders } from "./safeheaders.js";
 import { carriedSales, carriedSalesInfo, carryGuardAll, movePreflight, movedMap, ownerMoves, shopCarried, shopCarry, shopKey, shopMove, shopMoved } from "./shopmove.js";
 import { fx } from "./fx.js";
 import { aiListing, aiPreflight, aiStatus } from "./ai.js";
@@ -421,8 +422,8 @@ export default {
     await gateEnv(env);
     const url = new URL(request.url);
     // The test site only (TEST_SITE "1", web/src/testsite.js): noindex, a "TEST" bar, /sell/*.
-    if (isTest(env)) return testSite(request, env, url, () => serve(request, env, ctx, url));
-    return serve(request, env, ctx, url);
+    if (isTest(env)) return safeHeaders(await testSite(request, env, url, () => serve(request, env, ctx, url)));
+    return safeHeaders(await serve(request, env, ctx, url));
   },
 };
 

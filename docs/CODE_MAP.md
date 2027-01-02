@@ -127,6 +127,7 @@ agents). Run with `cargo test` after `npm run build:happ`.
 | `web/src/worker.js` | Cloudflare Worker entry: routes every `/api/*` path to the files below, forwards `/gw/*` to the node |
 | `web/src/testsite.js` | Test site only (`TEST_SITE` "1", wrangler env `test`): noindex, TEST bar |
 | `web/src/sell.js`, `web/src/sell-doors.js` | Shop in the browser: `/sell/*` to the seller service, sign-in code e-mails, the two doors on `/start/`, which shops pay the browser price. Open on the test site; on the real site closed until `SELL_OPEN` is "1" |
+| `web/src/safeheaders.js` | Security headers on everything the Worker makes itself (the site's files get theirs from `web/public/_headers`) |
 | `web/tools/build_sell.sh`, `web/src/testsite.js` `sellPage` | Test site only: the browser panel's screens are built and deployed with the site, so changes on `staging` show at once (`docs/STAGING.md`) |
 | `web/public/sell-legal.js` | Terms, privacy and pricing text for browser shops (EN/TR/FR). The Worker adds it to those three pages only while browser shops are open |
 | `web/deploy/sellers/` | Test node (`SELLER_HOST=1`), and `sellers` in `server/docker-compose.yml` for the real site (off): sellers run their shop from the browser at `/sell/`; own conductors ("rooms", ≤40 sellers each), e-mail code sign-in |
