@@ -9,6 +9,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;800&display=swap">
 <link rel="stylesheet" href="/shop/shoppage.css">
 <link rel="stylesheet" href="/shop/itempage.css">
+<link rel="stylesheet" href="/shop/browse.css">
 <style>
 :root{color-scheme:light;--bg:#ffffff;--ink:#111111;--soft:#6b6b6b;--line:#e6e6e3;--tint:#f4efe9;--tint2:#ecebe6;--brand:#ff5b1f;--blue:#1f3fbf;--deep:#2b2b2d;--card:#f2f1ee;--star:#e8a317}
 *{box-sizing:border-box;min-width:0}
@@ -429,6 +430,8 @@ for (const [k, v] of Object.entries({en: ['{n} sale', '{n} sales', '{d} on PeerC
 for (const [k, v] of Object.entries({"en": ["Contact", "Follow", "Following", "Average review", "Worked out from every review this shop received.", "Sales", "On PeerCraft since", "About {n}", "Payment methods", "Shipping", "Read more", "Show less", "Shops you follow", "On sale", "Returns and other rules", "Free over {n}", "Gift wrap: {n}", "Buyer"], "tr": ["Mesaj", "Takip et", "Takip ediyorsun", "Ortalama puan", "Dükkânın aldığı bütün yorumlardan hesaplanır.", "Satış", "PeerCraft'ta", "{n} hakkında", "Ödeme yolları", "Kargo", "Devamını oku", "Daha az göster", "Takip ettiğin dükkânlar", "İndirimde", "İade ve diğer kurallar", "{n} üstü ücretsiz", "Hediye paketi: {n}", "Alıcı"], "fr": ["Contact", "Suivre", "Suivie", "Moyenne des avis", "Calculée à partir de tous les avis reçus par la boutique.", "Ventes", "Sur PeerCraft depuis", "À propos de {n}", "Moyens de paiement", "Livraison", "Lire la suite", "Réduire", "Boutiques suivies", "En promo", "Retours et autres règles", "Gratuite dès {n}", "Paquet cadeau : {n}", "Acheteur"], "de": ["Kontakt", "Folgen", "Gefolgt", "Durchschnittliche Bewertung", "Aus allen Bewertungen dieses Shops berechnet.", "Verkäufe", "Auf PeerCraft seit", "Über {n}", "Zahlungsarten", "Versand", "Mehr lesen", "Weniger anzeigen", "Shops, denen du folgst", "Im Angebot", "Rückgabe und weitere Regeln", "Kostenlos ab {n}", "Geschenkverpackung: {n}", "Käufer"], "es": ["Contacto", "Seguir", "Siguiendo", "Valoración media", "Calculada con todas las opiniones de la tienda.", "Ventas", "En PeerCraft desde", "Acerca de {n}", "Formas de pago", "Envío", "Leer más", "Mostrar menos", "Tiendas que sigues", "En oferta", "Devoluciones y otras normas", "Gratis desde {n}", "Envoltorio de regalo: {n}", "Comprador"], "it": ["Contatta", "Segui", "Segui già", "Valutazione media", "Calcolata su tutte le recensioni del negozio.", "Vendite", "Su PeerCraft dal", "Informazioni su {n}", "Metodi di pagamento", "Spedizione", "Leggi tutto", "Mostra meno", "Negozi che segui", "In offerta", "Resi e altre regole", "Gratis da {n}", "Confezione regalo: {n}", "Acquirente"], "pt": ["Contacto", "Seguir", "A seguir", "Avaliação média", "Calculada com todas as avaliações da loja.", "Vendas", "No PeerCraft desde", "Sobre {n}", "Formas de pagamento", "Envio", "Ler mais", "Mostrar menos", "Lojas que segues", "Em promoção", "Devoluções e outras regras", "Grátis a partir de {n}", "Embrulho: {n}", "Comprador"], "nl": ["Contact", "Volgen", "Volgend", "Gemiddelde beoordeling", "Berekend uit alle beoordelingen van deze winkel.", "Verkopen", "Op PeerCraft sinds", "Over {n}", "Betaalmethoden", "Verzending", "Meer lezen", "Minder tonen", "Winkels die je volgt", "In de aanbieding", "Retouren en andere regels", "Gratis vanaf {n}", "Cadeauverpakking: {n}", "Koper"], "pl": ["Kontakt", "Obserwuj", "Obserwujesz", "Średnia ocena", "Obliczona ze wszystkich opinii sklepu.", "Sprzedaż", "Na PeerCraft od", "O {n}", "Metody płatności", "Wysyłka", "Czytaj więcej", "Pokaż mniej", "Obserwowane sklepy", "W promocji", "Zwroty i inne zasady", "Gratis od {n}", "Pakowanie na prezent: {n}", "Kupujący"], "ja": ["連絡", "フォロー", "フォロー中", "平均評価", "このショップのすべてのレビューから計算しています。", "販売数", "PeerCraft 開始", "{n}について", "支払い方法", "配送", "続きを読む", "閉じる", "フォロー中のショップ", "セール中", "返品とその他の決まり", "{n}以上で無料", "ギフト包装：{n}", "購入者"]})) if (T[k]) ["spContact", "spFollow", "spFollowing", "spAvg", "spAvgP", "spSales", "spSince", "spAbout", "spPay", "spShip", "spMore", "spLess", "spFollows", "spSale", "spRules", "spFreeOver", "spWrap", "spBuyer"].forEach((n, i) => { T[k][n] = v[i]; });
 // Listing page (itempage.css); also the questions and review order of the shop page.
 for (const [k, v] of Object.entries({"en": ["Reviews for this item", "This item", "Add to favorites", "In your favorites", "Visit the shop", "Questions and answers", "Suggested", "Newest", "Highest rated", "Lowest rated", "Last updated on {d}", "Highlights", "See the shop's policies", "All reviews for this shop ({n})", "Purchased:", "Learn more about this item", "Show all", "Explore more"], "tr": ["Bu ürünün yorumları", "Bu ürün", "Favorilere ekle", "Favorilerinde", "Dükkânı gez", "Sık sorulan sorular", "Önerilen", "En yeni", "En yüksek puan", "En düşük puan", "Son güncelleme: {d}", "Öne çıkanlar", "Dükkânın kurallarını gör", "Dükkânın bütün yorumları ({n})", "Alınan ürün:", "Bu ürün hakkında daha fazla", "Hepsini göster", "Daha fazlasını keşfet"], "fr": ["Avis sur cet article", "Cet article", "Ajouter aux favoris", "Dans vos favoris", "Visiter la boutique", "Questions et réponses", "Suggérés", "Plus récents", "Meilleures notes", "Notes les plus basses", "Dernière mise à jour le {d}", "Points forts", "Voir les règles de la boutique", "Tous les avis sur la boutique ({n})", "Acheté :", "En savoir plus sur cet article", "Tout afficher", "À découvrir aussi"], "de": ["Bewertungen zu diesem Artikel", "Dieser Artikel", "Zu Favoriten hinzufügen", "In deinen Favoriten", "Shop besuchen", "Fragen und Antworten", "Empfohlen", "Neueste", "Beste Bewertung", "Schlechteste Bewertung", "Zuletzt aktualisiert am {d}", "Highlights", "Shop-Richtlinien ansehen", "Alle Bewertungen des Shops ({n})", "Gekauft:", "Mehr über diesen Artikel", "Alle anzeigen", "Mehr entdecken"], "es": ["Reseñas de este artículo", "Este artículo", "Añadir a favoritos", "En tus favoritos", "Visitar la tienda", "Preguntas y respuestas", "Sugeridas", "Más recientes", "Mejor valoradas", "Peor valoradas", "Última actualización: {d}", "Lo más destacado", "Ver las políticas de la tienda", "Todas las reseñas de la tienda ({n})", "Comprado:", "Más sobre este artículo", "Mostrar todo", "Descubre más"], "it": ["Recensioni di questo articolo", "Questo articolo", "Aggiungi ai preferiti", "Nei tuoi preferiti", "Visita il negozio", "Domande e risposte", "Suggerite", "Più recenti", "Voto più alto", "Voto più basso", "Ultimo aggiornamento: {d}", "In evidenza", "Vedi le regole del negozio", "Tutte le recensioni del negozio ({n})", "Acquistato:", "Di più su questo articolo", "Mostra tutto", "Scopri di più"], "pt": ["Avaliações deste item", "Este item", "Adicionar aos favoritos", "Nos seus favoritos", "Visitar a loja", "Perguntas e respostas", "Sugeridas", "Mais recentes", "Melhor avaliadas", "Pior avaliadas", "Última atualização: {d}", "Destaques", "Ver as políticas da loja", "Todas as avaliações da loja ({n})", "Comprado:", "Mais sobre este item", "Mostrar tudo", "Descubra mais"], "nl": ["Reviews van dit artikel", "Dit artikel", "Toevoegen aan favorieten", "In je favorieten", "Winkel bezoeken", "Vragen en antwoorden", "Aanbevolen", "Nieuwste", "Hoogste score", "Laagste score", "Laatst bijgewerkt op {d}", "Hoogtepunten", "Winkelbeleid bekijken", "Alle reviews van deze winkel ({n})", "Gekocht:", "Meer over dit artikel", "Alles tonen", "Ontdek meer"], "pl": ["Opinie o tym produkcie", "Ten produkt", "Dodaj do ulubionych", "W ulubionych", "Odwiedź sklep", "Pytania i odpowiedzi", "Polecane", "Najnowsze", "Najwyżej ocenione", "Najniżej ocenione", "Ostatnia aktualizacja: {d}", "Najważniejsze", "Zobacz zasady sklepu", "Wszystkie opinie o sklepie ({n})", "Kupiono:", "Więcej o tym produkcie", "Pokaż wszystko", "Odkryj więcej"], "ja": ["この商品のレビュー", "この商品", "お気に入りに追加", "お気に入り済み", "ショップを見る", "よくある質問", "おすすめ順", "新しい順", "評価の高い順", "評価の低い順", "最終更新: {d}", "ポイント", "ショップポリシーを見る", "ショップのすべてのレビュー ({n})", "購入商品:", "この商品の詳細", "すべて表示", "もっと見る"]})) if (T[k]) ["ipRevs", "ipThis", "ipFav", "ipFavOn", "ipVisit", "ipFaq", "ipSug", "ipNew", "ipHigh", "ipLow", "ipUpd", "ipHigh2", "ipRules", "ipAllRevs", "ipBought", "ipMore", "ipShowAll", "ipExplore"].forEach((n, i) => { T[k][n] = v[i]; });
+// Cart (saved for later, steps) and search cards.
+for (const [k, v] of Object.entries({"en": ["Save for later", "Saved for later", "Move to cart", "Proceed to checkout", "Similar items", "Similar to “{n}”", "How you'll pay"], "tr": ["Sonraya sakla", "Sonraya saklananlar", "Sepete taşı", "Ödemeye geç", "Benzer ürünler", "“{n}” ürününe benzeyenler", "Nasıl ödeyeceksin"], "fr": ["Garder pour plus tard", "Gardés pour plus tard", "Mettre au panier", "Passer au paiement", "Articles similaires", "Semblables à « {n} »", "Votre paiement"], "de": ["Für später merken", "Für später gemerkt", "In den Warenkorb", "Zur Kasse", "Ähnliche Artikel", "Ähnlich wie „{n}“", "So zahlst du"], "es": ["Guardar para después", "Guardados para después", "Pasar al carrito", "Continuar con el pago", "Artículos similares", "Parecidos a «{n}»", "Cómo vas a pagar"], "it": ["Salva per dopo", "Salvati per dopo", "Sposta nel carrello", "Vai al pagamento", "Articoli simili", "Simili a “{n}”", "Come pagherai"], "pt": ["Guardar para depois", "Guardados para depois", "Mover para o carrinho", "Ir para o pagamento", "Itens semelhantes", "Parecidos com “{n}”", "Como você vai pagar"], "nl": ["Bewaren voor later", "Bewaard voor later", "Naar winkelwagen", "Doorgaan naar betalen", "Vergelijkbare artikelen", "Lijkt op “{n}”", "Zo betaal je"], "pl": ["Zachowaj na później", "Zachowane na później", "Przenieś do koszyka", "Przejdź do płatności", "Podobne produkty", "Podobne do „{n}”", "Jak zapłacisz"], "ja": ["あとで買う", "あとで買うリスト", "カートに移動", "購入手続きへ進む", "似た商品", "「{n}」に似た商品", "お支払い方法"]})) if (T[k]) ["ctLater", "ctLaterT", "ctMove", "ctGo", "ctSim", "ctSimT", "ctSumT"].forEach((n, i) => { T[k][n] = v[i]; });
 // Trust signs the seller's app leaves as a note (ui/src/lib/trust.ts); too old or none = nothing.
 for (const [k, v] of Object.entries({"en": ["Usually replies within a few hours", "Usually replies within a day", "Ships on time", "Measured by the shop's own app over the last 90 days."], "tr": ["Genelde birkaç saatte cevap verir", "Genelde bir günde cevap verir", "Zamanında gönderir", "Dükkânın kendi uygulaması son 90 güne göre ölçer."], "fr": ["Répond en général en quelques heures", "Répond en général en un jour", "Expédie à temps", "Mesuré par l'application de la boutique sur les 90 derniers jours."], "de": ["Antwortet meist in wenigen Stunden", "Antwortet meist innerhalb eines Tages", "Versendet pünktlich", "Von der App des Shops über die letzten 90 Tage gemessen."], "es": ["Suele responder en unas horas", "Suele responder en un día", "Envía a tiempo", "Medido por la app de la tienda en los últimos 90 días."], "it": ["Di solito risponde in poche ore", "Di solito risponde entro un giorno", "Spedisce in tempo", "Misurato dall'app del negozio negli ultimi 90 giorni."], "pt": ["Costuma responder em poucas horas", "Costuma responder num dia", "Envia a tempo", "Medido pela aplicação da loja nos últimos 90 dias."], "nl": ["Antwoordt meestal binnen enkele uren", "Antwoordt meestal binnen een dag", "Verzendt op tijd", "Gemeten door de app van de winkel over de laatste 90 dagen."], "pl": ["Zwykle odpowiada w kilka godzin", "Zwykle odpowiada w ciągu dnia", "Wysyła na czas", "Zmierzone przez aplikację sklepu z ostatnich 90 dni."], "ja": ["通常、数時間以内に返信", "通常、1日以内に返信", "期日どおりに発送", "ショップのアプリが過去90日間を計測したものです。"]})) if (T[k]) T[k].trust = v;
 function trustSigns(st) {
@@ -664,7 +667,7 @@ function subsIn(cat) {
 }
 const subLabel = sb => sb.n[lang] || sb.n.en;
 // A search shows the best match first (the order find() gives), until the visitor picks another order.
-const searching = () => !!state.q.trim() && !state.store && !state.fav;
+const searching = () => (!!state.q.trim() || !!state.sim) && !state.store && !state.fav;
 const catSortNow = () => state.catSort && (state.catSort !== 'best' || searching()) ? state.catSort : searching() ? 'best' : 'new';
 function sortCat(list) {
   const rank = new Map((state.products || []).map((p, i) => [p.id, i]));
@@ -702,7 +705,7 @@ function catGrid(all, title) {
     <button data-cpage="${pg + 1}" ${pg < pages - 1 ? '' : 'disabled'} aria-label="${esc(T_.nextPage)}">›</button></nav>` : '';
   const items = sortCat(list).slice(pg * PER, pg * PER + PER);
   return `<div class="shbar catbar" id="catAll"><div class="fleft"><button class="fbtn" data-fopen>☰ ${esc(T_.fAll)}${nf ? ` <b>${nf}</b>` : ''}</button><h2 class="sh2">${esc(title)} <small>(${list.length})</small></h2></div>${sorter}</div>${filterChips()}` +
-    `<div class="grid">${items.length ? items.map(card).join('') : `<div class="empty">${t().none}</div>`}</div>${pager}`;
+    `<div class="grid browse">${items.length ? items.map(bcard).join('') : `<div class="empty">${t().none}</div>`}</div>${pager}`;
 }
 function makers(inCat) {
   const by = new Map();
@@ -1226,6 +1229,22 @@ function card(p) {
   return `<a class="item" href="${link}"><div class="im">${art}${favBtn(p)}</div><h3>${esc(titleOf(p))}</h3>` +
     `<div class="shop">${esc(t().by)} ${esc(p.store.name)}${p._img ? ' · ' + t().sample : ''}</div>${stars(p.rating_avg, p.rating_count)}<div class="price">${price(p)}</div>${p.kind === 'physical' && p.price_fiat && Number(p.shipping_fiat || 0) === 0 ? `<div class="fsb">${esc(t().freeShip)}</div>` : ''}</a>`;
 }
+// Search and category lists: under each item "add to cart" and "similar items".
+const simHref = id => '#/similar/' + encodeURIComponent(id);
+const bcard = p => `<div class="bc">${card(p)}<div class="bacts">${p._img || p.store.vacation || !p.in_stock || !webMethods(p).length || !p.price_fiat ? '' : `<button type="button" class="ghostbtn" data-quick="${esc(p.id)}">+ ${esc(t().addCart)}</button>`}<a href="${simHref(p.id)}">${esc(t().ctSim)} →</a></div></div>`;
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-quick]'); if (!b) return;
+  const p = (state.products || []).find(x => x.id === b.dataset.quick); if (!p) return;
+  // Something to choose or to write first: that is asked on the listing's own page.
+  if ((p.options || []).some(o => (o.values || []).length) || boxesOf(p).some(x => x.required) || isFreeP(p)) { location.hash = '#/p/' + encodeURIComponent(p.id); return; }
+  cartAdd({id: p.id, qty: 1, choices: [], pers: '', extra: [], files: []}); cartToast();
+});
+// Items like this one: same kind, most words and tags in common first.
+function similarTo(p) {
+  const words = x => new Set([...(x.tags || []), ...titleOf(x).toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(w => w.length > 3)]), mine = words(p);
+  return (state.products || []).filter(x => x.id !== p.id && (x.category === p.category || groupOf(x.category) === groupOf(p.category)))
+    .map(x => [x, [...words(x)].filter(w => mine.has(w)).length + (x.category === p.category ? 2 : 0)]).sort((a, b) => b[1] - a[1]).map(x => x[0]);
+}
 function fillImages(root) {
   root.querySelectorAll('img[data-img]').forEach(async img => {
     const src = await image(img.dataset.img);
@@ -1249,6 +1268,12 @@ function renderList() {
     main.innerHTML = note + (state.sub ? subPage(state.cat, state.sub, state.products) : hubHead(state.cat, state.products));
     document.title = (t().grp[state.cat] || state.cat) + ' · PeerCraft';
     fillImages(main); return;
+  }
+  if (state.sim) {
+    const p = state.products.find(x => x.id === state.sim);
+    if (!p) { location.replace('#/'); return; }
+    main.innerHTML = note + `<div class="simhead"><a class="im" href="#/p/${encodeURIComponent(p.id)}"><img alt="" data-img="${esc(p.id)}" hidden></a><h1 class="sh2">${esc(t().ctSimT.replace('{n}', titleOf(p)))}</h1></div>` + catGrid(similarTo(p), t().ctSim);
+    document.title = t().ctSim + ' · PeerCraft'; fillImages(main); return;
   }
   if (state.q.trim() && !state.fav) {
     main.innerHTML = note + `<div class="qhead"><h1 class="sh2">${esc(t().resultsFor.replace('{q}', state.q.trim()))}</h1>${quickChips()}</div>` + catGrid(list, t().results);
@@ -2037,7 +2062,7 @@ function wireCheckout(p) {
     const line = lineNow(); if (!line) return;
     const i = cart.findIndex(x => sameLine(x, line));
     if (i < 0) cartAdd(line); else { cart[i].qty = line.qty; cartSave(); }
-    location.hash = '#/cart';
+    state.coOpen = {...state.coOpen, [p.store.id]: true}; location.hash = '#/cart';
   });
   f.addEventListener('submit', async e => {
     e.preventDefault();
@@ -2090,6 +2115,20 @@ function cartToast() {
   clearTimeout(cartToast.t); cartToast.t = setTimeout(() => { d.hidden = true; }, 5000);
 }
 addEventListener('hashchange', () => { const d = $('#cartToast'); if (d) d.hidden = true; });
+// Saved for later: kept in this browser, next to the cart.
+let later = (() => { try { const a = JSON.parse(localStorage.getItem('pc-later') || '[]'); return Array.isArray(a) ? a.filter(l => l && typeof l.id === 'string' && Array.isArray(l.choices)) : []; } catch { return []; } })();
+function laterSave() { try { localStorage.setItem('pc-later', JSON.stringify(later.slice(0, 60))); } catch {} }
+function laterHtml() {
+  const T_ = t(), all = state.products || [], list = later.map((l, i) => ({...l, i, p: all.find(x => x.id === l.id)})).filter(l => l.p);
+  if (!list.length) return '';
+  return `<section class="claters"><h2>${esc(T_.ctLaterT)} (${list.length})</h2>${list.map(l => `<div class="cline"><a class="cim" href="#/p/${encodeURIComponent(l.p.id)}"><img alt="" data-img="${esc(l.p.id)}" hidden></a><div class="cinfo"><a href="#/p/${encodeURIComponent(l.p.id)}">${esc(titleOf(l.p))}</a><div class="shop">${esc([l.p.store.name, ...(l.p.options || []).map((o, i) => l.choices[i] ? o.name + ': ' + l.choices[i] : '').filter(Boolean)].join(' · '))}</div><div class="cacts"><button type="button" data-lback="${l.i}" ${l.p.in_stock ? '' : 'disabled'}>${esc(l.p.in_stock ? T_.ctMove : T_.soldOut)}</button><button type="button" data-ldel="${l.i}">${esc(T_.remove)}</button></div></div><div class="cprice">${price(l.p)}</div></div>`).join('')}</section>`;
+}
+function wireLater() {
+  $('#main').querySelectorAll('[data-lback]').forEach(b => b.onclick = () => { const l = later.splice(Number(b.dataset.lback), 1)[0]; laterSave(); cartAdd(l); renderCart(); });
+  $('#main').querySelectorAll('[data-ldel]').forEach(b => b.onclick = () => { later.splice(Number(b.dataset.ldel), 1); laterSave(); renderCart(); });
+  $('#main').querySelectorAll('[data-clater]').forEach(b => b.onclick = () => { const l = cart.splice(Number(b.dataset.clater), 1)[0]; cartSave(); later = [l, ...later.filter(x => !sameLine(x, l))]; laterSave(); renderCart(); });
+  $('#main').querySelectorAll('[data-cfav]').forEach(b => b.onclick = () => { const l = cart[Number(b.dataset.cfav)]; favs.add(l.id); saveFavs(); count('fav', {product: l.id}); b.textContent = '♥ ' + t().ipFavOn; b.disabled = true; });
+}
 const sameLine = (a, b) => a.id === b.id && a.choices.join('\u0001') === b.choices.join('\u0001') && (a.pers || '') === (b.pers || '') && (a.extra || []).join('\u0001') === (b.extra || []).join('\u0001') && (a.files || []).map(x => x.w).join() === (b.files || []).map(x => x.w).join();
 function cartAdd(line) {
   const i = cart.findIndex(x => sameLine(x, line));
@@ -2115,10 +2154,11 @@ function renderCart() {
   if (!state.products) { main.innerHTML = `<div class="skel" style="height:200px;margin:30px 0"></div>`; return; }
   const {groups, gone} = cartGroups();
   if (gone.length) { cart = cart.filter((_, i) => !gone.includes(i)); cartSave(); }
-  if (!groups.length) { main.innerHTML = `<div class="cartw"><h1 class="carth">${esc(T_.cartT)}</h1>${gone.length ? `<p class="shop">${esc(T_.gone)}</p>` : ''}<div class="empty">${esc(T_.cartEmpty)}</div><a class="ghostbtn cartmore" href="#/">${esc(T_.keepShop)}</a></div>`; return; }
+  if (!groups.length) { main.innerHTML = `<div class="cartw"><h1 class="carth">${esc(T_.cartT)}</h1>${gone.length ? `<p class="shop">${esc(T_.gone)}</p>` : ''}<div class="empty">${esc(T_.cartEmpty)}</div><a class="ghostbtn cartmore" href="#/">${esc(T_.keepShop)}</a>${laterHtml()}</div>`; wireLater(); fillImages(main); return; }
   main.innerHTML = `<div class="cartw"><h1 class="carth">${esc(T_.cartT)}</h1><p class="shop">${esc(T_.cartN.replace('{n}', cart.reduce((a, l) => a + (l.qty || 1), 0)))}${groups.length > 1 ? ' · ' + esc(T_.eachShop) : ''}</p>
     ${gone.length ? `<p class="shop">${esc(T_.gone)}</p>` : ''}
-    ${groups.map((g, gi) => cartGroupHtml(g, gi)).join('')}</div>`;
+    ${groups.map((g, gi) => cartGroupHtml(g, gi)).join('')}${laterHtml()}</div>`;
+  wireLater();
   groups.forEach((g, gi) => wireCartGroup(g, gi));
   fillImages(main);
 }
@@ -2131,19 +2171,21 @@ function cartGroupHtml(g, gi) {
     return `<div class="cline"><a class="cim" href="#/p/${encodeURIComponent(l.p.id)}"><img alt="" data-img="${esc(l.p.id)}" hidden></a>
       <div class="cinfo"><a href="#/p/${encodeURIComponent(l.p.id)}">${esc(titleOf(l.p))}</a>${opts.length ? `<div class="shop">${opts.join(' · ')}</div>` : ''}${lineStale(l) ? `<div class="msg">${esc(T_.itemNew)}</div>` : ''}
         <div class="crow">${physOf(l.p) ? `<label><span class="sr">${esc(T_.qty)}</span><select data-cqty="${l.i}" aria-label="${esc(T_.qty)}">${Array.from({length: 10}, (_, i) => `<option ${i + 1 === l.qty ? 'selected' : ''}>${i + 1}</option>`).join('')}${l.qty > 10 ? `<option selected>${l.qty}</option>` : ''}</select></label>` : ''}
-          <button class="linkbtn" data-cdel="${l.i}">${esc(T_.remove)}</button></div></div>
+          </div><div class="cacts"><button type="button" data-clater="${l.i}">${esc(T_.ctLater)}</button>${favs.has(l.p.id) ? '' : `<button type="button" data-cfav="${l.i}">${esc(T_.ipFav)}</button>`}<button type="button" data-cdel="${l.i}">${esc(T_.remove)}</button></div></div>
       <div class="cprice">${money(fiatTotal(unitPrice(l.p, l.choices, lineOf(l).answered), lineUnits(l, l.p), '', 0, saleFor(l.p)), l.p.store.currency)}${lineUnits(l, l.p) > 1 ? `<small class="shop">${money(fiatTotal(unitPrice(l.p, l.choices, lineOf(l).answered), 1, '', 0, saleFor(l.p)), l.p.store.currency)} × ${l.qty}</small>` : ''}</div></div>`;
   }).join('');
+  const coOpen = (state.coOpen || {})[st.id];
   let pay;
   if (!ms.length) pay = `<p class="shop">${esc(T_.appOnly)}</p><a class="buy" href="${DOWNLOAD_URL}">${esc(T_.getApp || 'PeerCraft')}</a>`;
   else if (phys && !cc.length) pay = `<p class="msg">${esc(T_.noCountry)}</p>`;
-  else pay = `<form class="co" id="cco${gi}" novalidate>
+  else pay = `<form class="co" id="cco${gi}" novalidate><h3 class="chow">${esc(T_.ctSumT)}</h3>
     <fieldset><legend>${T_.payBy}</legend>${ms.map((m, i) => `<label class="opt"><input type="radio" name="m" value="${m}" ${i ? '' : 'checked'}> ${m === 'card' && iyziShop(st) ? esc(t().cardIyzi) : T_[m]}</label>`).join('')}</fieldset>
     ${phys ? `<label class="cty"><span>${T_.shipCountry}</span><select name="country" required><option value="">${esc(T_.chooseCountry)}</option>${cc.map(c => [c, cname(c)]).sort((a, b) => a[1].localeCompare(b[1])).map(([c, n]) => `<option value="${c}" ${c === mc ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></label>` : ''}
     ${st.has_discounts || (st.offers || []).length ? `<label><span>${T_.code}</span><input type="text" name="dcode" maxlength="20" autocomplete="off" spellcheck="false" style="text-transform:uppercase;max-width:220px"></label><p class="shop cmsg" style="margin:0" aria-live="polite"></p>` : ''}
     ${phys ? extrasHtml(st) : ''}
     ${sumHtml(T_)}
     <p class="msg cmin" hidden></p>
+    <button type="button" class="buy cgo" ${coOpen ? 'hidden' : ''}>${esc(T_.ctGo)}</button><div class="csteps" ${coOpen ? '' : 'hidden'}>
     <div class="step cpay"><h3>${T_.step1}</h3>${window.PCGift ? PCGift.field() : ''}<div class="payamt"><span>${esc(t().enterAmt)}</span><b class="amt"></b><button type="button" class="copyamt" data-copyamt="">${esc(t().copyAmt)}</button></div><a class="paylink" target="_blank" rel="noopener noreferrer"></a><p class="step1n">${T_.step1note}</p><p class="prot"></p></div>
     <div class="step cpick" hidden><p>${esc(T_.pickupAt.replace('{p}', st.pickup || ''))}</p><p class="prot">${T_.protCash}</p></div>
     <div class="step"><h3>${T_.step2}</h3>
@@ -2152,7 +2194,7 @@ function cartGroupHtml(g, gi) {
       <label><span class="cnoteLbl">${T_.payNote}</span><input type="text" name="note" maxlength="300" required></label>
     </div>
     <p class="msg cerr" role="alert" hidden></p>
-    <button class="buy" type="submit">${esc(T_.placeN.replace('{n}', unitsOf(g.lines)))}</button>
+    <button class="buy" type="submit">${esc(T_.placeN.replace('{n}', unitsOf(g.lines)))}</button></div>
   </form>`;
   return `<section class="cgroup"><h2 class="sh2"><a href="#/s/${encodeURIComponent(st.id)}">${esc(T_.fromShop.replace('{n}', st.name))}</a></h2><div class="ccols"><div class="clines">${lines}</div><div class="cside">${pay}</div></div></section>`;
 }
@@ -2165,6 +2207,7 @@ function wireCartGroup(g, gi) {
   const st = g.store, cur = st.currency, first = g.lines[0].p;
   let found = null, checked = '', codeWhy = '', below = false, belowMsg = '';
   const q = s => f.querySelector(s);
+  q('.cgo').onclick = () => { if (f.country && f.country.required && !f.country.value) { f.country.focus(); return; } state.coOpen = {...state.coOpen, [st.id]: true}; q('.cgo').hidden = true; q('.csteps').hidden = false; q('.csteps').scrollIntoView({block: 'nearest', behavior: 'smooth'}); };
   const update = () => {
     const m = (f.querySelector('[name=m]:checked') || {}).value, pickup = m === 'cash';
     const country = f.country ? f.country.value : '';
@@ -2433,6 +2476,7 @@ function route() {
   $('#cartBtn').removeAttribute('aria-current');
   const cm = location.hash.match(/^#\/c\/([a-z_]+)(?:\/([a-z0-9_]+))?$/);
   if (cm) { const c = cm[1] in GROUPS ? cm[1] : ''; if (c !== state.cat || (cm[2] || '') !== state.sub) state.catPage = 0; state.cat = c; state.sub = c ? cm[2] || '' : ''; renderCats(); }
+  const sim = location.hash.match(/^#\/similar\/(.+)$/), simId = sim ? decodeURIComponent(sim[1]) : ''; if (simId !== (state.sim || '')) { state.catPage = 0; if (simId) scrollTo(0, 0); } state.sim = simId;
   const sm = location.hash.match(/^#\/s\/(.+)$/);
   const ns = sm ? decodeURIComponent(sm[1]) : '';
   if (ns !== state.store) { state.f = {}; state.section = ''; state.shopQ = ''; state.shopTab = 'items'; state.shopPage = 0; state.revShow = 10; }
