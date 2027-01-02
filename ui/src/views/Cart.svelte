@@ -89,6 +89,7 @@
     if (q.code && (await api.codeProblem(g.lines[0].p.hash, q.code)) === "used") { msg = $t("cdUsed"); busy = false; return; }
     const basket = basketId();
     if (needsAddress) rememberCountry(country);
+    const placed = new Set<number>();
     try {
       for (const [i, l] of g.lines.entries()) {
         const latest = await api.latestProduct(l.p.hash);
@@ -101,11 +102,16 @@
         };
         const phys = physical(l.p.value);
         await api.placeOrder(phys ? { ...o, quantity: l.qty } : o, phys && !pickup ? withGift(address, gift, giftText) : null, { answers: l.answers, files: await takeFiles(l.files) });
+        placed.add(l.i);
       }
       removeLines(new Set(g.lines.map(l => l.i)));
       active = ""; note = ""; code = "";
       done();
-    } catch (e: any) { msg = e?.message ?? String(e); }
+    } catch (e: any) {
+      msg = e?.message ?? String(e);
+      // What was already ordered leaves the basket, so trying again does not order it twice.
+      removeLines(placed);
+    }
     busy = false;
   }
 </script>

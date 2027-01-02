@@ -72,6 +72,9 @@ export const EN12 = {
   brFrom: "Bought from {n}",
   brOn: "Ordered on {n}",
   brGo: "Proceed to checkout",
+  orWrite: "Write to the buyer",
+  orWrote: "Message sent",
+  orPaidAsk: "Mark {n} orders as paid? Only do this if the money is in your account.",
 };
 export const TR12: Record<keyof typeof EN12, string> = {
   oAccount: "Çıkış ve dükkânı kapat",
@@ -145,6 +148,9 @@ export const TR12: Record<keyof typeof EN12, string> = {
   brFrom: "{n} dükkânından",
   brOn: "Sipariş tarihi: {n}",
   brGo: "Ödemeye geç",
+  orWrite: "Alıcıya yaz",
+  orWrote: "Mesaj gönderildi",
+  orPaidAsk: "{n} sipariş ödendi olarak işaretlensin mi? Bunu yalnızca para hesabına geldiyse yap.",
 };
 export const FR12: Record<keyof typeof EN12, string> = {
   oAccount: "Se déconnecter ou fermer",
@@ -218,4 +224,7 @@ export const FR12: Record<keyof typeof EN12, string> = {
   brFrom: "Acheté chez {n}",
   brOn: "Commandé le {n}",
   brGo: "Passer au paiement",
+  orWrite: "Écrire à l'acheteur",
+  orWrote: "Message envoyé",
+  orPaidAsk: "Marquer {n} commandes comme payées ? Seulement si l'argent est sur votre compte.",
 };

@@ -454,7 +454,7 @@ async function route(request, env, ctx, url) {
     if (isSell(url) && sellOpen(env)) return sellProxy(request, env, url);
     if (url.pathname === "/sitemap.xml") return sitemap(env);
     if (url.pathname.startsWith("/shop/img/") && url.pathname.endsWith(".jpg"))
-      return (await idShown(env, url.pathname.slice(10, -4))) ? productImage(env, url.pathname.slice(10, -4)) : new Response("Not found", { status: 404 });
+      return (await idShown(env, url.pathname.slice(10, -4))) ? productImage(env, url.pathname.slice(10, -4), url.searchParams.get("v") || "") : new Response("Not found", { status: 404 });
     if (/^\/shop\/[psc]\/./.test(url.pathname) && request.method === "GET") return seoPage(env, url);
     if (url.pathname === "/download") return download(request, env, ctx);
     if (url.pathname === "/api/latest") return latest();

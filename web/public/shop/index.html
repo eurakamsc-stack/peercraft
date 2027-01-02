@@ -1063,7 +1063,7 @@ const partOk = () => /^(#\/?)?$/.test(location.hash) || /^#\/p\/./.test(location
 const imageCache = new Map();
 async function image(id) {
   if (state.demo) return null;
-  if (!imageCache.has(id)) imageCache.set(id, call('web_product_image', id).catch(() => ''));
+  if (!imageCache.has(id)) imageCache.set(id, call('web_product_image', id).catch(() => { imageCache.delete(id); return ''; }));
   return imageCache.get(id);
 }
 
@@ -1246,12 +1246,23 @@ function similarTo(p) {
   return (state.products || []).filter(x => x.id !== p.id && (x.category === p.category || groupOf(x.category) === groupOf(p.category)))
     .map(x => [x, [...words(x)].filter(w => mine.has(w)).length + (x.category === p.category ? 2 : 0)]).sort((a, b) => b[1] - a[1]).map(x => x[0]);
 }
+// Pictures of a list: each is its own address, so the browser fetches only what is near the screen,
+// keeps it for the next visit, and a picture that did not come is asked for again.
 function fillImages(root) {
-  root.querySelectorAll('img[data-img]').forEach(async img => {
-    const src = await image(img.dataset.img);
-    const p = (state.products || []).find(x => x.id === img.dataset.img), f = p && moreOf(p).focus ? focusCss(p) : '';
+  root.querySelectorAll('img[data-img]').forEach(img => {
+    const id = img.dataset.img, p = (state.products || []).find(x => x.id === id), f = p && moreOf(p).focus ? focusCss(p) : '';
     if (f) img.style.cssText = f;
-    if (src && src.startsWith('data:image/')) { img.src = src; img.hidden = false; }
+    if (state.demo || !/^uhCkk/.test(id) || (p && p.photos === 0)) return;
+    const at = `/shop/img/${id}.jpg?v=${(p && p.updated_at) || 0}`;
+    let tries = 0;
+    img.onload = () => { img.onerror = null; };
+    img.onerror = async () => {
+      if (++tries <= 3) { setTimeout(() => { if (img.isConnected) img.src = at + '&t=' + tries; }, tries * 1500); return; }
+      img.onerror = () => { img.hidden = true; };
+      const src = await image(id);
+      if (src && src.startsWith('data:image/')) img.src = src; else img.hidden = true;
+    };
+    img.loading = 'lazy'; img.decoding = 'async'; img.hidden = false; img.src = at;
   });
 }
 function renderList() {
