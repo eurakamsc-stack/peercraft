@@ -34,7 +34,7 @@
 
   let store = $state<Item<Store> | null>(null);
   let attrsOf = $state<Attrs>({});
-  $effect(() => { const id = b64(product.hash); attrsOf = {}; loadAttrs(id, b64(product.value.store_hash)).then(a => { if (b64(product.hash) === id) attrsOf = a; }); });
+  $effect(() => { const id = b64(product.hash); attrsOf = {}; loadAttrs(id, b64(product.value.store_hash)).then(a => { if (product && b64(product.hash) === id) attrsOf = a; }); });
   let attrRows = $derived(rowsOf(attrsOf, $lang));
   let reviews: Item<Review>[] = $state([]);
   let buying = $state(false);
@@ -46,7 +46,11 @@
 
   // Photos 6 to 20 and the videos arrive a moment after the listing itself.
   let laterPhotos: string[] = $state([]);
-  let photos = $derived([product.value.cover_image, ...(product.value.images ?? []), ...laterPhotos].filter(x => x?.startsWith("data:image/")));
+  // Browser version: lists carry small photos, so the real ones are fetched once the listing is open.
+  let big = $state<{ id: string; v: Product } | null>(null);
+  $effect(() => { const id = product.key, v = product.value; api.fullPhotos(v).then(x => { if (x !== v && product?.key === id) big = { id, v: x }; }).catch(() => {}); });
+  let pv = $derived(big?.id === product.key ? big.v : product.value);
+  let photos = $derived([pv.cover_image, ...(pv.images ?? []), ...laterPhotos].filter(x => x?.startsWith("data:image/")));
   let shown = $state(0);
   let options = $derived(product.value.options ?? []);
   let choices: string[] = $state([]);

@@ -23,7 +23,7 @@ export async function sellPage(request, env, url) {
   return out;
 }
 
-const BAR = `<div style="position:sticky;top:0;z-index:2147483647;background:#e8590c;color:#fff;font:600 13px/1.4 system-ui,sans-serif;text-align:center;padding:6px 10px">TEST — PeerCraft test site. Nothing here is real: no real shops, orders or payments.</div>`;
+const BAR = `<div style="position:relative;z-index:30;background:#e8590c;color:#fff;font:600 13px/1.4 system-ui,sans-serif;text-align:center;padding:6px 10px">TEST — PeerCraft test site. Nothing here is real: no real shops, orders or payments.</div>`;
 
 export const isTest = env => env && env.TEST_SITE === "1";
 

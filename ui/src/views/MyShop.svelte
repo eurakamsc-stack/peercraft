@@ -1679,7 +1679,7 @@
   .vhead a.ghost { text-decoration: none; }
   .vcolors { background: var(--card); border-radius: 16px; padding: 18px 20px; }
   .vhint { margin: 0; }
-  .vpage { --bleed: -24px; border: 1px solid var(--line); border-radius: 16px; overflow: hidden; padding: 0 24px 24px; background: var(--bg); }
+  .vpage { --bleed: -24px; --up: 0; --down: -24px; border: 1px solid var(--line); border-radius: 16px; overflow: hidden; padding: 0 24px 24px; background: var(--bg); }
   .vpage :global(.banner) { margin-top: 0 !important; }
   .dshade { position: fixed; inset: 0; background: #0004; z-index: 900; }
   .drawer { position: fixed; top: 0; right: 0; bottom: 0; width: min(440px, 100vw); z-index: 901; background: var(--bg); box-shadow: -8px 0 30px #0003; padding: 18px 20px; overflow: auto; display: grid; gap: 12px; align-content: start; }

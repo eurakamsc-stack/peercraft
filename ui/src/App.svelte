@@ -432,7 +432,7 @@
     .side button:not(.burger) { white-space: nowrap; padding: 9px 12px; }
     .mgr main { padding: 24px 16px 64px; }
   }
-  @media (max-width: 640px) { .top { flex-wrap: wrap; } .search { order: 3; flex-basis: 100%; max-width: none; } .search.gap { display: none; } }
+  @media (max-width: 640px) { .top { flex-wrap: wrap; gap: 6px 0; } .top .logo { margin-right: auto; } .top .ico { width: 44px; min-width: 0; padding-inline: 0; } .search { order: 3; flex-basis: 100%; max-width: none; } .search.gap { display: none; } }
   .savedtoast { position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%); z-index: 1000; pointer-events: none; }
   .savedtoast span { display: inline-block; background: #1e6b34; color: #fff; font-weight: 700; padding: 12px 22px; border-radius: 999px; box-shadow: 0 6px 24px rgba(0,0,0,.25); animation: tin .2s ease-out; }
   @keyframes tin { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }

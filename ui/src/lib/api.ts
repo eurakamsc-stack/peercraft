@@ -495,6 +495,8 @@ export function api(client: AppClient) {
       if (st) freshGone(h, st);
       return out;
     },
+    /** The same listing with its real photos (see unlight); the listing itself when it has them. */
+    fullPhotos: (p: Product) => unlight(p),
     originalProduct: (h: ActionHash) => call<ActionHash>("get_original_product_hash", h),
     latestProduct: (h: ActionHash) => call<Record | null>("get_latest_product", h),
     /** Photos 6 to 20 and listing videos (data: URLs) are kept apart from the listing. */
@@ -511,7 +513,7 @@ export function api(client: AppClient) {
     // already left out by the network list).
     allProducts: async () => {
       const [links, hidden] = await Promise.all([call<Link[]>("get_all_products"), moderated()]);
-      return (await many<Product>(targets(links), "get_latest_product"))
+      return (await many<Product>(targets(links), WEB ? "get_latest_product_light" : "get_latest_product"))
         .filter(x => sameHash(x.author, client.myPubKey) || (!isMoved(b64(x.value.store_hash)) && !hidden.has(b64(x.value.store_hash)) && !isHiddenItem(b64(x.hash), b64(x.value.store_hash))));
     },
     /** `full`: with the real photos. Without it the browser version gets small copies of the
