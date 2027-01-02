@@ -26,14 +26,14 @@
   {#each TABS as [k, l]}<button role="tab" aria-selected={tab === k} class:on={tab === k} onclick={() => (tab = k)}>{$t(l)}</button>{/each}
 </div>
 <div class="body">
-  {#if tab === "options"}<Settings {api} {net} {change} {close} part="options" />
+  {#if tab === "options"}{#if IS_WEB}<BrowserShop {api} part="account" />{/if}<Settings {api} {net} {change} {close} part="options" />
   {:else if tab === "backup"}<Backup {api} done={saved} />
   {:else if tab === "custom"}
     <h2>{$t("oCustom")}</h2>
     <p class="muted">{$t("oCustomP")}</p>
     <StoreExtras {api} part="custom" />
   {:else if tab === "close"}
-    {#if IS_WEB}<BrowserShop {api} />{/if}
+    {#if IS_WEB}<BrowserShop {api} part="move" />{/if}
     <CloseShop {api} />
   {:else if tab === "vacation"}<MyShop {api} mode="edit" part="options" {saved} />
   {:else}

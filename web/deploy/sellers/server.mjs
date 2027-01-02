@@ -15,6 +15,8 @@
 //   POST /sell/api/login   {email, code, agree?}    session cookie; first time: makes the agent
 //   POST /sell/api/logout
 //   GET  /sell/api/me                               {email, agent, created}
+//   POST /sell/api/email   {email}                  change of e-mail: one code to the old, one to the new address
+//   POST /sell/api/emailok {old, new}               both codes right: the account moves to the new address
 //   POST /sell/api/zome    msgpack {fn, payload}    msgpack result (the app's own zome calls)
 //   GET  /sell/api/signals                          server-sent events (base64 msgpack signals)
 //   GET  /sell/api/kv  PUT /sell/api/kv {k: v|null} the app's own settings ("peercraft.*" keys)
@@ -266,6 +268,7 @@ setInterval(() => {
 
 // ---------- sign-in ----------
 const codes = new Map(); // email -> {hash, exp, tries}
+const moves = new Map(); // seller id -> {email, old, now, exp, tries}: a change of e-mail waiting for its two codes
 const hits = new Map();  // key -> [times]
 function limited(key, max, perMs) {
   const now = Date.now(), list = (hits.get(key) || []).filter(t => now - t < perMs);
@@ -352,7 +355,36 @@ const api = {
   },
   async "GET me"(req, res, s) {
     const d = db.sellers[s.id];
-    send(res, 200, { email: d.email, agent: d.agent, created: d.created });
+    send(res, 200, { email: d.email, agent: d.agent, created: d.created, canMoveEmail: true });
+  },
+  // Change of e-mail. Both addresses must answer: the old one, so a browser left open somewhere is not
+  // enough to take a shop; the new one, so a typing mistake can't lock the seller out.
+  async "POST email"(req, res, s) {
+    const { email: raw, lang } = JSON.parse(await readBody(req, 2000));
+    const email = cleanEmail(raw), d = db.sellers[s.id];
+    if (!okEmail(email) || email === d.email) return send(res, 400, { error: "email" });
+    if (limited("ip:" + ip(req), Number(env.SELLER_CODES_PER_IP || 10), 3600_000) || limited("move:" + s.id, 5, 3600_000) || limited("mail:" + email, 5, 3600_000)) return send(res, 429, { error: "wait" });
+    if (!SHOW_CODE && !VIA_SITE) return send(res, 502, { error: "mail" });
+    const make = () => String(crypto.randomInt(0, 1_000_000)).padStart(6, "0");
+    const a = make(), b = make(), l = String(lang || "en").slice(0, 5);
+    moves.set(s.id, { email, old: sha(s.id + ":old:" + a), now: sha(s.id + ":new:" + b), exp: Date.now() + 10 * 60_000, tries: 0 });
+    send(res, 200, { ok: true, ...(SHOW_CODE ? { old: a, new: b } : { mail: [{ to: d.email, code: a, lang: l, kind: "old" }, { to: email, code: b, lang: l, kind: "new" }] }) });
+  },
+  async "POST emailok"(req, res, s) {
+    const { old, new: now } = JSON.parse(await readBody(req, 500));
+    const m = moves.get(s.id), d = db.sellers[s.id];
+    if (!m || m.exp < Date.now() || ++m.tries > 5) { moves.delete(s.id); return send(res, 400, { error: "code" }); }
+    if (sha(s.id + ":old:" + String(old || "").trim()) !== m.old || sha(s.id + ":new:" + String(now || "").trim()) !== m.now) return send(res, 400, { error: "code" });
+    moves.delete(s.id);
+    // Said only now, to someone who can read that mailbox: it has a browser shop of its own.
+    if (db.byEmail[m.email]) return send(res, 409, { error: "used" });
+    codes.delete(d.email); codes.delete(m.email);
+    delete db.byEmail[d.email]; d.email = m.email; db.byEmail[m.email] = s.id; saveDb();
+    // Every other browser signs in again, with the new address.
+    for (const [k, x] of Object.entries(sessions)) if (x.id === s.id && x !== s) delete sessions[k];
+    saveSessions();
+    log("browser seller changed e-mail", s.id);
+    send(res, 200, { ok: true });
   },
   async "POST zome"(req, res, s) {
     if (limited("zome:" + s.id, 1200, 60_000)) return send(res, 429, { error: "wait" });
@@ -413,7 +445,7 @@ const api = {
     delete db.byEmail[d.email]; delete db.sellers[s.id]; saveDb();
     fs.rmSync(path.join(DATA, "kv", s.id + ".json"), { force: true });
     for (const [k, x] of Object.entries(sessions)) if (x.id === s.id) delete sessions[k];
-    saveSessions();
+    saveSessions(); moves.delete(s.id);
     log("browser shop closed", s.id);
     send(res, 200, { ok: true }, { "set-cookie": cookie("x".repeat(20), 0) });
   },

@@ -141,11 +141,19 @@ export async function orderMails(env, origin, input, product, lang) {
 Object.assign(TXT.en, { codeSubj: "Your PeerCraft sign-in code", codeBody: "Type this code on the sign-in page. It works for 10 minutes.", codeNot: "Didn't ask for this? Ignore this e-mail and give the code to nobody. PeerCraft never asks for it." });
 Object.assign(TXT.tr, { codeSubj: "PeerCraft giriş kodun", codeBody: "Bu kodu giriş sayfasına yaz. 10 dakika geçerlidir.", codeNot: "Bunu sen istemediysen bu e-postayı görmezden gel ve kodu kimseye verme. PeerCraft bu kodu asla sormaz." });
 const CODE_FR = { codeSubj: "Votre code de connexion PeerCraft", codeBody: "Saisissez ce code sur la page de connexion. Il est valable 10 minutes.", codeNot: "Vous n'avez rien demandé ? Ignorez ce courriel et ne donnez le code à personne. PeerCraft ne vous le demandera jamais." };
+// Change of e-mail: one code to the old address, one to the new.
+const MOVE = {
+  en: { subj: "Changing your PeerCraft e-mail", old: "Someone signed in to your browser shop asked to change its e-mail address. If it was you, type this code in the \"old address\" box. It works for 10 minutes.", new: "Type this code in the \"new address\" box to use this address for your PeerCraft browser shop. It works for 10 minutes.", oldNot: "Wasn't you? Give this code to nobody. Without it your address stays as it is." },
+  tr: { subj: "PeerCraft e-posta adresin değişiyor", old: "Tarayıcı dükkânına giriş yapmış biri e-posta adresini değiştirmek istedi. Bu sensen bu kodu \"eski adres\" kutusuna yaz. 10 dakika geçerlidir.", new: "PeerCraft tarayıcı dükkânında bu adresi kullanmak için bu kodu \"yeni adres\" kutusuna yaz. 10 dakika geçerlidir.", oldNot: "Sen değil miydin? Bu kodu kimseye verme. Bu kod olmadan adresin değişmez." },
+  fr: { subj: "Changement de votre courriel PeerCraft", old: "Une personne connectée à votre boutique dans le navigateur a demandé à changer son adresse courriel. Si c'est vous, saisissez ce code dans la case « ancienne adresse ». Il est valable 10 minutes.", new: "Saisissez ce code dans la case « nouvelle adresse » pour utiliser cette adresse avec votre boutique PeerCraft. Il est valable 10 minutes.", oldNot: "Ce n'était pas vous ? Ne donnez ce code à personne. Sans lui, votre adresse ne change pas." },
+};
 export async function sellCodeMail(env, m, mail = send) {
   if (!EMAIL.test(m?.to || "") || !/^\d{6}$/.test(m?.code || "")) return false;
   const T = m.lang === "fr" ? CODE_FR : tx(m.lang);
-  return mail(env, m.to, T.codeSubj, page(T.codeSubj,
-    `<p style="margin-top:0">${T.codeBody}</p><p style="font-size:32px;font-weight:800;letter-spacing:6px;margin:18px 0">${m.code}</p><p style="color:#666;font-size:13px">${T.codeNot}</p>`));
+  const C = (m.kind === "old" || m.kind === "new") && (MOVE[m.lang] || MOVE.en);
+  const subj = C ? C.subj : T.codeSubj, body = C ? C[m.kind] : T.codeBody, not = C && m.kind === "old" ? C.oldNot : T.codeNot;
+  return mail(env, m.to, subj, page(subj,
+    `<p style="margin-top:0">${body}</p><p style="font-size:32px;font-weight:800;letter-spacing:6px;margin:18px 0">${m.code}</p><p style="color:#666;font-size:13px">${not}</p>`));
 }
 
 // Orders placed in the PeerCraft app (buyer and seller both in the app) never pass through this

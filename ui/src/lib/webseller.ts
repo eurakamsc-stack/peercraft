@@ -7,7 +7,7 @@ import { encode, decode } from "@msgpack/msgpack";
 export const IS_WEB = import.meta.env.VITE_TARGET === "web";
 export const API = `${import.meta.env.BASE_URL}api`;
 
-export type Me = { email: string; agent: string; created: number };
+export type Me = { email: string; agent: string; created: number; canMoveEmail?: boolean };
 
 export async function whoAmI(): Promise<Me | null> {
   const r = await fetch(`${API}/me`, { credentials: "same-origin" });
@@ -19,7 +19,7 @@ export async function whoAmI(): Promise<Me | null> {
 export async function post(path: string, body: unknown) {
   const r = await fetch(`${API}/${path}`, { method: "POST", credentials: "same-origin", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
   const d = await r.json().catch(() => ({}));
-  return { ok: r.ok, status: r.status, ...d } as { ok: boolean; status: number; error?: string; code?: string; exists?: boolean };
+  return { ok: r.ok, status: r.status, ...d } as { ok: boolean; status: number; error?: string; code?: string; old?: string; new?: string; exists?: boolean };
 }
 
 /** The app's own settings live in localStorage ("peercraft.*"): keep a copy on the server, so the

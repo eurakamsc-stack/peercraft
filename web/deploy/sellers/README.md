@@ -6,7 +6,7 @@ network; this service keeps that agent for them and forwards the app's calls to 
 The seller can move their shop to the desktop app at any time (backup + restore, which moves
 the shop; see `ui/src/views/Backup.svelte`) and then close the browser shop.
 
-* `server.mjs`: HTTP on `SELLER_PORT` (8095): e-mail code sign-in, `/sell/api/*`, and the
+* `server.mjs`: HTTP on `SELLER_PORT` (8095): e-mail code sign-in, change of e-mail (a code to the old and one to the new address), `/sell/api/*`, and the
   browser build of the app (`ui/`, built with `VITE_TARGET=web`).
 * `rooms.mjs`: the service runs its own Holochain conductors ("rooms"), at most 40 sellers
   each, and never adds sellers to the node's own conductor.

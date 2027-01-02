@@ -14,6 +14,8 @@ export const sellOpen = env => !!env && (env.SELL_OPEN === "1" || env.TEST_SITE 
 export const isSell = url => url.pathname === "/sell" || url.pathname.startsWith("/sell/");
 const json = (v, status = 200) => new Response(JSON.stringify(v), { status, headers: { "content-type": "application/json", "cache-control": "no-store" } });
 // Between the service and this Worker only.
+// Answers of these addresses can hold codes: they are e-mailed here and never passed on.
+const CODES = new Set(["/sell/api/code", "/sell/api/email"]);
 const INSIDE = new Set(["/sell/api/shops"]);
 
 export async function sellProxy(request, env, url, mail = send) {
@@ -32,12 +34,13 @@ export async function sellProxy(request, env, url, mail = send) {
   } catch {
     return json({ error: "server" }, 502);
   }
-  if (path !== "/sell/api/code") return res;
+  if (!CODES.has(path.replace(/\/+$/, ""))) return res;
   const a = await res.json().catch(() => null);
   if (!a) return json({ error: "server" }, 502);
   const { mail: m, ...out } = a;
   if (m) {
-    const ok = env.RESEND_API_KEY && (await sellCodeMail(env, m, mail).catch(() => false));
+    let ok = !!env.RESEND_API_KEY;
+    for (const one of [m].flat()) ok = ok && (await sellCodeMail(env, one, mail).catch(() => false));
     if (!ok) return json({ error: "mail" }, 502);
   }
   return json(out, res.status);
