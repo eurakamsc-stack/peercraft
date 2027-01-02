@@ -24,6 +24,8 @@
   import { childStrict, publicText, textTopics } from "../lib/safety";
   import { guessSub, subName, subOfTags, subsOf } from "../lib/subcats";
   import Cover from "./Cover.svelte";
+  import { faqOf, withShopFacts, type Faq } from "../lib/shopfaq";
+  import ShopFaqEdit from "./ShopFaqEdit.svelte";
   import { focusOf, MAX_MORE, moreSize, withMore } from "../lib/more";
   import { FREE_PRICE, isFree } from "../lib/free";
   import GiftCards from "./GiftCards.svelte";
@@ -194,6 +196,7 @@
   let liveStore = $derived({ ...$state.snapshot(s), sections: [...new Set(sectionsText.split("\n").map(x => x.trim()).filter(Boolean))].slice(0, 20) } as Store);
   /** Discount codes as typed. */
   type CodeForm = { code: string; gives: "percent" | "amount" | "ship"; percent: string; amount: string; from: string; to: string; min: string; uses: string };
+  let faq = $state<Faq[]>([]);
   let discs = $state<CodeForm[]>([]);
   const newCode = (): CodeForm => ({ code: "", gives: "percent", percent: "10", amount: "5", from: "", to: "", min: "", uses: "" });
   /** What is wrong with a code as typed ("" = fine; a line without a code is left out). */
@@ -366,6 +369,7 @@
     s = { ...emptyStore, ...store!.value } as typeof s;
     if (!s.currency) s.currency = "USD";
     sectionsText = (s.sections ?? []).join("\n");
+    faq = faqOf(s as Store);
     discs = (s.discounts ?? []).map(d => ({ code: d.code, gives: d.free_shipping ? "ship" : d.amount ? "amount" : "percent", percent: String(d.percent || 10), amount: d.amount || "5",
       from: dayText(d.starts), to: dayText(d.ends), min: d.min_total ?? "", uses: d.max_uses ? String(d.max_uses) : "" }));
     sale = { on: !!s.sale_percent, percent: String(s.sale_percent || 15), from: dayText(s.sale_from), until: dayText(s.sale_until), countries: (s.sale_countries ?? []).join(", ") };
@@ -752,11 +756,13 @@
         const lv = (latest ? item<Store>(latest)?.value : null) as Partial<Store> | null;
         // iyzico card payments: the shop says which apps may write payment links (see iyzico.ts).
         (v as Store).more = withLinks(withIyzi(lv?.more ?? (s as Store).more, isIyziLink(v.card_link), b64(api.me())), readLinks((s as Store).more));
+        (v as Store).more = withShopFacts((v as Store).more, $state.snapshot(faq), v.announcement ?? "", lv?.announcement);
         if (lv) Object.assign(v, { custom_orders: lv.custom_orders ?? false, min_order: lv.min_order ?? "", bundles: lv.bundles ?? [], offers: lv.offers ?? [], sets: lv.sets ?? [],
           free_ship_over: lv.free_ship_over ?? "", free_ship_countries: lv.free_ship_countries ?? [], ship_upgrades: lv.ship_upgrades ?? [], gift_wrap_price: lv.gift_wrap_price ?? "" });
         await api.updateStore(store.hash, latest?.signed_action.hashed.hash ?? store.hash, v);
       } else {
         (v as Store).more = withLinks(withIyzi("", isIyziLink(v.card_link), b64(api.me())), readLinks((s as Store).more));
+        (v as Store).more = withShopFacts((v as Store).more, $state.snapshot(faq), v.announcement ?? "", "");
         await api.createStore(v);
       }
       const first = !store;
@@ -1134,7 +1140,7 @@
     {/if}
     {/if}
     {#if show("policies")}
-    {#if part === "policies"}<PolicyTabs bind:value={s.policies} />
+    {#if part === "policies"}<PolicyTabs bind:value={s.policies} /><ShopFaqEdit bind:list={faq} />
     {:else}<label>{$t("policies")}<textarea bind:value={s.policies} rows="4" maxlength="5000" placeholder={$t("policiesPh")}></textarea></label>{/if}
     {/if}
     <div class="row savebar">

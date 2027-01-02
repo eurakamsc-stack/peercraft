@@ -15,6 +15,9 @@
   import { loadLook, PLACES, textOn, type Look } from "../lib/look";
   import LookBanner from "./LookBanner.svelte";
   import { trustOf, type Trust } from "../lib/trust";
+  import { annAtOf, faqOf, sortReviews, type RevSort } from "../lib/shopfaq";
+  import Faqs from "./Faqs.svelte";
+  import RevSortMenu from "./RevSortMenu.svelte";
   import AboutExtras from "./AboutExtras.svelte";
 
   let { api, shopKey, open, back, edit = () => {}, add = () => {}, lookOverride = null, storeOverride = null, onedit = null }: {
@@ -53,6 +56,7 @@
   let stats = $state<{ opened_at: number; sales: number; more: boolean } | null>(null);
 
   let trust = $state<Trust | null>(null);
+  let revBy = $state<RevSort>("sug");
 
   async function load() {
     const found = (await api.allStores()).find(s => s.key === shopKey) ?? null;
@@ -325,7 +329,7 @@
 
   {#if store.value.announcement || ed}
     <section class="sw row line"><h2>{$t("announcement")}</h2><div>
-      {#if store.value.announcement}{@render long("ann", store.value.announcement, 3)}{#if ed} <button class="pen inl" onclick={() => onedit?.("announce")}>✎ {$t("edit")}</button>{/if}
+      {#if store.value.announcement}{@render long("ann", store.value.announcement, 3)}{#if annAtOf(store.value)}<p class="muted small">{fill($t("ipUpd"), new Date(annAtOf(store.value)).toLocaleDateString(undefined, { day: "numeric", month: "long", year: "numeric" }))}</p>{/if}{#if ed} <button class="pen inl" onclick={() => onedit?.("announce")}>✎ {$t("edit")}</button>{/if}
       {:else}<button class="addann" onclick={() => onedit?.("announce")}>+ {$t("announcement")}</button>{/if}
     </div></section>
   {/if}
@@ -334,7 +338,8 @@
     <div><h2>{$t("reviews")}</h2>{#if reviews.length}<p class="avg">{avg.toFixed(1)} ★ <span>({reviews.length})</span></p><p class="small"><b>{$t("spAvg")}</b><br />{$t("spAvgP")}</p>{/if}</div>
     <div>
       {#if !reviews.length}<p class="muted">{$t("noReviews")}</p>{/if}
-      {#each reviews.slice(0, revN) as r (r.key)}
+      {#if reviews.length > 1}<RevSortMenu bind:value={revBy} />{/if}
+      {#each sortReviews(reviews, revBy).slice(0, revN) as r (r.key)}
         {@const rp = products.find(p => sameHash(p.hash, r.value.product_hash) || p.key === b64(r.value.product_hash))}
         <div class="rev"><span class="av"><svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="8" r="4.5" /><path d="M3.5 21c.6-5 4-7 8.5-7s7.9 2 8.5 7z" /></svg></span>
           <div class="rb"><span class="small">{$t("spBuyer")} · {new Date(r.time).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" })}</span>
@@ -367,6 +372,7 @@
       <div><dt>{$t("spRules")}</dt><dd>{store.value.policies || $t("noPolicies")}</dd></div>
     </dl>
   </section>
+  {#if faqOf(store.value).length}<section class="sw row line"><h2>{$t("ipFaq")}</h2><div class="faqs"><Faqs list={faqOf(store.value)} /></div></section>{/if}
 </div>
 {#snippet long(key: string, text: string, lines: number)}
   {@const cut = text.length > lines * 110 || text.split("\n").length > lines}
@@ -472,6 +478,7 @@
   .row { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 14px 24px; padding-block: 42px; position: relative; } .row h2 { font-size: 20px; line-height: 1.25; }
   .row.line::before { content: ""; position: absolute; top: 0; left: clamp(14px, 2.5cqw, 36px); right: clamp(14px, 2.5cqw, 36px); border-top: 1px solid var(--line); }
   .long { white-space: pre-line; line-height: 1.6; max-width: 95ch; margin: 0; overflow-wrap: anywhere; } .clip { max-height: var(--clip); overflow: hidden; -webkit-mask-image: linear-gradient(#000 35%, transparent); mask-image: linear-gradient(#000 35%, transparent); }
+  .faqs { max-width: 760px; }
   .more { display: block; margin: 12px auto 0; border: 0; background: none; color: inherit; font: inherit; font-weight: 700; padding: 10px 18px; border-radius: 999px; cursor: pointer; } .more:hover { background: color-mix(in srgb, currentColor 9%, transparent); }
   .small { font-size: 14px; line-height: 1.45; } .avg { font-size: 20px; font-weight: 700; margin: 16px 0 4px; } .avg span { font-size: 14px; font-weight: 400; } .row p.small { margin: 0; color: var(--soft); }
   .rev { display: grid; grid-template-columns: 48px minmax(0, 1fr); gap: 0 16px; } .rev + .rev { margin-top: 30px; } .av { width: 48px; height: 48px; border-radius: 50%; background: var(--hover); color: var(--soft); display: grid; place-items: center; }
