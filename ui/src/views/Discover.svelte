@@ -7,6 +7,7 @@
   import Cover from "./Cover.svelte";
   import { focusOf, titleOf } from "../lib/more";
   import Heart from "./Heart.svelte";
+  import { searchItems } from "../lib/search";
 
   let { api, query, open, shop = "", setShop = () => {} }: {
     api: Api; query: string; open: (p: Item<Product>) => void; shop?: string; setShop?: (s: string) => void;
@@ -36,7 +37,7 @@
   $effect(() => () => clearInterval(timer));
 
   // Filters, like a marketplace search page.
-  let sort = $state<"new" | "low" | "high">("new");
+  let sort = $state<"" | "best" | "new" | "low" | "high">("");
   let kind = $state<"" | "physical" | "digital">("");
   let freeShip = $state(false);
   let shipTo = $state("");
@@ -44,22 +45,25 @@
   let minP = $state("");
   let maxP = $state("");
   const num = (p: Product) => Number(p.price_fiat || p.price_hot || 0);
-  /** Lower case without accents, so "kolye" finds "Kolye" and "collier" finds "Collier". */
-  const fold = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
-  let filtersOn = $derived(kind !== "" || freeShip || shipTo.trim() !== "" || from.trim() !== "" || minP !== "" || maxP !== "" || sort !== "new");
-  function clearFilters() { sort = "new"; kind = ""; freeShip = false; shipTo = ""; from = ""; minP = ""; maxP = ""; }
+  // A search shows the best match first, until another order is picked.
+  let searching = $derived(query.trim() !== "");
+  let order = $derived(sort && (sort !== "best" || searching) ? sort : searching ? "best" : "new");
+  const byOrder = (a: Item<Product>, b: Item<Product>) => order === "low" ? num(a.value) - num(b.value) : order === "high" ? num(b.value) - num(a.value) : b.time - a.time;
+  let filtersOn = $derived(kind !== "" || freeShip || shipTo.trim() !== "" || from.trim() !== "" || minP !== "" || maxP !== "" || sort !== "");
+  function clearFilters() { sort = ""; kind = ""; freeShip = false; shipTo = ""; from = ""; minP = ""; maxP = ""; }
   let shown = $derived(
-    products.filter(p => {
-      const q = fold(query.trim());
+    searchItems(products.filter(p => {
       const v = p.value, phys = isPhysical(v), cc = shipTo.trim().toUpperCase();
       return (!shop || b64(v.store_hash) === shop) && (cat === "all" || v.category === cat) &&
-        (!q || fold(v.title + " " + $titleOf(v) + " " + v.description + " " + (v.section ?? "") + " " + (v.tags ?? []).join(" ") + " " + (storeInfo[b64(v.store_hash)]?.name ?? "")).includes(q)) &&
         (!kind || (kind === "physical") === phys) &&
         (!freeShip || !phys || Number(v.shipping_fiat || v.shipping_hot || 0) === 0) &&
         (!cc || !phys || !v.ships_to?.length || v.ships_to.includes(cc)) &&
         (!from.trim() || (storeInfo[b64(v.store_hash)]?.location ?? "").toLowerCase().includes(from.trim().toLowerCase())) &&
         (minP === "" || num(v) >= Number(minP)) && (maxP === "" || num(v) <= Number(maxP));
-    }).sort((a, b) => sort === "low" ? num(a.value) - num(b.value) : sort === "high" ? num(b.value) - num(a.value) : b.time - a.time),
+    }).sort(byOrder), query, p => ({
+      title: p.value.title + " " + $titleOf(p.value), tags: (p.value.tags ?? []).filter(x => !x.startsWith("sub:")).join(" "), shop: storeInfo[b64(p.value.store_hash)]?.name ?? "",
+      kind: $t(p.value.category as any) + " " + (p.value.section ?? ""), text: p.value.description,
+    }), order === "best"),
   );
   import { b64, isPhysical, priceFor, priceRange, saleFor, fiatTotal } from "../lib/api";
   function price(p: Product) {
@@ -87,7 +91,7 @@
 </div>
 
 <div class="filters" role="group" aria-label={$t("filters")}>
-  <label>{$t("sortBy")}<select bind:value={sort}><option value="new">{$t("sortNew")}</option><option value="low">{$t("sortLow")}</option><option value="high">{$t("sortHigh")}</option></select></label>
+  <label>{$t("sortBy")}<select value={order} onchange={e => (sort = e.currentTarget.value as typeof sort)}>{#if searching}<option value="best">{$t("sortBest")}</option>{/if}<option value="new">{$t("sortNew")}</option><option value="low">{$t("sortLow")}</option><option value="high">{$t("sortHigh")}</option></select></label>
   <label>{$t("itemType")}<select bind:value={kind}><option value="">{$t("all")}</option><option value="physical">{$t("handmadeItems")}</option><option value="digital">{$t("digitalItems")}</option></select></label>
   <label>{$t("priceRange")}<span class="pr"><input type="number" min="0" inputmode="decimal" placeholder={$t("min")} bind:value={minP} /><span aria-hidden="true">–</span><input type="number" min="0" inputmode="decimal" placeholder={$t("max")} bind:value={maxP} /></span></label>
   <label>{$t("shipsToCountry")}<input maxlength="2" placeholder="CA, TR, FR…" bind:value={shipTo} /></label>

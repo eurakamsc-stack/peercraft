@@ -31,7 +31,7 @@ RUN npm ci --workspace ui --include-workspace-root=false --ignore-scripts --no-a
 COPY ui ui
 COPY web/src/guardwords.js web/src/guardwords.js
 COPY web/public/attrs.json web/public/subcats.json web/public/
-COPY web/public/shop/price.js web/public/shop/price.js
+COPY web/public/shop/price.js web/public/shop/search.js web/public/shop/
 RUN cd ui && VITE_TARGET=web npx vite build
 COPY web/deploy/sellers/package.json web/deploy/sellers/package-lock.json /sellers/
 RUN cd /sellers && npm ci --omit=dev --no-audit --no-fund

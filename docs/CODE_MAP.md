@@ -128,6 +128,7 @@ agents). Run with `cargo test` after `npm run build:happ`.
 | `ui/src/lib/webseller.ts`, `views/SellSignIn.svelte`, `views/BrowserShop.svelte` | Browser build of the app (`VITE_TARGET=web`): calls go to the seller service instead of a local conductor |
 | `web/public/shop/index.html` | The browser shop: catalogue, basket, checkout, order page |
 | `web/public/shop/price.js` | Price sums shared with the app |
+| `web/public/shop/search.js` | Product search (every word, typing mistakes, best match first), shared with the app through `ui/src/lib/search.ts`. Test: `node web/tools/search-tests/search.mjs` |
 | `web/src/stripeconnect.js` | Card checkout on the shop's own Stripe account (money goes straight to the shop) |
 | `web/src/seo.js` | Real addresses and pages for search engines |
 | `web/src/guard.js`, `web/src/guardwords.js` | Safety check: what the site shows and what waits for a person |

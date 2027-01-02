@@ -271,6 +271,7 @@ footer.big{background:#1f3b33;color:#f3efe6;margin-top:56px}.fin{display:grid;gr
 
 <script src="/nav.js"></script>
 <script src="/shop/price.js"></script>
+<script src="/shop/search.js"></script>
 <script src="/shop/nacl.min.js"></script>
 <script src="/shop/ask.js"></script>
 <script src="/shop/report.js"></script>
@@ -638,12 +639,15 @@ function subsIn(cat) {
   return out;
 }
 const subLabel = sb => sb.n[lang] || sb.n.en;
+// A search shows the best match first (the order find() gives), until the visitor picks another order.
+const searching = () => !!state.q.trim() && !state.store && !state.fav;
+const catSortNow = () => state.catSort && (state.catSort !== 'best' || searching()) ? state.catSort : searching() ? 'best' : 'new';
 function sortCat(list) {
   const rank = new Map((state.products || []).map((p, i) => [p.id, i]));
   const pr = p => Number(p.price_fiat || p.price_hot || 0);
   const pop = p => p.rating_count * (p.rating_avg || 0) * 100 - (rank.get(p.id) || 0);
   const cmp = {pop: (a, b) => pop(b) - pop(a), rev: byReviews, new: (a, b) => rank.get(a.id) - rank.get(b.id), old: (a, b) => rank.get(b.id) - rank.get(a.id),
-    low: (a, b) => pr(a) - pr(b), high: (a, b) => pr(b) - pr(a)}[state.catSort || 'new'];
+    low: (a, b) => pr(a) - pr(b), high: (a, b) => pr(b) - pr(a)}[catSortNow()];
   return cmp ? [...list].sort(cmp) : list;
 }
 // "Best reviews": higher stars first, then more reviews; listings without reviews last.
@@ -665,8 +669,8 @@ function catGrid(all, title) {
   loadFilterData();
   const list = applyF(all), nf = fCount();
   const T_ = t(), PER = 48, pages = Math.max(1, Math.ceil(list.length / PER));
-  const pg = Math.min(Math.max(0, state.catPage || 0), pages - 1), sort = state.catSort || 'new';
-  const sorter = `<label class="ssort">${esc(T_.sortBy)} <select id="catSort">${[['pop', T_.sPopular], ['rev', T_.sRev], ['new', T_.sNew], ['old', T_.sOld], ['low', T_.sLow], ['high', T_.sHigh]]
+  const pg = Math.min(Math.max(0, state.catPage || 0), pages - 1), sort = catSortNow();
+  const sorter = `<label class="ssort">${esc(T_.sortBy)} <select id="catSort">${[...(searching() ? [['best', T_.sBest]] : []), ['pop', T_.sPopular], ['rev', T_.sRev], ['new', T_.sNew], ['old', T_.sOld], ['low', T_.sLow], ['high', T_.sHigh]]
     .map(([k, l]) => `<option value="${k}" ${k === sort ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></label>`;
   const pager = pages > 1 ? `<nav class="pager" aria-label="${esc(T_.pageOf.replace('{n}', pg + 1).replace('{m}', pages))}">
     <button data-cpage="${pg - 1}" ${pg ? '' : 'disabled'} aria-label="${esc(T_.prevPage)}">‹</button>
@@ -737,7 +741,7 @@ const FTX = {"en": {"fAll": "All filters", "fApply": "Apply", "fCancel": "Cancel
 for (const l in FTX) Object.assign(T[l], FTX[l]);
 const CTX = {"en": {"cart": "Cart", "addCart": "Add to cart", "added": "Added to your cart.", "viewCart": "View cart", "cartT": "Your cart", "cartEmpty": "Your cart is empty.", "cartN": "Items in your cart: {n}", "remove": "Remove", "gone": "This item is no longer available.", "fromShop": "From {n}", "itemsT": "Items", "discT": "Discount", "placeN": "Place order ({n} items)", "placedT": "Your order was sent to the shop", "placedP": "Keep these links to follow each item:", "keepShop": "Keep shopping", "appOnly": "This shop sells these items only in the PeerCraft app.", "noCountry": "These items have no country they all ship to: buy them separately.", "eachShop": "Each shop is paid separately, on its own payment page."}, "tr": {"cart": "Sepet", "addCart": "Sepete ekle", "added": "Sepetine eklendi.", "viewCart": "Sepete git", "cartT": "Sepetin", "cartEmpty": "Sepetin boş.", "cartN": "Sepetinde {n} ürün var", "remove": "Kaldır", "gone": "Bu ürün artık satışta değil.", "fromShop": "{n} dükkânından", "itemsT": "Ürünler", "discT": "İndirim", "placeN": "Siparişi ver ({n} ürün)", "placedT": "Siparişin dükkâna gönderildi", "placedP": "Her ürünü takip etmek için bu bağlantıları sakla:", "keepShop": "Alışverişe devam et", "appOnly": "Bu dükkân bu ürünleri yalnızca PeerCraft uygulamasında satıyor.", "noCountry": "Bu ürünlerin hepsinin gönderildiği ortak bir ülke yok: ayrı ayrı satın al.", "eachShop": "Her dükkânın ödemesi ayrı yapılır, kendi ödeme sayfasında."}, "de": {"cart": "Warenkorb", "addCart": "In den Warenkorb", "added": "Zum Warenkorb hinzugefügt.", "viewCart": "Zum Warenkorb", "cartT": "Dein Warenkorb", "cartEmpty": "Dein Warenkorb ist leer.", "cartN": "{n} Artikel im Warenkorb", "remove": "Entfernen", "gone": "Dieser Artikel ist nicht mehr verfügbar.", "fromShop": "Von {n}", "itemsT": "Artikel", "discT": "Rabatt", "placeN": "Bestellen ({n} Artikel)", "placedT": "Deine Bestellung ist beim Shop", "placedP": "Bewahre diese Links auf, um jeden Artikel zu verfolgen:", "keepShop": "Weiter einkaufen", "appOnly": "Dieser Shop verkauft diese Artikel nur in der PeerCraft-App.", "noCountry": "Diese Artikel haben kein gemeinsames Versandland: bitte einzeln kaufen.", "eachShop": "Jeder Shop wird separat bezahlt, auf seiner eigenen Zahlungsseite."}, "fr": {"cart": "Panier", "addCart": "Ajouter au panier", "added": "Ajouté à votre panier.", "viewCart": "Voir le panier", "cartT": "Votre panier", "cartEmpty": "Votre panier est vide.", "cartN": "Articles dans votre panier : {n}", "remove": "Retirer", "gone": "Cet article n’est plus disponible.", "fromShop": "De {n}", "itemsT": "Articles", "discT": "Réduction", "placeN": "Commander ({n} articles)", "placedT": "Votre commande a été envoyée à la boutique", "placedP": "Gardez ces liens pour suivre chaque article :", "keepShop": "Continuer mes achats", "appOnly": "Cette boutique vend ces articles seulement dans l’app PeerCraft.", "noCountry": "Ces articles n’ont pas de pays d’expédition commun : achetez-les séparément.", "eachShop": "Chaque boutique est payée séparément, sur sa propre page de paiement."}, "es": {"cart": "Carrito", "addCart": "Añadir al carrito", "added": "Añadido a tu carrito.", "viewCart": "Ver carrito", "cartT": "Tu carrito", "cartEmpty": "Tu carrito está vacío.", "cartN": "Artículos en tu carrito: {n}", "remove": "Quitar", "gone": "Este artículo ya no está disponible.", "fromShop": "De {n}", "itemsT": "Artículos", "discT": "Descuento", "placeN": "Hacer pedido ({n} artículos)", "placedT": "Tu pedido se envió a la tienda", "placedP": "Guarda estos enlaces para seguir cada artículo:", "keepShop": "Seguir comprando", "appOnly": "Esta tienda vende estos artículos solo en la app PeerCraft.", "noCountry": "Estos artículos no tienen un país de envío común: cómpralos por separado.", "eachShop": "Cada tienda se paga por separado, en su propia página de pago."}, "it": {"cart": "Carrello", "addCart": "Aggiungi al carrello", "added": "Aggiunto al carrello.", "viewCart": "Vai al carrello", "cartT": "Il tuo carrello", "cartEmpty": "Il tuo carrello è vuoto.", "cartN": "Articoli nel carrello: {n}", "remove": "Rimuovi", "gone": "Questo articolo non è più disponibile.", "fromShop": "Da {n}", "itemsT": "Articoli", "discT": "Sconto", "placeN": "Ordina ({n} articoli)", "placedT": "Il tuo ordine è stato inviato al negozio", "placedP": "Conserva questi link per seguire ogni articolo:", "keepShop": "Continua gli acquisti", "appOnly": "Questo negozio vende questi articoli solo nell’app PeerCraft.", "noCountry": "Questi articoli non hanno un paese di spedizione comune: acquistali separatamente.", "eachShop": "Ogni negozio si paga a parte, sulla propria pagina di pagamento."}, "pt": {"cart": "Carrinho", "addCart": "Adicionar ao carrinho", "added": "Adicionado ao carrinho.", "viewCart": "Ver carrinho", "cartT": "Seu carrinho", "cartEmpty": "Seu carrinho está vazio.", "cartN": "Itens no carrinho: {n}", "remove": "Remover", "gone": "Este item não está mais disponível.", "fromShop": "De {n}", "itemsT": "Itens", "discT": "Desconto", "placeN": "Fazer pedido ({n} itens)", "placedT": "Seu pedido foi enviado à loja", "placedP": "Guarde estes links para acompanhar cada item:", "keepShop": "Continuar comprando", "appOnly": "Esta loja vende estes itens só no app PeerCraft.", "noCountry": "Estes itens não têm um país de envio em comum: compre separadamente.", "eachShop": "Cada loja é paga separadamente, na sua própria página de pagamento."}, "nl": {"cart": "Winkelwagen", "addCart": "In winkelwagen", "added": "Toegevoegd aan je winkelwagen.", "viewCart": "Naar winkelwagen", "cartT": "Je winkelwagen", "cartEmpty": "Je winkelwagen is leeg.", "cartN": "Artikelen in je winkelwagen: {n}", "remove": "Verwijderen", "gone": "Dit artikel is niet meer beschikbaar.", "fromShop": "Van {n}", "itemsT": "Artikelen", "discT": "Korting", "placeN": "Bestellen ({n} artikelen)", "placedT": "Je bestelling is naar de winkel gestuurd", "placedP": "Bewaar deze links om elk artikel te volgen:", "keepShop": "Verder winkelen", "appOnly": "Deze winkel verkoopt deze artikelen alleen in de PeerCraft-app.", "noCountry": "Deze artikelen hebben geen gemeenschappelijk verzendland: koop ze apart.", "eachShop": "Elke winkel wordt apart betaald, op de eigen betaalpagina."}, "pl": {"cart": "Koszyk", "addCart": "Dodaj do koszyka", "added": "Dodano do koszyka.", "viewCart": "Zobacz koszyk", "cartT": "Twój koszyk", "cartEmpty": "Twój koszyk jest pusty.", "cartN": "Produkty w koszyku: {n}", "remove": "Usuń", "gone": "Ten produkt nie jest już dostępny.", "fromShop": "Od {n}", "itemsT": "Produkty", "discT": "Rabat", "placeN": "Zamów ({n} produkty)", "placedT": "Zamówienie wysłano do sklepu", "placedP": "Zachowaj te linki, aby śledzić każdy produkt:", "keepShop": "Kontynuuj zakupy", "appOnly": "Ten sklep sprzedaje te produkty tylko w aplikacji PeerCraft.", "noCountry": "Te produkty nie mają wspólnego kraju wysyłki: kup je osobno.", "eachShop": "Każdy sklep opłacasz osobno, na jego własnej stronie płatności."}, "ja": {"cart": "カート", "addCart": "カートに入れる", "added": "カートに追加しました。", "viewCart": "カートを見る", "cartT": "カート", "cartEmpty": "カートは空です。", "cartN": "カートに{n}点の商品", "remove": "削除", "gone": "この商品は現在販売されていません。", "fromShop": "{n}より", "itemsT": "商品", "discT": "割引", "placeN": "注文する（{n}点）", "placedT": "注文をショップに送りました", "placedP": "各商品の状況はこれらのリンクで確認できます：", "keepShop": "買い物を続ける", "appOnly": "このショップはこれらの商品をPeerCraftアプリでのみ販売しています。", "noCountry": "これらの商品に共通の配送先の国がありません。別々に購入してください。", "eachShop": "ショップごとに、それぞれの支払いページで別々にお支払いください。"}};
 for (const l in CTX) Object.assign(T[l], CTX[l]);
-const QTX = {"en": {"resultsFor": "Results for “{q}”", "results": "Results"}, "tr": {"resultsFor": "“{q}” için sonuçlar", "results": "Sonuçlar"}, "de": {"resultsFor": "Ergebnisse für „{q}“", "results": "Ergebnisse"}, "fr": {"resultsFor": "Résultats pour « {q} »", "results": "Résultats"}, "es": {"resultsFor": "Resultados para “{q}”", "results": "Resultados"}, "it": {"resultsFor": "Risultati per “{q}”", "results": "Risultati"}, "pt": {"resultsFor": "Resultados para “{q}”", "results": "Resultados"}, "nl": {"resultsFor": "Resultaten voor “{q}”", "results": "Resultaten"}, "pl": {"resultsFor": "Wyniki dla „{q}”", "results": "Wyniki"}, "ja": {"resultsFor": "「{q}」の検索結果", "results": "検索結果"}};
+const QTX = {"en": {"resultsFor": "Results for “{q}”", "results": "Results", "sBest": "Best match"}, "tr": {"resultsFor": "“{q}” için sonuçlar", "results": "Sonuçlar", "sBest": "En uygun"}, "de": {"resultsFor": "Ergebnisse für „{q}“", "results": "Ergebnisse", "sBest": "Beste Treffer"}, "fr": {"resultsFor": "Résultats pour « {q} »", "results": "Résultats", "sBest": "Plus pertinent"}, "es": {"resultsFor": "Resultados para “{q}”", "results": "Resultados", "sBest": "Más relevantes"}, "it": {"resultsFor": "Risultati per “{q}”", "results": "Risultati", "sBest": "Più pertinenti"}, "pt": {"resultsFor": "Resultados para “{q}”", "results": "Resultados", "sBest": "Mais relevantes"}, "nl": {"resultsFor": "Resultaten voor “{q}”", "results": "Resultaten", "sBest": "Beste resultaat"}, "pl": {"resultsFor": "Wyniki dla „{q}”", "results": "Wyniki", "sBest": "Najtrafniejsze"}, "ja": {"resultsFor": "「{q}」の検索結果", "results": "検索結果", "sBest": "関連度順"}};
 for (const l in QTX) Object.assign(T[l], QTX[l]);
 const RTX = {"en": {"bought": "Purchased: ", "moreRevs": "Show more reviews", "customReq": "Request a custom order", "revLoading": "Loading reviews…"}, "tr": {"bought": "Satın alınan: ", "moreRevs": "Daha fazla yorum göster", "customReq": "Özel sipariş iste", "revLoading": "Yorumlar yükleniyor…"}, "de": {"bought": "Gekauft: ", "moreRevs": "Weitere Bewertungen", "customReq": "Individuelle Bestellung anfragen", "revLoading": "Bewertungen werden geladen…"}, "fr": {"bought": "Acheté : ", "moreRevs": "Voir plus d’avis", "customReq": "Demander une commande personnalisée", "revLoading": "Chargement des avis…"}, "es": {"bought": "Comprado: ", "moreRevs": "Ver más reseñas", "customReq": "Solicitar un pedido personalizado", "revLoading": "Cargando reseñas…"}, "it": {"bought": "Acquistato: ", "moreRevs": "Mostra altre recensioni", "customReq": "Richiedi un ordine personalizzato", "revLoading": "Caricamento recensioni…"}, "pt": {"bought": "Comprado: ", "moreRevs": "Ver mais avaliações", "customReq": "Pedir uma encomenda personalizada", "revLoading": "Carregando avaliações…"}, "nl": {"bought": "Gekocht: ", "moreRevs": "Meer reviews", "customReq": "Maatwerk aanvragen", "revLoading": "Reviews laden…"}, "pl": {"bought": "Kupiono: ", "moreRevs": "Pokaż więcej opinii", "customReq": "Poproś o zamówienie na zamówienie", "revLoading": "Ładowanie opinii…"}, "ja": {"bought": "購入した商品：", "moreRevs": "レビューをもっと見る", "customReq": "オーダーメイドを依頼", "revLoading": "レビューを読み込み中…"}};
 for (const l in RTX) Object.assign(T[l], RTX[l]);
@@ -1152,14 +1156,17 @@ function price(p, choices, answered, country) {
   return `${Number(p.price_hot).toLocaleString(lang)} HOT`;
 }
 function visible() {
-  const q = fold(state.q.trim());
-  return (state.products || []).filter(p =>
+  const list = (state.products || []).filter(p =>
     (!state.fav || favs.has(p.id)) &&
     (!state.store || p.store.id === state.store) &&
     (!state.cat || (GROUPS[state.cat] || [state.cat]).includes(p.category)) &&
-    (!state.sub || subOf(p) === state.sub) &&
-    (!q || fold(p.title + ' ' + titleOf(p) + ' ' + p.description + ' ' + p.store.name + ' ' + (p.tags || []).join(' ')).includes(q)));
+    (!state.sub || subOf(p) === state.sub));
+  return find(list, state.q);
 }
+// Search (shop/search.js): every word must be found, the best match comes first.
+const searchable = p => ({title: p.title + ' ' + titleOf(p), tags: (p.tags || []).filter(x => !x.startsWith('sub:')).join(' '), shop: p.store.name,
+  kind: (t().grp[p.category] || '') + ' ' + (t().cat[p.category] || '') + ' ' + (p.section || ''), text: p.description});
+const find = (list, q) => q.trim() ? PCSearch.search(list, q, searchable).map(r => r.x) : list;
 function shopHead(list) {
   const st = (list[0] || {}).store || {name: '…'};
   const rated = list.filter(p => p.rating_count);
@@ -1229,7 +1236,7 @@ function renderList() {
   if (!state.fav) {
     loadFilterData();
     shown = sortCat(applyF(list));
-    const T_ = t(), sort = state.catSort || 'new', nf = fCount();
+    const T_ = t(), sort = catSortNow(), nf = fCount();
     bar = `<div class="sfbox"><label class="ssort">${esc(T_.sortBy)} <select id="catSort">${[['pop', T_.sPopular], ['rev', T_.sRev], ['new', T_.sNew], ['old', T_.sOld], ['low', T_.sLow], ['high', T_.sHigh]]
       .map(([k, l]) => `<option value="${k}" ${k === sort ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></label>` +
       `<button class="fbtn" data-fopen>☰ ${esc(T_.fMore)}${nf ? ` <b>${nf}</b>` : ''}</button></div>`;
@@ -1358,15 +1365,17 @@ function renderShop(note) {
   const st = sample ? {...st0, location: SAMPLE_LOC[st0.id.slice(7)] || '', tagline: T_.sampleTag, announcement: T_.sampleAnn, policies: T_.samplePol, sections: [...new Set(all.map(p => T_.cat[p.category] || p.category))]} : st0;
   const secOf = p => sample ? (T_.cat[p.category] || p.category) : (p.section || '');
   const secs = (st.sections || []).map(n => [n, all.filter(p => secOf(p) === n).length]).filter(x => x[1]);
-  const sq = (state.shopQ || '').trim().toLowerCase();
+  const sq = (state.shopQ || '').trim();
   const rank = new Map((state.products || []).map((p, i) => [p.id, i])); // newest first from the server
   const price = p => Number(p.price_fiat || p.price_hot || 0);
   const pop = p => (p.featured ? 1e6 : 0) + p.rating_count * (p.rating_avg || 0) * 100 - (rank.get(p.id) || 0);
-  const sort = state.shopSort || 'new';
+  const sort = state.shopSort && (state.shopSort !== 'best' || sq) ? state.shopSort : sq ? 'best' : 'new';
   const cmp = {pop: (a, b) => pop(b) - pop(a), rev: byReviews, new: (a, b) => rank.get(a.id) - rank.get(b.id), old: (a, b) => rank.get(b.id) - rank.get(a.id),
     low: (a, b) => price(a) - price(b), high: (a, b) => price(b) - price(a)}[sort] || ((a, b) => 0);
   loadFilterData();
-  const list = applyF(all).filter(p => (!state.section || secOf(p) === state.section) && (!sq || fold(p.title + ' ' + titleOf(p) + ' ' + p.description + ' ' + (p.tags || []).join(' ')).includes(fold(sq)))).sort(cmp);
+  const found = find(applyF(all).filter(p => !state.section || secOf(p) === state.section), sq);
+  // Searching in the shop: best match first, unless the visitor picked an order.
+  const list = sort === 'best' ? found : found.sort(cmp);
   const PER = 28, pages = Math.max(1, Math.ceil(list.length / PER));
   const pg = Math.min(Math.max(0, state.shopPage || 0), pages - 1);
   const pageList = list.slice(pg * PER, pg * PER + PER);
@@ -1374,7 +1383,7 @@ function renderShop(note) {
     <button data-spage="${pg - 1}" ${pg ? '' : 'disabled'} aria-label="${esc(T_.prevPage)}">‹</button>
     ${Array.from({length: pages}, (_, i) => `<button data-spage="${i}" aria-current="${i === pg ? 'page' : 'false'}">${i + 1}</button>`).join('')}
     <button data-spage="${pg + 1}" ${pg < pages - 1 ? '' : 'disabled'} aria-label="${esc(T_.nextPage)}">›</button></nav>` : '';
-  const sorter = `<label class="ssort">${esc(T_.sortBy)} <select id="shopSort">${[['pop', T_.sPopular], ['rev', T_.sRev], ['new', T_.sNew], ['old', T_.sOld], ['low', T_.sLow], ['high', T_.sHigh]]
+  const sorter = `<label class="ssort">${esc(T_.sortBy)} <select id="shopSort">${[...(sq ? [['best', T_.sBest]] : []), ['pop', T_.sPopular], ['rev', T_.sRev], ['new', T_.sNew], ['old', T_.sOld], ['low', T_.sLow], ['high', T_.sHigh]]
     .map(([k, l]) => `<option value="${k}" ${k === sort ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></label>`;
   const rated = all.filter(p => p.rating_count), n = rated.reduce((a, p) => a + p.rating_count, 0);
   const avg = n ? rated.reduce((a, p) => a + p.rating_avg * p.rating_count, 0) / n : 0;
