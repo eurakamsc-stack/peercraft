@@ -5,7 +5,8 @@
 .pp2 .side{grid-area:s;align-content:start}.pp2 .below{grid-area:b;min-width:0}
 .pp2 .thumbs{order:0;flex-direction:column;flex-wrap:nowrap;gap:7px;padding:2px;margin:-2px;max-height:min(600px,62vw);overflow-y:auto;scrollbar-width:none}
 .pp2 .thumbs button{width:58px;height:58px;border-radius:7px;outline-offset:-2px;position:relative}.pp2 .thumbs button.on{outline:2px solid #111}
-.pp2 .stage{display:block;position:relative}.pp2 .stage .im{aspect-ratio:4/3;max-height:640px;width:100%;border-radius:8px;background:#efece6}.pp2 .stage .im img,.pp2 .stage .im video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+/* The frame takes the picture's own shape (--ar, set in index.html), so no empty strips; a very tall one gets narrower. */
+.pp2 .stage{display:block;position:relative;width:min(100%,calc(900px*var(--ar,1)));margin-inline:auto}.pp2 .stage .im{aspect-ratio:var(--ar,1);width:100%;border-radius:8px;background:#efece6}.pp2 .stage .im img,.pp2 .stage .im video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
 .pp2 .stage .arrow{position:absolute;top:50%;transform:translateY(-50%);width:48px;height:48px;box-shadow:0 1px 6px rgba(0,0,0,.18)}.pp2 .arrow.l{left:12px}.pp2 .arrow.r{right:12px}
 .pp2 .rep{grid-column:1/-1;margin:6px 0 0;text-align:right}.pp2 .rep button{font-size:14px;font-weight:600;text-decoration:none}
 .pp2 .ptitle,.pp2 .ptitle.long{font-weight:400;font-size:24px;line-height:1.22;letter-spacing:-.01em}
@@ -39,7 +40,7 @@
 .listed{max-width:1356px;margin-inline:auto}.upd{font-size:14px;margin:10px 0 0}
 @media(max-width:900px){
   .pp2.pp2{grid-template-columns:minmax(0,1fr);grid-template-rows:none;grid-template-areas:"g" "s" "b";gap:18px}
-  .pp2 .gal,.pp2 .gal.one{grid-template-columns:minmax(0,1fr)}.pp2 .stage .im{aspect-ratio:1;max-height:none}.pp2 .thumbs{order:2;flex-direction:row;max-height:none;overflow:auto hidden}.pp2 .rep{order:3}
+  .pp2 .gal,.pp2 .gal.one{grid-template-columns:minmax(0,1fr)}.pp2 .stage{width:min(100%,calc(125vw*var(--ar,1)))}.pp2 .thumbs{order:2;flex-direction:row;max-height:none;overflow:auto hidden}.pp2 .rep{order:3}
   .ish .acts{width:100%;grid-template-columns:1fr 1fr;min-width:0}.itshop .four{grid-template-columns:repeat(2,minmax(0,1fr))}.itshoprevs .arrow{display:none}
   .crumbs{justify-content:flex-start;margin:14px 0}
 }

@@ -269,7 +269,7 @@ footer.big{background:#1f3b33;color:#f3efe6;margin-top:56px}.fin{display:grid;gr
       <div><h2 data-t="fHelp"></h2><ul><li><a href="/help/" data-t="fFaq"></a></li><li><a href="https://discord.gg/eh3kmd5rcR" target="_blank" rel="noopener" data-t="fForum"></a></li><li><a href="#founders" data-founders></a></li></ul></div>
     </nav>
   </div>
-  <div class="fbar"><div class="w"><span>© <span id="yr"></span> PeerCraft</span><span><a href="/roadmap/">Roadmap</a> · <a href="/terms/">Terms</a> · <a href="/privacy/">Privacy</a> · <a href="/prohibited/">Banned items</a><a href="/contact/">Contact us</a></span><span data-t="fNoMiddle"></span><span class="fnote" data-t="footer"></span></div></div>
+  <div class="fbar"><div class="w"><span>© <span id="yr"></span> PeerCraft</span><span><a href="/roadmap/">Roadmap</a> · <a href="/terms/">Terms</a> · <a href="/privacy/">Privacy</a> · <a href="/prohibited/">Banned items</a> · <a href="/contact/">Contact us</a></span><span data-t="fNoMiddle"></span><span class="fnote" data-t="footer"></span></div></div>
 </footer>
 
 <script src="/nav.js"></script>
@@ -1265,6 +1265,12 @@ function fillImages(root) {
     img.loading = 'lazy'; img.decoding = 'async'; img.hidden = false; img.src = at;
   });
 }
+// The big picture's frame on a listing page takes the shape of what is in it (itempage.css).
+for (const ev of ['load', 'loadedmetadata']) document.addEventListener(ev, e => {
+  const m = e.target, st = m.closest && m.closest('#mainPh') && m.closest('.stage');
+  const r = st ? (m.naturalWidth || m.videoWidth) / (m.naturalHeight || m.videoHeight) : 0;
+  if (r > 0 && Number.isFinite(r)) st.style.setProperty('--ar', r.toFixed(3));
+}, true);
 function renderList() {
   document.title = 'PeerCraft';
   const main = $('#main');

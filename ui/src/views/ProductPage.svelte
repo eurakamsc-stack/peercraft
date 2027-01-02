@@ -64,6 +64,12 @@
   $effect(() => { if (picked !== undefined && photos[picked]) { shown = picked; showVideo = -1; } });
   let choicesOk = $derived(options.every((o, i) => o.values.includes(choices[i] ?? "")));
   let asking = $state(false);
+  let shape = $state(1);
+  function shapeOf(e: Event) {
+    const m = e.target as HTMLElement;
+    const r = m instanceof HTMLImageElement ? m.naturalWidth / m.naturalHeight : m instanceof HTMLVideoElement ? m.videoWidth / m.videoHeight : 0;
+    if (r > 0 && Number.isFinite(r)) shape = Math.round(r * 1000) / 1000;
+  }
   let question = $state("");
   let sent = $state(false);
   async function ask() {
@@ -316,7 +322,7 @@
         {#each videos as _, i}<button class="vt" class:on={showVideo === i} onclick={() => (showVideo = i)} aria-label={$t("videoTitle")}>▶</button>{/each}
       </div>
     {/if}
-    <div class="stage">
+    <div class="stage" style:--ar={shape} onloadcapture={shapeOf} onloadedmetadatacapture={shapeOf}>
       {#if photos.length > 1}<button class="arrow l" onclick={() => step(-1)} aria-label={$t("prevPhoto")}><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4"/></svg></button>{/if}
       <div class="im"><Heart id={product.key} />{#if videos[showVideo]}<!-- svelte-ignore a11y_media_has_caption --><video class="pvid" src={videos[showVideo]} controls autoplay muted loop playsinline></video>{:else}<Cover src={photos[shown] ?? product.value.cover_image} category={product.value.category} title={product.value.title} />{/if}</div>
       {#if photos.length > 1}<button class="arrow r" onclick={() => step(1)} aria-label={$t("nextPhoto")}><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.4"/></svg></button>{/if}
@@ -606,14 +612,15 @@
   .thumbs .vt { width: 66px; height: 66px; display: grid; place-items: center; background: #111; color: #fff; font-size: 24px; }
   .pvid { width: 100%; height: 100%; object-fit: contain; background: #000; }
   .offer { background: #fff1e8; border-radius: 10px; padding: 10px 12px; font-size: 14px; color: #222; }
-  .stage { position: relative; }
+  /* The frame takes the picture's own shape, so no empty strips; a very tall one gets narrower. */
+  .stage { position: relative; width: min(100%, calc(980px * var(--ar, 1))); margin-inline: auto; }
   .stage .arrow { position: absolute; top: 50%; transform: translateY(-50%); z-index: 1; } .stage .arrow.l { left: 12px; } .stage .arrow.r { right: 12px; }
   .arrow.sm { width: 38px; height: 38px; font-size: 22px; box-shadow: none; border: 1px solid var(--line); } .ars { display: flex; gap: 8px; }
   .arrow { width: 48px; height: 48px; border-radius: 50%; border: 0; background: #fff; box-shadow: 0 2px 10px rgba(0,0,0,.15); cursor: pointer; display: grid; place-items: center; color: #111; }
   .arrow:hover { box-shadow: 0 3px 14px rgba(0,0,0,.25); }
-  .im { position: relative; border-radius: 14px; overflow: hidden; background: var(--card); aspect-ratio: 4 / 3; max-height: 730px; width: 100%; display: grid; }
+  .im { position: relative; border-radius: 14px; overflow: hidden; background: var(--card); aspect-ratio: var(--ar, 1); width: 100%; display: grid; }
   .stage .im :global(> img), .stage .im :global(> svg) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; display: block; }
-  @media (max-width: 900px) { .im { aspect-ratio: 1; } }
+  @media (max-width: 900px) { .stage { width: min(100%, calc(125vw * var(--ar, 1))); } }
   .buy { display: grid; gap: 12px; }
   .buy h1 { font-family: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif; font-weight: 400; font-size: 27px; letter-spacing: -.01em; line-height: 1.25; margin: 0; text-wrap: pretty; }
   :global(html.web) .buy h1 { font-size: 27px !important; }
