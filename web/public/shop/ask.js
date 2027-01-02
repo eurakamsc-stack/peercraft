@@ -157,12 +157,17 @@
   });
 
   // ---- My messages ------------------------------------------------------------------------
+  // Two columns on a wide screen: the conversations on the left, the open one on the right.
+  function side(cur) {
+    const T = S(), all = load();
+    return `<aside class="askside"><h1>${esc(T.mine)}</h1>${all.length ? `<ul class="asklist">${all.map(c =>
+      `<li><a href="#/m/${esc(c.store)}/${esc(c.thread)}"${c.thread === cur ? ' aria-current="page"' : ''}><i>${esc((c.shop || '?').trim().charAt(0).toUpperCase())}</i><b>${esc(c.shop || '')}</b><small>${new Date(c.at || 0).toLocaleDateString(window.PCShop.lang())}</small><span>${esc(c.title || '')}</span></a></li>`).join('')}</ul>`
+      : `<p class="empty">${esc(T.none)}</p>`}</aside>`;
+  }
   function list(main) {
     const T = S(), all = load();
     document.title = T.mine + ' · PeerCraft';
-    main.innerHTML = `<div class="askpage"><h1>${esc(T.mine)}</h1>${all.length ? `<ul class="asklist">${all.map(c =>
-      `<li><a href="#/m/${esc(c.store)}/${esc(c.thread)}"><b>${esc(c.shop || '')}</b><span>${esc(c.title || '')}</span><small>${new Date(c.at || 0).toLocaleDateString(window.PCShop.lang())}</small></a></li>`).join('')}</ul>`
-      : `<p class="empty">${esc(T.none)}</p>`}</div>`;
+    main.innerHTML = all.length ? `<div class="askpage two listonly">${side('')}<section class="askmain"><div class="askpick">✉</div></section></div>` : `<div class="askpage">${side('')}</div>`;
   }
   async function thread(main, store, th, key) {
     const T = S();
@@ -180,7 +185,7 @@
       history.replaceState(null, '', `#/m/${store}/${th}`);
     }
     if (!c || !c.sec) { main.innerHTML = `<div class="askpage"><h1>${esc(T.mine)}</h1><p class="empty">${esc(T.noKey)}</p></div>`; return; }
-    main.innerHTML = `<div class="askpage"><a class="back" href="#/messages">← ${esc(T.mine)}</a><h1>${esc(c.shop || T.shop)}</h1><div class="askmsgs"><div class="skel"></div></div></div>`;
+    main.innerHTML = `<div class="askpage two">${side(th)}<section class="askmain"><a class="back" href="#/messages">← ${esc(T.mine)}</a><h2><a href="#/s/${esc(store)}">${esc(c.shop || T.shop)}</a></h2>${c.title ? `<p class="askabout">${esc(c.title)}</p>` : ''}<div class="askmsgs"><div class="skel"></div></div></section></div>`;
     const me = b64(nacl.box.keyPair.fromSecretKey(unb64(c.sec)).publicKey);
     const call = window.PCShop.call;
     let mine = [], answers = [];
@@ -210,7 +215,7 @@
     if (c.to) {
       const b = document.createElement('div');
       b.innerHTML = `<button type="button" class="ghostbtn askbtn" data-ask="${esc(store)}" data-shop="${esc(c.shop || '')}" data-inbox="${esc(c.to)}">✉ ${esc(T.reply)}</button>`;
-      main.querySelector('.askpage').append(b);
+      main.querySelector('.askmain').append(b);
     }
   }
   function route(main, hash) {
