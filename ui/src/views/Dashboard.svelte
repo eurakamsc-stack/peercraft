@@ -95,7 +95,16 @@
   // already had a shop never see the setup or the card). It stays open until the seller leaves it.
   let setupOpen = $state(false);
   let started = false;
-  $effect(() => { if ($carryDone && !started) { started = true; load().then(() => { if (!store && !only) setupOpen = true; }); } });
+  $effect(() => { if ($carryDone && !started) { started = true; void first(); } });
+  // Right after the app opens, a computer on the network that just went away can make the first
+  // question fail after a minute: ask again, otherwise "Opening your shop" would stay forever.
+  async function first() {
+    for (;;) {
+      try { await load(); break; }
+      catch (e) { if (loaded) break; console.error("[peercraft] dashboard", e); await new Promise(r => setTimeout(r, 2000)); }
+    }
+    if (!store && !only) setupOpen = true;
+  }
   let setupLeft = $derived(store && $setup.started && !$setup.finished && !$setup.hidden ? stepsReal(store.value, $setup).filter(Boolean).length : 4);
   const fromSetup = (v: "shop" | "import" | "fin-pay" | "dash") => { setupOpen = false; if (v === "dash") load(); else go(v); };
 

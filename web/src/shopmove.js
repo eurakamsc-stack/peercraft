@@ -23,6 +23,7 @@ import { send } from "./mail.js";
 import { carryStats } from "./shopstats.js";
 import { lookImages, provenKey } from "./shoplook.js";
 import { carryGuard } from "./guard.js";
+import { loadAway } from "./away.js";
 
 const ID = /^[A-Za-z0-9_-]{20,120}$/;
 const HEX = /^[0-9a-f]{64}$/;
@@ -124,7 +125,10 @@ async function doMove(env, oldId, newId, keepLinks = false) {
 // back by itself, with new ids. Nobody has to approve this one: the old shop registered its
 // secret while it was online, the same secret signs the request, and the old shop is no longer
 // on the network. Everything the site keeps for the shop follows it: plan, look, card payments,
-// order e-mails, listing details, sales, waiting lists and old links. The app sends up to
+// order e-mails, listing details, sales, waiting lists and old links.
+// The same call serves a shop restored from a full backup on the SAME network (a browser shop taken to
+// the app, a new computer): the app keeps asking, and it goes through once the seller has closed the old
+// shop ("Close my shop", away.js), or the owner approved the move request. The app sends up to
 // CARRY_MAX listings a time and repeats a call that failed, so every step can run twice.
 export const CARRY_MAX = 100;
 export async function shopCarry(env, request, storeExists) {
@@ -140,25 +144,31 @@ export async function shopCarry(env, request, storeExists) {
   if (moved[b.old] !== b.new) {
     if (moved[b.old]) return json({ error: "already moved" }, 409);
     if (!(await storeExists(b.new))) return json({ error: "unknown shop" }, 404); // not seen yet: the app asks again
-    if (await storeExists(b.old)) return json({ error: "still open" }, 409);
+    if ((await loadAway(env, true))[b.old]?.why !== "closed" && (await storeExists(b.old))) return json({ error: "still open" }, 409);
     const have = await KV.get("shopkey:" + b.new);
     if (have && have !== hash) return json({ error: "not your shop" }, 403);
     if (!have) await KV.put("shopkey:" + b.new, hash);
-    for (const k of ["stripeacct:", "notify:"]) {
-      const v = await KV.get(k + b.old);
-      if (v && !(await KV.get(k + b.new))) await KV.put(k + b.new, v);
-    }
+    await follow(KV, b.old, b.new);
     await doMove(env, b.old, b.new, true); // last: marks the shop as moved
-  }
+  } else await follow(KV, b.old, b.new); // the owner approved the move by hand: these still have to come
   if (pairs.length) await carryListings(env, b.old, b.new, pairs);
   // The site's safety check already looked at these words and photos on the old network.
   await carryGuard(env, b.old, b.new, pairs).catch(() => {});
   await carryStats(env, b.old, b.new, pairs).catch(() => {}); // only counts: never holds up the move
   return json({ ok: true });
 }
+// Card payments and order e-mails.
+async function follow(KV, from, to) {
+  for (const k of ["stripeacct:", "notify:"]) {
+    const v = await KV.get(k + from);
+    if (v && !(await KV.get(k + to))) await KV.put(k + to, v);
+  }
+}
 async function carryListings(env, oldStore, newStore, pairs) {
   const KV = env.MEMBERS, map = Object.fromEntries(pairs);
   const [sales, index, carried, before] = await Promise.all(["itemsales", "attrs:index", "carried", "pub:before"].map(async k => (await KV.get(k, { type: "json" })) || {}));
+  // A move on the same network: the old listings are in today's product list.
+  try { for (const p of JSON.parse((await KV.get("pub:list", { type: "json" })).body)) if (p?.store?.id === oldStore) before[p.id] = oldStore; } catch {}
   let s = false, i = false;
   for (const [o, n] of pairs) {
     // Only what belongs to this shop: ids come from the app.

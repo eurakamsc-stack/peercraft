@@ -3,7 +3,7 @@
 // ones stay hidden. Run: node carry.mjs
 import { fakeD1 } from "./d1.mjs";
 crypto.subtle.timingSafeEqual = (a, b) => a.every((x, i) => x === b[i]);
-globalThis.caches = { default: { match: async () => null, put: async () => {} } };
+globalThis.caches = { default: { match: async () => null, put: async () => {}, delete: async () => {} } };
 const G = await import("../../src/guard.js");
 const M = await import("../../src/shopmove.js");
 const kv = new Map(); let aiDown = false, aiCalls = 0;
@@ -71,3 +71,19 @@ ok(g2.items.x.s === "ok", "carried check wins over a same-time check");
 const g3 = { items: { x: { s: "check", by: "auto", at: 5 } }, shops: {}, reports: [] };
 G.replay(g3, [{ bag: "items", id: "x", rec: JSON.stringify({ s: "ok", by: "auto", fp2: "2.a", carried: "y", at: 2 }) }]);
 ok(g3.items.x.s === "check", "a later check is not undone by an old carried one");
+
+// Same network: a browser shop restored in the app. Waits while the old shop is open; once the seller
+// closed it, links, card payments and order e-mails follow. Nobody without the secret can do it.
+{
+  const A = id("V", 0), B = id("W", 0), secret = "s".repeat(64), la = id("E", 1), lb = id("F", 1), other = id("C", 0);
+  const hash = Buffer.from(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(secret))).toString("hex");
+  kv.set("shopkey:" + A, hash); kv.set("stripeacct:" + A, "acct"); kv.set("notify:" + A, '{"email":"x"}');
+  kv.set("pub:list", JSON.stringify({ dna: "d", at: 1, body: JSON.stringify([{ id: la, store: { id: A } }, { id: other, store: { id: OTHER } }]) }));
+  const ask = async (sec = secret) => { const r = await M.shopCarry(env, new Request("https://x/", { method: "POST", body: JSON.stringify({ old: A, new: B, secret: sec, products: { [la]: lb, [other]: lb } }) }), async () => ({ id: 1 })); return [r.status, await r.json()]; };
+  let r = await ask(); ok(r[0] === 409 && r[1].error === "still open" && !kv.has("stripeacct:" + B), "same network: waits while the old shop is open");
+  const Aw = await import("../../src/away.js");
+  await Aw.awaySet(env, new Request("https://x/", { method: "POST", body: JSON.stringify({ store: A, secret }) }), async () => true);
+  ok((await ask("t".repeat(64)))[0] === 403, "another secret is refused, also for a closed shop");
+  r = await ask(); ok(r[0] === 200 && kv.get("stripeacct:" + B) === "acct" && kv.has("notify:" + B) && JSON.parse(kv.get("moved"))[A] === B, "closed: the new shop takes its place");
+  ok(JSON.parse(kv.get("carried"))[la] === lb && !JSON.parse(kv.get("carried"))[other], "old listing links follow, only this shop's own");
+}

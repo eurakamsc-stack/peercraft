@@ -139,6 +139,9 @@ agents). Run with `cargo test` after `npm run build:happ`.
 | `web/public/sell-legal.js` | Terms, privacy and pricing text for browser shops (EN/TR/FR). The Worker adds it to those three pages only while browser shops are open |
 | `web/deploy/sellers/` | Test node (`SELLER_HOST=1`), and `sellers` in `server/docker-compose.yml` for the real site (off): sellers run their shop from the browser at `/sell/`; own conductors ("rooms", ≤40 sellers each), e-mail code sign-in |
 | `ui/src/lib/webseller.ts`, `views/SellSignIn.svelte`, `views/BrowserShop.svelte` | Browser build of the app (`VITE_TARGET=web`): calls go to the seller service instead of a local conductor |
+| `followOldShop` in `ui/src/lib/carry.ts`, `shopCarry` in `web/src/shopmove.js` | After a full backup made a new shop (browser shop taken to the app, new computer): once the old shop is closed, its links, card payments and order e-mails move to the new one. Website conversations of the old shop stay readable (`oldShops`, `webinbox.ts`) |
+| `ui/src/lib/bytes.ts` | base64 for whole-shop copies; `Uint8Array.from(atob(s), …)` crashes the window above about 100 MB |
+| `ownerBrowser` in `web/src/sell.js` | Owner page list of browser sign-ups, with or without a shop (`GET accounts` of the seller service) |
 | `syncSettings` in `ui/src/lib/webseller.ts`, `ui/src/main.ts` | The seller's own settings (and the shop's secret) follow the account to any computer; the app is loaded only after they arrive. Nothing may replace `localStorage.setItem` itself (toast.ts) |
 | `web/public/shop/index.html` | The browser shop: catalogue, basket, checkout, order page |
 | `web/public/shop/price.js` | Price sums shared with the app |

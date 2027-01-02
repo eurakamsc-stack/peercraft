@@ -16,7 +16,7 @@
   import StripeConnect from "./StripeConnect.svelte";
   import { registerShop } from "../lib/movekey";
   import PolicyTabs from "./PolicyTabs.svelte";
-  import RecoverShop from "./RecoverShop.svelte";
+  import Backup from "./Backup.svelte";
 
   type Go = "shop" | "import" | "fin-pay" | "dash";
   let { api, go, done = () => {} }: { api: Api; go: (v: Go) => void; done?: () => void } = $props();
@@ -211,8 +211,9 @@
       {/if}
     </div>
     <div class="act"><button class="btn" onclick={() => (step = 1)}>{$t("suStart")} →</button></div>
-    <!-- A seller whose computer was changed or lost brings the shop back with the recovery key (lib/vault.ts). -->
-    <details class="back"><summary>{$t("rkHaveKey")}</summary><RecoverShop {api} {done} /></details>
+    <!-- A seller whose computer was changed or lost brings the shop back with the recovery key (lib/vault.ts)
+         or a backup file; a browser shop moves to the app the same way. -->
+    <details class="back"><summary>{$t("rkHaveKey")}</summary><Backup {api} {done} hasShop={false} /></details>
 
   {:else if step === 1}
     <p class="kick">{fill($t("suStep"), 1, 4)}</p>

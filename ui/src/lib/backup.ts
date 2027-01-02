@@ -2,6 +2,7 @@
 // Used by Settings > Back up your shop, and by the automatic carry-over between big versions.
 // A FULL backup also keeps past sales (with the buyers' addresses), messages and this
 // computer's settings, and the shop's move secret; it is always locked with a password (lock.ts).
+import { fromB64 as toBytes, toB64 as toText } from "./bytes";
 import { decodeHashFromBase64 } from "@holochain/client";
 import { b64, item, sameHash, type Api, type Item, type Product, type Store } from "./api";
 import { moveSecret } from "./movekey";
@@ -103,10 +104,9 @@ export function restoreSettings(b: ShopBackup, all = false, trust: Trust = "file
   }
 }
 
-const toText = (d: Uint8Array) => { let s = ""; for (let i = 0; i < d.length; i += 0x8000) s += String.fromCharCode(...d.subarray(i, i + 0x8000)); return btoa(s); };
-const toBytes = (s: string) => Uint8Array.from(atob(s), c => c.charCodeAt(0));
-/** Most file contents a copy can hold: one JSON text has to stay well under the 500 MB a text can have. */
-const ROOM = 220_000_000;
+/** Most file contents a copy can hold, and the longest text of a whole copy: locking makes it a third
+ *  longer, and one text can have about 530 million characters. Photos and videos come first, files take what is left. */
+const ROOM = 220_000_000, TEXT = 370_000_000;
 async function savedFiles(api: Api, p: Item<Product>, room: { left: number; out: string[] }): Promise<SavedFile[]> {
   if (p.value.kind !== "digital") return [];
   const out: SavedFile[] = [];
@@ -168,13 +168,20 @@ export async function makeBackup(api: Api, withVideos = false, full = false, mor
   const store = await myShop(api);
   if (!store) return null;
   const room = { left: ROOM, out: [] as string[] };
-  const products = await Promise.all((await api.productsForStore(store.hash, true)).map(async p => {
+  const listed = await api.productsForStore(store.hash, true);
+  const bare = await Promise.all(listed.map(async p => {
     const { store_hash, more_photos, videos, ...rest } = p.value; void store_hash;
     const media = async (list: Uint8Array[] = []) => (await Promise.all(list.map(h => api.media(h).catch(() => null)))).filter((x): x is string => !!x);
     const photos = morePhotos ? await media(more_photos) : [], clips = withVideos ? await media(videos) : [];
-    const files = withFiles ? await savedFiles(api, p, room) : [];
-    return { ...rest, id: p.key, ...(files.length ? { files } : {}), ...(photos.length ? { photos } : {}), ...(clips.length ? { clips } : {}) };
+    return { ...rest, id: p.key, ...(photos.length ? { photos } : {}), ...(clips.length ? { clips } : {}) };
   }));
+  const chars = bare.reduce((n, p) => n + [p.cover_image, ...(p.images ?? []), ...(p.photos ?? []), ...(p.clips ?? [])].reduce((a, x) => a + (x?.length ?? 0), 0), 0);
+  room.left = Math.max(0, Math.min(ROOM, (TEXT - chars) * 0.75));
+  const products: ShopBackup["products"] = [];
+  for (const [i, p] of bare.entries()) {
+    const files = withFiles ? await savedFiles(api, listed[i], room) : [];
+    products.push({ ...p, ...(files.length ? { files } : {}) });
+  }
   const b: ShopBackup = { kind: "peercraft-shop-backup", version: full ? 2 : 1, saved: Date.now(), products,
     store: { ...store.value, sets: (store.value.sets ?? []).map(s => ({ ...s, products: s.products.map(b64) })) } };
   if (room.out.length) b.left_out = room.out;

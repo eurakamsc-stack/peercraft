@@ -10,11 +10,13 @@
 //
 // To stay small, a copy may leave out the photos and videos: the old listings are still on the
 // network, so they are read from there when the shop comes back (fillFromNetwork).
+import { fromB64 as unb64, toB64 as b64 } from "./bytes";
 import { SITE as SITE_URL } from "./site";
 import { decodeHashFromBase64 } from "@holochain/client";
 import { b64 as idOf, item, type Api, type Product } from "./api";
 import { makeBackup, myShop, renameIds, restoreBackup, restoreExtras, trustOf, type ShopBackup } from "./backup";
 import { moveSecret, registerShop, requestMove } from "./movekey";
+import { followOldShop } from "./carry";
 
 const SITE = SITE_URL;
 const KEY = "peercraft.vaultKey", AT = "peercraft.vaultAt", MARK = "peercraft.vaultMark", ERR = "peercraft.vaultErr", LEFT = "peercraft.vaultLeft", CHECKED = "peercraft.vaultChecked";
@@ -65,8 +67,6 @@ async function squeeze(x: string | Uint8Array, how: "gzip" | "gunzip"): Promise<
   const buf = new Uint8Array(await new Response(stream).arrayBuffer());
   return how === "gzip" ? buf : new TextDecoder().decode(buf);
 }
-const b64 = (d: Uint8Array) => { let s = ""; for (let i = 0; i < d.length; i += 0x8000) s += String.fromCharCode(...d.subarray(i, i + 0x8000)); return btoa(s); };
-const unb64 = (s: string) => Uint8Array.from(atob(s), c => c.charCodeAt(0));
 
 async function lockCopy(b: ShopBackup, lockKey: CryptoKey): Promise<string> {
   const iv = crypto.getRandomValues(new Uint8Array(12));
@@ -249,7 +249,10 @@ export async function restoreWithKey(api: Api, typed: string, progress: (done: n
   localStorage.setItem(KEY, key);
   localStorage.removeItem(MARK);
   let moveAsked = false;
-  if (r.created && b.store_id && b.move_secret && b.store_id !== r.storeId) moveAsked = await requestMove(b.store_id, r.storeId, b.move_secret);
+  if (r.created && b.store_id && b.move_secret && b.store_id !== r.storeId) {
+    followOldShop(b.store_id, r.storeId, b.move_secret, r.ids);
+    moveAsked = await requestMove(b.store_id, r.storeId, b.move_secret);
+  }
   myShop(api).then(s => { if (s) registerShop(api, s.hash); }).catch(() => {});
   return { added: r.added, failed: r.failed, past, moveAsked, shop: b.store.name };
 }

@@ -12,6 +12,7 @@
 //   old shop and the new one are the same person, this version leaves a "carry key" note on the old
 //   network, signed with the seller's old key: { key: <ed25519 public key> }. Only this computer has
 //   the secret part (in the copy); the next version signs its own new key with it.
+import { fromB64 as toBytes, toB64 as toText } from "./bytes";
 import { SITE as SITE_URL } from "./site";
 import { decode, encode } from "@msgpack/msgpack";
 import nacl from "tweetnacl";
@@ -62,8 +63,6 @@ export type History = {
 };
 
 const raw = (r: Record | null | undefined): Raw => (r ? toText(encode(r)) : "");
-const toText = (d: Uint8Array) => { let s = ""; for (let i = 0; i < d.length; i += 0x8000) s += String.fromCharCode(...d.subarray(i, i + 0x8000)); return btoa(s); };
-const toBytes = (s: string) => Uint8Array.from(atob(s), c => c.charCodeAt(0));
 
 // The carry key: made once per big version, its public part published once in a note.
 const KEY = "peercraft.carryKey", NOTE = "peercraft.carryNote";

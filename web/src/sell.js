@@ -6,7 +6,7 @@
 //     e-mails it and takes it out of what the visitor gets. No extra password is needed.
 //   - Prices: a browser shop costs more than an app shop (members.js WEB_TIERS). syncWebShops asks
 //     the service which shops are browser shops and notes it in the membership records.
-import { loadMembers, saveMembers } from "./members.js";
+import { loadMembers, saveMembers, statusOf, tierOf } from "./members.js";
 import { send, sellCodeMail } from "./mail.js";
 import { DOORS } from "./sell-doors.js";
 
@@ -16,7 +16,7 @@ const json = (v, status = 200) => new Response(JSON.stringify(v), { status, head
 // Between the service and this Worker only.
 // Answers of these addresses can hold codes: they are e-mailed here and never passed on.
 const CODES = new Set(["/sell/api/code", "/sell/api/email"]);
-const INSIDE = new Set(["/sell/api/shops"]);
+const INSIDE = new Set(["/sell/api/shops", "/sell/api/accounts"]);
 
 export async function sellProxy(request, env, url, mail = send) {
   if (!env.NODE_ORIGIN) return new Response("No node", { status: 503 });
@@ -60,6 +60,27 @@ export async function withSellText(request, env) {
   const out = new Response(res.body, res);
   out.headers.delete("etag");
   return new HTMLRewriter().on("head", { element(e) { e.append('<script src="/sell-legal.js"></script>', { html: true }); } }).transform(out);
+}
+
+/** Owner page, GET /api/owner/browser: every browser sign-up, also those who have not opened a shop yet.
+ *  { open, max, count, accounts: [{ email, created, seen, shop, name, status, price, trial_ends, paid_until }] }
+ *  `accounts` is null while the seller service is an older one that only tells the numbers. */
+export async function ownerBrowser(env, request, checkOwner) {
+  const bad = await checkOwner(request);
+  if (bad) return bad;
+  const open = sellOpen(env);
+  if (!open || !env.NODE_ORIGIN) return json({ open, max: 0, count: 0, accounts: [] });
+  const ask = async p => { const r = await fetch(new URL("/sell/api/" + p, env.NODE_ORIGIN)).catch(() => null); return r && r.ok ? r.json().catch(() => null) : null; };
+  const a = await ask("accounts");
+  if (!a || !Array.isArray(a.accounts)) {
+    const h = await ask("health");
+    return h ? json({ open, max: h.max, count: h.sellers, accounts: null }) : json({ error: "service down" }, 502);
+  }
+  const m = await loadMembers(env);
+  return json({ open, max: a.max, count: a.accounts.length, accounts: a.accounts.sort((x, y) => y.created - x.created).map(x => {
+    const r = x.shop && m.stores[x.shop];
+    return { ...x, name: r?.name || "", ...(r ? { ...statusOf(env, r), price: tierOf({ ...r, web: true }).price } : {}) };
+  }) });
 }
 
 /** Notes which shops are browser shops. Nothing changes when the service can't be reached. */

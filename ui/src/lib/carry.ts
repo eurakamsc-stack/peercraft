@@ -7,6 +7,7 @@ import { writable } from "svelte/store";
 import { b64, type Api } from "./api";
 import { isBackup, makeCarry, myShop, renameIds, restoreBackup, restoreSettings, type ShopBackup } from "./backup";
 import { carryShop, requestMove } from "./movekey";
+import { addOldShop } from "./webinbox";
 import { CARRY_IDS, carryReviews, saveHistory } from "./history";
 
 type Bridge = { get: () => Promise<string | null>; save: (text: string) => Promise<boolean> };
@@ -19,7 +20,13 @@ const BUSY = "peercraft.carryBusy", TRIES = 3;
 const DONE = "peercraft.carryDone";
 // What the site still has to hear about: sent again until it answers.
 const TELL = "peercraft.carryTell";
-type Tell = { old: string; new: string; secret: string; products: [string, string][] };
+type Tell = { old: string; new: string; secret: string; products: [string, string][]; /** When a backup was restored here. */ since?: number };
+/** After a full backup made a new shop here: listing links, card payments and order e-mails follow by
+ *  themselves as soon as the seller closes the old shop (shopCarry in web/src/shopmove.js). */
+export function followOldShop(oldId: string, newId: string, secret: string, products: [string, string][]) {
+  localStorage.setItem(TELL, JSON.stringify({ old: oldId, new: newId, secret, products, since: Date.now() } satisfies Tell));
+  addOldShop(oldId); // conversations with website buyers
+}
 
 let historyAt = 0;
 let timer: ReturnType<typeof setInterval> | undefined, historyTimer: ReturnType<typeof setInterval> | undefined;
@@ -60,8 +67,12 @@ async function tellSite() {
   try { t = JSON.parse(localStorage.getItem(TELL) || "null"); } catch {}
   if (!t) return;
   const r = await carryShop(t.old, t.new, t.secret, t.products);
+  if (t.since) { // the move request went out with the restore; keep asking until the old shop is closed
+    if (r === "ok" || Date.now() - t.since > 60 * 864e5) localStorage.removeItem(TELL);
+    return;
+  }
   // Not done by itself (the site has no key for the old shop): the PeerCraft owner looks at it.
-  if (r === "ok" || (r === "no" && (await requestMove(t.old, t.new, t.secret)))) localStorage.removeItem(TELL);
+  if (r === "ok" || ((r === "no" || r === "open") && (await requestMove(t.old, t.new, t.secret)))) localStorage.removeItem(TELL);
 }
 
 async function putBack(api: Api, b: ShopBackup, progress: Progress) {
@@ -93,7 +104,12 @@ type Progress = (done: number, all: number) => void;
  *  "no shop" mean a new seller, so the first-run setup waits for it (views/Setup.svelte). */
 export const carryDone = writable(false);
 export async function startCarry(api: Api, restored: (n: number, shop: string) => void, progress: Progress = () => {}) {
-  const b = bridge(); if (!b) { carryDone.set(true); return; }
+  const b = bridge();
+  if (!b) { // the browser version keeps no copy on this computer
+    carryDone.set(true); tellSite();
+    clearInterval(timer); timer = setInterval(tellSite, 10 * 60_000);
+    return;
+  }
   const done = localStorage.getItem(DONE);
   if (done) {
     localStorage.removeItem(DONE);

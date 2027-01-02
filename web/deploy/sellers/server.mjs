@@ -456,11 +456,23 @@ const api = {
     const links = await shared("get_all_stores", null, async () => { const l = await sellerApp(id); return l.ws.callZome({ cell_id: l.cell, zome_name: ZOME, fn_name: "get_all_stores", payload: null }, 30_000); });
     send(res, 200, { shops: links.filter(l => agents.has(encodeHashToBase64(l.author))).map(l => encodeHashToBase64(l.target)) });
   },
+  // For the owner page, through the website only (real site: Caddy lets in nobody else). The test node
+  // is open to everyone, so there the addresses are covered.
+  async "GET accounts"(req, res) {
+    const hide = e => e.replace(/^(.).*@(.).*(\.[^.]+)$/, "$1…@$2…$3"), last = {};
+    for (const s of Object.values(sessions)) last[s.id] = Math.max(last[s.id] || 0, s.exp - SESSION_DAYS * 86400_000);
+    const id = Object.keys(db.sellers)[0], shops = {};
+    if (id) {
+      const links = await shared("get_all_stores", null, async () => { const l = await sellerApp(id); return l.ws.callZome({ cell_id: l.cell, zome_name: ZOME, fn_name: "get_all_stores", payload: null }, 30_000); }).catch(() => null);
+      for (const l of links || []) shops[encodeHashToBase64(l.author)] ??= encodeHashToBase64(l.target);
+    }
+    send(res, 200, { max: MAX_SELLERS, accounts: Object.entries(db.sellers).map(([k, d]) => ({ email: VIA_SITE ? d.email : hide(d.email), created: d.created, seen: last[k] || 0, shop: shops[d.agent] || "" })) });
+  },
   async "GET health"(req, res) {
     send(res, 200, { sellers: Object.keys(db.sellers).length, max: MAX_SELLERS, rooms: rooms.filter(Boolean).length, active: live.size });
   },
 };
-const OPEN = new Set(["POST code", "POST login", "POST logout", "GET health", "GET shops"]);
+const OPEN = new Set(["POST code", "POST login", "POST logout", "GET health", "GET shops", "GET accounts"]);
 
 // ---------- static seller app ----------
 const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml",

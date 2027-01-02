@@ -7,7 +7,7 @@
 //  /download    sends the visitor to the installer for their computer from the
 //               latest public GitHub release (falls back to the releases page).
 import { isTest, testSite } from "./testsite.js";
-import { isSell, sellOpen, sellProxy, syncWebShops, withDoors, SELL_TEXT, withSellText } from "./sell.js";
+import { isSell, ownerBrowser, sellOpen, sellProxy, syncWebShops, withDoors, SELL_TEXT, withSellText } from "./sell.js";
 import { orderLimit, forgetOrderCounts } from "./orderlimit.js";
 import { photoHeaders, photoType } from "./imagetype.js";
 import { askSend, askAnswered, askPreflight } from "./ask.js";
@@ -494,6 +494,7 @@ async function route(request, env, ctx, url) {
     if (url.pathname.startsWith("/shop/feed/") && request.method === "GET") return productFeed(env, url.pathname.slice(11));
     if (url.pathname === "/api/owner/visits") return ownerVisits(env, request, r => checkOwner(env, r));
     if (url.pathname === "/api/owner/downloads") return ownerDownloads(env, request, r => checkOwner(env, r));
+    if (url.pathname === "/api/owner/browser") return ownerBrowser(env, request, r => checkOwner(env, r));
     if (url.pathname === "/api/owner/founders") return ownerFounders(env, request, r => checkOwner(env, r));
     if (url.pathname.startsWith("/api/shop/") && request.method === "OPTIONS") return movePreflight();
     if (url.pathname.startsWith("/api/restock") && request.method === "OPTIONS") return restockPreflight();

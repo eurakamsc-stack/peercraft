@@ -194,6 +194,9 @@ dialog iframe{width:100%;height:min(52vh,560px);border:0;border-radius:12px;back
   <div class="card kpis" id="kpis"></div>
   <div class="card" id="setup"></div>
   <div class="card"><table><thead><tr><th>Mağaza</th><th>Durum</th><th>Deneme bitişi</th><th>Ödendiği tarih</th><th>Plan</th><th></th></tr></thead><tbody id="rows"></tbody></table></div>
+  <h2>Tarayıcıdan kayıt olanlar</h2>
+  <p class="muted" id="brInfo"></p>
+  <div class="card"><table><thead><tr><th>E-posta</th><th>Kayıt</th><th>Son giriş</th><th>Dükkân</th><th>Durum</th><th>Deneme bitişi</th></tr></thead><tbody id="brRows"></tbody></table></div>
   <h2>Dükkân taşıma istekleri</h2>
   <div class="card"><p class="muted" style="margin:0 0 10px;font-size:14px">Bilgisayarı bozulan bir satıcı dükkânını yedekten yeni bilgisayara kurunca burada bir istek görürsün. Onaylarsan eski dükkân sitede ve uygulamalarda gizlenir, üyeliği yeni dükkâna geçer. "Anahtar tutuyor ✓" ise istek büyük ihtimalle gerçek dükkân sahibinden geliyor; emin değilsen önce satıcıya yaz.</p>
   <table><thead><tr><th>Eski dükkân</th><th>Yeni dükkân</th><th>Yedekteki anahtar</th><th>Tarih</th><th>Durum</th><th></th></tr></thead><tbody id="mrows"></tbody></table></div>
@@ -223,7 +226,15 @@ function show(j) {
     <td>${r.status === 'free' ? `<button data-a="unfree" data-s="${esc(r.id)}">Ücretsizi kaldır</button>` : `<button data-a="free" data-s="${esc(r.id)}">Ücretsiz yap</button>`}
     <button data-a="extend" data-n="30" data-s="${esc(r.id)}">+30 gün</button><button data-a="extend" data-n="365" data-s="${esc(r.id)}">+1 yıl</button></td></tr>`).join('') || '<tr><td colspan="6" class="muted">Henüz mağaza yok.</td></tr>';
 }
-async function load() { try { const [a, f, m, l, o, v] = await Promise.all([api(), fapi(), mapi(), get('downloads'), get('overview'), get('visits').catch(() => null)]); iapi().then(ishow).catch(() => {}); hapi().then(hshow).catch(() => {}); capi().then(cshow).catch(() => {}); papi().then(pshow).catch(() => {}); lapi().then(lshow).catch(() => {}); gapi().then(gshow).catch(() => {}); show(a); fshow(f); mshow(m); dshow(l); vshow(v); home(o, l, v); } catch (e) { $('#err').textContent = e.message === 'wrong key' ? 'Şifre yanlış' : e.message; $('#login').hidden = false; } }
+// Everyone who signed up in the browser, with or without a shop (src/sell.js ownerBrowser).
+function brshow(j) {
+  const n = j.count || 0, none = (j.accounts || []).filter(a => !a.shop).length;
+  $('#brInfo').textContent = !j.open ? 'Tarayıcıdan dükkân açma henüz kapalı.' : `${n} / ${j.max} yer dolu.` + (j.accounts ? ` ${none} kişi kayıt oldu ama henüz dükkân açmadı.` : ' Ayrıntılı liste, sunucu yenilenince burada görünecek.');
+  $('#brRows').innerHTML = (j.accounts || []).map(a => `<tr><td>${esc(a.email)}</td><td>${d(a.created)}</td><td>${d(a.seen)}</td>
+    <td>${a.shop ? `<a href="/shop/#/s/${encodeURIComponent(a.shop)}" target="_blank">${esc(a.name || a.shop.slice(0, 12) + '…')}</a>` : '<span class="muted">Henüz açmadı</span>'}</td>
+    <td>${a.status ? `<span class="st ${esc(a.status)}">${esc(TR[a.status] || a.status)}</span> <span class="muted">$${esc(a.price)}</span>` : '–'}</td><td>${d(a.trial_ends)}</td></tr>`).join('') || '<tr><td colspan="6" class="muted">Gösterilecek kayıt yok.</td></tr>';
+}
+async function load() { try { const [a, f, m, l, o, v] = await Promise.all([api(), fapi(), mapi(), get('downloads'), get('overview'), get('visits').catch(() => null)]); get('browser').then(brshow).catch(() => { $('#brInfo').textContent = 'Tarayıcı dükkânları sunucusuna şu an ulaşılamıyor.'; }); iapi().then(ishow).catch(() => {}); hapi().then(hshow).catch(() => {}); capi().then(cshow).catch(() => {}); papi().then(pshow).catch(() => {}); lapi().then(lshow).catch(() => {}); gapi().then(gshow).catch(() => {}); show(a); fshow(f); mshow(m); dshow(l); vshow(v); home(o, l, v); } catch (e) { $('#err').textContent = e.message === 'wrong key' ? 'Şifre yanlış' : e.message; $('#login').hidden = false; } }
 $('#go').onclick = () => { key = $('#key').value.trim(); localStorage.setItem('pc-owner', key); load(); };
 $('#key').onkeydown = e => { if (e.key === 'Enter') $('#go').click(); };
 $('#rows').onclick = async e => {
