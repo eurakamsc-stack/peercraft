@@ -19,7 +19,7 @@ export default defineConfig({
   build: web ? { outDir: "dist-web" } : { rollupOptions: { output: { inlineDynamicImports: true } } },
   // The website's banned-words list is used as it is (one list for the site and the app).
   resolve: { alias: { "@guardwords": fileURLToPath(new URL("../web/src/guardwords.js", import.meta.url)) } },
-  server: { fs: { allow: [".", "../web/src/guardwords.js"] } },
+  server: { fs: { allow: [".", "../web/src/guardwords.js", "../web/public/brand"] } },
   // The desktop build sets APP_VERSION (see .github/workflows/desktop.yaml).
   define: { __APP_VERSION__: JSON.stringify(process.env.APP_VERSION ?? (web ? "web" : "dev")) },
 });

@@ -3,6 +3,7 @@
   // first start can take minutes (the keystore and the engine get ready again); without this
   // the window looked empty or black and people thought PeerCraft had broken.
   import { onMount } from "svelte";
+  import brandLogo from "../../../web/public/brand/peercraft-logo.svg";
   import { lang } from "../lib/i18n";
 
   let { failed = "" }: { failed?: string } = $props();
@@ -18,7 +19,7 @@
 
 <div class="opening" role="status" aria-live="polite">
   <div class="box">
-    <div class="mark" aria-hidden="true"><i></i><i></i></div>
+    <img class="mark" src={brandLogo} alt="Peer Craft" />
     {#if failed}
       <h1>{w.err}</h1>
       <p class="small">{failed}</p>
@@ -35,15 +36,12 @@
 <style>
   .opening { position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; background: #111111; color: #f4f2ee; padding: 24px; }
   .box { max-width: 460px; text-align: center; }
-  .mark { display: flex; justify-content: center; gap: 6px; margin-bottom: 22px; }
-  .mark i { width: 18px; height: 18px; border-radius: 50%; background: #f4f2ee; animation: pulse 1.4s ease-in-out infinite; }
-  .mark i + i { background: #ff5b1f; animation-delay: .7s; }
+  .mark { display: block; width: min(260px, 70vw); height: auto; margin: 0 auto 26px; filter: none; }
   h1 { font-size: 26px; font-weight: 700; margin: 0 0 18px; }
   p { margin: 10px 0 0; font-size: 17px; line-height: 1.45; color: #d9d6d0; }
   .small { font-size: 15px; color: #aaa69f; }
   .bar { height: 4px; border-radius: 4px; background: #2c2c2c; overflow: hidden; margin: 0 auto 6px; width: 220px; }
   .bar span { display: block; height: 100%; width: 40%; border-radius: 4px; background: #ff5b1f; animation: slide 1.6s ease-in-out infinite; }
   @keyframes slide { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
-  @keyframes pulse { 50% { opacity: .35; } }
-  @media (prefers-reduced-motion: reduce) { .mark i, .bar span { animation: none; } }
+  @media (prefers-reduced-motion: reduce) { .bar span { animation: none; } }
 </style>

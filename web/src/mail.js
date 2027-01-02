@@ -48,7 +48,7 @@ const fillT = (s, m) => s.replace(/\{(\w)\}/g, (_, k) => m[k] ?? "");
 function page(title, body) {
   return `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title>
 <body style="margin:0;background:#f6f6f3;font-family:system-ui,-apple-system,Segoe UI,sans-serif;color:#111">
-<div style="max-width:560px;margin:0 auto;padding:28px 20px"><p style="font-weight:800;font-size:20px;margin:0 0 18px">peer<span style="color:#ff5b1f">craft</span></p>
+<div style="max-width:560px;margin:0 auto;padding:28px 20px"><p style="font-weight:800;font-size:20px;margin:0 0 18px"><img src="https://peer-craft.com/brand/peercraft-logo.png" alt="Peer Craft" width="127" height="40" style="display:inline-block;border:0;vertical-align:middle"></p>
 <div style="background:#fff;border:1px solid #e6e6e3;border-radius:14px;padding:22px 22px;font-size:15px;line-height:1.55">${body}</div></div></body>`;
 }
 const button = (href, label) => `<p style="margin:20px 0"><a href="${esc(href)}" style="background:#111;color:#fff;text-decoration:none;font-weight:700;padding:12px 22px;border-radius:999px;display:inline-block">${esc(label)}</a></p>`;

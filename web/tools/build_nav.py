@@ -42,7 +42,7 @@ window.pcHeader=function(el,active,onLang){
  function mark(r){r.querySelectorAll("a[data-id]").forEach(function(x){if(x.dataset.id===active){x.classList.add("on");x.setAttribute("aria-current","page");var d=x.closest(".pc-dd");if(d)d.querySelector("button").classList.add("on")}})}
  el.className="pc-top";el.innerHTML="";
  var a=document.createElement("a");a.className="pc-logo";a.href="/";
- a.innerHTML='<b><span>peer</span><span class="lc">craft</span> <i class="bt">Beta</i></b><small></small>';el.appendChild(a);
+ a.innerHTML='<b><img src="/brand/peercraft-logo.svg" alt="Peer Craft" width="108" height="34" style="display:inline-block;vertical-align:middle;width:108px;height:34px"> <i class="bt">Beta</i></b><small></small>';el.appendChild(a);
  var nav=document.createElement("nav");nav.setAttribute("aria-label","Site");
  nav.innerHTML=DESK;mark(nav);
  el.appendChild(nav);

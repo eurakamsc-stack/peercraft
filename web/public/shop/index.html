@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>PeerCraft shop</title>
-<meta name="description" content="Browse handmade and digital goods from independent makers on PeerCraft, a peer-to-peer marketplace on Holochain."><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="canonical" href="https://peer-craft.com/shop/"><meta property="og:type" content="website"><meta property="og:site_name" content="PeerCraft"><meta property="og:title" content="PeerCraft shop: handmade and digital goods from independent makers"><meta property="og:description" content="Sell handmade goods, art, templates, music and more directly to buyers. Your shop and your customers' data stay with you."><meta property="og:url" content="https://peer-craft.com/shop/"><meta property="og:image" content="https://peer-craft.com/img/og.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
+<meta name="description" content="Browse handmade and digital goods from independent makers on PeerCraft, a peer-to-peer marketplace on Holochain."><link rel="icon" href="/brand/peercraft-logo-black.svg" type="image/svg+xml"><link rel="canonical" href="https://peer-craft.com/shop/"><meta property="og:type" content="website"><meta property="og:site_name" content="PeerCraft"><meta property="og:title" content="PeerCraft shop: handmade and digital goods from independent makers"><meta property="og:description" content="Sell handmade goods, art, templates, music and more directly to buyers. Your shop and your customers' data stay with you."><meta property="og:url" content="https://peer-craft.com/shop/"><meta property="og:image" content="https://peer-craft.com/img/og.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;800&display=swap">
 <link rel="stylesheet" href="/shop/shoppage.css">
@@ -240,7 +240,7 @@ footer.big{background:#1f3b33;color:#f3efe6;margin-top:56px}.fin{display:grid;gr
 <body>
 <header>
   <div class="w top">
-    <a class="logo" href="/"><b><span class="lp">peer</span><span class="lc">craft</span> <i class="bt">Beta</i></b><small data-t="sub">Handmade &amp; digital marketplace</small></a>
+    <a class="logo" href="/"><b><img src="/brand/peercraft-logo.svg" alt="Peer Craft" width="108" height="34" style="display:inline-block;vertical-align:middle;width:108px;height:34px"> <i class="bt">Beta</i></b><small data-t="sub">Handmade &amp; digital marketplace</small></a>
     <button class="catbtn" id="catBtn" aria-expanded="false" aria-controls="catPanel"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg><span data-t="cats">Categories</span></button>
     <div class="catpanel" id="catPanel" hidden></div>
     <form class="search" role="search" id="searchForm">
@@ -279,6 +279,7 @@ footer.big{background:#1f3b33;color:#f3efe6;margin-top:56px}.fin{display:grid;gr
 <script src="/shop/ask.js"></script>
 <script src="/shop/report.js"></script>
 <script src="/shop/gift.js"></script>
+<script src="/shop/extra.js"></script>
 <script>
 // Where the "Get the app" buttons point. The promo site's download section.
 const DOWNLOAD_URL = '/#sellers';
@@ -838,7 +839,7 @@ function applyF(list) {
     if (f.pers && !p.personalization) return false;
     if (f.rev4 && !(p.rating_count && (p.rating_avg || 0) >= 4)) return false;
     if (f.stock && p.in_stock === false) return false;
-    if (f.loc === 'mine' && !inCountry(p, state.cc)) return false;
+    if (f.loc && !inCountry(p, f.loc === 'mine' ? state.cc : f.loc)) return false;
     if (f.fmt && p.kind !== f.fmt) return false;
     if (f.pmin != null || f.pmax != null) { if (!p.price_fiat) return false; const v = fPrice(p); if (f.pmin != null && v < f.pmin) return false; if (f.pmax != null && v >= f.pmax) return false; }
     for (const k of FKEYS) if (f[k] && f[k].length) {
@@ -860,7 +861,7 @@ function filterChips() {
   const f = state.f, T_ = t(), chips = [];
   if (f.free) chips.push(['free', T_.freeShip]); if (f.sale) chips.push(['sale', T_.fSale]); if (f.pers) chips.push(['pers', T_.fPers]);
   if (f.rev4) chips.push(['rev4', '★ ' + T_.fRev4]); if (f.stock) chips.push(['stock', T_.fStock]);
-  if (f.loc === 'mine') chips.push(['loc', countryName(state.cc, lang)]);
+  if (f.loc) chips.push(['loc', countryName(f.loc === 'mine' ? state.cc : f.loc, lang)]);
   if (f.fmt) chips.push(['fmt', f.fmt === 'physical' ? T_.fPhys : T_.fDig]);
   if (f.pmin != null || f.pmax != null) { const pr = PRICES.find(x => x[1] === (f.pmin ?? 0) && x[2] === (f.pmax ?? Infinity)); chips.push(['price', pr ? priceLabel(pr[0]) : `${f.pmin ?? 0} – ${f.pmax ?? '∞'}`]); }
   for (const k of FKEYS) for (const v of f[k] || []) chips.push([k + ':' + v, vName(v)]);
@@ -889,7 +890,7 @@ function openFilters(base) {
     <form id="fform"><fieldset><legend>${esc(T_.fOffers)}</legend>${check('free', '1', T_.freeShip, f.free)}${check('sale', '1', T_.fSale, f.sale)}${check('pers', '1', T_.fPers, f.pers)}</fieldset>
     ${!general && base.some(p => p.rating_count) ? `<fieldset><legend>${esc(T_.fRev)}</legend>${check('rev4', '1', '★ ' + T_.fRev4, f.rev4)}</fieldset>` : ''}
     ${!general && base.some(p => p.in_stock === false) ? `<fieldset><legend>${esc(T_.fAvail)}</legend>${check('stock', '1', T_.fStock, f.stock)}</fieldset>` : ''}
-    ${state.cc && !state.store ? `<fieldset><legend>${esc(T_.fLoc)}</legend>${radio('loc', '', T_.fAny, f.loc !== 'mine')}${radio('loc', 'mine', countryName(state.cc, lang), f.loc === 'mine')}</fieldset>` : ''}
+    ${!state.store && (state.cc || PCX.countries(base).length) ? `<fieldset><legend>${esc(T_.fLoc)}</legend>${radio('loc', '', T_.fAny, !f.loc)}${state.cc ? radio('loc', 'mine', countryName(state.cc, lang), f.loc === 'mine') : ''}${PCX.countries(base).filter(c => c !== state.cc).map(c => radio('loc', c, countryName(c, lang), f.loc === c)).join('')}</fieldset>` : ''}
     ${hasPhys && hasDig ? `<fieldset><legend>${esc(T_.fFmt)}</legend>${radio('fmt', '', T_.hubAll || T_.all, !f.fmt)}${radio('fmt', 'physical', T_.fPhys, f.fmt === 'physical')}${radio('fmt', 'digital', T_.fDig, f.fmt === 'digital')}</fieldset>` : ''}
     <fieldset><legend>${esc(T_.fPrice)} (${esc(fCur())})</legend>${radio('price', '', T_.fAnyPrice, !pKey && !custom)}${PRICES.map(x => radio('price', x[0], priceLabel(x[0]), pKey === x[0])).join('')}
       <div class="fminmax"><input name="pmin" inputmode="decimal" placeholder="${esc(T_.fMin)}" aria-label="${esc(T_.fMin)}" value="${custom && f.pmin != null ? f.pmin : ''}"><span>–</span><input name="pmax" inputmode="decimal" placeholder="${esc(T_.fMax)}" aria-label="${esc(T_.fMax)}" value="${custom && f.pmax != null && f.pmax !== Infinity ? f.pmax : ''}"></div></fieldset>
@@ -1683,7 +1684,7 @@ async function renderProduct(id, given) {
   }
   const p = page.product, st = p.store, T_ = t();
   document.title = titleOf(p) + ' · PeerCraft';
-  if (!sample && state.counted !== p.id) { state.counted = p.id; count('visit', {store: st.id}); count('view', {product: p.id}); }
+  if (!sample && state.counted !== p.id) { state.counted = p.id; count('visit', {store: st.id}); count('view', {product: p.id, ...(state.fromList && state.q ? {q: state.q} : {})}); state.fromList = false; }
   const phys = p.kind === 'physical';
   const nPh = Math.max(1, p.photos || 1);
   const photo0 = sample ? sample._img : (page.cover_image && page.cover_image.startsWith('data:image/') ? page.cover_image : '');
@@ -1696,6 +1697,7 @@ async function renderProduct(id, given) {
   const facts = [
     phys && st.location ? `<li><span class="ic">●</span>${esc(T_.shipsFrom)}: ${esc(st.location)}</li>` : '',
     `<li><span class="ic">✓</span>${esc(shipLine)}</li>`,
+    PCX.eta(p),
     st.policies ? `<li><span class="ic">✓</span>${esc(T_.returnsNote)}</li>` : ''].join('');
   const nr = page.reviews.length, ravg = nr ? page.reviews.reduce((x, r) => x + r.rating, 0) / nr : 0;
   state.itemRevs = {list: page.reviews, st}; state.itemShow = 4;
@@ -1723,7 +1725,7 @@ async function renderProduct(id, given) {
       ${sample ? '' : `<button type="button" class="favbig" data-favbig="${esc(p.id)}" aria-pressed="${favs.has(p.id)}">${favs.has(p.id) ? SPI.on : SPI.off}${esc(favs.has(p.id) ? T_.ipFavOn : T_.ipFav)}</button>`}
       ${howBox(p)}
       <details open><summary>${esc(T_.itemDetails)}</summary>
-        <h3 class="hl">${esc(T_.ipHigh2)}</h3><ul class="facts"><li><span class="ic">✋</span>${esc((phys ? T_.madeBy : T_.digitalBy).replace('{n}', st.name))}</li>${p.personalization ? `<li><span class="ic">✎</span>${esc(T_.fPers)}</li>` : ''}${st.custom_orders ? `<li><span class="ic">✂</span>${esc(T_.customNote)}</li>` : ''}</ul>
+        <h3 class="hl">${esc(T_.ipHigh2)}</h3><ul class="facts">${PCX.madeRows(p, st.name, (phys ? T_.madeBy : T_.digitalBy).replace('{n}', st.name))}${p.personalization ? `<li><span class="ic">✎</span>${esc(T_.fPers)}</li>` : ''}${st.custom_orders ? `<li><span class="ic">✂</span>${esc(T_.customNote)}</li>` : ''}</ul>
         <dl class="pattrs" id="pAttrs" hidden></dl>
         <div class="desc" id="itDesc">${esc((ownTr(p) || {}).d || p.description)}</div><button type="button" class="morebtn" id="itMore" hidden>${esc(T_.ipMore)}</button></details>
       ${phys || st.policies ? `<details open><summary>${esc(T_.shipReturns)}</summary><ul class="facts">
@@ -2361,6 +2363,7 @@ async function renderOrder(code) {
     ${files.length === 1 && o.files_of < 2 ? `<button class="buy" data-dl="${files[0].place}">${t().download}</button>` : files.map(x => `<button class="buy dlone" data-dl="${x.place}">⬇ ${esc(x.file_name)}</button>`).join('')}
     ${files.length && files.length < o.files_of ? `<p class="shop">${esc(t().filesN.replace('{n}', files.length).replace('{m}', o.files_of))}</p>` : ''}
     <p class="keep">${t().keepLink}</p>
+    ${o.cancelled ? '' : `<button class="paylink" id="recBtn" type="button">${esc(PCX.w().rec)}</button>`}
     <div id="sellerNote"></div><div id="lateSlot"></div><div id="revSlot"></div><div id="askSlot"></div>
     ${o.thanks_code ? `<p class="offer">🎁 ${esc(t().thanksOffer.replace('{n}', o.thanks_percent))} <code>${esc(o.thanks_code)}</code></p>` : ''}
     ${o.reported ? `<p class="keep">${t().repDone}</p>` : `<button class="paylink" id="repBtn" type="button">${t().rep}</button>
@@ -2378,6 +2381,9 @@ async function renderOrder(code) {
   if (o.kind !== 'digital' && o.status === 'placed' && !o.cancelled) lateBox(code, o);
   reviewBox(code, o);
   if (window.PCAsk) call('web_get_product', o.product_id).then(pg => { const st = pg && (pg.product || pg).store, slot = $('#askSlot'); if (st && slot) slot.innerHTML = PCAsk.button(st, {id: o.product_id, title: o.title}, true) + PCAsk.want(st, o); }).catch(() => {});
+  const rec = $('#recBtn'); if (rec) rec.addEventListener('click', () => PCX.receipt(o, shopNameOf((myOrders().find(x => x.code === code) || {}).store || '') || '', [
+    [t().placed, new Date(o.placed_at / 1000).toLocaleString(lang)], [t().qty, o.kind === 'physical' ? String(o.quantity) : ''],
+    [t().total, `${money(total, o.currency)} · ${t()[o.method] || o.method}`], [t().refundedT, o.refunded ? money(o.refunded, o.currency) : '']]));
   const rb = $('#repBtn'), rf = $('#repForm');
   if (rb) rb.addEventListener('click', () => { rf.hidden = false; rb.hidden = true; rf.querySelector('input').focus(); });
   if (rf) rf.addEventListener('submit', async e => {
@@ -2548,14 +2554,15 @@ function renderOrders() {
 // Favourites: items and followed shops, each in its own tab.
 function renderFavs(note) {
   const T_ = t(), all = (state.products || []).filter(p => favs.has(p.id)), shops = state.favTab === 'shops', q = (state.favQ || '').trim().toLocaleLowerCase(lang);
-  const list = all.filter(p => !q || (titleOf(p) + ' ' + p.store.name + ' ' + (p.tags || []).join(' ')).toLocaleLowerCase(lang).includes(q)).reverse();
+  const list = all.filter(p => !q || (titleOf(p) + ' ' + p.store.name + ' ' + (p.tags || []).join(' ')).toLocaleLowerCase(lang).includes(q)).filter(PCX.inList).reverse();
+  PCX.catchUp(all);
   const oneShop = ([id, name]) => { const ps = (state.products || []).filter(p => p.store.id === id), st = ps[0] && ps[0].store, nm = st ? st.name : name || id.slice(0, 8);
     return `<div class="fshop"><a class="fpics" href="#/s/${encodeURIComponent(id)}" tabindex="-1" aria-hidden="true">${[0, 1, 2, 3].map(i => `<span>${ps[i] ? `<img alt="" data-img="${esc(ps[i].id)}" hidden>` : ''}</span>`).join('')}</a>
       <div class="fvsb">${st && st.logo && st.logo.startsWith('data:image/') ? `<img class="flogo" src="${esc(st.logo)}" alt="">` : `<span class="flogo">${esc(nm.trim().charAt(0).toUpperCase())}</span>`}<div><a href="#/s/${encodeURIComponent(id)}"><b>${esc(nm)}</b></a><span class="shop">${esc(T_.count(ps.length))}</span></div><button type="button" class="ghostbtn" data-follow="${esc(id)}">♥</button></div></div>`; };
   const html = `${note}<div class="fvhead"><h1>${esc(T_.favTitle)}</h1><p class="shop">${esc(T_.favEmpty)}</p></div>
     <div class="fvbar"><div class="fvtabs" role="tablist"><button role="tab" aria-selected="${!shops}" data-fvtab="items">${esc(T_.fvItems)} (${all.length})</button><button role="tab" aria-selected="${shops}" data-fvtab="shops">${esc(T_.fvShops)} (${follows.length})</button></div>${shops || !all.length ? '' : `<input id="fvq" type="search" value="${esc(state.favQ || '')}" placeholder="${esc(T_.fvFind)}" aria-label="${esc(T_.fvFind)}">`}</div>
     ${shops ? (follows.length ? `<div class="fshops">${follows.map(oneShop).join('')}</div>` : `<div class="empty">${esc(T_.fvNoShops)}</div>`)
-      : `<div class="grid browse">${list.length ? list.map(bcard).join('') : `<div class="empty">${esc(T_.none)}</div>`}</div>`}`;
+      : `${all.length ? PCX.favBar(all) : ''}<div class="grid browse">${list.length ? list.map(p => bcard(p).replace(/<\/div>$/, PCX.favExtra(p) + '</div>')).join('') : `<div class="empty">${esc(T_.none)}</div>`}</div>`}`;
   const main = $('#main'), had = document.activeElement && document.activeElement.id === 'fvq';
   main.innerHTML = html; fillImages(main);
   const i = $('#fvq'); if (i) { if (had) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } i.addEventListener('input', () => { state.favQ = i.value; renderFavs(note); }); }
@@ -2584,6 +2591,7 @@ function route() {
   if (state.store) return renderList();
   const m = location.hash.match(/^#\/p\/(.+)$/);
   const pid = m ? decodeURIComponent(m[1]) : '';
+  if (!pid) state.fromList = true;
   if (pid && (pid.startsWith('sample-') || (!state.demo && API))) renderProduct(pid); else renderList();
 }
 function applyLang() {
@@ -2625,7 +2633,7 @@ $('#main').addEventListener('click', e => {
   const cp = e.target.closest('[data-cpage]'); if (cp && !cp.disabled) { state.catPage = Number(cp.dataset.cpage); renderList(); const h = $('#catAll'); if (h) h.scrollIntoView({block: 'start'}); return; }
   const b = e.target.closest('[data-fav]'); if (!b) return;
   e.preventDefault(); e.stopPropagation();
-  const id = b.dataset.fav; favs.has(id) ? favs.delete(id) : favs.add(id); saveFavs(); count(favs.has(id) ? 'fav' : 'unfav', {product: id});
+  const id = b.dataset.fav; favs.has(id) ? favs.delete(id) : favs.add(id); saveFavs(); PCX.noteFav((state.products || []).find(p => p.id === id) || (curProduct && curProduct.id === id ? curProduct : null), favs.has(id)); count(favs.has(id) ? 'fav' : 'unfav', {product: id});
   if (state.fav) renderList(); else b.outerHTML = favBtn((state.products || []).find(p => p.id === id) || {id});
 });
 $('#cats').addEventListener('click', e => {

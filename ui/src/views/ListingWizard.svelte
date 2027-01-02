@@ -10,6 +10,7 @@
   import { fieldsFor, type Attrs } from "../lib/attrs";
   import { listsFor } from "../lib/optlists";
   import AttrFields from "./AttrFields.svelte";
+  import MadeHow from "./MadeHow.svelte";
   import { aiText, localText, type Facts } from "../lib/lwtext";
   import { untrack, type Snippet } from "svelte";
   /** Parts of the full form (MyShop.svelte), so nothing the full form offers is missing here. */
@@ -17,7 +18,7 @@
 
   type Ship = { shipping_hot: string; shipping_fiat: string; stock: string; ships_to: string; processing_days: string; shipping_extra_fiat: string; rates: { country: string; price: string; extra: string }[] };
   type Prof = { name: string; shipping_fiat: string; shipping_hot: string; ships_to: string; processing_days: string };
-  type P = { title: string; description: string; price_fiat: string; price_hot: string; category: string; cover_image: string; images: string[] };
+  type P = { title: string; description: string; price_fiat: string; price_hot: string; category: string; cover_image: string; images: string[]; more: string };
   let {
     p = $bindable(), ship = $bindable(), kind = $bindable(), free = $bindable(), pFiles = $bindable(), profilePick = $bindable(),
     sub = $bindable(), attrs = $bindable(), opts = $bindable(),
@@ -279,6 +280,7 @@
       <h1>{$t("lwDetH")} <span class="opt">{$t("lwOptional")}</span></h1>
       <p class="lead">{$t("lwDetP")}</p>
       <div class="det"><AttrFields category={p.category} {sub} bind:attrs first={5} bare /></div>
+      <MadeHow bind:more={p.more} />
 
     {:else if at === "choice"}
       <h1>{$t("lwChH")}</h1>

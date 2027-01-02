@@ -112,7 +112,7 @@ function shell(badge, inner, foot) {
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f3eee7"><tr><td align="center" style="padding:32px 14px">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff;border-radius:18px;overflow:hidden;font-family:Helvetica,Arial,sans-serif;color:#1b1b1b">
 <tr><td style="background:#141414;padding:22px 28px">
-<span style="font-size:22px;font-weight:800;color:#ffffff;letter-spacing:-0.3px">peer<span style="color:#ff5b1f">craft</span></span>
+<span style="font-size:22px;font-weight:800;color:#ffffff;letter-spacing:-0.3px"><img src="https://peer-craft.com/brand/peercraft-logo.png" alt="Peer Craft" width="127" height="40" style="display:inline-block;border:0;vertical-align:middle"></span>
 <span style="float:right;background:#ff5b1f;color:#ffffff;font-size:12px;font-weight:700;padding:6px 12px;border-radius:999px;margin-top:2px">${esc(badge)}</span>
 </td></tr>
 <tr><td style="padding:30px 28px 8px;font-size:15px;line-height:1.6">${inner}</td></tr>

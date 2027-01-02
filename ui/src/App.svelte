@@ -1,4 +1,5 @@
 <script lang="ts">
+  import brandLogo from "../../web/public/brand/peercraft-logo.svg";
   import { SITE as SITE_URL } from "./lib/site";
   import Promos from "./views/Promos.svelte";
   import Social from "./views/Social.svelte";
@@ -213,7 +214,7 @@
 
 <header>
   <div class="top">
-    <button class="logo" onclick={() => go("discover")} aria-label="PeerCraft"><b><span class="lp">peer</span><span class="lc">craft</span></b></button>
+    <button class="logo" onclick={() => go("discover")} aria-label="Peer Craft"><img src={brandLogo} alt="" width="114" height="36" /></button>
     <!-- Shop Manager pages search the seller's own listings from the left menu, so the marketplace search stays on buying pages only (Özge, Dec 31). -->
     {#if inManager}<span class="search gap" aria-hidden="true"></span>{:else}
     <form class="search" role="search" onsubmit={e => { e.preventDefault(); go("discover"); }}>
@@ -365,8 +366,7 @@
   header { position: sticky; top: 0; z-index: 5; background: var(--bg); border-bottom: 1px solid var(--line); }
   .top { display: flex; align-items: center; gap: 12px; padding: 12px max(16px, 2.4vw); }
   .logo { all: unset; cursor: pointer; flex: none; }
-  .logo b { font-weight: 600; font-size: 26px; letter-spacing: -.04em; }
-  .lp { color: var(--ink); } .lc { color: #ff5b1f; }
+  .logo img { display: block; height: 36px; width: auto; filter: none; }
   .logo:focus-visible { outline: 3px solid var(--blue); outline-offset: 4px; }
   .search { flex: 1; max-width: 680px; margin: 0 auto; display: flex; border: 1.5px solid var(--ink); border-radius: 999px; overflow: hidden; min-height: 46px; }
   .search.gap { border: 0; min-height: 0; }

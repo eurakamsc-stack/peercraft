@@ -254,6 +254,16 @@
   </section>
   {/if}
 
+  {#if web?.words}
+  <section>
+    <h2>{$t("stWords")}</h2>
+    <p class="muted small">{$t("stWordsP")}</p>
+    {#if web.words.length}<ul class="srcs">
+      {#each web.words as x}<li><span>{x.k}</span><i style={`width:${(x.n / web.words[0].n) * 100}%`}></i><b>{x.n}</b></li>{/each}
+    </ul>{:else}<p class="muted">{$t("stWordsNo")}</p>{/if}
+  </section>
+  {/if}
+
   <section>
     <h2>{$t("stBuyers")}</h2>
     <div class="kpis three">

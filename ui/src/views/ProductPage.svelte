@@ -22,7 +22,7 @@
   import { attrRows as rowsOf, loadAttrs, optPhotos, type Attrs } from "../lib/attrs";
   import type { NetSettings } from "../lib/settings";
   import Cover from "./Cover.svelte";
-  import { focusOf, titleOf as titleIn, translationOf } from "../lib/more";
+  import { focusOf, madeOf, readMore, titleOf as titleIn, translationOf } from "../lib/more";
   import Heart from "./Heart.svelte";
   import { faqOf, sortReviews, type RevSort } from "../lib/shopfaq";
   import Faqs from "./Faqs.svelte";
@@ -80,6 +80,7 @@
   let mine = $derived(sameHash(product.author, api.me()));
   let hiddenNow = $state(false);
   let physical = $derived(isPhysical(product.value));
+  let made = $derived(madeOf(product.value));
   let qty = $state(1);
   let address = $state("");
   let gift = $state(false), giftText = $state("");
@@ -469,7 +470,8 @@
       <summary>{$t("itemDetails")}</summary>
       <h3 class="hl">{$t("ipHigh2")}</h3>
       <ul class="facts">
-        <li><span class="ic" aria-hidden="true">✋</span>{physical ? fill($t("madeBy"), store?.value.name ?? "…") : fill($t("digitalBy"), store?.value.name ?? "…")}</li>
+        <li><span class="ic" aria-hidden="true">✋</span>{made ? fill($t(({ hand: "mdByHand", design: "mdByDesign", pick: "mdByPick", supply: "mdBySupply" } as const)[made]), store?.value.name ?? "…") : physical ? fill($t("madeBy"), store?.value.name ?? "…") : fill($t("digitalBy"), store?.value.name ?? "…")}</li>
+        {#if readMore(product.value.more).ai === 1}<li><span class="ic" aria-hidden="true">✦</span>{$t("mdAiSeen")}</li>{/if}
         {#if physical && product.value.processing_days}<li><span class="ic" aria-hidden="true">◷</span>{fill($t("readyIn"), product.value.processing_days)}</li>{/if}
       </ul>
       {#if attrRows.length}<dl class="attrs">{#each attrRows as [k, v]}<dt>{k}</dt><dd>{v}</dd>{/each}</dl>{/if}

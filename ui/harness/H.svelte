@@ -13,7 +13,7 @@
   const api: any = { me: () => me, allStores: async () => (item ? [item] : []), getStore: async () => item, latestStoreRecord: async () => null, updateStore: async () => {}, createStore: async () => {} };
   const side = ["dashboard", "listings", "messages", "ordersNav", "nVisibility", "stats", "serviceTitle", "reportsNav", "marketing", "finances", "nApps", "help", "settingsNav"];
 </script>
-<header class="hd"><b class="lg">peer<span>craft</span></b><div class="sr">{$t("search")}</div></header>
+<header class="hd"><b class="lg">Peer Craft</b><div class="sr">{$t("search")}</div></header>
 <div class="sh">
   <nav class="sd"><h3>Shop Manager</h3>{#each side as k, i}<div class="it" class:on={i === 0}>{$t(k as any)}</div>{/each}</nav>
   <main class="mn"><Setup {api} go={() => {}} /></main>

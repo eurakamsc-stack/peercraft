@@ -5,6 +5,7 @@
 <script lang="ts">
   import { SITE as SITE_URL } from "../lib/site";
   import AttrFields from "./AttrFields.svelte";
+  import MadeHow from "./MadeHow.svelte";
   import ChoiceTable from "./ChoiceTable.svelte";
   import { comboKey, emptyChoices, following, howMany, readChoices, type Choices } from "../lib/choices";
   import PersEdit from "./PersEdit.svelte";
@@ -26,7 +27,7 @@
   import Cover from "./Cover.svelte";
   import { faqOf, withShopFacts, type Faq } from "../lib/shopfaq";
   import ShopFaqEdit from "./ShopFaqEdit.svelte";
-  import { focusOf, MAX_MORE, moreSize, withMore } from "../lib/more";
+  import { focusOf, madeOf, MAX_MORE, moreSize, readMore, withMore } from "../lib/more";
   import { FREE_PRICE, isFree } from "../lib/free";
   import GiftCards from "./GiftCards.svelte";
   import CoverFocus from "./CoverFocus.svelte";
@@ -516,7 +517,7 @@
     await moveToSection(list, bulkSec === "__none" ? "" : bulkSec); picked = []; bulkSec = "";
   }
   // Bulk edit: add tags, change prices by a percentage, apply a shipping profile.
-  let bulkAct = $state<"" | "tags" | "price" | "sale" | "saleoff" | "ship" | "pers">("");
+  let bulkAct = $state<"" | "tags" | "price" | "sale" | "saleoff" | "ship" | "pers" | "made">("");
   let bulkSalePct = $state("15");
   let bulkSaleUntil = $state("");
   /** Sales whose end date has passed: put the old prices back (unless the seller changed the price since). */
@@ -541,6 +542,7 @@
   let bulkPersText = $state("");
   let bulkPersReq = $state(false);
   let bulkTags = $state("");
+  let bulkMade = $state("");
   let bulkPct = $state("");
   // "Change price" writes one new price; "by %" stays as a second way (raise or lower all at once).
   let bulkPriceMode = $state<"new" | "pct">("new");
@@ -590,6 +592,8 @@
           processing_days: Math.min(90, Math.max(0, Number(prof.processing_days) || 0)),
           shipping_fiat: v.price_fiat ? (prof.shipping_fiat.trim() || "0") : v.shipping_fiat,
         };
+        // What was picked here replaces both answers; the rest of `more` (translations, cover) stays.
+        else if (bulkAct === "made") value = { ...v, more: withMore(v.more, { made: madeOf({ more: bulkMade }) || undefined, ai: readMore(bulkMade).ai }) };
         else if (bulkAct === "pers") value = bulkPersMode === "off"
           ? { ...v, personalization: "", personalization_required: false, personalization_price: "", extra_personalization: [] }
           : { ...v, personalization: (bulkPersText.trim() || $t("impPersPh")).slice(0, PERS_MAX), personalization_required: bulkPersReq };
@@ -602,7 +606,7 @@
     if (bulkAct === "ship") { try { localStorage.setItem("peercraft.shipProfileOf", JSON.stringify(profileOf)); } catch {} }
     if (store && !(await keepSales(store.key, sales))) msg ||= $t("isOffline");
     bulkDone = fill($t("bulkDone"), ok);
-    bulkAct = ""; bulkTags = ""; bulkPct = ""; bulkNewPrice = ""; bulkPriceMode = "new"; bulkProf = ""; picked = [];
+    bulkAct = ""; bulkMade = ""; bulkTags = ""; bulkPct = ""; bulkNewPrice = ""; bulkPriceMode = "new"; bulkProf = ""; picked = [];
     busy = false;
     await load();
   }
@@ -1200,6 +1204,7 @@
           <option value="saleoff" disabled={!products.some(x => picked.includes(x.key) && $ownSales[x.key])}>{$t("bulkPromoEnd")}</option>
           <option value="ship" disabled={!profiles.length}>{$t("bulkShip")}</option>
           <option value="pers">{$t("bulkPers")}</option>
+          <option value="made">{$t("bulkMade")}</option>
         </select>
         <button class="ghost sm dangerb" disabled={!picked.length} onclick={removePicked}>{$t("delete")}{picked.length ? ` (${picked.length})` : ""}</button>
       </div>
@@ -1209,6 +1214,8 @@
           {#if bulkAct === "tags"}
             <!-- svelte-ignore a11y_autofocus -->
             <input bind:value={bulkTags} placeholder={$t("tagsPh")} aria-label={$t("bulkTags")} autofocus />
+          {:else if bulkAct === "made"}
+            <div class="bmade"><MadeHow bind:more={bulkMade} /></div>
           {:else if bulkAct === "price"}
             {#if bulkPriceMode === "new"}
               <!-- svelte-ignore a11y_autofocus -->
@@ -1405,6 +1412,7 @@
       {/if}
       {@render sTags()}
       <AttrFields category={p.category} {sub} bind:attrs />
+      <MadeHow bind:more={p.more} />
     </section>
     <section class="fcard" id="f-options">
       <h2>{$t("options")}</h2>
@@ -1778,6 +1786,7 @@
   .persx { display: grid; grid-template-columns: 1fr auto auto; gap: 10px; align-items: end; }
   .bulkform { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; margin: -6px 0 16px; background: var(--soft-bg, transparent); }
   .bulkform input { width: auto; min-width: 220px; }
+  .bmade { flex: 1 1 100%; }
   .bulkform .inl { display: inline-flex; align-items: center; gap: 4px; }
   .bulkform .inl input { min-width: 0; width: 80px; }
   .mng { font-size: 13px; text-align: left; margin-top: -6px; }

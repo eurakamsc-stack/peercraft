@@ -53,7 +53,7 @@ async function shell(env, origin) {
 
 function fill(html, m) {
   const head = `<title>${esc(m.title)}</title>
-<meta name="description" content="${esc(m.desc)}"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="canonical" href="${esc(m.url)}"><meta property="og:type" content="${m.ogType || "website"}"><meta property="og:site_name" content="PeerCraft"><meta property="og:title" content="${esc(m.title)}"><meta property="og:description" content="${esc(m.desc)}"><meta property="og:url" content="${esc(m.url)}"><meta property="og:image" content="${esc(m.image || SITE + "/img/og.jpg")}"><meta name="twitter:card" content="summary_large_image">
+<meta name="description" content="${esc(m.desc)}"><link rel="icon" href="/brand/peercraft-logo-black.svg" type="image/svg+xml"><link rel="canonical" href="${esc(m.url)}"><meta property="og:type" content="${m.ogType || "website"}"><meta property="og:site_name" content="PeerCraft"><meta property="og:title" content="${esc(m.title)}"><meta property="og:description" content="${esc(m.desc)}"><meta property="og:url" content="${esc(m.url)}"><meta property="og:image" content="${esc(m.image || SITE + "/img/og.jpg")}"><meta name="twitter:card" content="summary_large_image">
 <script type="application/ld+json">${JSON.stringify(m.ld).replace(/</g, "\\u003c")}</script>
 <script>if(!location.hash)history.replaceState(null,"",location.pathname+location.search+${JSON.stringify(m.hash)})</script>`;
   html = html.replace(/<title>[\s\S]*?<meta name="twitter:card" content="summary_large_image">/, head);

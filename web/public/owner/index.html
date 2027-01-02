@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#121110"><meta name="color-scheme" content="dark"><meta name="robots" content="noindex,nofollow"><title>PeerCraft · Sahip</title>
-<link rel="icon" href="/favicon.svg">
+<link rel="icon" href="/brand/peercraft-logo-black.svg">
 <style>
 /* Dark owner dashboard: sidebar on the left, one page at a time on the right. */
 :root{color-scheme:dark;--bg:#0f0e0d;--side:#151311;--card:#1b1917;--card2:#221f1c;--line:#2b2723;--line2:#3a352f;--tx:#e7e2db;--mu:#968e84;--ac:#e0612a;--acs:#36211a;--act:#ff9a6e;--ok:#6fc38c;--no:#f08a8a}
@@ -80,7 +80,7 @@ dialog iframe{width:100%;height:min(52vh,560px);border:0;border-radius:12px;back
 .content{padding:18px 14px 50px}.bar{flex-direction:column;gap:10px}.hgrid{grid-template-columns:1fr;margin-bottom:16px}#p-home{display:flex;flex-direction:column}#p-home .hgrid{order:-1}.tile{padding:12px 14px}.tiles{grid-template-columns:repeat(2,1fr);gap:10px}.tile b{font-size:24px}input{width:100%}}
 </style></head><body><main>
 <div class="login" id="login">
-  <span class="logo">peer<b>craft</b></span> <span class="tag">Yönetim</span>
+  <span class="logo"><img src="/brand/peercraft-logo.svg" alt="Peer Craft" style="display:block;height:30px;width:auto"></span> <span class="tag">Yönetim</span>
   <h2>Yönetim paneline giriş</h2>
   <p>Cloudflare'de <b>OWNER_KEY</b> olarak kaydettiğin şifreyi yaz.</p>
   <input id="key" type="password" placeholder="Yönetim şifren" autocomplete="current-password"> <button class="p" id="go">Giriş yap</button>
@@ -88,7 +88,7 @@ dialog iframe{width:100%;height:min(52vh,560px);border:0;border-radius:12px;back
   <p class="muted small">Bu bilgisayar şifreni hatırlar, bir dahaki sefere tekrar yazman gerekmez. Bu sayfa sadece senin için; başka kimseyle paylaşma.</p>
 </div>
 <div id="out" class="shell" hidden>
-<aside class="side"><div class="brand"><span class="logo">peer<b>craft</b></span><span class="tag">Yönetim</span></div>
+<aside class="side"><div class="brand"><span class="logo"><img src="/brand/peercraft-logo.svg" alt="Peer Craft" style="display:block;height:30px;width:auto"></span><span class="tag">Yönetim</span></div>
 <nav id="nav"><button data-p="home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg><span>Genel bakış</span></button><div class="grp">Satıcılar</div><button data-p="founders"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></svg><span>Kurucu satıcılar</span><i id="nf"></i></button><button data-p="shops"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9l1.5-5h15L21 9"/><path d="M4 9v11h16V9"/><path d="M9 20v-6h6v6"/></svg><span>Dükkânlar</span></button><button data-p="plans"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18"/></svg><span>Üyelik ve taşıma</span><i id="nm"></i></button><div class="grp">Büyüme</div><button data-p="leads"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11v2a1 1 0 001 1h3l5 4V6L7 10H4a1 1 0 00-1 1z"/><path d="M16 8a5 5 0 010 8"/></svg><span>Marketing Automation</span><i id="nl"></i></button><button data-p="ideas"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6"/><path d="M10 21h4"/><path d="M12 3a6 6 0 00-4 10.5c.8.8 1 1.5 1 2.5h6c0-1 .2-1.7 1-2.5A6 6 0 0012 3z"/></svg><span>İstekler</span><i id="ni"></i></button><button data-p="helpme"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg><span>Yardım isteyenler</span><i id="nh"></i></button><button data-p="contact"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg><span>Bize yazanlar</span><i id="nc"></i></button><div class="grp">Rakamlar</div><button data-p="visits"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10"/><path d="M10 20V4"/><path d="M16 20v-7"/><path d="M22 20H2"/></svg><span>Ziyaretçiler</span></button><button data-p="downloads"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M5 21h14"/></svg><span>İndirmeler</span></button><div class="grp">Koruma</div><button data-p="problems"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l10 18H2z"/><path d="M12 10v5"/><path d="M12 18v.5"/></svg><span>Sipariş sorunları</span><i id="np"></i></button><button data-p="guard"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z"/></svg><span>Güvenlik</span><i id="ng"></i></button></nav>
 <div class="slinks"><span>Kısayollar</span><a href="/shop/" target="_blank">Siteyi aç</a><a href="https://dashboard.stripe.com/" target="_blank" rel="noopener">Stripe</a><a href="https://www.instagram.com/peercraft.shop/" target="_blank" rel="noopener">Instagram</a><a href="https://dash.cloudflare.com/" target="_blank" rel="noopener">Cloudflare</a></div></aside>
 <div class="content">
