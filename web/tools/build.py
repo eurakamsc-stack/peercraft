@@ -131,7 +131,7 @@ html=f'''<!DOCTYPE html>
 <main id="top">
 <div class="head">
 <header class="top">
-  <a class="logo" href="#top"><b><span class="lp">peer</span><span class="lc">craft</span> <i class="bt">Beta</i></b><small data-t="sub">Handmade &amp; digital marketplace</small></a>
+  <a class="logo" href="#top"><b><img src="/brand/peercraft-logo.svg" alt="Peer Craft" width="108" height="34" style="display:inline-block;vertical-align:middle;width:108px;height:34px"> <i class="bt">Beta</i></b><small data-t="sub">Handmade &amp; digital marketplace</small></a>
   <nav class="nav" aria-label="Site">{M.desktop("data-t")}</nav>
   <select id="langSel" class="langsel" aria-label="Language"></select>
   {M.cta("data-t")}

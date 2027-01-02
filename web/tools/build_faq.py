@@ -99,7 +99,7 @@ footer .big{font-weight:800;font-size:clamp(40px,min(15.4vw,calc((100vw - 60px)/
 <div id="tech" class="panel" role="tabpanel" hidden></div>
 </main>
 <div class="cta"><b id="ctaB"></b><a class="btn" id="ctaA"></a></div>
-<footer><div class="big"><span class="bp">Peer</span><span class="bc">Craft</span></div><div class="foot"><span>Built on Holochain</span><div class="fg"><b>Shop</b><a href="/help/" id="helpA">Help</a><a href="/ideas/">Ideas</a><a href="/roadmap/">Roadmap</a><a href="/contact/">Contact us</a></div><div class="fg"><b>Rules</b><a href="/terms/">Terms</a><a href="/privacy/">Privacy</a><a href="/prohibited/">Banned items</a></div><span>© 2026 PeerCraft</span></div></footer>
+<footer><div class="big"><img src="/brand/peercraft-logo.svg" alt="Peer Craft" width="1030" height="325" loading="lazy" style="display:block;width:100%;max-width:900px;height:auto;margin:0 auto"></div><div class="foot"><span>Built on Holochain</span><div class="fg"><b>Shop</b><a href="/help/" id="helpA">Help</a><a href="/ideas/">Ideas</a><a href="/roadmap/">Roadmap</a><a href="/contact/">Contact us</a></div><div class="fg"><b>Rules</b><a href="/terms/">Terms</a><a href="/privacy/">Privacy</a><a href="/prohibited/">Banned items</a></div><span>© 2026 PeerCraft</span></div></footer>
 <script src="/nav.js"></script>
 <script>
 const F=__DATA__;
