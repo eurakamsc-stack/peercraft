@@ -1,7 +1,8 @@
 <script lang="ts">
   import { SITE as SITE_URL } from "../lib/site";
   // Site footer, like Etsy's: a mission line, four link columns, language.
-  import { LANGS, lang, t, type Lang } from "../lib/i18n";
+  import { LANGS, fill, lang, t, type Lang } from "../lib/i18n";
+  import { computers } from "../lib/peers";
   let { go }: { go: (v: any) => void } = $props();
   const site = SITE_URL;
   type L = [string, string | (() => void)];
@@ -39,6 +40,7 @@
       </select>
       <span>© {new Date().getFullYear()} PeerCraft · {__APP_VERSION__ === "web" ? "web" : "v" + __APP_VERSION__}</span>
       <span>{$t("fNoMiddle")}</span>
+      {#if $computers.n > 1}<span title={$t("pcHelp")}>{fill($t($computers.more ? "pcMore" : "pcAbout"), $computers.n)}</span>{/if}
     </div>
   </div>
 </footer>

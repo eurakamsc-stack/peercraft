@@ -1755,7 +1755,8 @@ async function renderProduct(id, given) {
   const showPh = async n => {
     cur = (n + nPh) % nPh;
     const src = await loadPh(cur);
-    const im = $('#mainPh'); const v = im.querySelector('video'); if (v) v.remove();
+    const im = $('#mainPh'); if (!im) return; // left the page while the photo was loading
+    const v = im.querySelector('video'); if (v) v.remove();
     const img = im.querySelector('img') || im.insertBefore(document.createElement('img'), im.firstChild); img.hidden = false;
     main.querySelectorAll('.vt').forEach(b => b.classList.remove('on'));
     if (src) { img.src = src; img.alt = titleOf(p); }
@@ -1766,7 +1767,8 @@ async function renderProduct(id, given) {
     const n = Number(vb.dataset.vid);
     if (!vsrc[n]) vsrc[n] = await call('web_product_video', {id: p.id, n}).catch(() => '');
     if (!vsrc[n]) return;
-    const im = $('#mainPh'); const img = im.querySelector('img'); if (img) img.hidden = true;
+    const im = $('#mainPh'); if (!im) return;
+    const img = im.querySelector('img'); if (img) img.hidden = true;
     const old = im.querySelector('video'); if (old && old.src !== vsrc[n]) old.remove();
     if (!im.querySelector('video')) { const v = document.createElement('video'); Object.assign(v, {src: vsrc[n], controls: true, autoplay: true, muted: true, loop: true, playsInline: true}); v.className = 'pvid'; im.insertBefore(v, im.firstChild); }
     main.querySelectorAll('.thumbs button').forEach(b => b.classList.toggle('on', b === vb));
@@ -2343,7 +2345,7 @@ async function renderOrder(code) {
   main.innerHTML = `<a class="back" href="#/orders">${t().myOrders}</a><div class="order"><div class="skel" style="height:160px"></div></div>`;
   let o = null;
   try { o = await call('web_order_status', code); } catch { o = null; }
-  const box = main.querySelector('.order');
+  const box = main.querySelector('.order'); if (!box) return;
   if (!o) { box.innerHTML = `<div class="empty">${t().orderNotFound}</div>`; return; }
   const stat = o.cancelled ? t().cancelledT : {placed: t().st_placed, shipped: t().st_shipped, delivered: t().st_delivered}[o.status] || o.status;
   const parcels = [o.shipment, ...(o.more_shipments || [])].filter(Boolean).map(x => { try { return JSON.parse(x); } catch { return {}; } });

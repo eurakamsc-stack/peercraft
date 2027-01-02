@@ -10,6 +10,7 @@
   import { startCarry } from "./lib/carry";
   import { loadMoved, registerShop } from "./lib/movekey";
   import { keepVault } from "./lib/vault";
+  import { computers, watchComputers } from "./lib/peers";
   import { startAway } from "./lib/away";
   import { sendDays } from "./lib/late";
   import { watchHidden } from "./lib/safety";
@@ -80,6 +81,7 @@
     setTimeout(() => { myShop(a).then(s => { if (s) registerShop(a, s.hash); }).catch(() => {}); }, 20_000);
     // The locked copy for the recovery key (Settings > Back up your shop), renewed while the app is open.
     keepVault(a);
+    watchComputers($clientStore.client!);
     // A shop the uninstaller hid comes back; the farewell file is kept ready (lib/away.ts).
     setTimeout(() => { startAway(a).catch(() => {}); }, 30_000);
     // Listings' making times for the late-order rule, when the seller accepted it (lib/late.ts).
@@ -287,7 +289,7 @@
       <button onclick={openOwnShop}><span class="ch lt">⌂</span><span class="two">{$t("viewWindow")}<small>{$t("viewWindowP")}</small></span></button>
       <div class="me">
         <span class="av">{#if myStore?.logo?.startsWith("data:image/")}<img src={myStore.logo} alt="" />{:else}{(myStore?.name ?? "?").charAt(0).toUpperCase()}{/if}</span>
-        <span class="two">{myStore?.name ?? ""}<small>PeerCraft {__APP_VERSION__ === "web" ? "web" : "v" + __APP_VERSION__}</small></span>
+        <span class="two">{myStore?.name ?? ""}<small>PeerCraft {__APP_VERSION__ === "web" ? "web" : "v" + __APP_VERSION__}</small>{#if $computers.n > 1}<small title={$t("pcHelp")}>{fill($t($computers.more ? "pcMore" : "pcAbout"), $computers.n)}</small>{/if}</span>
       </div>
       {/if}
     </nav>

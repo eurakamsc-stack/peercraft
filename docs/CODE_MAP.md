@@ -90,6 +90,7 @@ agents). Run with `cargo test` after `npm run build:happ`.
 | `desktop/kangaroo-patch.mjs` | Patches a fresh Kangaroo checkout at build time (engine version, network modes, the files below) |
 | `desktop/pc-network.ts` | Internet / host local network / join local network |
 | `desktop/pc-carry.ts`, `ui/src/lib/carry.ts`, `ui/src/lib/backup.ts` | Carrying a shop over to a new big version; backups |
+| `ui/src/lib/peers.ts` | "About N computers keep PeerCraft running" (read from the meeting point) |
 | `ui/src/lib/vault.ts`, `web/src/vault.js` | The locked recovery copy and its recovery key |
 | `desktop/pc-keys.ts`, `ui/src/lib/samekey.ts`, `ui/src/views/MovedAway.svelte` | The SAME shop on another computer with the recovery key (Holochain's `restore_from_dht`); the computer before stops. One key must never write on two computers |
 | `desktop/pc-engine.ts` | Safe Holochain engine updates |

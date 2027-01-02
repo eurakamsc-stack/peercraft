@@ -1,5 +1,7 @@
 // Texts for the recovery key and automatic backup (lib/vault.ts, views/RecoveryKey.svelte). Merged into i18n.ts.
 export const EN9 = {
+  pcAbout: "About {n} computers keep PeerCraft running right now", pcMore: "More than {n} computers keep PeerCraft running right now",
+  pcHelp: "An approximate count: computers that were connected to the network in the last 20 minutes. Not visitors or accounts.",
   skTitle: "Your shop can come back exactly as it was",
   skHelp: "Same shop, with its open orders, messages and reviews. For this, PeerCraft must never be opened with this shop on two computers.",
   skGone: "The old computer is gone, or I closed PeerCraft there and won't use this shop on it again.",
@@ -52,6 +54,8 @@ export const EN9 = {
   taskMailP: "So your phone tells you about every order, even while this app is closed.",
 };
 export const TR9: Record<keyof typeof EN9, string> = {
+  pcAbout: "Şu an yaklaşık {n} bilgisayar PeerCraft'ı ayakta tutuyor", pcMore: "Şu an {n} taneden fazla bilgisayar PeerCraft'ı ayakta tutuyor",
+  pcHelp: "Yaklaşık sayı: son 20 dakikada ağa bağlı olan bilgisayarlar. Ziyaretçi ya da hesap sayısı değil.",
   skTitle: "Dükkânın olduğu gibi geri gelebilir",
   skHelp: "Aynı dükkân; açık siparişleri, mesajları ve yorumlarıyla. Bunun için bu dükkân iki bilgisayarda birden asla açılmamalı.",
   skGone: "Eski bilgisayar artık yok ya da orada PeerCraft'ı kapattım, bu dükkânı orada bir daha kullanmayacağım.",
@@ -106,6 +110,8 @@ export const TR9: Record<keyof typeof EN9, string> = {
 
 // French (written for both Québec and France: "vous", "courriel", "fiche" for a listing).
 export const FR9: Record<keyof typeof EN9, string> = {
+  pcAbout: "Environ {n} ordinateurs font tourner PeerCraft en ce moment", pcMore: "Plus de {n} ordinateurs font tourner PeerCraft en ce moment",
+  pcHelp: "Nombre approximatif : les ordinateurs connectés au réseau dans les 20 dernières minutes. Ni visiteurs ni comptes.",
   skTitle: "Votre boutique peut revenir telle quelle",
   skHelp: "La même boutique, avec ses commandes en cours, ses messages et ses avis. Pour cela, elle ne doit jamais être ouverte sur deux ordinateurs.",
   skGone: "L'ancien ordinateur n'existe plus, ou j'y ai fermé PeerCraft et je n'y utiliserai plus cette boutique.",
