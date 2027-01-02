@@ -147,6 +147,9 @@ pub struct WebProduct {
     /// "" inside = that combination is not sold).
     #[serde(default)]
     pub option_prices: Vec<String>,
+    /// Work days the seller needs before sending (0 for digital products).
+    #[serde(default)]
+    pub processing_days: u8,
     /// Items left per combination of the `stock_on` options (empty = not tracked per choice).
     #[serde(default)]
     pub option_stock: Vec<u32>,
@@ -360,6 +363,7 @@ fn web_product_of(original: &ActionHash, hidden: &std::collections::HashSet<Acti
             personalization: product.personalization,
             personalization_required: product.personalization_required,
             option_prices: product.option_prices,
+            processing_days: product.processing_days,
             option_stock: product.option_stock,
             shipping_extra_fiat: product.shipping_extra_fiat,
             ship_rates: product.ship_rates,
