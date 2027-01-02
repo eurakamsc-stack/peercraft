@@ -212,6 +212,8 @@ jobs:
           ls -la out
           ls out/*setup*.exe >/dev/null || { echo "No Windows installer: not publishing"; exit 1; }
           gh release delete staging -R "$GITHUB_REPOSITORY" --cleanup-tag -y 2>/dev/null || true
+          # GitHub can take a few seconds to forget the old release; creating it too early fails.
+          for i in 1 2 3 4 5 6; do gh release view staging -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 || break; sleep 10; gh release delete staging -R "$GITHUB_REPOSITORY" --cleanup-tag -y 2>/dev/null || true; done
           gh release create staging -R "$GITHUB_REPOSITORY" --prerelease --latest=false --target "$GITHUB_SHA" \
             --title "PeerCraft Test $VERSION (not for sellers)" \
             --notes "TEST build for trying new versions first. Not for real shops: it uses the test site test.peer-craft.com and the test network \"$SEED\". It installs next to the real PeerCraft and does not touch it." \
