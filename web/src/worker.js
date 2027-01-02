@@ -7,6 +7,7 @@
 //  /download    sends the visitor to the installer for their computer from the
 //               latest public GitHub release (falls back to the releases page).
 import { isTest, testSite } from "./testsite.js";
+import { isSell, sellOpen, sellProxy, syncWebShops, withDoors } from "./sell.js";
 import { orderLimit, forgetOrderCounts } from "./orderlimit.js";
 import { photoHeaders, photoType } from "./imagetype.js";
 import { askSend, askAnswered, askPreflight } from "./ask.js";
@@ -399,6 +400,7 @@ export default {
     // Moved shops: what the safety check decided on the old network follows them (guard.js carryGuard).
     if (event.cron === "23 * * * *") ctx.waitUntil(carryGuardAll(env).catch(() => {}));
     // Hourly: problems buyers reported with an order, for the owner panel (problems.js).
+    if (event.cron === "23 * * * *") ctx.waitUntil(syncWebShops(env).catch(() => {}));
     if (event.cron === "23 * * * *") ctx.waitUntil(problemsCron(env, (fn, x) => nodeCall(env, fn, x)).catch(() => {}));
     // Hourly: late orders that are due (late.js), a few a run so the run's outside requests are enough.
     if (event.cron === "23 * * * *") ctx.waitUntil(lateCheck(env, (fn, x) => nodeCall(env, fn, x),
@@ -447,14 +449,19 @@ async function route(request, env, ctx, url) {
       });
     }
     if (url.pathname === "/api/fx") return fx(request, ctx);
+    // Shop in the browser (src/sell.js): closed until the owner opens it (SELL_OPEN "1").
+    if (isSell(url) && sellOpen(env)) return sellProxy(request, env, url);
     if (url.pathname === "/sitemap.xml") return sitemap(env);
     if (url.pathname.startsWith("/shop/img/") && url.pathname.endsWith(".jpg"))
       return (await idShown(env, url.pathname.slice(10, -4))) ? productImage(env, url.pathname.slice(10, -4)) : new Response("Not found", { status: 404 });
     if (/^\/shop\/[psc]\/./.test(url.pathname) && request.method === "GET") return seoPage(env, url);
     if (url.pathname === "/download") return download(request, env, ctx);
     if (url.pathname === "/api/latest") return latest();
-    if (url.pathname.startsWith("/api/member/") && request.method === "GET")
+    if (url.pathname.startsWith("/api/member/") && request.method === "GET") {
+      // The browser shop's own page asks with ?web=1: a shop made this hour gets its price at once.
+      if (url.searchParams.get("web") === "1") await syncWebShops(env).catch(() => {});
       return memberInfo(env, decodeURIComponent(url.pathname.slice(12)), id => storeExists(env, id));
+    }
     if (url.pathname === "/api/member" && request.method === "OPTIONS")
       return new Response(null, { headers: { "access-control-allow-origin": "*" } });
     if (url.pathname.startsWith("/api/stripe/") && request.method === "OPTIONS") return connectPreflight();
@@ -635,6 +642,7 @@ async function route(request, env, ctx, url) {
       out.headers.set("cache-control", "no-store");
       return out;
     }
+    if (sellOpen(env) && (url.pathname === "/start/" || url.pathname === "/start")) return withDoors(await env.ASSETS.fetch(request));
     return env.ASSETS.fetch(request);
   }
 }

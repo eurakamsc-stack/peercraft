@@ -1,6 +1,8 @@
 // Texts added with app 1.0.1 (refunded late orders, late-rule retry, recovery copy notes, own-backup
 // warning, AI text by click). Merged into i18n.ts.
 export const EN12 = {
+  oAccount: "Sign out or close shop",
+  oCloseTab: "Close shop",
   lateClosed: "The buyer's money has gone back. Do not send this order.",
   lrCantAsk: "peer-craft.com couldn't be asked about the rule for late orders yet. With a new shop this can take a few minutes; without internet it can't work. It is tried again by itself.",
   lrAgain: "Try again",
@@ -13,6 +15,8 @@ export const EN12 = {
   lwAboutSends: "The button sends your answers and your first 3 photos to peer-craft.com, where an AI (Claude) writes the text. Nothing is sent before you press it.",
 };
 export const TR12: Record<keyof typeof EN12, string> = {
+  oAccount: "Çıkış ve dükkânı kapat",
+  oCloseTab: "Dükkânı kapat",
   lateClosed: "Alıcının parası geri gitti. Bu siparişi gönderme.",
   lrCantAsk: "Geciken sipariş kuralı için peer-craft.com'a henüz ulaşılamadı. Yeni açılan dükkânda bu birkaç dakika sürebilir; internet yoksa çalışmaz. Kendiliğinden tekrar denenir.",
   lrAgain: "Tekrar dene",
@@ -25,6 +29,8 @@ export const TR12: Record<keyof typeof EN12, string> = {
   lwAboutSends: "Bu düğme cevaplarını ve ilk 3 fotoğrafını peer-craft.com'a gönderir; metni orada bir yapay zekâ (Claude) yazar. Sen basmadan hiçbir şey gönderilmez.",
 };
 export const FR12: Record<keyof typeof EN12, string> = {
+  oAccount: "Se déconnecter ou fermer",
+  oCloseTab: "Fermer la boutique",
   lateClosed: "L'argent a été rendu à l'acheteur. N'envoyez pas cette commande.",
   lrCantAsk: "Impossible de joindre peer-craft.com pour la règle des commandes en retard. Avec une nouvelle boutique, cela peut prendre quelques minutes ; sans Internet, cela ne peut pas marcher. Un nouvel essai se fait tout seul.",
   lrAgain: "Réessayer",

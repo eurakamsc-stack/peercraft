@@ -62,7 +62,7 @@
 {#if api}<OrderMail {api} />{/if}
 {#if api && part === "all"}<Backup {api} />{/if}
 {#if api && part === "all"}<CloseShop {api} />{/if}
-{#if part === "all" && IS_WEB}<BrowserShop />{/if}
+{#if part === "all" && IS_WEB}<BrowserShop {api} />{/if}
 {#if !IS_WEB}<LocalNetwork />{/if}
 {/if}
 {#if has("ai")}<AiAssistants />{/if}

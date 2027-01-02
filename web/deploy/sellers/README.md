@@ -1,4 +1,4 @@
-# Browser sellers (test node only)
+# Browser sellers (test site now; built for the real site, closed until the owner opens it)
 
 Sellers who do not want to install the app can run their shop from the browser at
 `/sell/`. Each browser seller still has their own Holochain agent on the same PeerCraft
@@ -16,10 +16,19 @@ the shop; see `ui/src/views/Backup.svelte`) and then close the browser shop.
 Settings (environment): `HAPP_PATH`, `NETWORK_SEED`, `BOOTSTRAP_URL`, `RELAY_URL`,
 `CONDUCTOR_PASSPHRASE`, `HOLOCHAIN_BIN`, `SELLER_DATA` (/data/sellers), `SELLER_MAX`,
 `SELLER_ROOM_SIZE`, `SELLER_SHOW_CODE=1` (test: the sign-in code is shown on screen instead
-of e-mailed), `SELLER_MAIL_URL` / `SELLER_MAIL_KEY` (code e-mails), `SELLER_ORIGINS`.
+of e-mailed), `SELLER_VIA_SITE=1` (real site: the sign-in code is handed to the website's Worker,
+which e-mails it; `web/src/sell.js`), `SELLER_NEW_CODES_DAY` (40), `SELLER_ORIGINS`.
 
-Not for real sellers yet: that needs the owner's approval, updated terms and privacy text,
-and real code e-mails.
+## Opening it on the real site (only with the owner's yes)
+
+1. Terms and privacy text for browser shops approved and live; the three Stripe payment links
+   ($9.99, $14.99, $24.99) in `MEMBER_LINK_WEB_100`, `_500`, `_1000` (until then: "payment opens soon").
+2. Server memory: one room needs about 1 GB free. The 4 GB server also runs the real and the test node.
+3. `web/deploy/server/docker-compose.yml`: take `profiles` off the `sellers` service and add
+   `sellers` to `web`'s `depends_on` (the hourly updater then starts it).
+4. Check `https://peer-craft.com/sell/` is still closed (404), then set `SELL_OPEN` to "1" in
+   `web/wrangler.jsonc`. That opens `/sell/` and shows the two doors on `/start/`.
+Closing again: `SELL_OPEN` "0". Sellers' keys stay in the `sellers-data` volume: never delete it.
 
 Local run: build the UI (`cd ui && VITE_TARGET=web npx vite build`), link `ui/dist-web` here
 as `ui`, start a local bootstrap server, then

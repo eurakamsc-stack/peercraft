@@ -35,8 +35,8 @@ COPY web/public/shop/price.js web/public/shop/search.js web/public/shop/
 RUN cd ui && VITE_TARGET=web npx vite build
 COPY web/deploy/sellers/package.json web/deploy/sellers/package-lock.json /sellers/
 RUN cd /sellers && npm ci --omit=dev --no-audit --no-fund
-COPY web/deploy/sellers/server.mjs web/deploy/sellers/rooms.mjs web/deploy/sellers/start.sh /sellers/
-RUN cp -r /src/ui/dist-web /sellers/ui && chmod +x /sellers/start.sh
+COPY web/deploy/sellers/server.mjs web/deploy/sellers/rooms.mjs web/deploy/sellers/start.sh web/deploy/sellers/alone.sh /sellers/
+RUN cp -r /src/ui/dist-web /sellers/ui && chmod +x /sellers/start.sh /sellers/alone.sh
 
 FROM debian:bookworm-slim
 RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates curl jq procps python3 && rm -rf /var/lib/apt/lists/*

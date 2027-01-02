@@ -86,6 +86,20 @@
 		}
 		reverse_proxy node:8092
 	}
+	# Shops in the browser (web/deploy/sellers/), only through the website: its Worker e-mails the
+	# sign-in codes this service hands it, so nobody else may ever read these answers.
+	handle /sell/* {
+		import site_only
+		@notsite not {
+			import cf_ips
+			header CF-Worker peer-craft.com
+		}
+		respond @notsite 403
+		request_body {
+			max_size 12MB
+		}
+		reverse_proxy sellers:8095
+	}
 	handle /api-health {
 		rewrite * /health
 		reverse_proxy node:8090

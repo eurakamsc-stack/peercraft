@@ -64,14 +64,19 @@
     const r = await post("code", { email, lang: $lang }).catch(() => ({ ok: false } as { ok: boolean; error?: string }));
     busy = false;
     if (!r.ok) return fail((r as { error?: string }).error);
-    isNew = !(r as { exists?: boolean }).exists; shown = (r as { code?: string }).code ?? ""; step = "code";
+    isNew = false; shown = (r as { code?: string }).code ?? ""; step = "code";
   }
   async function signIn(ev: Event) {
     ev.preventDefault(); err = "";
     if (isNew && !agree) return fail("agree");
     busy = true;
     const r = await post("login", { email, code, agree }).catch(() => ({ ok: false } as { ok: boolean; error?: string }));
-    if (!r.ok) { busy = false; return fail((r as { error?: string }).error); }
+    if (!r.ok) {
+      busy = false;
+      // First sign-in with this e-mail: show the agreement now (the code stays valid).
+      if ((r as { error?: string }).error === "agree" && !isNew) { isNew = true; return; }
+      return fail((r as { error?: string }).error);
+    }
     location.reload();
   }
 </script>

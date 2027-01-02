@@ -40,8 +40,14 @@ const SHOW_CODE = env.SELLER_SHOW_CODE === "1"; // test site only: the code is s
 const MAX_SELLERS = Number(env.SELLER_MAX || 50);
 const INSECURE = env.SELLER_INSECURE === "1"; // local tests over http
 const ORIGINS = (env.SELLER_ORIGINS || "").split(",").map(s => s.trim()).filter(Boolean);
-const MAIL_URL = env.SELLER_MAIL_URL || ""; // POST {to, code, lang} with Bearer SELLER_MAIL_KEY
-const MAIL_KEY = env.SELLER_MAIL_KEY || "";
+// Real site: this service can be reached only through the website's Worker (server/Caddyfile), so
+// the sign-in code is handed to the Worker in the answer ("mail"); it e-mails the code and removes
+// it before the visitor gets the answer (web/src/sell.js). Never set this where browsers can reach
+// the service directly.
+const VIA_SITE = env.SELLER_VIA_SITE === "1";
+// New sign-ups (e-mails without a shop yet) asking for a code in a day, all together: a flood of
+// made-up addresses must not use up the site's daily e-mails. Sellers with a shop always get theirs.
+const NEW_CODES_DAY = Number(env.SELLER_NEW_CODES_DAY || 40);
 const IDLE_MS = 15 * 60_000;
 const SESSION_DAYS = 30;
 const ROLE = "marketplace", ZOME = "marketplace";
@@ -73,16 +79,18 @@ function room(n) {
   }
   return rooms[n];
 }
+/** Agent keys ever made in a room. A closed shop's key stays in the keystore (Holochain can't erase
+ *  one), so closed shops still take a place: the 49th key would stop every shop in the room. */
+const keysIn = n => Math.max(db.keys?.[n] || 0, Object.values(db.sellers).filter(s => s.room === n).length);
 /** The room for a new seller: the first one with space left, or a new one. */
 function freeRoom() {
-  const count = {};
-  for (const s of Object.values(db.sellers)) count[s.room] = (count[s.room] || 0) + 1;
-  for (let n = 0; ; n++) if ((count[n] || 0) < ROOM_SIZE) return n;
+  for (let n = 0; ; n++) if (keysIn(n) < ROOM_SIZE) return n;
 }
 
 /** Makes a new seller's own agent and installs PeerCraft for it (same hApp, same network). */
 async function createAgent(id) {
   const n = freeRoom(), r = room(n);
+  (db.keys ||= {})[n] = keysIn(n) + 1; saveDb(); // counted first, so two sign-ups at once or a failed one count too
   const agent = await r.call(a => a.generateAgentPubKey());
   const app = `seller-${id}`;
   await r.call(a => a.installApp({ source: { type: "path", value: HAPP_PATH }, agent_key: agent, installed_app_id: app,
@@ -90,7 +98,7 @@ async function createAgent(id) {
   await r.call(a => a.enableApp({ installed_app_id: app }));
   // A new room needs a minute to join the network before its first seller can read anything:
   // start the next one while this one still has a few places left.
-  const used = Object.values(db.sellers).filter(s => s.room === n).length + 1;
+  const used = keysIn(n);
   if (used >= ROOM_SIZE - 3) room(n + 1).start().catch(e => log(`room ${n + 1} early start failed`, e?.message));
   return { app, room: n, agent: encodeHashToBase64(agent), seed: NETWORK_SEED };
 }
@@ -267,13 +275,6 @@ function limited(key, max, perMs) {
 const cleanEmail = e => String(e || "").trim().toLowerCase();
 const okEmail = e => e.length <= 200 && /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(e);
 
-async function sendCode(email, code, lang) {
-  if (!MAIL_URL) return false;
-  const r = await fetch(MAIL_URL, { method: "POST", headers: { "content-type": "application/json", authorization: `Bearer ${MAIL_KEY}` },
-    body: JSON.stringify({ to: email, code, lang }) });
-  return r.ok;
-}
-
 function sessionOf(req) {
   const m = /(?:^|;\s*)pcs=([A-Za-z0-9_-]{20,})/.exec(req.headers.cookie || "");
   if (!m) return null;
@@ -300,7 +301,7 @@ function readBody(req, max) {
     req.on("end", () => ok(Buffer.concat(parts))); req.on("error", bad);
   });
 }
-const ip = req => String(req.headers["cf-connecting-ip"] || req.headers["x-forwarded-for"] || req.socket.remoteAddress || "").split(",")[0].trim();
+const ip = req => String((VIA_SITE && req.headers["x-pc-client"]) || req.headers["cf-connecting-ip"] || req.headers["x-forwarded-for"] || req.socket.remoteAddress || "").split(",")[0].trim();
 function sameOrigin(req) {
   const o = req.headers.origin;
   if (!o) return false;
@@ -315,11 +316,12 @@ const api = {
     if (!okEmail(email)) return send(res, 400, { error: "email" });
     if (limited("ip:" + ip(req), Number(env.SELLER_CODES_PER_IP || 10), 3600_000) || limited("mail:" + email, 5, 3600_000)) return send(res, 429, { error: "wait" });
     if (!db.byEmail[email] && Object.keys(db.sellers).length >= MAX_SELLERS) return send(res, 503, { error: "full" });
+    if (!SHOW_CODE && !VIA_SITE) return send(res, 502, { error: "mail" });
+    if (!db.byEmail[email] && limited("new", NEW_CODES_DAY, 86400_000)) return send(res, 503, { error: "full" });
     const code = String(crypto.randomInt(0, 1_000_000)).padStart(6, "0");
     codes.set(email, { hash: sha(email + ":" + code), exp: Date.now() + 10 * 60_000, tries: 0 });
-    const mailed = !SHOW_CODE && (await sendCode(email, code, String(lang || "en").slice(0, 5)).catch(() => false));
-    if (!SHOW_CODE && !mailed) return send(res, 502, { error: "mail" });
-    send(res, 200, { ok: true, exists: !!db.byEmail[email], ...(SHOW_CODE ? { code } : {}) });
+    // Whether this e-mail already has a shop is not said here: anyone can type anyone's e-mail.
+    send(res, 200, { ok: true, ...(SHOW_CODE ? { code } : { mail: { to: email, code, lang: String(lang || "en").slice(0, 5) } }) });
   },
   async "POST login"(req, res) {
     const { email: raw, code, agree } = JSON.parse(await readBody(req, 2000));
@@ -415,11 +417,18 @@ const api = {
     log("browser shop closed", s.id);
     send(res, 200, { ok: true }, { "set-cookie": cookie("x".repeat(20), 0) });
   },
+  // For the website only (the Worker refuses this address to visitors): which shops are browser shops.
+  async "GET shops"(req, res) {
+    const agents = new Set(Object.values(db.sellers).map(s => s.agent)), id = Object.keys(db.sellers)[0];
+    if (!id) return send(res, 200, { shops: [] });
+    const links = await shared("get_all_stores", null, async () => { const l = await sellerApp(id); return l.ws.callZome({ cell_id: l.cell, zome_name: ZOME, fn_name: "get_all_stores", payload: null }, 30_000); });
+    send(res, 200, { shops: links.filter(l => agents.has(encodeHashToBase64(l.author))).map(l => encodeHashToBase64(l.target)) });
+  },
   async "GET health"(req, res) {
     send(res, 200, { sellers: Object.keys(db.sellers).length, max: MAX_SELLERS, rooms: rooms.filter(Boolean).length, active: live.size });
   },
 };
-const OPEN = new Set(["POST code", "POST login", "POST logout", "GET health"]);
+const OPEN = new Set(["POST code", "POST login", "POST logout", "GET health", "GET shops"]);
 
 // ---------- static seller app ----------
 const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml",

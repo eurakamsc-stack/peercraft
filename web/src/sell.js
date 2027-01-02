@@ -1,0 +1,63 @@
+// "Shop in the browser" (web/deploy/sellers/): what the website does for it.
+//   - SELL_OPEN "1" (or the test site) opens /sell/* and shows two doors on /start/. Unset = closed:
+//     /sell/* does not exist and /start/ only offers the app. The owner decides when to open it.
+//   - /sell/* goes to the seller service on the node. On the real node it accepts only this Worker.
+//   - Sign-in codes: the seller service hands the code to this Worker in its answer, the Worker
+//     e-mails it and takes it out of what the visitor gets. No extra password is needed.
+//   - Prices: a browser shop costs more than an app shop (members.js WEB_TIERS). syncWebShops asks
+//     the service which shops are browser shops and notes it in the membership records.
+import { loadMembers, saveMembers } from "./members.js";
+import { send, sellCodeMail } from "./mail.js";
+import { DOORS } from "./sell-doors.js";
+
+export const sellOpen = env => !!env && (env.SELL_OPEN === "1" || env.TEST_SITE === "1");
+export const isSell = url => url.pathname === "/sell" || url.pathname.startsWith("/sell/");
+const json = (v, status = 200) => new Response(JSON.stringify(v), { status, headers: { "content-type": "application/json", "cache-control": "no-store" } });
+// Between the service and this Worker only.
+const INSIDE = new Set(["/sell/api/shops"]);
+
+export async function sellProxy(request, env, url, mail = send) {
+  if (!env.NODE_ORIGIN) return new Response("No node", { status: 503 });
+  // One spelling only, so nothing else can be read as an inside address further on.
+  let path; try { path = decodeURIComponent(url.pathname); } catch { return json({ error: "not found" }, 404); }
+  if (path.includes("//") || path.includes("\\") || INSIDE.has(path.replace(/\/+$/, ""))) return json({ error: "not found" }, 404);
+  const headers = new Headers(request.headers);
+  for (const h of ["host", "authorization", "x-pc-gate"]) headers.delete(h);
+  headers.set("x-pc-client", request.headers.get("cf-connecting-ip") || "");
+  let res;
+  try {
+    res = await fetch(new URL(url.pathname + url.search, env.NODE_ORIGIN), {
+      method: request.method, headers, body: ["GET", "HEAD"].includes(request.method) ? undefined : request.body, redirect: "manual",
+    });
+  } catch {
+    return json({ error: "server" }, 502);
+  }
+  if (path !== "/sell/api/code") return res;
+  const a = await res.json().catch(() => null);
+  if (!a) return json({ error: "server" }, 502);
+  const { mail: m, ...out } = a;
+  if (m) {
+    const ok = env.RESEND_API_KEY && (await sellCodeMail(env, m, mail).catch(() => false));
+    if (!ok) return json({ error: "mail" }, 502);
+  }
+  return json(out, res.status);
+}
+
+/** The two doors on /start/, above the download section. */
+export const withDoors = res => new HTMLRewriter().on("section#install", { element(e) { e.before(DOORS, { html: true }); } }).transform(res);
+
+/** Notes which shops are browser shops. Nothing changes when the service can't be reached. */
+export async function syncWebShops(env) {
+  if (!sellOpen(env) || !env.NODE_ORIGIN || !env.MEMBERS) return;
+  const r = await fetch(new URL("/sell/api/shops", env.NODE_ORIGIN)).catch(() => null);
+  const a = r && r.ok ? await r.json().catch(() => null) : null;
+  if (!a || !Array.isArray(a.shops)) return;
+  const web = new Set(a.shops), m = await loadMembers(env);
+  let changed = false;
+  for (const [id, rec] of Object.entries(m.stores)) {
+    if (!!rec.web === web.has(id)) continue;
+    if (web.has(id)) rec.web = true; else delete rec.web; // moved to the app: the app's price again
+    changed = true;
+  }
+  if (changed) await saveMembers(env, m);
+}

@@ -843,7 +843,7 @@ async fn web_order_in_browser() {
     assert_eq!(panel.len(), 1);
     assert_eq!((panel[0].reason.as_str(), panel[0].message.as_str()), ("not_received", "Still waiting after 3 weeks"));
     assert!(panel[0].web && panel[0].sent);
-    assert_eq!(panel[0].product_id, ring_id);
+    assert_eq!(panel[0].product_id, ring_id.to_string());
     assert_eq!(panel[0].store_id, store_rec.action_address().to_string());
     assert!(!format!("{:?}", panel[0]).contains("Paris"), "no address in the owner's list");
 

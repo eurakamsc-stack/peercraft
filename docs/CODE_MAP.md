@@ -123,8 +123,9 @@ agents). Run with `cargo test` after `npm run build:happ`.
 | Path | What |
 |---|---|
 | `web/src/worker.js` | Cloudflare Worker entry: routes every `/api/*` path to the files below, forwards `/gw/*` to the node |
-| `web/src/testsite.js` | Test site only (`TEST_SITE` "1", wrangler env `test`): noindex, TEST bar, `/sell/*` to the test node |
-| `web/deploy/sellers/` | Test node only (`SELLER_HOST=1`): sellers run their shop from the browser at `/sell/`; own conductors ("rooms", ≤40 sellers each), e-mail code sign-in |
+| `web/src/testsite.js` | Test site only (`TEST_SITE` "1", wrangler env `test`): noindex, TEST bar |
+| `web/src/sell.js`, `web/src/sell-doors.js` | Shop in the browser: `/sell/*` to the seller service, sign-in code e-mails, the two doors on `/start/`, which shops pay the browser price. Open on the test site; on the real site closed until `SELL_OPEN` is "1" |
+| `web/deploy/sellers/` | Test node (`SELLER_HOST=1`), and `sellers` in `server/docker-compose.yml` for the real site (off): sellers run their shop from the browser at `/sell/`; own conductors ("rooms", ≤40 sellers each), e-mail code sign-in |
 | `ui/src/lib/webseller.ts`, `views/SellSignIn.svelte`, `views/BrowserShop.svelte` | Browser build of the app (`VITE_TARGET=web`): calls go to the seller service instead of a local conductor |
 | `web/public/shop/index.html` | The browser shop: catalogue, basket, checkout, order page |
 | `web/public/shop/price.js` | Price sums shared with the app |

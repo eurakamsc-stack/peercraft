@@ -136,6 +136,18 @@ export async function orderMails(env, origin, input, product, lang) {
   await Promise.allSettled(jobs);
 }
 
+// Sign-in code for a shop in the browser (src/sell.js). The code never goes in the subject line:
+// phones show that on a locked screen.
+Object.assign(TXT.en, { codeSubj: "Your PeerCraft sign-in code", codeBody: "Type this code on the sign-in page. It works for 10 minutes.", codeNot: "Didn't ask for this? Ignore this e-mail and give the code to nobody. PeerCraft never asks for it." });
+Object.assign(TXT.tr, { codeSubj: "PeerCraft giriş kodun", codeBody: "Bu kodu giriş sayfasına yaz. 10 dakika geçerlidir.", codeNot: "Bunu sen istemediysen bu e-postayı görmezden gel ve kodu kimseye verme. PeerCraft bu kodu asla sormaz." });
+const CODE_FR = { codeSubj: "Votre code de connexion PeerCraft", codeBody: "Saisissez ce code sur la page de connexion. Il est valable 10 minutes.", codeNot: "Vous n'avez rien demandé ? Ignorez ce courriel et ne donnez le code à personne. PeerCraft ne vous le demandera jamais." };
+export async function sellCodeMail(env, m, mail = send) {
+  if (!EMAIL.test(m?.to || "") || !/^\d{6}$/.test(m?.code || "")) return false;
+  const T = m.lang === "fr" ? CODE_FR : tx(m.lang);
+  return mail(env, m.to, T.codeSubj, page(T.codeSubj,
+    `<p style="margin-top:0">${T.codeBody}</p><p style="font-size:32px;font-weight:800;letter-spacing:6px;margin:18px 0">${m.code}</p><p style="color:#666;font-size:13px">${T.codeNot}</p>`));
+}
+
 // Orders placed in the PeerCraft app (buyer and seller both in the app) never pass through this
 // site, so the seller with order e-mails on would hear nothing while their app is closed. After
 // such an order the buyer's app tells the site which listing and which order (api.ts placeOrder):
