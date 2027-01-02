@@ -32,6 +32,11 @@ build then uses the published test hApp again. Changed data rules, or running `d
 hand with "fresh_network", start a new, empty test network; shops made in the browser start over
 there, and the test app puts its shop back from its own copy.
 
+Website orders on the test site: the network settings name the REAL website node as the only one
+that may place them, so on the test network started before Jan 2 2027 every order placed on
+test.peer-craft.com is refused (HTTP 500). `desktop-test.yaml` now names no node, which takes effect
+with the next fresh test network.
+
 ## What keeps the two apart
 
 * `desktop/test-patch.mjs`: own app id and name (own program and data folder, own network),
