@@ -30,7 +30,7 @@ does not start `node-image.yaml`: note it below (or run the workflow by hand) to
 
 - Dec 30: wider new-listing questions with a "Buyers will see" side panel, "Preview your shop"
   on the dashboard and listings, website links go to the site the panel runs on, browser price
-  ($9.99, example) on the web showcase card.
+  ($9.99 up to 100 listings, $14.99 up to 500, $24.99 up to 1,000; examples) on the web showcase card.
 - Dec 30: the left menu fills the window height again in the browser version (the 88% zoom shrank 100vh).
 - Dec 30: the browser panel keeps answers to "get_" calls for a minute (cleared by any change or new event) and shows a loading bar.
 - Dec 30: the seller service shares public reads (shop and listing lists) between browser sellers for 30 s and keeps the lists warm.
