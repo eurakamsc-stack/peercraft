@@ -7,6 +7,7 @@
 <meta name="description" content="Browse handmade and digital goods from independent makers on PeerCraft, a peer-to-peer marketplace on Holochain."><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="canonical" href="https://peer-craft.com/shop/"><meta property="og:type" content="website"><meta property="og:site_name" content="PeerCraft"><meta property="og:title" content="PeerCraft shop: handmade and digital goods from independent makers"><meta property="og:description" content="Sell handmade goods, art, templates, music and more directly to buyers. Your shop and your customers' data stay with you."><meta property="og:url" content="https://peer-craft.com/shop/"><meta property="og:image" content="https://peer-craft.com/img/og.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;800&display=swap">
+<link rel="stylesheet" href="/shop/shoppage.css">
 <style>
 :root{color-scheme:light;--bg:#ffffff;--ink:#111111;--soft:#6b6b6b;--line:#e6e6e3;--tint:#f4efe9;--tint2:#ecebe6;--brand:#ff5b1f;--blue:#1f3fbf;--deep:#2b2b2d;--card:#f2f1ee;--star:#e8a317}
 *{box-sizing:border-box;min-width:0}
@@ -423,6 +424,8 @@ for (const l in FOOT) Object.assign(T[l], FOOT[l]);
 for (const [k, v] of Object.entries({en: ['{n} sale', '{n} sales', '{d} on PeerCraft'], tr: ['{n} satış', '{n} satış', 'PeerCraft\'ta {d}'], de: ['{n} Verkauf', '{n} Verkäufe', '{d} auf PeerCraft'],
   fr: ['{n} vente', '{n} ventes', '{d} sur PeerCraft'], es: ['{n} venta', '{n} ventas', '{d} en PeerCraft'], it: ['{n} vendita', '{n} vendite', '{d} su PeerCraft'], pt: ['{n} venda', '{n} vendas', '{d} no PeerCraft'],
   nl: ['{n} verkoop', '{n} verkopen', '{d} op PeerCraft'], pl: ['{n} sprzedaż', 'Sprzedaże: {n}', '{d} na PeerCraft'], ja: ['販売 {n}件', '販売 {n}件', 'PeerCraft で {d}']})) if (T[k]) { T[k].sale1 = v[0]; T[k].saleN = v[1]; T[k].onPC = v[2]; }
+// Shop page (shoppage.css).
+for (const [k, v] of Object.entries({"en": ["Contact", "Follow", "Following", "Average review", "Worked out from every review this shop received.", "Sales", "On PeerCraft since", "About {n}", "Payment methods", "Shipping", "Read more", "Show less", "Shops you follow", "On sale", "Returns and other rules", "Free over {n}", "Gift wrap: {n}", "Buyer"], "tr": ["Mesaj", "Takip et", "Takip ediyorsun", "Ortalama puan", "Dükkânın aldığı bütün yorumlardan hesaplanır.", "Satış", "PeerCraft'ta", "{n} hakkında", "Ödeme yolları", "Kargo", "Devamını oku", "Daha az göster", "Takip ettiğin dükkânlar", "İndirimde", "İade ve diğer kurallar", "{n} üstü ücretsiz", "Hediye paketi: {n}", "Alıcı"], "fr": ["Contact", "Suivre", "Suivie", "Moyenne des avis", "Calculée à partir de tous les avis reçus par la boutique.", "Ventes", "Sur PeerCraft depuis", "À propos de {n}", "Moyens de paiement", "Livraison", "Lire la suite", "Réduire", "Boutiques suivies", "En promo", "Retours et autres règles", "Gratuite dès {n}", "Paquet cadeau : {n}", "Acheteur"], "de": ["Kontakt", "Folgen", "Gefolgt", "Durchschnittliche Bewertung", "Aus allen Bewertungen dieses Shops berechnet.", "Verkäufe", "Auf PeerCraft seit", "Über {n}", "Zahlungsarten", "Versand", "Mehr lesen", "Weniger anzeigen", "Shops, denen du folgst", "Im Angebot", "Rückgabe und weitere Regeln", "Kostenlos ab {n}", "Geschenkverpackung: {n}", "Käufer"], "es": ["Contacto", "Seguir", "Siguiendo", "Valoración media", "Calculada con todas las opiniones de la tienda.", "Ventas", "En PeerCraft desde", "Acerca de {n}", "Formas de pago", "Envío", "Leer más", "Mostrar menos", "Tiendas que sigues", "En oferta", "Devoluciones y otras normas", "Gratis desde {n}", "Envoltorio de regalo: {n}", "Comprador"], "it": ["Contatta", "Segui", "Segui già", "Valutazione media", "Calcolata su tutte le recensioni del negozio.", "Vendite", "Su PeerCraft dal", "Informazioni su {n}", "Metodi di pagamento", "Spedizione", "Leggi tutto", "Mostra meno", "Negozi che segui", "In offerta", "Resi e altre regole", "Gratis da {n}", "Confezione regalo: {n}", "Acquirente"], "pt": ["Contacto", "Seguir", "A seguir", "Avaliação média", "Calculada com todas as avaliações da loja.", "Vendas", "No PeerCraft desde", "Sobre {n}", "Formas de pagamento", "Envio", "Ler mais", "Mostrar menos", "Lojas que segues", "Em promoção", "Devoluções e outras regras", "Grátis a partir de {n}", "Embrulho: {n}", "Comprador"], "nl": ["Contact", "Volgen", "Volgend", "Gemiddelde beoordeling", "Berekend uit alle beoordelingen van deze winkel.", "Verkopen", "Op PeerCraft sinds", "Over {n}", "Betaalmethoden", "Verzending", "Meer lezen", "Minder tonen", "Winkels die je volgt", "In de aanbieding", "Retouren en andere regels", "Gratis vanaf {n}", "Cadeauverpakking: {n}", "Koper"], "pl": ["Kontakt", "Obserwuj", "Obserwujesz", "Średnia ocena", "Obliczona ze wszystkich opinii sklepu.", "Sprzedaż", "Na PeerCraft od", "O {n}", "Metody płatności", "Wysyłka", "Czytaj więcej", "Pokaż mniej", "Obserwowane sklepy", "W promocji", "Zwroty i inne zasady", "Gratis od {n}", "Pakowanie na prezent: {n}", "Kupujący"], "ja": ["連絡", "フォロー", "フォロー中", "平均評価", "このショップのすべてのレビューから計算しています。", "販売数", "PeerCraft 開始", "{n}について", "支払い方法", "配送", "続きを読む", "閉じる", "フォロー中のショップ", "セール中", "返品とその他の決まり", "{n}以上で無料", "ギフト包装：{n}", "購入者"]})) if (T[k]) ["spContact", "spFollow", "spFollowing", "spAvg", "spAvgP", "spSales", "spSince", "spAbout", "spPay", "spShip", "spMore", "spLess", "spFollows", "spSale", "spRules", "spFreeOver", "spWrap", "spBuyer"].forEach((n, i) => { T[k][n] = v[i]; });
 // Trust signs the seller's app leaves as a note (ui/src/lib/trust.ts); too old or none = nothing.
 for (const [k, v] of Object.entries({"en": ["Usually replies within a few hours", "Usually replies within a day", "Ships on time", "Measured by the shop's own app over the last 90 days."], "tr": ["Genelde birkaç saatte cevap verir", "Genelde bir günde cevap verir", "Zamanında gönderir", "Dükkânın kendi uygulaması son 90 güne göre ölçer."], "fr": ["Répond en général en quelques heures", "Répond en général en un jour", "Expédie à temps", "Mesuré par l'application de la boutique sur les 90 derniers jours."], "de": ["Antwortet meist in wenigen Stunden", "Antwortet meist innerhalb eines Tages", "Versendet pünktlich", "Von der App des Shops über die letzten 90 Tage gemessen."], "es": ["Suele responder en unas horas", "Suele responder en un día", "Envía a tiempo", "Medido por la app de la tienda en los últimos 90 días."], "it": ["Di solito risponde in poche ore", "Di solito risponde entro un giorno", "Spedisce in tempo", "Misurato dall'app del negozio negli ultimi 90 giorni."], "pt": ["Costuma responder em poucas horas", "Costuma responder num dia", "Envia a tempo", "Medido pela aplicação da loja nos últimos 90 dias."], "nl": ["Antwoordt meestal binnen enkele uren", "Antwoordt meestal binnen een dag", "Verzendt op tijd", "Gemeten door de app van de winkel over de laatste 90 dagen."], "pl": ["Zwykle odpowiada w kilka godzin", "Zwykle odpowiada w ciągu dnia", "Wysyła na czas", "Zmierzone przez aplikację sklepu z ostatnich 90 dni."], "ja": ["通常、数時間以内に返信", "通常、1日以内に返信", "期日どおりに発送", "ショップのアプリが過去90日間を計測したものです。"]})) if (T[k]) T[k].trust = v;
 function trustSigns(st) {
@@ -1259,7 +1262,7 @@ function renderList() {
       .map(([k, l]) => `<option value="${k}" ${k === sort ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></label>` +
       `<button class="fbtn" data-fopen>☰ ${esc(T_.fMore)}${nf ? ` <b>${nf}</b>` : ''}</button></div>`;
   }
-  main.innerHTML = note + (state.fav || fCount() ? '' : frontRow(list)) + `<div class="intro">${state.fav ? `<div><h1>${t().favTitle}</h1><p>${t().favEmpty}</p></div>` : `<h1 class="sr">${esc(t().title)}</h1><span class="count">${t().count(shown.length)}</span>`}${state.fav ? `<span class="count">${t().count(list.length)}</span>` : bar}</div>` +
+  main.innerHTML = note + (state.fav || fCount() ? '' : frontRow(list)) + `<div class="intro">${state.fav ? `<div><h1>${t().favTitle}</h1><p>${t().favEmpty}</p>${follows.length ? `<h2 class="sh2">${esc(t().spFollows)}</h2><div class="follows">${follows.map(f => `<a href="#/s/${encodeURIComponent(f[0])}">♥ ${esc(f[1] || f[0].slice(0, 8))}</a>`).join('')}</div>` : ''}</div>` : `<h1 class="sr">${esc(t().title)}</h1><span class="count">${t().count(shown.length)}</span>`}${state.fav ? `<span class="count">${t().count(list.length)}</span>` : bar}</div>` +
     (state.fav ? '' : filterChips()) + `<div class="grid">${shown.length ? shown.map(card).join('') : `<div class="empty">${t().none}</div>`}</div>`;
   fillImages(main);
 }
@@ -1316,7 +1319,7 @@ setInterval(() => { const c = $('#lcar'); if (c && !c.matches(':hover')) lookGo(
 document.addEventListener('click', e => {
   const st = e.target.closest('[data-lstep]'); if (st) { const c = [...$('#lcar').querySelectorAll('.ls')]; lookGo(c.findIndex(x => x.classList.contains('on')) + Number(st.dataset.lstep)); return; }
   const g = e.target.closest('[data-lgo]'); if (g) { lookGo(Number(g.dataset.lgo)); return; }
-  const l = e.target.closest('[data-llink^="s:"]'); if (l) { e.preventDefault(); state.section = l.dataset.llink.slice(2); state.shopTab = 'items'; state.shopPage = 0; renderShop(''); const h = document.querySelector('.stabs'); if (h) h.scrollIntoView({block: 'start'}); }
+  const l = e.target.closest('[data-llink^="s:"]'); if (l) { e.preventDefault(); state.section = l.dataset.llink.slice(2); state.shopTab = 'items'; state.shopPage = 0; renderShop(''); const h = document.getElementById('sp-items'); if (h) h.scrollIntoView({block: 'start'}); }
 });
 // Shop reviews tab: the reviews of every rated listing, newest first (loaded once per visit).
 function shopReviews(st, rated, avg, n, note) {
@@ -1327,14 +1330,16 @@ function shopReviews(st, rated, avg, n, note) {
     const ps = [...rated].sort((a, b) => b.rating_count - a.rating_count).slice(0, 40);
     Promise.all(ps.map(p => call('web_get_product', p.id).then(x => (x && x.reviews || []).map(r => ({...r, _p: p}))).catch(() => [])))
       .then(lists => { state.shopRevs[id] = lists.flat().sort((a, b) => (b.created_at || 0) - (a.created_at || 0)); })
-      .finally(() => { if (state.store === id && state.shopTab === 'reviews') renderShop(note); });
+      .finally(() => { if (state.store === id) renderShop(note); });
   }
   const revs = state.shopRevs[id], show = state.revShow || 10;
-  const head = `<div class="revhead"><b class="big">★ ${avg.toFixed(1)}</b><span class="shop">${n} ${esc(T_.reviews.toLowerCase())}</span></div>`;
-  if (!revs) return `<div class="sbody">${head}<p class="shop">${esc(T_.revLoading)}</p></div>`;
-  return `<div class="sbody">${head}${revs.slice(0, show).map(r => `<div class="rev"><span class="stars">${'★'.repeat(r.rating)}${'☆'.repeat(5 - r.rating)}</span><time>${new Date(r.created_at / 1000).toLocaleDateString(lang)}</time>${r.comment ? `<p>${esc(r.comment)}</p>` : ''}
-    <a class="revp" href="#/p/${encodeURIComponent(r._p.id)}">${esc(T_.bought)}${esc(r._p.title)}</a>${r.reply ? `<div class="rreply"><b>${esc(T_.replyFrom.replace('{n}', st.name))}</b><p>${esc(r.reply)}</p></div>` : ''}</div>`).join('')}
-    ${revs.length > show ? `<button class="ghostbtn revmore" data-revmore>${esc(T_.moreRevs)}</button>` : ''}</div>`;
+  if (!n) return `<p class="sptext">${esc(T_.noReviews)}</p>`;
+  if (!revs) return `<p class="shop">${esc(T_.revLoading)}</p>`;
+  const who = '<svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="8" r="4.5"/><path d="M3.5 21c.6-5 4-7 8.5-7s7.9 2 8.5 7z"/></svg>';
+  return revs.slice(0, show).map(r => `<div class="sprev"><span class="av">${who}</span><div class="rb"><time>${esc(T_.spBuyer)} · ${new Date(r.created_at / 1000).toLocaleDateString(lang, {day: 'numeric', month: 'short', year: 'numeric'})}</time>
+    <span class="stars" role="img" aria-label="${r.rating} / 5">${'★'.repeat(r.rating)}${'☆'.repeat(5 - r.rating)}</span>${r.comment ? `<p>${esc(r.comment)}</p>` : ''}
+    <a class="pr" href="#/p/${encodeURIComponent(r._p.id)}"><span class="im"><img alt="" data-img="${esc(r._p.id)}" loading="lazy" hidden></span><span>${esc(titleOf(r._p))}</span></a>${r.reply ? `<div class="rreply"><b>${esc(T_.replyFrom.replace('{n}', st.name))}</b><p>${esc(r.reply)}</p></div>` : ''}</div></div>`).join('') +
+    (revs.length > show ? `<button class="morebtn" data-revmore>${esc(T_.moreRevs)}</button>` : '');
 }
 document.addEventListener('click', e => { if (e.target.closest('[data-revmore]')) { state.revShow = (state.revShow || 10) + 10; renderShop(''); } });
 // "★ … | 12 sales | 2 months on PeerCraft". Without the network's numbers: the item count, as before.
@@ -1352,6 +1357,20 @@ function shopStatsRow(x, items) {
 }
 // The listings the shop's filter panel counts from: this shop only.
 const shopBase = () => (state.products || []).filter(p => p.store.id === state.store);
+const SPI = {msg: '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 4h18v13H11l-5 4v-4H3z"/></svg>',
+  off: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M12 20.5s-7.500-4.400-7.500-10.100A4.400 4.400 0 0 1 12 7.600a4.400 4.400 0 0 1 7.500 2.800c0 5.700-7.500 10.100-7.500 10.100z"/></svg>'.replace(/00(?=\D)/g, '')};
+SPI.on = SPI.off.replace('fill="none"', 'fill="currentColor"');
+// Shops this visitor follows: kept in this browser only, like the hearts.
+let follows = (() => { try { const a = JSON.parse(localStorage.getItem('pc-follows') || '[]'); return Array.isArray(a) ? a.filter(f => Array.isArray(f) && typeof f[0] === 'string') : []; } catch { return []; } })();
+// The bar on the shop page: coloured while it is stuck to the top, and it marks the part being read.
+function spSpy() {
+  const bar = document.querySelector('.spn'); if (!bar) return;
+  bar.classList.toggle('stuck', bar.getBoundingClientRect().top <= 0 && scrollY > 0);
+  let at = 'items'; for (const k of ['reviews', 'about', 'policies']) { const el = document.getElementById('sp-' + k); if (el && el.getBoundingClientRect().top < bar.offsetHeight + 120) at = k; }
+  if (innerHeight + scrollY >= document.body.scrollHeight - 4 && scrollY > 0) at = 'policies';
+  state.shopTab = at; bar.querySelectorAll('[data-stab]').forEach(b => b.setAttribute('aria-current', String(b.dataset.stab === at)));
+}
+addEventListener('scroll', spSpy, {passive: true});
 function renderShop(note) {
   const main = $('#main'), T_ = t();
   const all = (state.products || []).filter(p => p.store.id === state.store);
@@ -1398,11 +1417,13 @@ function renderShop(note) {
   const pg = Math.min(Math.max(0, state.shopPage || 0), pages - 1);
   const pageList = list.slice(pg * PER, pg * PER + PER);
   const pager = pages > 1 ? `<nav class="pager" aria-label="${esc(T_.pageOf.replace('{n}', pg + 1).replace('{m}', pages))}">
-    <button data-spage="${pg - 1}" ${pg ? '' : 'disabled'} aria-label="${esc(T_.prevPage)}">‹</button>
+    <button data-spage="${pg - 1}" ${pg ? '' : 'disabled'} class="ar" aria-label="${esc(T_.prevPage)}">←</button>
     ${Array.from({length: pages}, (_, i) => `<button data-spage="${i}" aria-current="${i === pg ? 'page' : 'false'}">${i + 1}</button>`).join('')}
-    <button data-spage="${pg + 1}" ${pg < pages - 1 ? '' : 'disabled'} aria-label="${esc(T_.nextPage)}">›</button></nav>` : '';
-  const sorter = `<label class="ssort">${esc(T_.sortBy)} <select id="shopSort">${[...(sq ? [['best', T_.sBest]] : []), ['pop', T_.sPopular], ['rev', T_.sRev], ['new', T_.sNew], ['old', T_.sOld], ['low', T_.sLow], ['high', T_.sHigh]]
+    <button data-spage="${pg + 1}" ${pg < pages - 1 ? '' : 'disabled'} class="ar" aria-label="${esc(T_.nextPage)}">→</button></nav>` : '';
+  const sorter = `<label>${esc(T_.sortBy)}: <select id="shopSort">${[...(sq ? [['best', T_.sBest]] : []), ['pop', T_.sPopular], ['rev', T_.sRev], ['new', T_.sNew], ['old', T_.sOld], ['low', T_.sLow], ['high', T_.sHigh]]
     .map(([k, l]) => `<option value="${k}" ${k === sort ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></label>`;
+  const pNow = (PRICES.find(x => x[1] === (state.f.pmin ?? -1) && x[2] === (state.f.pmax ?? Infinity)) || [''])[0], pOwn = !pNow && (state.f.pmin != null || state.f.pmax != null);
+  const prices = `<label>${esc(T_.fPrice)}: <select id="shopPrice"><option value="">${esc(T_.fAnyPrice)}</option>${pOwn ? `<option value="own" selected>${state.f.pmin ?? 0} – ${state.f.pmax ?? '∞'}</option>` : ''}${PRICES.map(x => `<option value="${x[0]}" ${x[0] === pNow ? 'selected' : ''}>${esc(priceLabel(x[0]))}</option>`).join('')}</select></label>`;
   const rated = all.filter(p => p.rating_count), n = rated.reduce((a, p) => a + p.rating_count, 0);
   const avg = n ? rated.reduce((a, p) => a + p.rating_avg * p.rating_count, 0) / n : 0;
   const logoSrc = st.logo && st.logo.startsWith('data:image/') ? st.logo : (sample && all[0] ? all[0]._img : '');
@@ -1414,9 +1435,9 @@ function renderShop(note) {
   if (!lb && !sample && st.has_banner && st.id) setTimeout(() => call('web_store_banner', st.id).then(u => {
     const el = $('#sbanner'); if (el && typeof u === 'string' && u.startsWith('data:image/')) el.innerHTML = `<img src="${esc(u)}" alt="">`;
   }).catch(() => {}), 0);
-  const tab = state.shopTab || 'items';
-  const tabs = [['items', T_.items], ...(n ? [['reviews', `${T_.reviews} (${n})`]] : []), ['about', T_.aboutTab], ['policies', T_.policiesTab]].map(([k, l]) =>
-    `<button data-stab="${k}" aria-pressed="${tab === k}">${esc(l)}</button>`).join('');
+  const here = state.shopTab || 'items';
+  const tabs = [['items', T_.items], ['reviews', T_.reviews], ['about', T_.aboutTab], ['policies', T_.policiesTab]].map(([k, l]) =>
+    `<button data-stab="${k}" aria-current="${here === k}">${esc(l)}</button>`).join('');
   // Featured: sections the seller chose (shop look), then starred listings.
   let feat = '';
   if (!state.section && !sq && !pg && !sample && !fCount()) {
@@ -1425,33 +1446,54 @@ function renderShop(note) {
       .map(nm => [nm, all.filter(p => secOf(p) === nm)]).filter(x => x[1].length)
       .map(([nm, ps]) => `<a class="item fsec" href="#/" data-sec="${esc(nm)}"><div class="im"><img alt="" data-img="${esc(ps[0].id)}" loading="lazy" hidden></div><h3><b>${esc(nm)}</b></h3><div class="shop">${t().count(ps.length)}</div></a>`);
     const items = [...fs, ...all.filter(p => p.featured).map(card)].slice(0, mixed ? 5 : 4);
-    if (items.length) feat = `<h2 class="sh2">${esc(T_.featured || 'Featured')}</h2><div class="fgrid${mixed ? ' mixed' : ''}">${items.join('')}</div>`;
+    if (items.length) feat = `<div class="fgrid${mixed ? ' mixed n' + items.length : ''}">${items.join('')}</div>`;
   }
-  let body;
-  if (tab === 'about') body = `<div class="sbody"><p class="desc">${esc(st.description || st.tagline || '')}</p>${sample ? '' : aboutExtras(look)}</div>`;
-  else if (tab === 'reviews') body = shopReviews(st, rated, avg, n, note);
-  else if (tab === 'policies') body = `<div class="sbody"><p class="desc">${esc(st.policies || T_.noPolicies)}</p></div>`;
-  else body = `<div class="slay"><aside class="ssec">
-      <input type="search" id="shopQ" placeholder="${esc(T_.searchShop.replace('{n}', all.length))}" value="${esc(state.shopQ || '')}" aria-label="${esc(T_.searchShop.replace('{n}', all.length))}">
-      <button data-sec="" aria-pressed="${!state.section}"><span>${esc(T_.all)}</span><span>${all.length}</span></button>
-      ${secs.map(([nm, c]) => `<button data-sec="${esc(nm)}" aria-pressed="${state.section === nm}"><span>${esc(nm)}</span><span>${c}</span></button>`).join('')}
-    </aside><div>${feat}<div class="shbar"><h2 class="sh2">${esc(state.section || T_.allItems)} <small>(${list.length})</small></h2><div class="sfbox">${sorter}<button class="fbtn" data-fopen>☰ ${esc(T_.fMore)}${fCount() ? ` <b>${fCount()}</b>` : ''}</button></div></div>${filterChips()}<div class="grid sgrid">${pageList.length ? pageList.map(card).join('') : `<div class="empty">${T_.none}</div>`}</div>${pager}</div></div>`;
+  const x = sample ? null : state.storeStats[state.store], sales = x ? new Intl.NumberFormat(lang).format(Math.max(0, Number(x.sales) || 0)) + (x.more ? '+' : '') : '';
+  const onSale = all.filter(p => saleFor(p) || itemSaleOf(p)).length;
+  // A long text shows its beginning until the visitor opens it.
+  const long = (key, text, lines) => { const open = (state.spOpen || {})[key + st.id], cut = text.length > lines * 110 || text.split('\n').length > lines;
+    return `<p class="sptext${cut && !open ? ' clip' : ''}" style="--clip:${lines * 1.6}em">${esc(text)}</p>${cut ? `<button class="morebtn" data-more="${key}" aria-expanded="${!!open}">${esc(open ? T_.spLess : T_.spMore)}</button>` : ''}`; };
+  const asks = !sample && window.PCAsk ? PCAsk.button(st) : '', ask = (cls, label) => asks
+    ? asks.replace(/class="[^"]*"/, `class="${cls}"`).replace(/>[^<]*<\/button>$/, `>${SPI.msg}${esc(label)}</button>`) : '';
+  const askText = (asks.match(/>✉ ([^<]*)</) || [])[1] || T_.spContact;
+  const folOn = follows.some(f => f[0] === st.id), follow = sample || state.demo ? '' : `<button type="button" data-follow="${esc(st.id)}" aria-pressed="${folOn}">${folOn ? SPI.on : SPI.off}${esc(folOn ? T_.spFollowing : T_.spFollow)}</button>`;
+  const pays = {card: ['Visa', 'Mastercard', ...(look && look.klarna ? ['Klarna'] : [])], paypal: ['PayPal'], hot: ['HOT'], cash: [T_.cash || '🤝']};
+  const methods = [...new Set((st.methods || []).flatMap(m => pays[m] || []))], money = v => { try { return show(v, st.currency); } catch { return v + ' ' + st.currency; } };
+  const ship = [st.free_ship_over && Number(st.free_ship_over) > 0 ? T_.spFreeOver.replace('{n}', money(st.free_ship_over)) : '', ...(st.ship_upgrades || []).map(u => `${u.name}: ${money(u.price)}`), st.gift_wrap_price && Number(st.gift_wrap_price) > 0 ? T_.spWrap.replace('{n}', money(st.gift_wrap_price)) : ''].filter(Boolean);
+  const side = `<aside class="spside"><div class="ssec">
+      <button data-sec="" aria-pressed="${!state.section && !state.f.sale}"><span>${esc(T_.all)}</span><span>${all.length}</span></button>
+      ${onSale ? `<button data-onsale aria-pressed="${!state.section && !!state.f.sale}"><span>${esc(T_.spSale)}</span><span>${onSale}</span></button>` : ''}
+      ${secs.map(([nm, c]) => `<button data-sec="${esc(nm)}" aria-pressed="${state.section === nm}"><span>${esc(nm)}</span><span>${c}</span></button>`).join('')}</div>
+    <div class="deskonly"><div class="first">${st.custom_orders ? (ask('spbtn dark', T_.customReq) || `<a class="spbtn dark" href="${DOWNLOAD_URL}">${esc(T_.customReq)}</a>`) : ''}${ask('spbtn', askText) || `<a class="spbtn" href="${DOWNLOAD_URL}">${esc(T_.contactApp)}</a>`}${!sample && window.PCGift ? PCGift.shopButton(st, look) : ''}</div>
+      <div class="spfacts">${sales ? `<span>${esc((x.sales === 1 ? T_.sale1 : T_.saleN).replace('{n}', sales))}</span>` : ''}${!sample && window.PCReport ? PCReport.button('shop', st.id) : ''}</div></div></aside>`;
   const themed = look && /^#[0-9a-f]{6}$/.test(look.color || '') ? ` style="--sc:${look.color};--sct:${textOn(look.color)}"` : '';
-  main.innerHTML = note + `<div class="themed${themed ? ' has' : ''}"${themed}>${banner}
-    <div class="shead2"><div class="slogo2">${logo}</div><div class="who"><h1>${esc(st.name)}</h1>
+  const about = sample ? '' : aboutExtras(look), story = st.description || '', cutAt = about.indexOf('<h2 class="sh2">');
+  main.innerHTML = note + `<div class="sp${themed ? ' has' : ''}${banner ? ' ban' : ''}"${themed}>${banner}
+    <div class="sph"><div class="sw"><div class="slogo2">${logo}</div><div class="who"><h1>${esc(st.name)}</h1>
       ${st.tagline ? `<p class="stag">${esc(st.tagline)}</p>` : ''}${st.location ? `<p class="sloc">${esc(st.location)}</p>` : ''}
-      <p class="sstats">${n ? `<span><b>★ ${avg.toFixed(1)}</b> (${n})</span>` : ''}${shopStatsRow(sample ? null : state.storeStats[state.store], all.length)}${st.web ? `<span>${esc(T_.webShop)}</span>` : ''}${sample || state.demo ? '' : trustSigns(st)}</p>${sample ? '' : shopLinks(look)}</div>
-      <div class="sacts">${st.custom_orders ? `<a class="ghostbtn" href="${DOWNLOAD_URL}">✎ ${esc(T_.customReq)}</a>` : ''}${(window.PCAsk && PCAsk.button(st)) || `<a class="ghostbtn" href="${DOWNLOAD_URL}">${esc(T_.contactApp)}</a>`}${!sample && window.PCGift ? PCGift.shopButton(st, look) : ''}${!sample && window.PCReport ? PCReport.button('shop', st.id) : ''}</div></div>
-    ${st.vacation ? `<div class="vacnote"><b>${esc(T_.vacation)}</b>${st.vacation_note ? `<p>${esc(st.vacation_note)}</p>` : ''}</div>` : ''}
-    ${saleOf(st) ? `<div class="sannounce2"><b>${esc(T_.saleShop.replace('{n}', saleOf(st)))}</b></div>` : ''}
-    ${st.announcement ? `<div class="sannounce2"><b>${esc(T_.announcement)}</b><p>${esc(st.announcement)}</p></div>` : ''}
-    <nav class="stabs" aria-label="Shop">${tabs}</nav>${body}</div>`;
+      <p class="sstats">${n ? `<span><b>★ ${avg.toFixed(1)}</b> (${n})</span>` : ''}${shopStatsRow(x, all.length)}${st.web ? `<span>${esc(T_.webShop)}</span>` : ''}${sample || state.demo ? '' : trustSigns(st)}</p></div>
+      <div class="spact">${ask('', T_.spContact)}${follow}</div></div></div>
+    <nav class="spn" aria-label="${esc(st.name)}"><div class="sw"><div class="sptabs">${tabs}</div>
+      <div class="spsearch"><input type="search" id="shopQ" placeholder="${esc(T_.searchShop.replace('{n}', all.length))}" value="${esc(state.shopQ || '')}" aria-label="${esc(T_.searchShop.replace('{n}', all.length))}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><path d="m21 21-6-6"/></svg></div></div></nav>
+    ${st.vacation || saleOf(st) ? `<div class="sw">${st.vacation ? `<div class="vacnote"><b>${esc(T_.vacation)}</b>${st.vacation_note ? `<p>${esc(st.vacation_note)}</p>` : ''}</div>` : ''}${saleOf(st) ? `<div class="sannounce2"><b>${esc(T_.saleShop.replace('{n}', saleOf(st)))}</b></div>` : ''}</div>` : ''}
+    <section class="sec sw spitems" id="sp-items">${side}<div><div class="sphead"><h2>${feat ? esc(T_.featured || 'Featured') : `${esc(state.section || T_.allItems)} <small>(${list.length})</small>`}</h2><div class="spsel">${prices}${sorter}<button class="fbtn" data-fopen>☰ ${esc(T_.fMore)}${fCount() ? ` <b>${fCount()}</b>` : ''}</button></div></div>${filterChips()}
+      ${feat ? feat + `<h3 class="spall">${esc(T_.allItems)}</h3>` : ''}<div class="grid sgrid">${pageList.length ? pageList.map(card).join('') : `<div class="empty">${T_.none}</div>`}</div>${pager}</div></section>
+    ${st.announcement ? `<section class="sw sprow line"><h2>${esc(T_.announcement)}</h2><div>${long('ann', st.announcement, 3)}</div></section>` : ''}
+    <section class="sec sw sprow line" id="sp-reviews"><div><h2>${esc(T_.reviews)}</h2>${n ? `<p class="spavg">${avg.toFixed(1)} ★ <span>(${n})</span></p><small class="d"><b>${esc(T_.spAvg)}</b><br>${esc(T_.spAvgP)}</small>` : ''}</div><div>${shopReviews(st, rated, avg, n, note)}</div></section>
+    <section class="sec spabout" id="sp-about"><div class="sw sprow"><div><h2>${esc(T_.spAbout.replace('{n}', st.name))}</h2>${x ? `<div class="spnums"><div><span>${esc(T_.spSales)}</span><b>${esc(sales)}</b></div><div><span>${esc(T_.spSince)}</span><b>${new Date(x.opened_at).getFullYear()}</b></div></div>` : ''}</div>
+      <div class="in">${st.tagline ? `<p class="lead">${esc(st.tagline)}</p>` : ''}${cutAt < 0 ? about : about.slice(0, cutAt)}${story ? long('story', story, 8) : ''}${cutAt < 0 ? '' : about.slice(cutAt)}${sample ? '' : shopLinks(look)}</div></div></section>
+    <section class="sec sw sprow" id="sp-policies"><h2>${esc(T_.policiesTab)}</h2><dl class="sppol">${methods.length ? `<div><dt>${esc(T_.spPay)}</dt><dd class="sppay">${methods.map(m => `<span>${esc(m)}</span>`).join('')}</dd></div>` : ''}${ship.length ? `<div><dt>${esc(T_.spShip)}</dt><dd>${ship.map(esc).join('<br>')}</dd></div>` : ''}
+      <div><dt>${esc(T_.spRules)}</dt><dd>${esc(st.policies || T_.noPolicies)}</dd></div></dl></section></div>`;
+  spSpy();
   fillImages(main);
 }
 document.addEventListener('click', e => {
-  const tb = e.target.closest('[data-stab]'); if (tb) { state.shopTab = tb.dataset.stab; renderShop(''); return; }
-  const sb = e.target.closest('[data-sec]'); if (sb) { e.preventDefault(); state.section = sb.dataset.sec; state.shopTab = 'items'; state.shopPage = 0; renderShop(''); return; }
-  const pb = e.target.closest('[data-spage]'); if (pb && !pb.disabled) { state.shopPage = Number(pb.dataset.spage); renderShop(''); const h = document.querySelector('.stabs'); if (h) h.scrollIntoView({block: 'start'}); }
+  const tb = e.target.closest('[data-stab]'); if (tb) { const to = document.getElementById('sp-' + tb.dataset.stab); if (to) to.scrollIntoView({block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'}); return; }
+  const mb = e.target.closest('[data-more]'); if (mb) { const k = mb.dataset.more + state.store; state.spOpen = {...state.spOpen, [k]: !(state.spOpen || {})[k]}; renderShop(''); return; }
+  const fb = e.target.closest('[data-follow]'); if (fb) { const id = fb.dataset.follow, nm = (shopBase()[0] || {store: state.storeInfo[id] || {}}).store.name || ''; follows = follows.some(f => f[0] === id) ? follows.filter(f => f[0] !== id) : [...follows, [id, nm]]; try { localStorage.setItem('pc-follows', JSON.stringify(follows)); } catch {} renderShop(''); return; }
+  if (e.target.closest('[data-onsale]')) { state.section = ''; state.f = state.f.sale ? {} : {sale: true}; state.shopPage = 0; renderShop(''); return; }
+  const sb = e.target.closest('[data-sec]'); if (sb) { e.preventDefault(); state.section = sb.dataset.sec; if (state.f.sale) state.f = {...state.f, sale: false}; state.shopPage = 0; renderShop(''); return; }
+  const pb = e.target.closest('[data-spage]'); if (pb && !pb.disabled) { state.shopPage = Number(pb.dataset.spage); renderShop(''); const h = document.getElementById('sp-items'); if (h) h.scrollIntoView({block: 'start'}); }
 });
 document.addEventListener('submit', async e => {
   const f = e.target.closest('[data-restock]'); if (!f) return;
@@ -1463,6 +1505,7 @@ document.addEventListener('submit', async e => {
     msg.textContent = t().rsOk; f.querySelector('.rsrow').hidden = true;
   } catch { msg.textContent = t().rsErr; btn.disabled = false; }
 });
+document.addEventListener('change', e => { if (e.target.id === 'shopPrice') { if (e.target.value === 'own') return; const {pmin, pmax, ...f} = state.f, pr = PRICES.find(x => x[0] === e.target.value); if (pr) { f.pmin = pr[1]; if (pr[2] !== Infinity) f.pmax = pr[2]; } state.f = f; state.shopPage = 0; renderShop(''); } });
 document.addEventListener('change', e => { if (e.target.id === 'shopSort') { state.shopSort = e.target.value; state.shopPage = 0; renderShop(''); } });
 document.addEventListener('input', e => { if (e.target.id === 'shopQ') { state.shopQ = e.target.value; state.shopPage = 0; const pos = e.target.selectionStart; renderShop(''); const q = $('#shopQ'); q.focus(); q.setSelectionRange(pos, pos); } });
 // Files for the seller (a photo to print…): locked in this browser with a fresh key, then kept
@@ -2335,7 +2378,7 @@ function route() {
   const sm = location.hash.match(/^#\/s\/(.+)$/);
   const ns = sm ? decodeURIComponent(sm[1]) : '';
   if (ns !== state.store) { state.f = {}; state.section = ''; state.shopQ = ''; state.shopTab = 'items'; state.shopPage = 0; state.revShow = 10; }
-  state.store = ns;
+  state.store = ns; document.body.classList.toggle('inshop', !!ns);
   if (state.store && !state.store.startsWith('sample-') && API) count('visit', {store: state.store});
   if (!/^#\/p\/./.test(location.hash)) state.counted = '';
   if (state.store) return renderList();

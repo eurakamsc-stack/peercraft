@@ -103,6 +103,7 @@ agents). Run with `cargo test` after `npm run build:happ`.
 |---|---|
 | Two people run one shop | `ui/src/lib/team.ts`, `views/Team.svelte`, `views/Helping.svelte` |
 | Messages from website buyers | `ui/src/lib/webinbox.ts`, `views/WebMessages.svelte` |
+| The shop page on the website (one long page: banner, name band, bar that stays on top, items, announcement, reviews, about, policies; follow a shop) | `renderShop`, `spSpy` in `web/public/shop/index.html`, `web/public/shop/shoppage.css` |
 | Trust signs on a shop (replies within a day, ships on time), measured by the seller's app and left as a `shop-trust` note | `ui/src/lib/trust.ts`, `trustSigns` in `web/public/shop/index.html` |
 | Buyers ask to cancel or return (a locked message shown on the order; counts only from the order's own buyer or with the order's e-mail) | `ui/src/lib/orderask.ts`, `want` in `web/public/shop/ask.js` |
 | Prices, discounts, sets, shipping sums | `ui/src/lib/quote.ts` → `web/public/shop/price.js` (shared with the site) |
