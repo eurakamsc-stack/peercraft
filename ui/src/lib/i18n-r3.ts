@@ -64,6 +64,14 @@ export const EN12 = {
   ipAllRevs: "All reviews for this shop ({n})",
   ipBought: "Purchased:",
   ipVisit: "Visit the shop",
+  brAdded: "Added",
+  brSim: "Similar items",
+  brSimT: "Similar to “{n}”",
+  brFavFind: "Search your favourites",
+  brOrdFind: "Search all your orders",
+  brFrom: "Bought from {n}",
+  brOn: "Ordered on {n}",
+  brGo: "Proceed to checkout",
 };
 export const TR12: Record<keyof typeof EN12, string> = {
   oAccount: "Çıkış ve dükkânı kapat",
@@ -129,6 +137,14 @@ export const TR12: Record<keyof typeof EN12, string> = {
   ipAllRevs: "Dükkânın bütün yorumları ({n})",
   ipBought: "Alınan ürün:",
   ipVisit: "Dükkânı gez",
+  brAdded: "Eklendi",
+  brSim: "Benzer ürünler",
+  brSimT: "“{n}” ürününe benzeyenler",
+  brFavFind: "Favorilerinde ara",
+  brOrdFind: "Siparişlerinde ara",
+  brFrom: "{n} dükkânından",
+  brOn: "Sipariş tarihi: {n}",
+  brGo: "Ödemeye geç",
 };
 export const FR12: Record<keyof typeof EN12, string> = {
   oAccount: "Se déconnecter ou fermer",
@@ -194,4 +210,12 @@ export const FR12: Record<keyof typeof EN12, string> = {
   ipAllRevs: "Tous les avis sur la boutique ({n})",
   ipBought: "Acheté :",
   ipVisit: "Visiter la boutique",
+  brAdded: "Ajouté",
+  brSim: "Articles similaires",
+  brSimT: "Semblables à « {n} »",
+  brFavFind: "Rechercher dans vos favoris",
+  brOrdFind: "Rechercher dans vos achats",
+  brFrom: "Acheté chez {n}",
+  brOn: "Commandé le {n}",
+  brGo: "Passer au paiement",
 };

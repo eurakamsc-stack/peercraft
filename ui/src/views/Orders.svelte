@@ -27,7 +27,7 @@
 
   type Row = {
     order: Item<Order>; product: Product | null; delivered: boolean; reviewed: boolean;
-    physical: boolean; parcels: Shipment[]; files: DeliveryInfo[]; marks: OrderMarks; address: string; wrote: string; reported: boolean; thanks: Offer | null; ask: OrderAsk | null;
+    physical: boolean; parcels: Shipment[]; files: DeliveryInfo[]; marks: OrderMarks; address: string; wrote: string; reported: boolean; thanks: Offer | null; ask: OrderAsk | null; shop: string;
   };
   const storeCache: Record<string, Promise<Item<Store> | null>> = {};
   let reason: Record<string, string> = $state({});
@@ -53,17 +53,30 @@
       const address = physical ? (await api.readShipTo(order.hash).catch(() => null)) ?? "" : "";
       const wrote = detailsLine(await orderDetails(api, order));
       const reported = (await api.reportsForOrder(order.hash).catch(() => [])).length > 0;
-      let thanks: Offer | null = null;
+      let thanks: Offer | null = null, shop = "";
       if (product) {
         const k = b64(product.store_hash);
         storeCache[k] ??= api.getStore(product.store_hash).catch(() => null);
-        thanks = offerOf((await storeCache[k])?.value, "thanks");
+        const st = (await storeCache[k])?.value;
+        thanks = offerOf(st, "thanks"); shop = st?.name ?? "";
       }
-      return { order, product, delivered, reviewed, physical, parcels, files, marks, address, wrote, reported, thanks, ask: askedInApp(msgs, order) };
+      return { order, product, delivered, reviewed, physical, parcels, files, marks, address, wrote, reported, thanks, ask: askedInApp(msgs, order), shop };
     }));
     loaded = true;
   }
   load();
+  // Orders paid together are shown together, under the shop they were bought from.
+  let find = $state("");
+  let groups = $derived.by(() => {
+    const w = find.trim().toLowerCase(), out: { k: string; rows: Row[] }[] = [];
+    for (const r of rows) {
+      if (w && !`${r.product?.title ?? ""} ${r.shop}`.toLowerCase().includes(w)) continue;
+      const k = r.order.value.basket || r.order.key, g = out.find(g => g.k === k);
+      if (g) g.rows.push(r); else out.push({ k, rows: [r] });
+    }
+    return out;
+  });
+  const day = (ms: number) => new Date(ms).toLocaleDateString(undefined, { day: "numeric", month: "long", year: "numeric" });
   const timer = setInterval(load, 20000);
   $effect(() => () => clearInterval(timer));
 
@@ -125,12 +138,16 @@
   }
 </script>
 
-<h1>{$t("orders")}</h1>
+<div class="top"><h1>{$t("orders")}</h1>{#if rows.length}<input type="search" bind:value={find} placeholder={$t("brOrdFind")} aria-label={$t("brOrdFind")} />{/if}</div>
 {#if msg}<p class="err">{msg}</p>{/if}
 {#if !loaded}<p class="muted">…</p>
 {:else if !rows.length}<div class="empty">{$t("noOrders")}</div>
 {:else}
-  {#each rows as r (r.order.key)}
+  {#if !groups.length}<div class="empty">{$t("noMatch")}</div>{/if}
+  {#each groups as g (g.k)}
+  <section class="grp">
+  <div class="ghd"><b>{g.rows[0].shop ? fill($t("brFrom"), g.rows[0].shop) : ""}</b><span class="muted small">{fill($t("brOn"), day(g.rows[0].order.time))}</span></div>
+  {#each g.rows as r (r.order.key)}
     <div class="order">
       <div class="thumb"><Cover focus={focusOf(r.product)} src={r.product?.cover_image} category={r.product?.category} title={r.product?.title} /></div>
       <div class="grow">
@@ -214,6 +231,8 @@
       </div>
     </div>
   {/each}
+  </section>
+  {/each}
 {/if}
 <PastHistory part="purchases" />
 
@@ -222,8 +241,11 @@
   .trow { display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
   .sm { padding: 6px 12px; font-size: 14px; min-height: 0; }
   .pics { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; } .pic { position: relative; } .pic img { width: 64px; height: 64px; object-fit: cover; border-radius: 10px; display: block; } .pic button { position: absolute; top: -6px; right: -6px; background: #fff; border-radius: 50%; width: 22px; height: 22px; line-height: 1; } .addpic { cursor: pointer; padding: 8px 12px; border: 1px dashed var(--line); border-radius: 10px; }
-  .order { display: flex; gap: 16px; padding: 16px 0; border-bottom: 1px solid var(--line); }
-  .thumb { width: 96px; flex: none; border-radius: 12px; overflow: hidden; }
+  .top { display: flex; justify-content: space-between; align-items: center; gap: 12px 20px; flex-wrap: wrap; max-width: 1100px; margin-bottom: 16px; } .top h1 { margin: 0; } .top input { border-radius: 999px; padding: 8px 18px; width: min(340px, 100%); min-height: 44px; }
+  .grp { border: 1px solid var(--line); border-radius: 12px; margin-bottom: 18px; max-width: 1100px; }
+  .ghd { display: flex; justify-content: space-between; gap: 4px 16px; flex-wrap: wrap; padding: 14px 20px; border-bottom: 1px solid var(--line); }
+  .order { display: flex; gap: 20px; padding: 20px; } .order + .order { border-top: 1px solid var(--line); }
+  .thumb { width: clamp(84px, 12vw, 110px); aspect-ratio: 1; flex: none; align-self: start; border-radius: 8px; overflow: hidden; display: grid; } .thumb :global(img), .thumb :global(svg) { width: 100%; height: 100%; object-fit: cover; }
   .grow { flex: 1; display: grid; gap: 4px; align-content: start; }
   .ok { color: var(--ok); font-weight: 600; }
   pre { margin: 4px 0; white-space: pre-wrap; font: inherit; }

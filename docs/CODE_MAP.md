@@ -103,6 +103,8 @@ agents). Run with `cargo test` after `npm run build:happ`.
 |---|---|
 | Two people run one shop | `ui/src/lib/team.ts`, `views/Team.svelte`, `views/Helping.svelte` |
 | Messages from website buyers | `ui/src/lib/webinbox.ts`, `views/WebMessages.svelte` |
+| Orders, favourites and messages of a website buyer | `renderOrders`, `renderFavs` in `web/public/shop/index.html`, `web/public/shop/ask.js` (two columns) |
+| A listing card in lists of the app (Discover, favourites) | `ui/src/views/BrowseCard.svelte` |
 | Search/category cards, similar items, saved for later, cart steps on the website | `bcard`, `similarTo`, `laterHtml`, `cartGroupHtml` in `web/public/shop/index.html`, `web/public/shop/browse.css` |
 | The listing page on the website (side pictures, item reviews, shop card, open details) | `renderProduct`, `shopCard`, `itemReviews` in `web/public/shop/index.html`, `web/public/shop/itempage.css` |
 | Questions and answers of a shop, date of its announcement, order of reviews (kept in the shop's `more`) | `ui/src/lib/shopfaq.ts`, `ShopFaqEdit.svelte`; website: `faqOf`, `revOrder` |

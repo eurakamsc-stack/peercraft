@@ -11,6 +11,7 @@
   import { ANSWER_MAX } from "../lib/orderdetails";
   import { basketId, cart, dropLater, later, moveToCart, removeLine, removeLines, saveForLater, setQty, waitingSince } from "../lib/cart";
   import { myCountry, rememberCountry, shipCountries } from "../lib/countries";
+  import { favItems, toggle } from "../lib/favs";
   import { fill, t } from "../lib/i18n";
   import Cover from "./Cover.svelte";
   import { focusOf, titleOf } from "../lib/more";
@@ -143,8 +144,11 @@
                         {#each Array.from({ length: Math.min(99, stockFor(l.p.value, l.choices) ?? 99) }, (_, n) => n + 1) as n}<option value={n}>{n}</option>{/each}
                       </select></label>
                   {/if}
-                  <button class="link" onclick={() => saveForLater(l.i)}>{$t("saveLater")}</button>
-                  <button class="link" onclick={() => removeLine(l.i)}>{$t("remove")}</button>
+                  </div>
+                <div class="acts">
+                  <button onclick={() => saveForLater(l.i)}>{$t("saveLater")}</button>
+                  {#if !$favItems.includes(l.p.key)}<button onclick={() => toggle(favItems, l.p.key)}>{$t("fav")}</button>{/if}
+                  <button onclick={() => removeLine(l.i)}>{$t("remove")}</button>
                 </div>
               </div>
               <b class="amt">{money(q?.lines[g.lines.indexOf(l)].itemsNow ?? "0", cur)}</b>
@@ -164,7 +168,7 @@
           {:else if !ms.length}
             <p class="note">{$t("cartNoCommon")}</p>
           {:else if active !== g.k}
-            <button class="btn wide" onclick={() => start(g.k, ms)}>{$t("checkout")}</button>
+            <button class="btn wide" onclick={() => start(g.k, ms)}>{$t("brGo")}</button>
           {:else}
             {#if ms.length > 1}
               <div class="methods" role="radiogroup" aria-label={$t("payWith")}>
@@ -226,29 +230,30 @@
 
 <style>
   h1 { font-family: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif; font-weight: 400; font-size: 34px; letter-spacing: -.01em; margin: 0 0 4px; }
-  .shop { border: 1px solid var(--line); border-radius: 16px; padding: 20px; margin: 18px 0; max-width: 1200px; }
+  .shop { border-top: 1px solid var(--line); padding: 22px 0 30px; margin: 14px 0 0; max-width: 1330px; }
   .shop h2 { margin: 0 0 14px; font-size: 20px; }
-  .cols { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 28px; }
+  .cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(320px, 400px); gap: clamp(24px, 4vw, 60px); }
   @media (max-width: 860px) { .cols { grid-template-columns: 1fr; } }
-  .line { display: grid; grid-template-columns: 96px minmax(0, 1fr) auto; gap: 16px; padding: 12px 0; border-bottom: 1px solid var(--line); align-items: start; }
+  .line { display: grid; grid-template-columns: clamp(96px, 14vw, 180px) minmax(0, 1fr) auto; gap: 16px; padding: 12px 0; border-bottom: 1px solid var(--line); align-items: start; }
   .line:last-child { border-bottom: 0; }
-  .th { all: unset; cursor: pointer; width: 96px; height: 96px; border-radius: 10px; overflow: hidden; background: var(--card); display: grid; }
+  .th { all: unset; cursor: pointer; width: 100%; aspect-ratio: 5 / 4; border-radius: 8px; overflow: hidden; background: var(--card); display: grid; }
   .th :global(img), .th :global(svg) { width: 100%; height: 100%; object-fit: cover; }
-  .ttl { all: unset; cursor: pointer; font-weight: 600; }
+  .ttl { all: unset; cursor: pointer; }
+  .acts { display: flex; flex-wrap: wrap; margin: 4px 0 0 -12px; } .acts button { border: 0; background: none; color: inherit; font: inherit; font-size: 14px; font-weight: 600; padding: 9px 12px; border-radius: 999px; cursor: pointer; } .acts button:hover { background: var(--card); }
   .ttl:hover { text-decoration: underline; }
   .info p { margin: 4px 0; }
   .row { display: flex; gap: 16px; align-items: center; margin-top: 8px; flex-wrap: wrap; }
   .q { display: grid; gap: 4px; font-size: 14px; }
   .q select { width: 90px; }
   .amt { font-size: 17px; }
-  .pay { background: var(--card); border-radius: 14px; padding: 16px; display: grid; gap: 10px; align-content: start; }
+  .pay { align-self: start; border: 1px solid var(--line); border-radius: 12px; padding: 20px; display: grid; gap: 10px; align-content: start; }
   .sum { display: flex; justify-content: space-between; font-size: 18px; }
   .wide { width: 100%; }
   a.btn { text-decoration: none; }
   .methods { display: flex; gap: 8px; }
   .methods button { border: 1.5px solid var(--line); background: var(--bg); border-radius: 999px; padding: 8px 16px; font-weight: 600; cursor: pointer; }
   .methods button.on { border-color: var(--ink); background: var(--ink); color: var(--bg); }
-  .note { background: var(--bg); padding: 10px; border-radius: 10px; margin: 0; }
+  .note { background: var(--card); padding: 10px; border-radius: 10px; margin: 0; }
   .offer { background: #fff1e8; color: #222; border-radius: 10px; padding: 8px 10px; margin: 0; font-size: 14px; }
   textarea { width: 100%; }
   .later { margin: 28px 0; max-width: 1200px; }
