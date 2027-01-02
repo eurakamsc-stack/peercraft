@@ -33,11 +33,12 @@ async function body(request) { try { return await request.json(); } catch { retu
 // by the shop's own author (the app does this, see ui/src/lib/movekey.ts). Notes by anyone else
 // are ignored. "" when the node does not know one (yet), or cannot be asked.
 // Kept for 10 minutes in the edge cache, so sellers' pages do not ask the node each time.
-export async function provenKey(env, store) {
+// `fresh`: ask the node now (the app has just put its key there).
+export async function provenKey(env, store, fresh = false) {
   if (!env.NODE_ORIGIN || !ID.test(store || "")) return "";
   const cache = typeof caches !== "undefined" ? caches.default : null;
   const ck = new Request("https://peer-craft.com/_cache/shopkey/" + store);
-  const hit = cache && (await cache.match(ck).catch(() => null));
+  const hit = !fresh && cache && (await cache.match(ck).catch(() => null));
   if (hit) return await hit.text();
   let key = "";
   try {

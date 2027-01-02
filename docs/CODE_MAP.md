@@ -139,6 +139,7 @@ agents). Run with `cargo test` after `npm run build:happ`.
 | `web/public/sell-legal.js` | Terms, privacy and pricing text for browser shops (EN/TR/FR). The Worker adds it to those three pages only while browser shops are open |
 | `web/deploy/sellers/` | Test node (`SELLER_HOST=1`), and `sellers` in `server/docker-compose.yml` for the real site (off): sellers run their shop from the browser at `/sell/`; own conductors ("rooms", ≤40 sellers each), e-mail code sign-in |
 | `ui/src/lib/webseller.ts`, `views/SellSignIn.svelte`, `views/BrowserShop.svelte` | Browser build of the app (`VITE_TARGET=web`): calls go to the seller service instead of a local conductor |
+| `syncSettings` in `ui/src/lib/webseller.ts`, `ui/src/main.ts` | The seller's own settings (and the shop's secret) follow the account to any computer; the app is loaded only after they arrive. Nothing may replace `localStorage.setItem` itself (toast.ts) |
 | `web/public/shop/index.html` | The browser shop: catalogue, basket, checkout, order page |
 | `web/public/shop/price.js` | Price sums shared with the app |
 | `web/public/shop/search.js` | Product search (every word, typing mistakes, best match first), shared with the app through `ui/src/lib/search.ts`. Test: `node web/tools/search-tests/search.mjs` |

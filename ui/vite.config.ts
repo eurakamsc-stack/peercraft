@@ -15,7 +15,8 @@ const webHtml = {
 export default defineConfig({
   plugins: web ? [svelte(), webHtml] : [svelte()],
   base: web ? "/sell/" : "./",
-  build: web ? { outDir: "dist-web" } : {},
+  // The desktop app stays one script file.
+  build: web ? { outDir: "dist-web" } : { rollupOptions: { output: { inlineDynamicImports: true } } },
   // The website's banned-words list is used as it is (one list for the site and the app).
   resolve: { alias: { "@guardwords": fileURLToPath(new URL("../web/src/guardwords.js", import.meta.url)) } },
   server: { fs: { allow: [".", "../web/src/guardwords.js"] } },

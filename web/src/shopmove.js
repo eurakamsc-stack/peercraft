@@ -45,7 +45,8 @@ export async function shopKey(env, request, storeExists) {
   const b = await body(request);
   if (!b || !ID.test(b.store || "") || !HEX.test(b.hash || "")) return json({ error: "bad request" }, 400);
   const k = "shopkey:" + b.store;
-  const [have, proof] = await Promise.all([env.MEMBERS.get(k), provenKey(env, b.store)]);
+  let [have, proof] = await Promise.all([env.MEMBERS.get(k), provenKey(env, b.store)]);
+  if (proof !== b.hash) proof = await provenKey(env, b.store, true);
   if (proof) {
     if (proof !== have) await env.MEMBERS.put(k, proof);
     return json({ ok: proof === b.hash });

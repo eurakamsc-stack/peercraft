@@ -11,7 +11,7 @@
 import { SITE as SITE_URL } from "./site";
 import { writable } from "svelte/store";
 import { b64, type Api } from "./api";
-import { moveSecret } from "./movekey";
+import { moveSecret, proveAgain } from "./movekey";
 import { myShop } from "./backup";
 import type { ActionHash } from "@holochain/client";
 
@@ -53,7 +53,7 @@ export async function startAway(api: Api, tries = 4) {
       const away = (await r.json()).away as { why: string } | null;
       if (away && away.why === "uninstall") { await post("/api/shop/back", { store, secret }); shopOnSite.set("open"); }
       else shopOnSite.set(away ? "closed" : "open");
-    } else if (r.status === 403) again = true;
+    } else if (r.status === 403) { again = true; proveAgain(api, shop.hash as ActionHash).catch(() => {}); }
   } catch { again = true; }
   const b = bridge();
   if (b && localStorage.getItem(FOR) !== store) {
@@ -75,7 +75,9 @@ export async function closeShop(api: Api): Promise<boolean> {
   const shop = await myShop(api).catch(() => null);
   if (!shop) return false;
   try {
-    const r = await post("/api/shop/away", { store: b64(shop.hash as ActionHash), secret: moveSecret() });
+    const ask = () => post("/api/shop/away", { store: b64(shop.hash as ActionHash), secret: moveSecret() });
+    let r = await ask();
+    if (r.status === 403 && (await proveAgain(api, shop.hash as ActionHash))) r = await ask();
     if (r.ok) shopOnSite.set("closed");
     return r.ok;
   } catch { return false; }
@@ -84,7 +86,9 @@ export async function reopenShop(api: Api): Promise<boolean> {
   const shop = await myShop(api).catch(() => null);
   if (!shop) return false;
   try {
-    const r = await post("/api/shop/back", { store: b64(shop.hash as ActionHash), secret: moveSecret() });
+    const ask = () => post("/api/shop/back", { store: b64(shop.hash as ActionHash), secret: moveSecret() });
+    let r = await ask();
+    if (r.status === 403 && (await proveAgain(api, shop.hash as ActionHash))) r = await ask();
     if (r.ok) shopOnSite.set("open");
     return r.ok;
   } catch { return false; }

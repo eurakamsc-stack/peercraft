@@ -23,30 +23,59 @@ export async function post(path: string, body: unknown) {
 }
 
 /** The app's own settings live in localStorage ("peercraft.*"): keep a copy on the server, so the
- *  seller finds them on any computer. Loaded once before the app starts, then sent on change. */
-export async function syncSettings() {
-  try {
-    const r = await fetch(`${API}/kv`, { credentials: "same-origin" });
-    if (r.ok) for (const [k, v] of Object.entries((await r.json()) as Record<string, string>)) localStorage.setItem(k, v);
-  } catch {}
-  let changed: Record<string, string | null> = {}, timer: ReturnType<typeof setTimeout> | undefined;
-  const flush = () => {
-    timer = undefined;
+ *  seller finds them on any computer. Loaded once before the app starts, then sent on change.
+ *  They hold the shop's secret, so they never pass from one account to the next on a shared
+ *  computer (OWNER says whose they are; signing out removes them). Throws when the server's copy
+ *  can't be read: starting without it would make a new secret and lock the seller out of the site. */
+const OWNER = "pcsell.owner";
+const ours = () => Object.keys(localStorage).filter(k => k.startsWith("peercraft"));
+const LOOKS = ["peercraft.lang", "peercraft.theme"]; // of the browser, not of an account
+const wipe = () => { for (const k of [...ours(), OWNER]) if (!LOOKS.includes(k)) localStorage.removeItem(k); };
+let flush: () => Promise<boolean> = async () => true;
+const pause = (ms: number) => new Promise(r => setTimeout(r, ms));
+
+export async function syncSettings(me: Me) {
+  const was = localStorage.getItem(OWNER);
+  if (was && was !== me.agent) wipe();
+  let kept: Record<string, string> | null = null;
+  for (let i = 0; i < 4 && !kept; i++) {
+    if (i) await pause(1500 * i);
+    try { const r = await fetch(`${API}/kv`, { credentials: "same-origin" }); if (r.ok) kept = await r.json(); } catch {}
+  }
+  if (!kept) throw new Error("settings");
+  for (const [k, v] of Object.entries(kept)) localStorage.setItem(k, v);
+  localStorage.setItem(OWNER, me.agent);
+
+  let changed: Record<string, string | null> = {}, timer: ReturnType<typeof setTimeout> | undefined, tries = 0;
+  const later = (ms: number) => { timer ??= setTimeout(() => void flush(), ms); };
+  flush = async () => {
+    clearTimeout(timer); timer = undefined;
     const body = changed; changed = {};
-    if (!Object.keys(body).length) return;
-    fetch(`${API}/kv`, { method: "PUT", credentials: "same-origin", keepalive: true, headers: { "content-type": "application/json" }, body: JSON.stringify(body) }).catch(() => {
-      changed = { ...body, ...changed };
-    });
+    if (!Object.keys(body).length) return true;
+    const text = JSON.stringify(body);
+    // "keepalive" lets it finish while the page closes, but browsers refuse it above 64 KB.
+    const r = await fetch(`${API}/kv`, { method: "PUT", credentials: "same-origin", keepalive: text.length < 30_000, headers: { "content-type": "application/json" }, body: text }).catch(() => null);
+    if (r?.ok) { tries = 0; return true; }
+    changed = { ...body, ...changed };
+    if (tries++ < 8) later(5000 * tries);
+    return false;
   };
   const note = (k: string, v: string | null) => {
     if (!k.startsWith("peercraft")) return;
     changed[k] = v;
-    timer ??= setTimeout(flush, 1500);
+    later(1500);
   };
+  // Settings this browser has and the server does not know yet.
+  for (const k of ours()) if (!(k in kept)) note(k, localStorage.getItem(k));
   const set = Storage.prototype.setItem, rm = Storage.prototype.removeItem;
   Storage.prototype.setItem = function (k: string, v: string) { set.call(this, k, v); if (this === localStorage) note(k, String(v)); };
   Storage.prototype.removeItem = function (k: string) { rm.call(this, k); if (this === localStorage) note(k, null); };
-  addEventListener("pagehide", flush);
+  addEventListener("pagehide", () => void flush());
+}
+/** After sign-out or closing: nothing of this account stays in the browser. */
+function forgetAccount() {
+  flush = async () => true;
+  wipe();
 }
 
 /** Enough of AppClient for lib/api.ts and App.svelte: callZome, myPubKey, on("signal"). */
@@ -128,10 +157,14 @@ function busy<T>(p: Promise<T>): Promise<T> {
 }
 
 export async function signOut() {
+  const safe = await flush();
   await post("logout", {});
+  if (safe) forgetAccount();
   location.href = import.meta.env.BASE_URL;
 }
 
 export async function closeBrowserShop() {
-  return post("close", { confirm: "CLOSE" });
+  const r = await post("close", { confirm: "CLOSE" });
+  if (r.ok) forgetAccount();
+  return r;
 }

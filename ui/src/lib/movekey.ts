@@ -42,13 +42,24 @@ async function registerOnce(api: Api, store: ActionHash, tries: number, wait: nu
   try {
     const hash = await sha(moveSecret());
     const notes = await api.notesAbout(store, "shop-key");
-    if (!notes.some(n => sameHash(n.author, api.me()) && n.body.trim() === hash)) await api.addNote(store, "shop-key", hash);
+    // The newest of our own notes counts (an earlier sign-in may have left another key after ours).
+    const last = notes.filter(n => sameHash(n.author, api.me())).sort((a, b) => b.created_at - a.created_at)[0];
+    if (last?.body.trim() !== hash) await api.addNote(store, "shop-key", hash);
     const r = await fetch(`${SITE}/api/shop/key`, { method: "POST", headers: { "content-type": "application/json" },
       body: JSON.stringify({ store: storeId, hash }) });
     if (r.ok && (await r.json()).ok) { localStorage.setItem(FOR, storeId); return true; }
-    if (r.status !== 409) return false;
+    if (!r.ok && r.status !== 409) return false;
   } catch {}
   if (tries > 1) setTimeout(() => registerShop(api, store, tries - 1, wait), wait);
+  return false;
+}
+/** The site refused our secret: prove it again now. True once it is accepted. */
+export async function proveAgain(api: Api, store: ActionHash): Promise<boolean> {
+  localStorage.removeItem(FOR);
+  for (let i = 0; i < 3; i++) {
+    if (i) await new Promise(r => setTimeout(r, 4000));
+    if (await registerShop(api, store, 1)) return true;
+  }
   return false;
 }
 /** After restoring on a new computer: ask the site to replace the old shop with this one. */
